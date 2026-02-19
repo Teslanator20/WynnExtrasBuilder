@@ -1,0 +1,426 @@
+// Parse WynnBuilder-format JSON data into our internal types
+
+import type {
+  Item, ItemType, ItemCategory, Rarity, AttackSpeed,
+  SkillPoints, Identification, DamageRange, ElementalDamage,
+} from './items'
+import { getItemCategory } from './items'
+
+// WynnBuilder raw item format - covers all known fields
+interface RawItem {
+  name: string
+  displayName?: string
+  category?: string
+  type?: string
+  tier?: string
+  lvl?: number
+  // Requirements
+  strReq?: number
+  dexReq?: number
+  intReq?: number
+  defReq?: number
+  agiReq?: number
+  quest?: string
+  classReq?: string
+  // Damage (string format "min-max")
+  nDam?: string
+  eDam?: string
+  tDam?: string
+  wDam?: string
+  fDam?: string
+  aDam?: string
+  atkSpd?: string
+  averageDps?: number
+  // Health
+  hp?: number
+  // Skill bonuses
+  str?: number
+  dex?: number
+  int?: number
+  def?: number
+  agi?: number
+  // Defense
+  eDef?: number
+  tDef?: number
+  wDef?: number
+  fDef?: number
+  aDef?: number
+  // Identifications
+  sdPct?: number
+  sdRaw?: number
+  mdPct?: number
+  mdRaw?: number
+  mr?: number
+  ms?: number
+  ls?: number
+  hprPct?: number
+  hprRaw?: number
+  spd?: number
+  damPct?: number
+  damRaw?: number
+  eDamPct?: number
+  tDamPct?: number
+  wDamPct?: number
+  fDamPct?: number
+  aDamPct?: number
+  eDefPct?: number
+  tDefPct?: number
+  wDefPct?: number
+  fDefPct?: number
+  aDefPct?: number
+  spPct1?: number
+  spRaw1?: number
+  spPct2?: number
+  spRaw2?: number
+  spPct3?: number
+  spRaw3?: number
+  spPct4?: number
+  spRaw4?: number
+  sprint?: number
+  sprintReg?: number
+  jh?: number
+  xpb?: number
+  lb?: number
+  lq?: number
+  spRegen?: number
+  eSteal?: number
+  expd?: number
+  poison?: number
+  thorns?: number
+  ref?: number
+  critDamPct?: number
+  rSdPct?: number
+  rSdRaw?: number
+  rMdPct?: number
+  rMdRaw?: number
+  rDamPct?: number
+  rDamRaw?: number
+  kb?: number
+  weakenEnemy?: number
+  slowEnemy?: number
+  healPct?: number
+  // Meta
+  slots?: number
+  set?: string
+  restrict?: string
+  lore?: string
+  id?: number
+  majorIds?: string[]
+  fixID?: boolean
+  alias?: string
+  armourMaterial?: string
+  icon?: unknown
+  dropInfo?: unknown
+  drop?: string
+  [key: string]: unknown
+}
+
+// Parse damage string "min-max" to DamageRange
+function parseDamageString(str?: string): DamageRange | undefined {
+  if (!str || str === '0-0') return undefined
+  const parts = str.split('-')
+  if (parts.length !== 2) return undefined
+  const min = parseInt(parts[0])
+  const max = parseInt(parts[1])
+  if (isNaN(min) || isNaN(max) || (min === 0 && max === 0)) return undefined
+  return { min, max }
+}
+
+// Normalize type string
+function normalizeType(type?: string, category?: string): ItemType {
+  if (!type) {
+    // Fallback: infer from category if possible
+    if (category === 'accessory') return 'ring'
+    if (category === 'weapon') return 'spear'
+    return 'helmet'
+  }
+  const t = type.toLowerCase()
+  switch (t) {
+    case 'helmet': case 'helm': return 'helmet'
+    case 'chestplate': case 'chest': return 'chestplate'
+    case 'leggings': case 'legs': return 'leggings'
+    case 'boots': return 'boots'
+    case 'spear': return 'spear'
+    case 'wand': return 'wand'
+    case 'dagger': return 'dagger'
+    case 'bow': return 'bow'
+    case 'relik': case 'relic': return 'relik'
+    case 'ring': return 'ring'
+    case 'bracelet': return 'bracelet'
+    case 'necklace': return 'necklace'
+    default: return 'helmet'
+  }
+}
+
+// Normalize rarity/tier string
+function normalizeRarity(tier?: string): Rarity {
+  if (!tier) return 'normal'
+  switch (tier.toLowerCase()) {
+    case 'mythic': return 'mythic'
+    case 'fabled': return 'fabled'
+    case 'legendary': return 'legendary'
+    case 'rare': return 'rare'
+    case 'unique': return 'unique'
+    case 'set': return 'set'
+    case 'crafted': return 'crafted'
+    default: return 'normal'
+  }
+}
+
+// Normalize attack speed
+function normalizeAttackSpeed(spd?: string): AttackSpeed {
+  if (!spd) return 'normal'
+  switch (spd.toUpperCase()) {
+    case 'SUPER_SLOW': return 'super_slow'
+    case 'VERY_SLOW': return 'very_slow'
+    case 'SLOW': return 'slow'
+    case 'NORMAL': return 'normal'
+    case 'FAST': return 'fast'
+    case 'VERY_FAST': return 'very_fast'
+    case 'SUPER_FAST': return 'super_fast'
+    default: return 'normal'
+  }
+}
+
+// Extract identifications from raw item
+function extractIdentifications(raw: RawItem): Identification[] {
+  const ids: Identification[] = []
+
+  const idMap: [string, string, boolean][] = [
+    ['sdPct', 'spellDamage', false],
+    ['sdRaw', 'rawSpellDamage', true],
+    ['mdPct', 'mainAttackDamage', false],
+    ['mdRaw', 'rawMainAttackDamage', true],
+    ['damPct', 'damageBonus', false],
+    ['damRaw', 'rawDamage', true],
+    ['rSdPct', 'rainbowSpellDamage', false],
+    ['rSdRaw', 'rainbowRawSpellDamage', true],
+    ['rMdPct', 'rainbowMainAttackDamage', false],
+    ['rMdRaw', 'rainbowRawMainAttackDamage', true],
+    ['rDamPct', 'rainbowDamage', false],
+    ['rDamRaw', 'rainbowRawDamage', true],
+    ['mr', 'manaRegen', true],
+    ['ms', 'manaSteal', true],
+    ['ls', 'lifeSteal', true],
+    ['hprPct', 'healthRegen', false],
+    ['hprRaw', 'rawHealthRegen', true],
+    ['spd', 'walkSpeed', false],
+    ['eDamPct', 'earthDamage', false],
+    ['tDamPct', 'thunderDamage', false],
+    ['wDamPct', 'waterDamage', false],
+    ['fDamPct', 'fireDamage', false],
+    ['aDamPct', 'airDamage', false],
+    ['eDefPct', 'earthDefence', false],
+    ['tDefPct', 'thunderDefence', false],
+    ['wDefPct', 'waterDefence', false],
+    ['fDefPct', 'fireDefence', false],
+    ['aDefPct', 'airDefence', false],
+    ['spPct1', 'spellCostPct1', false],
+    ['spRaw1', 'spellCostRaw1', true],
+    ['spPct2', 'spellCostPct2', false],
+    ['spRaw2', 'spellCostRaw2', true],
+    ['spPct3', 'spellCostPct3', false],
+    ['spRaw3', 'spellCostRaw3', true],
+    ['spPct4', 'spellCostPct4', false],
+    ['spRaw4', 'spellCostRaw4', true],
+    ['sprint', 'sprint', false],
+    ['sprintReg', 'sprintRegen', false],
+    ['jh', 'jumpHeight', true],
+    ['xpb', 'xpBonus', false],
+    ['lb', 'lootBonus', false],
+    ['lq', 'lootQuality', false],
+    ['spRegen', 'soulPointRegen', false],
+    ['eSteal', 'emeraldStealing', false],
+    ['expd', 'exploding', false],
+    ['poison', 'poison', true],
+    ['thorns', 'thorns', false],
+    ['ref', 'reflection', false],
+    ['critDamPct', 'criticalDamageBonus', false],
+    ['kb', 'knockback', false],
+    ['weakenEnemy', 'weakenEnemy', false],
+    ['slowEnemy', 'slowEnemy', false],
+    ['healPct', 'healingBonus', false],
+  ]
+
+  for (const [rawKey, name, isRaw] of idMap) {
+    const val = raw[rawKey] as number | undefined
+    if (val && val !== 0) {
+      // fixID means the item has fixed (non-variable) identifications
+      const isFixed = raw.fixID === true
+      ids.push({
+        name,
+        min: isFixed ? val : Math.ceil(val * 0.3),
+        max: val,
+        raw: isRaw,
+      })
+    }
+  }
+
+  return ids
+}
+
+// Parse a single raw item
+export function parseItem(raw: RawItem): Item {
+  const type = normalizeType(raw.type, raw.category)
+  const category = getItemCategory(type)
+
+  const damage: ElementalDamage = {}
+  const nDam = parseDamageString(raw.nDam)
+  if (nDam) damage.neutral = nDam
+  const eDam = parseDamageString(raw.eDam)
+  if (eDam) damage.earth = eDam
+  const tDam = parseDamageString(raw.tDam)
+  if (tDam) damage.thunder = tDam
+  const wDam = parseDamageString(raw.wDam)
+  if (wDam) damage.water = wDam
+  const fDam = parseDamageString(raw.fDam)
+  if (fDam) damage.fire = fDam
+  const aDam = parseDamageString(raw.aDam)
+  if (aDam) damage.air = aDam
+
+  return {
+    name: raw.displayName || raw.name,
+    displayName: raw.displayName,
+    type,
+    category,
+    rarity: normalizeRarity(raw.tier),
+    level: raw.lvl || 0,
+    skillReqs: {
+      strength: raw.strReq || undefined,
+      dexterity: raw.dexReq || undefined,
+      intelligence: raw.intReq || undefined,
+      defense: raw.defReq || undefined,
+      agility: raw.agiReq || undefined,
+    },
+    quest: raw.quest,
+    classReq: raw.classReq?.toLowerCase() as Item['classReq'],
+    health: raw.hp || undefined,
+    damage: Object.keys(damage).length > 0 ? damage : undefined,
+    attackSpeed: raw.atkSpd ? normalizeAttackSpeed(raw.atkSpd) : undefined,
+    earthDefense: raw.eDef || undefined,
+    thunderDefense: raw.tDef || undefined,
+    waterDefense: raw.wDef || undefined,
+    fireDefense: raw.fDef || undefined,
+    airDefense: raw.aDef || undefined,
+    skillBonuses: {
+      strength: raw.str || undefined,
+      dexterity: raw.dex || undefined,
+      intelligence: raw.int || undefined,
+      defense: raw.def || undefined,
+      agility: raw.agi || undefined,
+    },
+    identifications: extractIdentifications(raw),
+    powderSlots: raw.slots || 0,
+    set: raw.set,
+    restriction: raw.restrict as Item['restriction'],
+    lore: raw.lore,
+    majorIds: raw.majorIds,
+    id: raw.id || 0,
+  }
+}
+
+// Parse the full items JSON file
+export function parseItemsData(data: { items: RawItem[] }): Item[] {
+  return data.items.map(parseItem).filter(item => item.name && item.name.length > 0)
+}
+
+// Parse tomes from WynnBuilder's tomes.json
+export interface RawTome {
+  name: string
+  displayName?: string
+  type: string
+  tier?: string
+  lvl?: number
+  category?: string
+  id?: number
+  fixID?: boolean
+  // Stats (same abbreviations as items)
+  [key: string]: unknown
+}
+
+export function parseTomesData(data: { tomes: RawTome[] }): ParsedTome[] {
+  return data.tomes.map(parseTome).filter(t => t.name.length > 0)
+}
+
+export interface ParsedTome {
+  name: string
+  displayName: string
+  type: string // weaponTome, armorTome, guildTome, etc.
+  rarity: Rarity
+  level: number
+  stats: Record<string, number>
+  id: number
+}
+
+function parseTome(raw: RawTome): ParsedTome {
+  const stats: Record<string, number> = {}
+  // Extract stat fields using the same ID map approach
+  const statKeys = [
+    'sdPct', 'sdRaw', 'mdPct', 'mdRaw', 'damPct', 'damRaw',
+    'mr', 'ms', 'ls', 'hprPct', 'hprRaw', 'spd',
+    'eDamPct', 'tDamPct', 'wDamPct', 'fDamPct', 'aDamPct',
+    'eDefPct', 'tDefPct', 'wDefPct', 'fDefPct', 'aDefPct',
+    'hp', 'str', 'dex', 'int', 'def', 'agi',
+    'xpb', 'lb', 'lq', 'spRegen', 'eSteal',
+    'critDamPct', 'poison', 'thorns', 'ref', 'expd',
+    'spPct1', 'spRaw1', 'spPct2', 'spRaw2', 'spPct3', 'spRaw3', 'spPct4', 'spRaw4',
+  ]
+  for (const key of statKeys) {
+    const val = raw[key]
+    if (typeof val === 'number' && val !== 0) {
+      stats[key] = val
+    }
+  }
+
+  return {
+    name: (raw.displayName || raw.name) ?? '',
+    displayName: (raw.displayName || raw.name) ?? '',
+    type: raw.type || 'guildTome',
+    rarity: normalizeRarity(raw.tier),
+    level: raw.lvl || 0,
+    stats,
+    id: raw.id || 0,
+  }
+}
+
+// Parse aspects from WynnBuilder's aspects.json
+export interface RawAspect {
+  displayName: string
+  id: number
+  tier?: string
+  tiers: {
+    threshold: number
+    description: string
+    abilities: unknown[]
+  }[]
+}
+
+export interface ParsedAspect {
+  name: string
+  id: number
+  rarity: Rarity
+  class: string
+  tiers: {
+    threshold: number
+    description: string
+  }[]
+}
+
+export function parseAspectsData(data: Record<string, RawAspect[]>): ParsedAspect[] {
+  const aspects: ParsedAspect[] = []
+  for (const [className, classAspects] of Object.entries(data)) {
+    for (const raw of classAspects) {
+      aspects.push({
+        name: raw.displayName,
+        id: raw.id,
+        rarity: normalizeRarity(raw.tier),
+        class: className.toLowerCase(),
+        tiers: raw.tiers.map(t => ({
+          threshold: t.threshold,
+          description: t.description,
+        })),
+      })
+    }
+  }
+  return aspects
+}

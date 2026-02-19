@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@theme {
+  /* Background colors */
+  --color-bg-base: #0A0A0F;
+  --color-bg-deep: #12081F;
+  --color-surface: rgba(255, 255, 255, 0.05);
+  --color-surface-light: rgba(255, 255, 255, 0.08);
+  --color-surface-hover: rgba(255, 255, 255, 0.10);
+
+  /* Glow colors */
+  --color-glow-purple: #B026FF;
+  --color-glow-magenta: #FF00FF;
+  --color-glow-pink: #FFA8FD;
+
+  /* Text colors */
+  --color-text-primary: #FFFFFF;
+  --color-text-secondary: #AAAAAA;
+  --color-text-muted: #888888;
+  --color-text-dim: #555555;
+
+  /* Element colors */
+  --color-earth: #00AA00;
+  --color-thunder: #FFAA00;
+  --color-water: #55AAFF;
+  --color-fire: #FF5555;
+  --color-air: #EEEEEE;
+
+  /* Rarity colors */
+  --color-mythic: #AA00AA;
+  --color-fabled: #FF5555;
+  --color-legendary: #55FFFF;
+  --color-rare: #FF55FF;
+  --color-unique: #FFFF55;
+  --color-set-item: #55FF55;
+  --color-crafted: #AAAAAA;
+
+  /* Status colors */
+  --color-success: #4ADE80;
+  --color-warning: #FFAA00;
+  --color-error: #FF5555;
+
+  /* Shadows */
+  --shadow-glow-sm: 0 0 30px rgba(176, 38, 255, 0.1);
+  --shadow-glow-md: 0 0 40px rgba(176, 38, 255, 0.2), 0 0 80px rgba(176, 38, 255, 0.1);
+  --shadow-glow-lg: 0 0 60px rgba(176, 38, 255, 0.3), 0 0 120px rgba(176, 38, 255, 0.1);
+  --shadow-glow-focus: 0 0 0 2px rgba(176, 38, 255, 0.5), 0 0 20px rgba(176, 38, 255, 0.3);
+
+  /* Font */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Base styles */
+html {
+  background-color: #0A0A0F;
+  color: #FFFFFF;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Glass utility classes */
+.glass {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-light {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: blur(40px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Glow animations */
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 40px rgba(176, 38, 255, 0.2), 0 0 80px rgba(176, 38, 255, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 60px rgba(176, 38, 255, 0.3), 0 0 120px rgba(176, 38, 255, 0.15);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}

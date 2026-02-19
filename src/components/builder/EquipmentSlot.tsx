@@ -1,0 +1,111 @@
+import { useState } from 'react'
+import type { EquipmentSlot as EquipmentSlotType } from '../../store/buildStore'
+import { useBuildStore } from '../../store/buildStore'
+import { GlassCard } from '../ui/GlassCard'
+import { ItemSearch } from './ItemSearch'
+import { RARITY_COLORS } from '../../theme/colors'
+
+interface EquipmentSlotProps {
+  slot: EquipmentSlotType
+  label: string
+}
+
+export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const item = useBuildStore((s) => s.equipment[slot])
+  const clearEquipment = useBuildStore((s) => s.clearEquipment)
+  const powders = useBuildStore((s) => s.powders[slot])
+
+  const hasItem = item !== null
+
+  function handleSlotClick() {
+    setIsSearchOpen(true)
+  }
+
+  function handleClear(e: React.MouseEvent) {
+    e.stopPropagation()
+    clearEquipment(slot)
+    setIsSearchOpen(false)
+  }
+
+  if (hasItem) {
+    const rarityColor = RARITY_COLORS[item.rarity]
+    const powderCount = powders?.length || 0
+    const maxPowders = item.powderSlots || 0
+
+    return (
+      <div className="relative">
+        <GlassCard hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick}>
+          <div
+            className="flex items-start gap-2"
+            style={{ borderLeft: `3px solid ${rarityColor}`, paddingLeft: '8px' }}
+          >
+            <div className="flex-1 min-w-0">
+              <div className="text-xs text-text-muted uppercase tracking-wider mb-0.5">
+                {label}
+              </div>
+              <div
+                className="text-sm font-medium truncate"
+                style={{ color: rarityColor }}
+              >
+                {item.displayName || item.name}
+              </div>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-xs text-text-muted">Lv. {item.level}</span>
+                {maxPowders > 0 && (
+                  <div className="flex items-center gap-0.5">
+                    {Array.from({ length: maxPowders }).map((_, i) => (
+                      <span
+                        key={i}
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{
+                          backgroundColor: i < powderCount ? '#B026FF' : 'rgba(255,255,255,0.15)',
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleClear}
+              className="p-1 text-text-muted hover:text-red-400 transition-colors duration-150 cursor-pointer shrink-0"
+              aria-label="Remove item"
+            >
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                <line x1="3" y1="3" x2="11" y2="11" />
+                <line x1="11" y1="3" x2="3" y2="11" />
+              </svg>
+            </button>
+          </div>
+        </GlassCard>
+
+        {isSearchOpen && (
+          <ItemSearch slot={slot} onClose={() => setIsSearchOpen(false)} />
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="relative">
+      <div
+        className="glass rounded-xl p-3 border border-dashed border-white/10 cursor-pointer hover:border-white/20 hover:bg-white/[0.03] transition-all duration-200"
+        onClick={handleSlotClick}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => { if (e.key === 'Enter') handleSlotClick() }}
+      >
+        <div className="text-xs text-text-muted uppercase tracking-wider mb-0.5">
+          {label}
+        </div>
+        <div className="text-sm text-text-dim">Empty</div>
+      </div>
+
+      {isSearchOpen && (
+        <ItemSearch slot={slot} onClose={() => setIsSearchOpen(false)} />
+      )}
+    </div>
+  )
+}

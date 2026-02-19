@@ -1,0 +1,157 @@
+// Zustand store for loaded game data
+
+import { create } from 'zustand'
+import type { Item, ItemType } from '../data/items'
+import type { ParsedTome, ParsedAspect } from '../data/parser'
+import type { AbilityNode } from '../data/atree'
+
+interface DataState {
+  // Loading state
+  isLoading: boolean
+  error: string | null
+  isLoaded: boolean
+
+  // Data
+  items: Item[]
+  itemsByName: Map<string, Item>
+  itemsById: Map<number, Item>
+  itemsByType: Map<ItemType, Item[]>
+  tomes: ParsedTome[]
+  tomesByType: Map<string, ParsedTome[]>
+  aspects: ParsedAspect[]
+  aspectsByClass: Map<string, ParsedAspect[]>
+  atreeData: Record<string, AbilityNode[]>
+
+  // Actions
+  setLoading: (loading: boolean) => void
+  setError: (error: string | null) => void
+  setItems: (items: Item[]) => void
+  setTomes: (tomes: ParsedTome[]) => void
+  setAspects: (aspects: ParsedAspect[]) => void
+  setAtreeData: (data: Record<string, AbilityNode[]>) => void
+
+  // Queries
+  searchItems: (query: string, type?: ItemType) => Item[]
+  getItemByName: (name: string) => Item | undefined
+  getItemById: (id: number) => Item | undefined
+  getItemsByType: (type: ItemType) => Item[]
+  searchTomes: (query: string, type?: string) => ParsedTome[]
+  getAspectsForClass: (className: string) => ParsedAspect[]
+}
+
+export const useDataStore = create<DataState>((set, get) => ({
+  isLoading: false,
+  error: null,
+  isLoaded: false,
+
+  items: [],
+  itemsByName: new Map(),
+  itemsById: new Map(),
+  itemsByType: new Map(),
+  tomes: [],
+  tomesByType: new Map(),
+  aspects: [],
+  aspectsByClass: new Map(),
+  atreeData: {},
+
+  setLoading: (isLoading) => set({ isLoading }),
+  setError: (error) => set({ error }),
+
+  setItems: (items) => {
+    const itemsByName = new Map<string, Item>()
+    const itemsById = new Map<number, Item>()
+    const itemsByType = new Map<ItemType, Item[]>()
+
+    for (const item of items) {
+      itemsByName.set(item.name.toLowerCase(), item)
+      if (item.id !== undefined) {
+        itemsById.set(item.id, item)
+      }
+      const typeList = itemsByType.get(item.type) || []
+      typeList.push(item)
+      itemsByType.set(item.type, typeList)
+    }
+
+    set({ items, itemsByName, itemsById, itemsByType, isLoaded: true })
+  },
+
+  setTomes: (tomes) => {
+    const tomesByType = new Map<string, ParsedTome[]>()
+    for (const tome of tomes) {
+      const list = tomesByType.get(tome.type) || []
+      list.push(tome)
+      tomesByType.set(tome.type, list)
+    }
+    set({ tomes, tomesByType })
+  },
+
+  setAspects: (aspects) => {
+    const aspectsByClass = new Map<string, ParsedAspect[]>()
+    for (const aspect of aspects) {
+      const list = aspectsByClass.get(aspect.class) || []
+      list.push(aspect)
+      aspectsByClass.set(aspect.class, list)
+    }
+    set({ aspects, aspectsByClass })
+  },
+
+  setAtreeData: (data) => {
+    set({ atreeData: data })
+  },
+
+  searchItems: (query, type) => {
+    const { items } = get()
+    const q = query.toLowerCase().trim()
+    if (!q) return type ? get().getItemsByType(type) : []
+
+    let pool = items
+    if (type) {
+      pool = get().itemsByType.get(type) || []
+    }
+
+    return pool
+      .filter(item => item.name.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const aStarts = a.name.toLowerCase().startsWith(q)
+        const bStarts = b.name.toLowerCase().startsWith(q)
+        if (aStarts !== bStarts) return aStarts ? -1 : 1
+        return b.level - a.level
+      })
+      .slice(0, 100)
+  },
+
+  getItemByName: (name) => {
+    return get().itemsByName.get(name.toLowerCase())
+  },
+
+  getItemById: (id) => {
+    return get().itemsById.get(id)
+  },
+
+  getItemsByType: (type) => {
+    return get().itemsByType.get(type) || []
+  },
+
+  searchTomes: (query, type) => {
+    const { tomes } = get()
+    const q = query.toLowerCase().trim()
+    let pool = tomes
+    if (type) {
+      pool = get().tomesByType.get(type) || []
+    }
+    if (!q) return pool.slice(0, 30)
+    return pool
+      .filter(t => t.name.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const aStarts = a.name.toLowerCase().startsWith(q)
+        const bStarts = b.name.toLowerCase().startsWith(q)
+        if (aStarts !== bStarts) return aStarts ? -1 : 1
+        return b.level - a.level
+      })
+      .slice(0, 30)
+  },
+
+  getAspectsForClass: (className) => {
+    return get().aspectsByClass.get(className.toLowerCase()) || []
+  },
+}))

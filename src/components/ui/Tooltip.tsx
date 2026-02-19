@@ -1,0 +1,153 @@
+import {
+  type ReactNode,
+  type ReactElement,
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+} from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
+
+interface TooltipProps {
+  children: ReactElement;
+  content: ReactNode;
+  position?: "top" | "bottom" | "left" | "right";
+}
+
+const OFFSET = 8;
+
+export function Tooltip({
+  children,
+  content,
+  position = "top",
+}: TooltipProps) {
+  const [visible, setVisible] = useState(false);
+  const [coords, setCoords] = useState({ x: 0, y: 0 });
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
+
+  const updatePosition = useCallback(() => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    switch (position) {
+      case "top":
+        setCoords({ x: cx, y: rect.top - OFFSET });
+        break;
+      case "bottom":
+        setCoords({ x: cx, y: rect.bottom + OFFSET });
+        break;
+      case "left":
+        setCoords({ x: rect.left - OFFSET, y: cy });
+        break;
+      case "right":
+        setCoords({ x: rect.right + OFFSET, y: cy });
+        break;
+    }
+  }, [position]);
+
+  const handleMouseEnter = () => {
+    timeoutRef.current = setTimeout(() => {
+      updatePosition();
+      setVisible(true);
+    }, 200);
+  };
+
+  const handleMouseLeave = () => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    setVisible(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  const translateMap = {
+    top: { initial: { x: "-50%", y: "4px" }, animate: { x: "-50%", y: "0px" } },
+    bottom: { initial: { x: "-50%", y: "-4px" }, animate: { x: "-50%", y: "0px" } },
+    left: { initial: { x: "4px", y: "-50%" }, animate: { x: "0px", y: "-50%" } },
+    right: { initial: { x: "-4px", y: "-50%" }, animate: { x: "0px", y: "-50%" } },
+  };
+
+  const positionStyle: Record<string, string | number> = { position: "fixed", zIndex: 9999 };
+  switch (position) {
+    case "top":
+      positionStyle.left = coords.x;
+      positionStyle.top = coords.y;
+      positionStyle.transform = "translateX(-50%) translateY(-100%)";
+      break;
+    case "bottom":
+      positionStyle.left = coords.x;
+      positionStyle.top = coords.y;
+      positionStyle.transform = "translateX(-50%)";
+      break;
+    case "left":
+      positionStyle.left = coords.x;
+      positionStyle.top = coords.y;
+      positionStyle.transform = "translateX(-100%) translateY(-50%)";
+      break;
+    case "right":
+      positionStyle.left = coords.x;
+      positionStyle.top = coords.y;
+      positionStyle.transform = "translateY(-50%)";
+      break;
+  }
+
+  // Arrow styles
+  const arrowPosition: Record<string, string | number> = { position: "absolute" as const, width: 8, height: 8 };
+  const arrowBorder = "border-white/[0.12]";
+  switch (position) {
+    case "top":
+      Object.assign(arrowPosition, { bottom: -4, left: "50%", transform: "translateX(-50%) rotate(45deg)" });
+      break;
+    case "bottom":
+      Object.assign(arrowPosition, { top: -4, left: "50%", transform: "translateX(-50%) rotate(45deg)" });
+      break;
+    case "left":
+      Object.assign(arrowPosition, { right: -4, top: "50%", transform: "translateY(-50%) rotate(45deg)" });
+      break;
+    case "right":
+      Object.assign(arrowPosition, { left: -4, top: "50%", transform: "translateY(-50%) rotate(45deg)" });
+      break;
+  }
+
+  return (
+    <>
+      <div
+        ref={triggerRef}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        className="inline-flex"
+      >
+        {children}
+      </div>
+      {createPortal(
+        <AnimatePresence>
+          {visible && (
+            <motion.div
+              style={positionStyle as React.CSSProperties}
+              initial={{ opacity: 0, ...translateMap[position].initial }}
+              animate={{ opacity: 1, ...translateMap[position].animate }}
+              exit={{ opacity: 0, ...translateMap[position].initial }}
+              transition={{ duration: 0.15, ease: "easeOut" }}
+            >
+              <div className="relative glass-strong rounded-lg px-3 py-2 text-sm text-white shadow-lg">
+                {content}
+                <div
+                  className={`bg-white/[0.08] ${arrowBorder}`}
+                  style={arrowPosition as React.CSSProperties}
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+    </>
+  );
+}

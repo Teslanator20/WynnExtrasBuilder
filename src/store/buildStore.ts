@@ -1,0 +1,230 @@
+// Zustand store for current build state
+
+import { create } from 'zustand'
+import type { Item, ClassType, Element, SkillPoints, ItemType } from '../data/items'
+import type { TomeSlot } from '../data/tomes'
+
+// Equipment slot names
+export type EquipmentSlot =
+  | 'helmet'
+  | 'chestplate'
+  | 'leggings'
+  | 'boots'
+  | 'weapon'
+  | 'ring1'
+  | 'ring2'
+  | 'bracelet'
+  | 'necklace'
+
+export const EQUIPMENT_SLOTS: EquipmentSlot[] = [
+  'helmet', 'chestplate', 'leggings', 'boots',
+  'weapon', 'ring1', 'ring2', 'bracelet', 'necklace',
+]
+
+// Map class to its weapon type
+export function classToWeaponType(classType: ClassType): ItemType {
+  switch (classType) {
+    case 'warrior': return 'spear'
+    case 'archer': return 'bow'
+    case 'mage': return 'wand'
+    case 'assassin': return 'dagger'
+    case 'shaman': return 'relik'
+  }
+}
+
+// Map slot to item type for validation
+export function slotToItemType(slot: EquipmentSlot): ItemType | ItemType[] {
+  switch (slot) {
+    case 'helmet': return 'helmet'
+    case 'chestplate': return 'chestplate'
+    case 'leggings': return 'leggings'
+    case 'boots': return 'boots'
+    case 'weapon': return ['spear', 'wand', 'dagger', 'bow', 'relik']
+    case 'ring1':
+    case 'ring2': return 'ring'
+    case 'bracelet': return 'bracelet'
+    case 'necklace': return 'necklace'
+  }
+}
+
+// Powder assignment per item
+export interface PowderAssignment {
+  element: Element
+  tier: number // 1-6
+}
+
+// Build state
+interface BuildState {
+  // Level
+  level: number
+
+  // Class
+  classType: ClassType
+
+  // Equipment
+  equipment: Record<EquipmentSlot, Item | null>
+
+  // Powders per slot
+  powders: Record<EquipmentSlot, PowderAssignment[]>
+
+  // Manual skill points
+  skillPoints: SkillPoints
+
+  // Tomes
+  tomes: Record<TomeSlot, string | null> // tome name or null
+
+  // Actions
+  setLevel: (level: number) => void
+  setClass: (classType: ClassType) => void
+  setEquipment: (slot: EquipmentSlot, item: Item | null) => void
+  clearEquipment: (slot: EquipmentSlot) => void
+  clearAllEquipment: () => void
+  setPowders: (slot: EquipmentSlot, powders: PowderAssignment[]) => void
+  addPowder: (slot: EquipmentSlot, powder: PowderAssignment) => void
+  removePowder: (slot: EquipmentSlot, index: number) => void
+  setSkillPoint: (skill: keyof SkillPoints, value: number) => void
+  setSkillPoints: (points: SkillPoints) => void
+  resetSkillPoints: () => void
+  setTome: (slot: TomeSlot, tomeName: string | null) => void
+  resetBuild: () => void
+}
+
+const emptyEquipment = (): Record<EquipmentSlot, Item | null> => ({
+  helmet: null,
+  chestplate: null,
+  leggings: null,
+  boots: null,
+  weapon: null,
+  ring1: null,
+  ring2: null,
+  bracelet: null,
+  necklace: null,
+})
+
+const emptyPowders = (): Record<EquipmentSlot, PowderAssignment[]> => ({
+  helmet: [],
+  chestplate: [],
+  leggings: [],
+  boots: [],
+  weapon: [],
+  ring1: [],
+  ring2: [],
+  bracelet: [],
+  necklace: [],
+})
+
+const emptySkillPoints = (): SkillPoints => ({
+  strength: 0,
+  dexterity: 0,
+  intelligence: 0,
+  defense: 0,
+  agility: 0,
+})
+
+const emptyTomes = (): Record<TomeSlot, string | null> => ({
+  weapon_tome_1: null,
+  armor_tome_1: null,
+  guild_tome_1: null,
+  guild_tome_2: null,
+  guild_tome_3: null,
+  guild_tome_4: null,
+  guild_tome_5: null,
+  guild_tome_6: null,
+  guild_tome_7: null,
+  guild_tome_8: null,
+  guild_tome_9: null,
+  guild_tome_10: null,
+  guild_tome_11: null,
+  guild_tome_12: null,
+})
+
+export const useBuildStore = create<BuildState>((set) => ({
+  level: 106,
+  classType: 'warrior',
+  equipment: emptyEquipment(),
+  powders: emptyPowders(),
+  skillPoints: emptySkillPoints(),
+  tomes: emptyTomes(),
+
+  setLevel: (level) => set({ level: Math.max(1, Math.min(106, level)) }),
+
+  setClass: (classType) => set({ classType }),
+
+  setEquipment: (slot, item) => set((state) => ({
+    equipment: { ...state.equipment, [slot]: item },
+    powders: { ...state.powders, [slot]: [] }, // reset powders when changing item
+  })),
+
+  clearEquipment: (slot) => set((state) => ({
+    equipment: { ...state.equipment, [slot]: null },
+    powders: { ...state.powders, [slot]: [] },
+  })),
+
+  clearAllEquipment: () => set({
+    equipment: emptyEquipment(),
+    powders: emptyPowders(),
+    skillPoints: emptySkillPoints(),
+  }),
+
+  setPowders: (slot, powders) => set((state) => ({
+    powders: { ...state.powders, [slot]: powders },
+  })),
+
+  addPowder: (slot, powder) => set((state) => {
+    const item = state.equipment[slot]
+    const current = state.powders[slot]
+    if (!item || current.length >= item.powderSlots) return state
+    return { powders: { ...state.powders, [slot]: [...current, powder] } }
+  }),
+
+  removePowder: (slot, index) => set((state) => ({
+    powders: {
+      ...state.powders,
+      [slot]: state.powders[slot].filter((_, i) => i !== index),
+    },
+  })),
+
+  setSkillPoint: (skill, value) => set((state) => ({
+    skillPoints: {
+      ...state.skillPoints,
+      [skill]: Math.max(0, Math.min(150, value)),
+    },
+  })),
+
+  setSkillPoints: (points) => set({ skillPoints: points }),
+
+  resetSkillPoints: () => set({ skillPoints: emptySkillPoints() }),
+
+  setTome: (slot, tomeName) => set((state) => ({
+    tomes: { ...state.tomes, [slot]: tomeName },
+  })),
+
+  resetBuild: () => set({
+    level: 106,
+    classType: 'warrior',
+    equipment: emptyEquipment(),
+    powders: emptyPowders(),
+    skillPoints: emptySkillPoints(),
+    tomes: emptyTomes(),
+  }),
+}))
+
+// Selector helpers
+export function getEquippedItems(state: BuildState): Item[] {
+  return EQUIPMENT_SLOTS
+    .map(slot => state.equipment[slot])
+    .filter((item): item is Item => item !== null)
+}
+
+export function getTotalSkillReqs(state: BuildState): SkillPoints {
+  const reqs = emptySkillPoints()
+  for (const slot of EQUIPMENT_SLOTS) {
+    const item = state.equipment[slot]
+    if (!item) continue
+    for (const [skill, val] of Object.entries(item.skillReqs)) {
+      const key = skill as keyof SkillPoints
+      reqs[key] = Math.max(reqs[key], val ?? 0)
+    }
+  }
+  return reqs
+}
