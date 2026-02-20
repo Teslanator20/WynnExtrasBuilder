@@ -66,12 +66,12 @@ export function Modal({
           >
             {/* Header */}
             {title && (
-              <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.08]">
-                <h2 className="text-lg font-semibold text-white">{title}</h2>
+              <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+                <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="text-text-muted hover:text-white transition-colors duration-150 cursor-pointer p-1 -mr-1"
+                  className="text-text-muted hover:text-text-primary transition-colors duration-150 cursor-pointer p-1 -mr-1"
                   aria-label="Close"
                 >
                   <svg
@@ -95,7 +95,7 @@ export function Modal({
               <button
                 type="button"
                 onClick={onClose}
-                className="absolute top-4 right-4 text-text-muted hover:text-white transition-colors duration-150 cursor-pointer p-1 z-10"
+                className="absolute top-4 right-4 text-text-muted hover:text-text-primary transition-colors duration-150 cursor-pointer p-1 z-10"
                 aria-label="Close"
               >
                 <svg

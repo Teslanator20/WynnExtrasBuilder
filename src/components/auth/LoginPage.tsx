@@ -32,8 +32,8 @@ export function LoginPage() {
   }
 
   const inputClasses = [
-    "w-full rounded-lg text-sm text-white bg-white/5",
-    "border border-white/[0.08]",
+    "w-full rounded-lg text-sm text-text-primary bg-surface",
+    "border border-border",
     "placeholder-text-muted",
     "transition-all duration-200 ease-out",
     "outline-none",
@@ -69,9 +69,9 @@ export function LoginPage() {
           <div className="text-center mb-8">
             <div className="flex items-center justify-center gap-2 mb-3">
               <span className="w-2.5 h-2.5 rounded-full bg-glow-purple shadow-[0_0_8px_rgba(176,38,255,0.6)]" />
-              <span className="text-lg font-bold text-white">WynnPalace</span>
+              <span className="text-lg font-bold text-text-primary">WynnPalace</span>
             </div>
-            <h1 className="text-2xl font-bold text-white">
+            <h1 className="text-2xl font-bold text-text-primary">
               {view === "login" ? "Welcome back" : "Create your account"}
             </h1>
             <p className="text-sm text-text-muted mt-1.5">
@@ -86,7 +86,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => handleSocialClick("Google")}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-transparent text-white text-sm py-2.5 transition-all duration-200 cursor-pointer hover:border-glow-purple/50 hover:shadow-[0_0_20px_rgba(176,38,255,0.3)] active:border-glow-purple/70"
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-border bg-transparent text-text-primary text-sm py-2.5 transition-all duration-200 cursor-pointer hover:border-glow-purple/50 hover:shadow-[0_0_20px_rgba(176,38,255,0.3)] active:border-glow-purple/70"
             >
               <span className="font-bold text-base" style={{ fontFamily: "sans-serif" }}>G</span>
               <span>Google</span>
@@ -94,7 +94,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => handleSocialClick("Apple")}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-transparent text-white text-sm py-2.5 transition-all duration-200 cursor-pointer hover:border-glow-purple/50 hover:shadow-[0_0_20px_rgba(176,38,255,0.3)] active:border-glow-purple/70"
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-border bg-transparent text-text-primary text-sm py-2.5 transition-all duration-200 cursor-pointer hover:border-glow-purple/50 hover:shadow-[0_0_20px_rgba(176,38,255,0.3)] active:border-glow-purple/70"
             >
               <span className="font-bold text-base"></span>
               <span>Apple</span>
@@ -103,9 +103,9 @@ export function LoginPage() {
 
           {/* Divider */}
           <div className="flex items-center gap-3 mb-6">
-            <div className="flex-1 h-px bg-white/[0.08]" />
+            <div className="flex-1 h-px bg-border" />
             <span className="text-xs text-text-dim">or continue with</span>
-            <div className="flex-1 h-px bg-white/[0.08]" />
+            <div className="flex-1 h-px bg-border" />
           </div>
 
           {/* Form */}
@@ -174,7 +174,7 @@ export function LoginPage() {
               {/* Submit button */}
               <button
                 type="submit"
-                className="w-full inline-flex items-center justify-center bg-white text-black rounded-full px-6 py-2.5 text-sm font-medium transition-all duration-200 cursor-pointer hover:bg-white/90 hover:scale-[1.01] active:bg-white/80 mt-2"
+                className="w-full inline-flex items-center justify-center bg-glow-purple text-white rounded-full px-6 py-2.5 text-sm font-medium transition-all duration-200 cursor-pointer hover:bg-glow-purple/90 hover:scale-[1.01] active:bg-glow-purple/80 mt-2"
               >
                 {view === "login" ? "Sign In" : "Create Account"}
               </button>
@@ -199,7 +199,7 @@ export function LoginPage() {
       <AnimatePresence>
         {toast && (
           <motion.div
-            className="fixed bottom-8 left-1/2 z-50 glass-strong rounded-full px-6 py-3 text-sm text-white shadow-glow-md"
+            className="fixed bottom-8 left-1/2 z-50 glass-strong rounded-full px-6 py-3 text-sm text-text-primary shadow-glow-md"
             initial={{ opacity: 0, y: 20, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: 20, x: "-50%" }}

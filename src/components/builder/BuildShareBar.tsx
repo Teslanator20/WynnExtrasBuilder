@@ -2,10 +2,8 @@ import { useState, useMemo, useEffect } from 'react'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { encodeWynnBuilderHash, extractWynnBuilderHash, decodeWynnBuilderHash } from '../../calc/encoding'
-import { GlassCard } from '../ui/GlassCard'
 import type { EquipmentSlot } from '../../store/buildStore'
 
-// Our slot order
 const OUR_SLOTS: EquipmentSlot[] = [
   'helmet', 'chestplate', 'leggings', 'boots',
   'weapon', 'ring1', 'ring2', 'bracelet', 'necklace',
@@ -13,6 +11,7 @@ const OUR_SLOTS: EquipmentSlot[] = [
 
 export function BuildShareBar() {
   const [copied, setCopied] = useState(false)
+  const [showImport, setShowImport] = useState(false)
   const [importUrl, setImportUrl] = useState('')
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle')
   const equipment = useBuildStore((s) => s.equipment)
@@ -28,7 +27,7 @@ export function BuildShareBar() {
   const getItemById = useDataStore((s) => s.getItemById)
   const isLoaded = useDataStore((s) => s.isLoaded)
 
-  // Encode build in WynnBuilder-compatible binary format
+  // Encode in WynnBuilder-compatible binary format
   const buildHash = useMemo(() => {
     const itemIds = EQUIPMENT_SLOTS.map(slot => equipment[slot]?.id ?? null)
     const powderArrays = EQUIPMENT_SLOTS.map(slot => powders[slot])
@@ -37,27 +36,29 @@ export function BuildShareBar() {
 
   const shareUrl = `${window.location.origin}/builder#${buildHash}`
 
-  // Load from URL hash on mount (after data is loaded)
+  // Load from URL hash on startup
   useEffect(() => {
     if (!isLoaded) return
     const hash = window.location.hash.slice(1)
     if (!hash) return
     const result = decodeWynnBuilderHash(hash)
     if (!result) return
+    applyResult(result)
+    window.history.replaceState(null, '', window.location.pathname)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoaded])
 
+  function applyResult(result: { level: number; skillPoints: { strength: number; dexterity: number; intelligence: number; defense: number; agility: number }; itemIds: (number | null)[]; powders: { element: string; tier: number }[][] }) {
     let detectedClass = classType
     const weaponId = result.itemIds[4]
     if (weaponId !== null) {
       const weaponItem = getItemById(weaponId)
       if (weaponItem?.classReq) detectedClass = weaponItem.classReq
     }
-
     setClass(detectedClass)
     setLevel(result.level)
     setSkillPoints(result.skillPoints)
-
     for (const slot of OUR_SLOTS) setEquipment(slot, null)
-
     for (let i = 0; i < 9; i++) {
       const slot = OUR_SLOTS[i]
       const itemId = result.itemIds[i]
@@ -65,20 +66,14 @@ export function BuildShareBar() {
         const item = getItemById(itemId)
         if (item) {
           setEquipment(slot, item)
-          if (result.powders[i].length > 0) setPowders(slot, result.powders[i])
+          if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i] as { element: import('../../data/items').Element; tier: number }[])
         }
       }
     }
-
-    // Clear hash after loading so it doesn't reload on re-mount
-    window.history.replaceState(null, '', window.location.pathname)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoaded])
+  }
 
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(shareUrl)
-    } catch {
+    try { await navigator.clipboard.writeText(shareUrl) } catch {
       const input = document.createElement('input')
       input.value = shareUrl
       document.body.appendChild(input)
@@ -90,102 +85,75 @@ export function BuildShareBar() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  function applyImport(hash: string) {
-    const result = decodeWynnBuilderHash(hash)
-    if (!result) {
-      setImportStatus('error')
-      setTimeout(() => setImportStatus('idle'), 2000)
-      return
-    }
+  function handleImport() {
+    const input = importUrl.trim()
+    if (!input) { setImportStatus('error'); setTimeout(() => setImportStatus('idle'), 2000); return }
 
-    let detectedClass = classType
-    const weaponId = result.itemIds[4]
-    if (weaponId !== null) {
-      const weaponItem = getItemById(weaponId)
-      if (weaponItem?.classReq) detectedClass = weaponItem.classReq
-    }
-
-    setClass(detectedClass)
-    setLevel(result.level)
-    setSkillPoints(result.skillPoints)
-
-    for (const slot of OUR_SLOTS) setEquipment(slot, null)
-
-    for (let i = 0; i < 9; i++) {
-      const slot = OUR_SLOTS[i]
-      const itemId = result.itemIds[i]
-      if (itemId !== null) {
-        const item = getItemById(itemId)
-        if (item) {
-          setEquipment(slot, item)
-          if (result.powders[i].length > 0) setPowders(slot, result.powders[i])
-        }
+    const hash = extractWynnBuilderHash(input)
+    if (hash) {
+      const result = decodeWynnBuilderHash(hash)
+      if (result) {
+        applyResult(result)
+        setImportStatus('success')
+        setImportUrl('')
+        setShowImport(false)
+        setTimeout(() => setImportStatus('idle'), 2000)
+        return
       }
     }
 
-    setImportStatus('success')
-    setImportUrl('')
+    setImportStatus('error')
     setTimeout(() => setImportStatus('idle'), 2000)
   }
 
-  function handleImport() {
-    const hash = extractWynnBuilderHash(importUrl.trim())
-    if (!hash) {
-      setImportStatus('error')
-      setTimeout(() => setImportStatus('idle'), 2000)
-      return
-    }
-    applyImport(hash)
-  }
-
   return (
-    <GlassCard padding="sm">
-      <h3 className="text-sm font-medium text-text-secondary mb-2">Share Build</h3>
-      <div className="flex gap-2 mb-3">
-        <input
-          readOnly
-          value={shareUrl}
-          className="flex-1 bg-white/5 border border-white/[0.08] rounded-lg px-3 py-1.5 text-xs text-text-muted font-mono truncate outline-none"
-        />
-        <button
-          onClick={handleCopy}
-          className="px-4 py-1.5 rounded-full bg-white text-black text-xs font-medium hover:bg-white/90 transition-colors shrink-0 cursor-pointer"
-        >
-          {copied ? 'Copied!' : 'Copy'}
-        </button>
-      </div>
+    <div className="flex items-center gap-2">
+      <button
+        onClick={handleCopy}
+        className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+          copied
+            ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+            : 'bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25'
+        }`}
+      >
+        {copied ? 'Copied!' : 'Share'}
+      </button>
 
-      {/* WynnBuilder import - same format now */}
-      <div className="border-t border-white/[0.06] pt-2.5">
-        <h4 className="text-xs text-text-muted mb-1.5">Import from WynnBuilder / paste URL hash</h4>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={importUrl}
-            onChange={(e) => {
-              setImportUrl(e.target.value)
-              setImportStatus('idle')
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleImport()
-            }}
-            placeholder="Paste WynnBuilder URL or hash..."
-            className="flex-1 bg-white/5 border border-white/[0.08] rounded-lg px-3 py-1.5 text-xs text-white placeholder-text-muted font-mono outline-none focus:border-glow-purple/50 transition-colors"
-          />
-          <button
-            onClick={handleImport}
-            className={`px-4 py-1.5 rounded-full text-xs font-medium transition-colors shrink-0 cursor-pointer ${
-              importStatus === 'success'
-                ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                : importStatus === 'error'
-                ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                : 'bg-white/[0.06] text-white border border-white/15 hover:bg-white/10'
-            }`}
-          >
-            {importStatus === 'success' ? 'Imported!' : importStatus === 'error' ? 'Invalid' : 'Import'}
-          </button>
-        </div>
+      <div className="relative">
+        <button
+          onClick={() => setShowImport(!showImport)}
+          className="px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-all cursor-pointer"
+        >
+          Import
+        </button>
+
+        {showImport && (
+          <div className="absolute right-0 top-full mt-2 z-50 rounded-xl p-3 w-80 border border-border" style={{ background: '#1a1025' }}>
+            <div className="text-xs text-text-muted mb-2">Paste WynnBuilder URL or hash</div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={importUrl}
+                onChange={(e) => { setImportUrl(e.target.value); setImportStatus('idle') }}
+                onKeyDown={(e) => { if (e.key === 'Enter') handleImport(); if (e.key === 'Escape') setShowImport(false) }}
+                placeholder="wynnbuilder.github.io/builder/#..."
+                className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary placeholder-text-muted font-mono outline-none focus:border-glow-purple/50 transition-colors"
+                autoFocus
+              />
+              <button
+                onClick={handleImport}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer ${
+                  importStatus === 'success' ? 'bg-green-500/20 text-green-400'
+                  : importStatus === 'error' ? 'bg-red-500/20 text-red-400'
+                  : 'bg-glow-purple/20 text-glow-purple hover:bg-glow-purple/30'
+                }`}
+              >
+                {importStatus === 'success' ? 'Done!' : importStatus === 'error' ? 'Invalid' : 'Go'}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
-    </GlassCard>
+    </div>
   )
 }

@@ -100,7 +100,6 @@ export function Tooltip({
 
   // Arrow styles
   const arrowPosition: Record<string, string | number> = { position: "absolute" as const, width: 8, height: 8 };
-  const arrowBorder = "border-white/[0.12]";
   switch (position) {
     case "top":
       Object.assign(arrowPosition, { bottom: -4, left: "50%", transform: "translateX(-50%) rotate(45deg)" });
@@ -136,10 +135,10 @@ export function Tooltip({
               exit={{ opacity: 0, ...translateMap[position].initial }}
               transition={{ duration: 0.15, ease: "easeOut" }}
             >
-              <div className="relative glass-strong rounded-lg px-3 py-2 text-sm text-white shadow-lg">
+              <div className="relative glass-strong rounded-lg px-3 py-2 text-sm text-text-primary shadow-lg">
                 {content}
                 <div
-                  className={`bg-white/[0.08] ${arrowBorder}`}
+                  className="bg-surface-light border-border"
                   style={arrowPosition as React.CSSProperties}
                 />
               </div>

@@ -87,8 +87,7 @@ export function PowderSelector({ slot }: PowderSelectorProps) {
           return (
             <div
               key={i}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-text-dim text-[10px]"
-              style={{ border: "2px dashed rgba(255,255,255,0.15)" }}
+              className="w-7 h-7 rounded-full flex items-center justify-center text-text-dim text-[10px] border-2 border-dashed border-border"
             >
               +
             </div>

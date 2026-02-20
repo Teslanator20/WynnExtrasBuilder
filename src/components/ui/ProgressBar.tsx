@@ -37,7 +37,7 @@ export function ProgressBar({
           )}
         </div>
       )}
-      <div className={`w-full bg-white/5 rounded-full overflow-hidden ${sizeClasses[size]}`}>
+      <div className={`w-full bg-surface rounded-full overflow-hidden ${sizeClasses[size]}`}>
         <div
           className="h-full rounded-full transition-[width] duration-300 ease-out"
           style={{

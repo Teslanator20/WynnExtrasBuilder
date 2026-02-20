@@ -83,15 +83,15 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
             }
           }}
           placeholder={`Search ${label}...`}
-          className="w-full rounded-md text-xs text-white bg-white/5 border border-white/[0.08] placeholder-text-muted outline-none focus:border-glow-purple/50 px-2 py-1.5"
+          className="w-full rounded-md text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-2 py-1.5"
         />
         {results.length > 0 && (
-          <div className="absolute top-full left-0 right-0 z-50 mt-1 glass-strong rounded-lg overflow-hidden max-h-[200px] overflow-y-auto">
+          <div className="absolute top-full left-0 right-0 z-50 mt-1 rounded-lg overflow-hidden max-h-[200px] overflow-y-auto border border-border" style={{ background: '#1a1025' }}>
             {results.map((tome) => (
               <button
                 key={tome.id}
                 type="button"
-                className="w-full text-left px-2 py-1.5 hover:bg-white/10 cursor-pointer transition-colors text-xs flex items-center gap-1.5"
+                className="w-full text-left px-2 py-1.5 hover:bg-surface-hover cursor-pointer transition-colors text-xs flex items-center gap-1.5"
                 onClick={() => {
                   setTome(slot, tome.name)
                   setSearching(false)
@@ -125,8 +125,8 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
       className={`w-full text-left rounded-md p-1.5 transition-all cursor-pointer
         ${
           isFilled
-            ? "glass-light hover:bg-white/8"
-            : "border border-dashed border-white/10 hover:border-white/25 hover:bg-white/3"
+            ? "glass-light hover:bg-surface-hover"
+            : "border border-dashed border-border hover:border-glow-purple/30 hover:bg-surface"
         }`}
       title={isFilled ? `${label}: ${tomeName} - Click to remove` : `${label} - Click to select`}
     >

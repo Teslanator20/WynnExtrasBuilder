@@ -41,7 +41,7 @@ export function Dropdown({
               <button
                 key={item.id}
                 type="button"
-                className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-white/10 cursor-pointer transition-colors duration-150 text-left"
+                className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-hover cursor-pointer transition-colors duration-150 text-left"
                 onClick={() => onSelect(item.id)}
               >
                 {item.color && (
@@ -51,7 +51,7 @@ export function Dropdown({
                   />
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm text-white truncate">
+                  <div className="text-sm text-text-primary truncate">
                     {item.label}
                   </div>
                   {item.sublabel && (
