@@ -134,6 +134,14 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
   const gridWidth = GRID_PAD_X * 2 + COLS * COL_GAP
   const gridHeight = GRID_PAD_Y * 2 + (maxRow + 1) * ROW_GAP
 
+  // Center tree horizontally on mobile after render / class change
+  useEffect(() => {
+    if (!containerRef.current || nodes.length === 0) return
+    const container = containerRef.current
+    const scrollLeft = (gridWidth - container.clientWidth) / 2
+    if (scrollLeft > 0) container.scrollLeft = scrollLeft
+  }, [nodes, gridWidth])
+
   const connections = useMemo(() => {
     const lines: { x1: number; y1: number; x2: number; y2: number; active: boolean }[] = []
     for (const node of nodes) {

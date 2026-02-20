@@ -35,6 +35,7 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
   const classType = useBuildStore((s) => s.classType)
   const skillPoints = useBuildStore((s) => s.skillPoints)
   const allEquipment = useBuildStore((s) => s.equipment)
+  const savedCraftedItems = useBuildStore((s) => s.savedCraftedItems)
   const searchItems = useDataStore((s) => s.searchItems)
   const getItemsByType = useDataStore((s) => s.getItemsByType)
 
@@ -68,6 +69,14 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
     const t = slotToItemType(slot)
     return Array.isArray(t) ? t : [t]
   }, [slot, classType])
+
+  // Saved crafted items matching this slot's types
+  const matchedCraftedItems = useMemo(() => {
+    const q = query.toLowerCase().trim()
+    return savedCraftedItems.filter(item =>
+      validTypes.includes(item.type) && (!q || item.name.toLowerCase().includes(q))
+    )
+  }, [savedCraftedItems, validTypes, query])
 
   const results = useMemo(() => {
     let pool: Item[]
@@ -153,7 +162,41 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
       </div>
 
       <div className="overflow-y-auto max-h-[400px] border-t border-border">
-        {results.length === 0 ? (
+        {matchedCraftedItems.length > 0 && (
+          <>
+            <div className="px-3 py-1 text-[10px] text-text-muted uppercase tracking-wider bg-glow-purple/5 border-b border-border">
+              Saved Crafted
+            </div>
+            {matchedCraftedItems.map((item) => {
+              const reqText = getSkillReqText(item)
+              const equippable = canEquip(item)
+              return (
+                <button
+                  key={`crafted-${item.name}`}
+                  type="button"
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-hover cursor-pointer transition-colors duration-150 text-left ${!equippable ? 'opacity-55' : ''}`}
+                  onClick={() => handleSelect(item)}
+                >
+                  <span className="w-[3px] self-stretch rounded-full shrink-0" style={{ backgroundColor: RARITY_COLORS[item.rarity] }} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium truncate" style={{ color: RARITY_COLORS[item.rarity] }}>
+                      {item.name}
+                    </div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-text-muted">Lv. {item.level}</span>
+                      <span className="text-text-dim opacity-50">|</span>
+                      <span className="text-glow-purple/70">crafted</span>
+                      {reqText && <><span className="text-text-dim opacity-50">|</span><span className={equippable ? 'text-text-muted' : 'text-red-400'}>{reqText}</span></>}
+                    </div>
+                  </div>
+                  {!equippable && <span className="text-red-400 text-[10px] shrink-0">⚠</span>}
+                </button>
+              )
+            })}
+            {results.length > 0 && <div className="border-t border-border" />}
+          </>
+        )}
+        {results.length === 0 && matchedCraftedItems.length === 0 ? (
           <div className="px-4 py-6 text-center text-sm text-text-muted">No items found</div>
         ) : (
           results.map((item) => {
