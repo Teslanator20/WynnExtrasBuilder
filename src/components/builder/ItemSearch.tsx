@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import type { EquipmentSlot } from '../../store/buildStore'
 import { useBuildStore, slotToItemType, classToWeaponType } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
-import type { Item, ClassType } from '../../data/items'
+import type { Item, ClassType, SkillPoints } from '../../data/items'
 import { RARITY_COLORS } from '../../theme/colors'
 
 interface ItemSearchProps {
@@ -18,7 +18,6 @@ const SKILL_LABELS: Record<string, string> = {
   agility: 'Agi',
 }
 
-// Map weapon type to class for auto-switching
 const WEAPON_TO_CLASS: Record<string, ClassType> = {
   spear: 'warrior',
   bow: 'archer',
@@ -34,95 +33,106 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
   const setEquipment = useBuildStore((s) => s.setEquipment)
   const setClass = useBuildStore((s) => s.setClass)
   const classType = useBuildStore((s) => s.classType)
+  const skillPoints = useBuildStore((s) => s.skillPoints)
+  const allEquipment = useBuildStore((s) => s.equipment)
   const searchItems = useDataStore((s) => s.searchItems)
   const getItemsByType = useDataStore((s) => s.getItemsByType)
 
+  // Effective SP = manual + bonuses from all currently equipped items
+  const effectiveSP = useMemo<SkillPoints>(() => {
+    const bonuses = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
+    for (const equippedItem of Object.values(allEquipment)) {
+      if (!equippedItem) continue
+      for (const [skill, val] of Object.entries(equippedItem.skillBonuses)) {
+        if (val) bonuses[skill as keyof SkillPoints] += val
+      }
+    }
+    return {
+      strength: skillPoints.strength + bonuses.strength,
+      dexterity: skillPoints.dexterity + bonuses.dexterity,
+      intelligence: skillPoints.intelligence + bonuses.intelligence,
+      defense: skillPoints.defense + bonuses.defense,
+      agility: skillPoints.agility + bonuses.agility,
+    }
+  }, [skillPoints, allEquipment])
+
+  function canEquip(item: Item): boolean {
+    return Object.entries(item.skillReqs).every(
+      ([skill, req]) => !req || effectiveSP[skill as keyof SkillPoints] >= req
+    )
+  }
+
   // For weapon slot, only show the class-appropriate weapon type
   const validTypes = useMemo(() => {
-    if (slot === 'weapon') {
-      return [classToWeaponType(classType)]
-    }
+    if (slot === 'weapon') return [classToWeaponType(classType)]
     const t = slotToItemType(slot)
     return Array.isArray(t) ? t : [t]
   }, [slot, classType])
 
-  // Search results - show more items
   const results = useMemo(() => {
+    let pool: Item[]
     if (query.trim() === '') {
       const allItems: Item[] = []
-      for (const t of validTypes) {
-        allItems.push(...getItemsByType(t))
-      }
-      return allItems
-        .sort((a, b) => b.level - a.level)
-        .slice(0, 50)
+      for (const t of validTypes) allItems.push(...getItemsByType(t))
+      pool = allItems.sort((a, b) => b.level - a.level).slice(0, 50)
+    } else {
+      const allResults: Item[] = []
+      for (const t of validTypes) allResults.push(...searchItems(query, t))
+      const seen = new Set<string>()
+      pool = allResults
+        .filter((item) => { if (seen.has(item.name)) return false; seen.add(item.name); return true })
+        .sort((a, b) => {
+          const aStarts = a.name.toLowerCase().startsWith(query.toLowerCase())
+          const bStarts = b.name.toLowerCase().startsWith(query.toLowerCase())
+          if (aStarts !== bStarts) return aStarts ? -1 : 1
+          return b.level - a.level
+        })
+        .slice(0, 100)
     }
-
-    const allResults: Item[] = []
-    for (const t of validTypes) {
-      allResults.push(...searchItems(query, t))
-    }
-    const seen = new Set<string>()
-    return allResults
-      .filter((item) => {
-        if (seen.has(item.name)) return false
-        seen.add(item.name)
-        return true
-      })
-      .sort((a, b) => {
-        const aStarts = a.name.toLowerCase().startsWith(query.toLowerCase())
-        const bStarts = b.name.toLowerCase().startsWith(query.toLowerCase())
-        if (aStarts !== bStarts) return aStarts ? -1 : 1
-        return b.level - a.level
-      })
-      .slice(0, 100)
-  }, [query, validTypes, searchItems, getItemsByType])
+    // Equippable items first, unequippable items at the bottom
+    return pool.sort((a, b) => {
+      const aOk = canEquip(a)
+      const bOk = canEquip(b)
+      if (aOk === bOk) return 0
+      return aOk ? -1 : 1
+    })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, validTypes, searchItems, getItemsByType, effectiveSP])
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      inputRef.current?.focus()
-    }, 50)
+    const timer = setTimeout(() => inputRef.current?.focus(), 50)
     return () => clearTimeout(timer)
   }, [])
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        onClose()
-      }
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) onClose()
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [onClose])
 
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
+    function handleKeyDown(e: KeyboardEvent) { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [onClose])
 
   function handleSelect(item: Item) {
-    // Auto-switch class when selecting a weapon
     if (slot === 'weapon' && item.type in WEAPON_TO_CLASS) {
       const weaponClass = WEAPON_TO_CLASS[item.type]
-      if (weaponClass !== classType) {
-        setClass(weaponClass)
-      }
+      if (weaponClass !== classType) setClass(weaponClass)
     }
     setEquipment(slot, item)
     onClose()
   }
 
-  function getSkillReqDisplay(item: Item): string {
+  function getSkillReqText(item: Item): string {
     const reqs: string[] = []
     for (const [skill, val] of Object.entries(item.skillReqs)) {
-      if (val && val > 0) {
-        reqs.push(`${SKILL_LABELS[skill] || skill} ${val}`)
-      }
+      if (val && val > 0) reqs.push(`${SKILL_LABELS[skill] || skill} ${val}`)
     }
-    return reqs.join(', ')
+    return reqs.join(' · ')
   }
 
   return (
@@ -144,17 +154,18 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
 
       <div className="overflow-y-auto max-h-[400px] border-t border-border">
         {results.length === 0 ? (
-          <div className="px-4 py-6 text-center text-sm text-text-muted">
-            No items found
-          </div>
+          <div className="px-4 py-6 text-center text-sm text-text-muted">No items found</div>
         ) : (
           results.map((item) => {
-            const skillReqs = getSkillReqDisplay(item)
+            const reqText = getSkillReqText(item)
+            const equippable = canEquip(item)
             return (
               <button
                 key={item.name}
                 type="button"
-                className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-hover cursor-pointer transition-colors duration-150 text-left"
+                className={`w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-hover cursor-pointer transition-colors duration-150 text-left ${
+                  !equippable ? 'opacity-55' : ''
+                }`}
                 onClick={() => handleSelect(item)}
               >
                 <span
@@ -168,18 +179,23 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
                   >
                     {item.displayName || item.name}
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-text-muted">
-                    <span>Lv. {item.level}</span>
-                    <span className="opacity-50">|</span>
-                    <span className="capitalize">{item.type}</span>
-                    {skillReqs && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-text-muted">Lv. {item.level}</span>
+                    <span className="text-text-dim opacity-50">|</span>
+                    <span className="text-text-muted capitalize">{item.type}</span>
+                    {reqText && (
                       <>
-                        <span className="opacity-50">|</span>
-                        <span>{skillReqs}</span>
+                        <span className="text-text-dim opacity-50">|</span>
+                        <span className={equippable ? 'text-text-muted' : 'text-red-400'}>
+                          {reqText}
+                        </span>
                       </>
                     )}
                   </div>
                 </div>
+                {!equippable && (
+                  <span className="text-red-400 text-[10px] shrink-0">⚠</span>
+                )}
               </button>
             )
           })

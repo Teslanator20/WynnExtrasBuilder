@@ -128,7 +128,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
         {/* Rich tooltip on hover */}
         {isHovered && !isSearchOpen && (
           <div className="absolute left-full top-0 ml-2 z-50 pointer-events-none">
-            <ItemTooltip item={item} />
+            <ItemTooltip item={item} effectiveSP={effectiveSP} />
           </div>
         )}
 
