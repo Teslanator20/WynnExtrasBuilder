@@ -5,6 +5,7 @@ import type { Item, ItemType } from '../data/items'
 import type { ParsedTome, ParsedAspect } from '../data/parser'
 import type { AbilityNode } from '../data/atree'
 import type { ItemSet } from '../data/sets'
+import type { CraftingRecipe, CraftingIngredient, CraftingSkill } from '../data/crafting'
 
 interface DataState {
   // Loading state
@@ -24,6 +25,8 @@ interface DataState {
   atreeData: Record<string, AbilityNode[]>
   sets: ItemSet[]
   setsByName: Map<string, ItemSet>
+  recipes: CraftingRecipe[]
+  ingredients: CraftingIngredient[]
 
   // Actions
   setLoading: (loading: boolean) => void
@@ -33,6 +36,8 @@ interface DataState {
   setAspects: (aspects: ParsedAspect[]) => void
   setAtreeData: (data: Record<string, AbilityNode[]>) => void
   setSets: (sets: ItemSet[]) => void
+  setRecipes: (recipes: CraftingRecipe[]) => void
+  setIngredients: (ingredients: CraftingIngredient[]) => void
 
   // Queries
   searchItems: (query: string, type?: ItemType) => Item[]
@@ -41,6 +46,7 @@ interface DataState {
   getItemsByType: (type: ItemType) => Item[]
   searchTomes: (query: string, type?: string) => ParsedTome[]
   getAspectsForClass: (className: string) => ParsedAspect[]
+  searchIngredients: (query: string, skill?: CraftingSkill) => CraftingIngredient[]
 }
 
 export const useDataStore = create<DataState>((set, get) => ({
@@ -59,6 +65,8 @@ export const useDataStore = create<DataState>((set, get) => ({
   atreeData: {},
   sets: [],
   setsByName: new Map(),
+  recipes: [],
+  ingredients: [],
 
   setLoading: (isLoading) => set({ isLoading }),
   setError: (error) => set({ error }),
@@ -112,6 +120,9 @@ export const useDataStore = create<DataState>((set, get) => ({
     }
     set({ sets, setsByName })
   },
+
+  setRecipes: (recipes) => set({ recipes }),
+  setIngredients: (ingredients) => set({ ingredients }),
 
   searchItems: (query, type) => {
     const { items } = get()
@@ -167,5 +178,21 @@ export const useDataStore = create<DataState>((set, get) => ({
 
   getAspectsForClass: (className) => {
     return get().aspectsByClass.get(className.toLowerCase()) || []
+  },
+
+  searchIngredients: (query, skill) => {
+    let pool = get().ingredients
+    if (skill) pool = pool.filter(i => i.skills.includes(skill))
+    const q = query.toLowerCase().trim()
+    if (!q) return pool.slice(0, 50)
+    return pool
+      .filter(i => i.displayName.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const aStarts = a.displayName.toLowerCase().startsWith(q)
+        const bStarts = b.displayName.toLowerCase().startsWith(q)
+        if (aStarts !== bStarts) return aStarts ? -1 : 1
+        return b.level - a.level
+      })
+      .slice(0, 50)
   },
 }))

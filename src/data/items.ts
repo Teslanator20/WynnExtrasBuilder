@@ -108,6 +108,9 @@ export interface Item {
 
   // Internal ID for encoding
   id: number
+
+  // Crafted items flag
+  isCrafted?: boolean
 }
 
 // Parsed item database
