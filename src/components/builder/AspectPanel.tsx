@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect, useCallback } from "react"
+import { useState, useMemo, useRef, useEffect } from "react"
 import { useBuildStore } from "../../store/buildStore"
 import { useDataStore } from "../../store/dataStore"
 import { GlassCard } from "../ui/GlassCard"
@@ -163,14 +163,26 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
 
 export function AspectPanel() {
   const classType = useBuildStore((s) => s.classType)
+  const aspectNames = useBuildStore((s) => s.aspects)
+  const setAspect = useBuildStore((s) => s.setAspect)
   const classLabel = classType.charAt(0).toUpperCase() + classType.slice(1)
-  const [selectedAspects, setSelectedAspects] = useState<(ParsedAspect | null)[]>(Array(ASPECT_SLOTS).fill(null))
+  const getAspectsForClass = useDataStore((s) => s.getAspectsForClass)
 
-  useEffect(() => { setSelectedAspects(Array(ASPECT_SLOTS).fill(null)) }, [classType])
+  // Resolve aspect names → ParsedAspect objects
+  const classAspectMap = useMemo(() => {
+    const map = new Map<string, ParsedAspect>()
+    for (const a of getAspectsForClass(classType)) map.set(a.name, a)
+    return map
+  }, [classType, getAspectsForClass])
 
-  const handleSelect = useCallback((index: number, aspect: ParsedAspect | null) => {
-    setSelectedAspects(prev => { const next = [...prev]; next[index] = aspect; return next })
-  }, [])
+  const selectedAspects = useMemo<(ParsedAspect | null)[]>(
+    () => aspectNames.map(name => (name ? (classAspectMap.get(name) ?? null) : null)),
+    [aspectNames, classAspectMap]
+  )
+
+  function handleSelect(index: number, aspect: ParsedAspect | null) {
+    setAspect(index, aspect?.name ?? null)
+  }
 
   return (
     <GlassCard padding="sm">

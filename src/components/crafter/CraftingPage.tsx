@@ -1,9 +1,10 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { useDataStore } from '../../store/dataStore'
-import { useBuildStore } from '../../store/buildStore'
+import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useLoadData } from '../../data/useLoadData'
 import { GlassCard } from '../ui/GlassCard'
 import { calculateCraft, craftedResultToItem } from '../../calc/crafting'
+import { encodeWynnBuilderHash } from '../../calc/encoding'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill, CraftingType } from '../../data/crafting'
 import { EQUIPPABLE_TYPES, SKILL_LABELS, TYPE_LABELS, INGRED_STAT_LABELS } from '../../data/crafting'
 import type { CraftingSlot } from '../../calc/crafting'
@@ -254,9 +255,10 @@ function CraftResultPanel({
 }: {
   recipe: CraftingRecipe | null
   slots: CraftingSlot[]
-  onAddToBuild: (name: string) => void
+  onAddToBuild: (name: string) => Promise<void>
 }) {
   const [itemName, setItemName] = useState('Crafted Item')
+  const [copied, setCopied] = useState(false)
 
   if (!recipe) {
     return (
@@ -296,10 +298,18 @@ function CraftResultPanel({
         />
         {isEquippable && (
           <button
-            onClick={() => onAddToBuild(itemName)}
-            className="px-3 py-1 rounded-full bg-glow-purple/20 border border-glow-purple/40 text-glow-purple text-xs font-medium hover:bg-glow-purple/30 transition-colors cursor-pointer shrink-0"
+            onClick={async () => {
+              await onAddToBuild(itemName)
+              setCopied(true)
+              setTimeout(() => setCopied(false), 2000)
+            }}
+            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
+              copied
+                ? 'bg-green-500/20 border-green-500/40 text-green-400'
+                : 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple hover:bg-glow-purple/30'
+            }`}
           >
-            Add to Build
+            {copied ? 'Copied!' : 'Add to Build'}
           </button>
         )}
       </div>
@@ -385,7 +395,7 @@ export function CraftingPage() {
     setSlots(prev => prev.map((s, i) => i === slotIdx ? { ingredient: null } : s))
   }
 
-  function handleAddToBuild(name: string) {
+  async function handleAddToBuild(name: string): Promise<void> {
     if (!selectedRecipe) return
     const result = calculateCraft(selectedRecipe, slots)
     const item = craftedResultToItem(result, name || 'Crafted Item')
@@ -397,8 +407,25 @@ export function CraftingPage() {
       RING: 'ring1', BRACELET: 'bracelet', NECKLACE: 'necklace',
     }
     const slot = slotMap[result.type]
-    if (slot) {
-      setEquipment(slot as Parameters<typeof setEquipment>[0], item)
+    if (!slot) return
+
+    setEquipment(slot as Parameters<typeof setEquipment>[0], item)
+
+    // Read updated build state and copy share URL to clipboard
+    const state = useBuildStore.getState()
+    const itemIds = EQUIPMENT_SLOTS.map(s => state.equipment[s]?.id ?? null)
+    const powderArrays = EQUIPMENT_SLOTS.map(s => state.powders[s])
+    const hash = encodeWynnBuilderHash({ itemIds, powders: powderArrays, skillPoints: state.skillPoints, level: state.level })
+    const url = `${window.location.origin}/builder#${hash}`
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      const input = document.createElement('input')
+      input.value = url
+      document.body.appendChild(input)
+      input.select()
+      document.execCommand('copy')
+      document.body.removeChild(input)
     }
   }
 

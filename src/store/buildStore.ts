@@ -73,6 +73,9 @@ interface BuildState {
   // Tomes
   tomes: Record<TomeSlot, string | null> // tome name or null
 
+  // Aspects (up to 5 per class, stored as aspect names or null)
+  aspects: (string | null)[]
+
   // Actions
   setLevel: (level: number) => void
   setClass: (classType: ClassType) => void
@@ -86,6 +89,8 @@ interface BuildState {
   setSkillPoints: (points: SkillPoints) => void
   resetSkillPoints: () => void
   setTome: (slot: TomeSlot, tomeName: string | null) => void
+  setAspect: (index: number, name: string | null) => void
+  setAspects: (aspects: (string | null)[]) => void
   resetBuild: () => void
 }
 
@@ -145,10 +150,11 @@ export const useBuildStore = create<BuildState>((set) => ({
   powders: emptyPowders(),
   skillPoints: emptySkillPoints(),
   tomes: emptyTomes(),
+  aspects: Array(5).fill(null),
 
   setLevel: (level) => set({ level: Math.max(1, Math.min(106, level)) }),
 
-  setClass: (classType) => set({ classType }),
+  setClass: (classType) => set({ classType, aspects: Array(5).fill(null) }),
 
   setEquipment: (slot, item) => set((state) => ({
     equipment: { ...state.equipment, [slot]: item },
@@ -199,6 +205,14 @@ export const useBuildStore = create<BuildState>((set) => ({
     tomes: { ...state.tomes, [slot]: tomeName },
   })),
 
+  setAspect: (index, name) => set((state) => {
+    const next = [...state.aspects]
+    next[index] = name
+    return { aspects: next }
+  }),
+
+  setAspects: (aspects) => set({ aspects }),
+
   resetBuild: () => set({
     level: 106,
     classType: 'warrior',
@@ -206,6 +220,7 @@ export const useBuildStore = create<BuildState>((set) => ({
     powders: emptyPowders(),
     skillPoints: emptySkillPoints(),
     tomes: emptyTomes(),
+    aspects: Array(5).fill(null),
   }),
 }))
 
