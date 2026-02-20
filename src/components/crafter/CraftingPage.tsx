@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useDataStore } from '../../store/dataStore'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useLoadData } from '../../data/useLoadData'
@@ -31,9 +32,7 @@ function IngredientSlotCard({
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const dropdownRef = useRef<HTMLDivElement>(null)
-  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const searchIngredients = useDataStore(s => s.searchIngredients)
 
   const results = useMemo(() => {
@@ -42,10 +41,6 @@ function IngredientSlotCard({
   }, [searching, query, searchIngredients, recipeSkill])
 
   function openSearch() {
-    if (buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect()
-      setDropdownPos({ top: rect.bottom + 4, left: rect.left, width: Math.max(rect.width, 260) })
-    }
     setSearching(true)
   }
 
@@ -56,8 +51,7 @@ function IngredientSlotCard({
   useEffect(() => {
     if (!searching) return
     function handleClick(e: MouseEvent) {
-      const target = e.target as Node
-      if (!inputRef.current?.contains(target) && !dropdownRef.current?.contains(target) && !buttonRef.current?.contains(target)) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setSearching(false)
         setQuery('')
       }
@@ -67,9 +61,8 @@ function IngredientSlotCard({
   }, [searching])
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
-        ref={buttonRef}
         onClick={() => ingredient ? onClear(slotIdx) : openSearch()}
         className={`w-full text-left rounded-lg p-2 transition-all cursor-pointer min-h-[64px] ${
           ingredient
@@ -102,16 +95,10 @@ function IngredientSlotCard({
         )}
       </button>
 
-      {searching && dropdownPos && (
+      {searching && (
         <div
-          ref={dropdownRef}
-          style={{
-            position: 'fixed',
-            top: dropdownPos.top,
-            left: dropdownPos.left,
-            width: dropdownPos.width,
-            zIndex: 99999,
-          }}
+          className="absolute left-0 z-50 top-full mt-1 w-full"
+          style={{ minWidth: '240px' }}
         >
           <input
             ref={inputRef}
@@ -120,11 +107,11 @@ function IngredientSlotCard({
             onChange={e => setQuery(e.target.value)}
             onKeyDown={e => e.key === 'Escape' && (setSearching(false), setQuery(''))}
             placeholder="Search ingredients..."
-            className="w-full rounded-t-md text-xs text-white bg-[#1a0a2e] border border-white/20 placeholder-text-muted outline-none focus:border-glow-purple/60 px-2 py-1.5"
+            className="w-full rounded-t-md text-xs text-white bg-bg-deep border border-white/20 placeholder-text-muted outline-none focus:border-glow-purple/60 px-2 py-1.5"
           />
           <div
-            className="glass-strong rounded-b-lg overflow-hidden max-h-[240px] overflow-y-auto"
-            style={{ border: '1px solid rgba(255,255,255,0.12)', borderTop: 'none' }}
+            className="glass-strong rounded-b-lg overflow-y-auto"
+            style={{ border: '1px solid rgba(255,255,255,0.12)', borderTop: 'none', maxHeight: '220px' }}
           >
             {results.length === 0 ? (
               <div className="px-3 py-2 text-xs text-text-muted">No ingredients found</div>
@@ -377,6 +364,7 @@ export function CraftingPage() {
   const { isLoading } = useLoadData()
   const recipes = useDataStore(s => s.recipes)
   const setEquipment = useBuildStore(s => s.setEquipment)
+  const navigate = useNavigate()
 
   const [selectedRecipe, setSelectedRecipe] = useState<CraftingRecipe | null>(null)
   const [slots, setSlots] = useState<CraftingSlot[]>(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
@@ -411,7 +399,7 @@ export function CraftingPage() {
 
     setEquipment(slot as Parameters<typeof setEquipment>[0], item)
 
-    // Read updated build state and copy share URL to clipboard
+    // Encode the current build as a WynnBuilder-compatible hash and copy to clipboard
     const state = useBuildStore.getState()
     const itemIds = EQUIPMENT_SLOTS.map(s => state.equipment[s]?.id ?? null)
     const powderArrays = EQUIPMENT_SLOTS.map(s => state.powders[s])
@@ -427,6 +415,9 @@ export function CraftingPage() {
       document.execCommand('copy')
       document.body.removeChild(input)
     }
+
+    // Navigate to the builder so the user can see their updated build
+    navigate('/builder')
   }
 
   if (isLoading) {
