@@ -28,6 +28,7 @@ export function SkillPointPanel() {
   const equipment = useBuildStore((s) => s.equipment)
   const powders = useBuildStore((s) => s.powders)
   const level = useBuildStore((s) => s.level)
+  const guildTomeSP = useBuildStore((s) => s.guildTomeSkillPoints)
 
   const totalUsed = getTotalAssignedPoints(skillPoints)
   const maxSP = getMaxSkillPoints(level)
@@ -43,12 +44,12 @@ export function SkillPointPanel() {
     [equipment, powders, level]
   )
   const effectiveSP = useMemo<SkillPoints>(() => ({
-    strength: skillPoints.strength + stats.skillBonuses.strength,
-    dexterity: skillPoints.dexterity + stats.skillBonuses.dexterity,
-    intelligence: skillPoints.intelligence + stats.skillBonuses.intelligence,
-    defense: skillPoints.defense + stats.skillBonuses.defense,
-    agility: skillPoints.agility + stats.skillBonuses.agility,
-  }), [skillPoints, stats.skillBonuses])
+    strength: skillPoints.strength + stats.skillBonuses.strength + guildTomeSP.strength,
+    dexterity: skillPoints.dexterity + stats.skillBonuses.dexterity + guildTomeSP.dexterity,
+    intelligence: skillPoints.intelligence + stats.skillBonuses.intelligence + guildTomeSP.intelligence,
+    defense: skillPoints.defense + stats.skillBonuses.defense + guildTomeSP.defense,
+    agility: skillPoints.agility + stats.skillBonuses.agility + guildTomeSP.agility,
+  }), [skillPoints, stats.skillBonuses, guildTomeSP])
 
   function handleAutoAssign() {
     const result = optimizeSkillPoints(equipment, maxSP)
@@ -81,7 +82,7 @@ export function SkillPointPanel() {
           const isMet = !req || effective >= req
           const barColor = isMet ? skill.color : '#FF5555'
           const needMore = !isMet ? req - effective : 0
-          const hasBonus = stats.skillBonuses[skill.key] !== 0
+          const hasBonus = stats.skillBonuses[skill.key] !== 0 || guildTomeSP[skill.key] !== 0
 
           return (
             <div
@@ -168,16 +169,23 @@ export function SkillPointPanel() {
                 )}
               </div>
 
-              {/* Item bonus indicator — shown when items provide bonus to this skill */}
+              {/* Bonus indicator — shown when items or guild tome provide bonus to this skill */}
               {hasBonus && (
                 <div className="text-[9px] mt-1 text-text-dim">
                   {value} manual
-                  <span
-                    className="ml-1"
-                    style={{ color: stats.skillBonuses[skill.key] > 0 ? '#55FF55' : '#FF5555' }}
-                  >
-                    {stats.skillBonuses[skill.key] > 0 ? '+' : ''}{stats.skillBonuses[skill.key]} items
-                  </span>
+                  {stats.skillBonuses[skill.key] !== 0 && (
+                    <span
+                      className="ml-1"
+                      style={{ color: stats.skillBonuses[skill.key] > 0 ? '#55FF55' : '#FF5555' }}
+                    >
+                      {stats.skillBonuses[skill.key] > 0 ? '+' : ''}{stats.skillBonuses[skill.key]} items
+                    </span>
+                  )}
+                  {guildTomeSP[skill.key] > 0 && (
+                    <span className="ml-1" style={{ color: '#FFAA00' }}>
+                      +{guildTomeSP[skill.key]} guild
+                    </span>
+                  )}
                   <span className="ml-1">= {effective} effective</span>
                 </div>
               )}

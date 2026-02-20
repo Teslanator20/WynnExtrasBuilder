@@ -74,7 +74,7 @@ export function Tooltip({
     right: { initial: { x: "-4px", y: "-50%" }, animate: { x: "0px", y: "-50%" } },
   };
 
-  const positionStyle: Record<string, string | number> = { position: "fixed", zIndex: 9999 };
+  const positionStyle: Record<string, string | number> = { position: "fixed", zIndex: 99999 };
   switch (position) {
     case "top":
       positionStyle.left = coords.x;

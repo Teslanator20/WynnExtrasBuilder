@@ -73,6 +73,9 @@ interface BuildState {
   // Tomes
   tomes: Record<TomeSlot, string | null> // tome name or null
 
+  // Guild tome skill point bonuses (+0 to +4 per skill)
+  guildTomeSkillPoints: SkillPoints
+
   // Aspects (up to 5 per class, stored as aspect names or null)
   aspects: (string | null)[]
 
@@ -98,6 +101,7 @@ interface BuildState {
   setSkillPoints: (points: SkillPoints) => void
   resetSkillPoints: () => void
   setTome: (slot: TomeSlot, tomeName: string | null) => void
+  setGuildTomeSkillPoint: (skill: keyof SkillPoints, value: number) => void
   setAspect: (index: number, name: string | null) => void
   setAspects: (aspects: (string | null)[]) => void
   setBuildName: (name: string) => void
@@ -164,6 +168,7 @@ export const useBuildStore = create<BuildState>((set) => ({
   powders: emptyPowders(),
   skillPoints: emptySkillPoints(),
   tomes: emptyTomes(),
+  guildTomeSkillPoints: emptySkillPoints(),
   aspects: Array(5).fill(null),
   buildName: 'My Build',
   isFavorited: false,
@@ -223,6 +228,13 @@ export const useBuildStore = create<BuildState>((set) => ({
     tomes: { ...state.tomes, [slot]: tomeName },
   })),
 
+  setGuildTomeSkillPoint: (skill, value) => set((state) => ({
+    guildTomeSkillPoints: {
+      ...state.guildTomeSkillPoints,
+      [skill]: Math.max(0, Math.min(4, value)),
+    },
+  })),
+
   setAspect: (index, name) => set((state) => {
     const next = [...state.aspects]
     next[index] = name
@@ -258,6 +270,7 @@ export const useBuildStore = create<BuildState>((set) => ({
     powders: emptyPowders(),
     skillPoints: emptySkillPoints(),
     tomes: emptyTomes(),
+    guildTomeSkillPoints: emptySkillPoints(),
     aspects: Array(5).fill(null),
     buildName: 'My Build',
     isFavorited: false,

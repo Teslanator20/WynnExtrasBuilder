@@ -1,21 +1,17 @@
 import { useState, useMemo, useRef, useEffect } from "react"
 import { useBuildStore } from "../../store/buildStore"
 import { useDataStore } from "../../store/dataStore"
-import { TOME_SLOTS, getTomeSlotLabel, type TomeSlot } from "../../data/tomes"
+import { getTomeSlotLabel, type TomeSlot } from "../../data/tomes"
+import type { SkillPoints } from "../../data/items"
 import { GlassCard } from "../ui/GlassCard"
 import { RARITY_COLORS } from '../../theme/colors'
 
 const WEAPON_TOME_SLOTS: TomeSlot[] = ["weapon_tome_1"]
 const ARMOR_TOME_SLOTS: TomeSlot[] = ["armor_tome_1"]
-const GUILD_TOME_SLOTS: TomeSlot[] = TOME_SLOTS.filter((s) =>
-  s.startsWith("guild_tome_")
-)
 
-// Map slot categories to tome types from the data
 function slotToTomeTypes(slot: TomeSlot): string[] {
   if (slot === 'weapon_tome_1') return ['weaponTome']
   if (slot === 'armor_tome_1') return ['armorTome']
-  // Guild tome slots accept all guild-related tomes
   return ['guildTome', 'mobXpTome', 'dungeonXpTome', 'gatherXpTome', 'lootrunTome']
 }
 
@@ -39,7 +35,6 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
   const results = useMemo(() => {
     if (!searching) return []
     const allResults = validTypes.flatMap(t => searchTomes(query, t))
-    // Deduplicate
     const seen = new Set<string>()
     return allResults.filter(t => {
       if (seen.has(t.name)) return false
@@ -49,9 +44,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
   }, [searching, query, validTypes, searchTomes])
 
   useEffect(() => {
-    if (searching) {
-      setTimeout(() => inputRef.current?.focus(), 50)
-    }
+    if (searching) setTimeout(() => inputRef.current?.focus(), 50)
   }, [searching])
 
   useEffect(() => {
@@ -77,10 +70,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              setSearching(false)
-              setQuery('')
-            }
+            if (e.key === 'Escape') { setSearching(false); setQuery('') }
           }}
           placeholder={`Search ${label}...`}
           className="w-full rounded-md text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-2 py-1.5"
@@ -92,11 +82,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
                 key={tome.id}
                 type="button"
                 className="w-full text-left px-2 py-1.5 hover:bg-surface-hover cursor-pointer transition-colors text-xs flex items-center gap-1.5"
-                onClick={() => {
-                  setTome(slot, tome.name)
-                  setSearching(false)
-                  setQuery('')
-                }}
+                onClick={() => { setTome(slot, tome.name); setSearching(false); setQuery('') }}
               >
                 <span
                   className="w-[2px] self-stretch rounded-full shrink-0"
@@ -115,18 +101,11 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
 
   return (
     <button
-      onClick={() => {
-        if (isFilled) {
-          setTome(slot, null)
-        } else {
-          setSearching(true)
-        }
-      }}
+      onClick={() => { if (isFilled) setTome(slot, null); else setSearching(true) }}
       className={`w-full text-left rounded-md p-1.5 transition-all cursor-pointer
-        ${
-          isFilled
-            ? "glass-light hover:bg-surface-hover"
-            : "border border-dashed border-border hover:border-glow-purple/30 hover:bg-surface"
+        ${isFilled
+          ? "glass-light hover:bg-surface-hover"
+          : "border border-dashed border-border hover:border-glow-purple/30 hover:bg-surface"
         }`}
       title={isFilled ? `${label}: ${tomeName} - Click to remove` : `${label} - Click to select`}
     >
@@ -138,6 +117,57 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
         </div>
       )}
     </button>
+  )
+}
+
+const GUILD_SKILLS: { key: keyof SkillPoints; label: string; color: string }[] = [
+  { key: 'strength',     label: 'STR', color: '#00AA00' },
+  { key: 'dexterity',    label: 'DEX', color: '#FFAA00' },
+  { key: 'intelligence', label: 'INT', color: '#55AAFF' },
+  { key: 'defense',      label: 'DEF', color: '#FF5555' },
+  { key: 'agility',      label: 'AGI', color: '#EEEEEE' },
+]
+
+function GuildTomeSelector() {
+  const guildTomeSkillPoints = useBuildStore((s) => s.guildTomeSkillPoints)
+  const setGuildTomeSkillPoint = useBuildStore((s) => s.setGuildTomeSkillPoint)
+
+  return (
+    <div className="space-y-1.5">
+      {GUILD_SKILLS.map(({ key, label, color }) => {
+        const current = guildTomeSkillPoints[key]
+        return (
+          <div key={key} className="flex items-center gap-2">
+            <span
+              className="text-[10px] font-bold w-7 shrink-0"
+              style={{ color }}
+            >
+              {label}
+            </span>
+            <div className="flex gap-1">
+              {[0, 1, 2, 3, 4].map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setGuildTomeSkillPoint(key, val)}
+                  className={`w-6 h-6 rounded text-[11px] font-mono transition-all cursor-pointer border ${
+                    current === val
+                      ? 'border-transparent text-bg-base font-bold'
+                      : 'border-border text-text-dim hover:border-glow-purple/40 hover:text-text-secondary'
+                  }`}
+                  style={current === val ? { backgroundColor: color, boxShadow: `0 0 6px ${color}66` } : {}}
+                >
+                  {val}
+                </button>
+              ))}
+            </div>
+            {current > 0 && (
+              <span className="text-[10px] text-text-muted">+{current}</span>
+            )}
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
@@ -157,7 +187,7 @@ export function TomePanel() {
       </div>
 
       {/* Armor Tome */}
-      <div className="mb-2">
+      <div className="mb-3">
         <span className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">
           Armor Tome
         </span>
@@ -166,16 +196,12 @@ export function TomePanel() {
         ))}
       </div>
 
-      {/* Guild Tomes */}
+      {/* Guild Tome */}
       <div>
-        <span className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">
-          Guild Tomes
+        <span className="text-[10px] text-text-muted uppercase tracking-wider block mb-2">
+          Guild Tome
         </span>
-        <div className="grid grid-cols-4 gap-1">
-          {GUILD_TOME_SLOTS.map((slot) => (
-            <TomeSlotCard key={slot} slot={slot} />
-          ))}
-        </div>
+        <GuildTomeSelector />
       </div>
     </GlassCard>
   )

@@ -232,3 +232,18 @@ export function craftedResultToItem(result: CraftedItemResult, name: string): It
     isCrafted: true,
   }
 }
+
+const CRAFTED_PREFIX = 'crafted:'
+
+export function encodeCraftedId(item: Item): string {
+  return CRAFTED_PREFIX + btoa(JSON.stringify(item))
+}
+
+export function decodeCraftedId(id: string): Item | null {
+  if (!id.startsWith(CRAFTED_PREFIX)) return null
+  try {
+    return JSON.parse(atob(id.slice(CRAFTED_PREFIX.length))) as Item
+  } catch {
+    return null
+  }
+}

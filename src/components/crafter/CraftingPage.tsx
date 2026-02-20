@@ -1,11 +1,9 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useDataStore } from '../../store/dataStore'
-import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
+import { useBuildStore } from '../../store/buildStore'
 import { useLoadData } from '../../data/useLoadData'
 import { GlassCard } from '../ui/GlassCard'
-import { calculateCraft, craftedResultToItem } from '../../calc/crafting'
-import { encodeWynnBuilderHash } from '../../calc/encoding'
+import { calculateCraft, craftedResultToItem, encodeCraftedId } from '../../calc/crafting'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill, CraftingType } from '../../data/crafting'
 import { EQUIPPABLE_TYPES, SKILL_LABELS, TYPE_LABELS, INGRED_STAT_LABELS } from '../../data/crafting'
 import type { CraftingSlot } from '../../calc/crafting'
@@ -296,7 +294,7 @@ function CraftResultPanel({
                 : 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple hover:bg-glow-purple/30'
             }`}
           >
-            {copied ? 'Copied!' : 'Add to Build'}
+            {copied ? 'Copied!' : 'Copy ID'}
           </button>
         )}
       </div>
@@ -363,8 +361,6 @@ function CraftResultPanel({
 export function CraftingPage() {
   const { isLoading } = useLoadData()
   const recipes = useDataStore(s => s.recipes)
-  const setEquipment = useBuildStore(s => s.setEquipment)
-  const navigate = useNavigate()
 
   const [selectedRecipe, setSelectedRecipe] = useState<CraftingRecipe | null>(null)
   const [slots, setSlots] = useState<CraftingSlot[]>(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
@@ -388,36 +384,21 @@ export function CraftingPage() {
     const result = calculateCraft(selectedRecipe, slots)
     const item = craftedResultToItem(result, name || 'Crafted Item')
 
-    // Map recipe type to equipment slot
-    const slotMap: Record<string, string> = {
-      HELMET: 'helmet', CHESTPLATE: 'chestplate', LEGGINGS: 'leggings', BOOTS: 'boots',
-      SPEAR: 'weapon', BOW: 'weapon', WAND: 'weapon', DAGGER: 'weapon', RELIK: 'weapon',
-      RING: 'ring1', BRACELET: 'bracelet', NECKLACE: 'necklace',
-    }
-    const slot = slotMap[result.type]
-    if (!slot) return
+    // Save to store so it's available in item search this session
+    useBuildStore.getState().saveCraftedItem(item)
 
-    setEquipment(slot as Parameters<typeof setEquipment>[0], item)
-
-    // Read updated build state and copy share URL to clipboard
-    const state = useBuildStore.getState()
-    const itemIds = EQUIPMENT_SLOTS.map(s => state.equipment[s]?.id ?? null)
-    const powderArrays = EQUIPMENT_SLOTS.map(s => state.powders[s])
-    const hash = encodeWynnBuilderHash({ itemIds, powders: powderArrays, skillPoints: state.skillPoints, level: state.level })
-    const url = `${window.location.origin}/builder#${hash}`
+    // Encode to a portable ID string and copy to clipboard
+    const id = encodeCraftedId(item)
     try {
-      await navigator.clipboard.writeText(url)
+      await navigator.clipboard.writeText(id)
     } catch {
       const input = document.createElement('input')
-      input.value = url
+      input.value = id
       document.body.appendChild(input)
       input.select()
       document.execCommand('copy')
       document.body.removeChild(input)
     }
-
-    // Navigate to the builder so the user can see their updated build
-    navigate('/builder')
   }
 
   if (isLoading) {

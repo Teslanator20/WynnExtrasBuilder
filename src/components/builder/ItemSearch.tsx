@@ -4,6 +4,7 @@ import { useBuildStore, slotToItemType, classToWeaponType } from '../../store/bu
 import { useDataStore } from '../../store/dataStore'
 import type { Item, ClassType, SkillPoints } from '../../data/items'
 import { RARITY_COLORS } from '../../theme/colors'
+import { decodeCraftedId } from '../../calc/crafting'
 
 interface ItemSearchProps {
   slot: EquipmentSlot
@@ -36,6 +37,7 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
   const skillPoints = useBuildStore((s) => s.skillPoints)
   const allEquipment = useBuildStore((s) => s.equipment)
   const savedCraftedItems = useBuildStore((s) => s.savedCraftedItems)
+  const saveCraftedItem = useBuildStore((s) => s.saveCraftedItem)
   const searchItems = useDataStore((s) => s.searchItems)
   const getItemsByType = useDataStore((s) => s.getItemsByType)
 
@@ -155,8 +157,20 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
           ref={inputRef}
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search items..."
+          onChange={(e) => {
+            const v = e.target.value
+            // If user pastes a crafted item ID, decode and equip it immediately
+            if (v.startsWith('crafted:')) {
+              const decoded = decodeCraftedId(v)
+              if (decoded && validTypes.includes(decoded.type)) {
+                saveCraftedItem(decoded)
+                handleSelect(decoded)
+                return
+              }
+            }
+            setQuery(v)
+          }}
+          placeholder="Search items or paste crafted ID..."
           className="w-full rounded-lg text-sm text-text-primary bg-surface border border-border placeholder-text-muted transition-all outline-none focus:border-glow-purple/50 px-4 py-2.5"
         />
       </div>
