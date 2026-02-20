@@ -1,4 +1,4 @@
-import type { Item, Element } from '../../data/items'
+import type { Item, Element, SkillPoints } from '../../data/items'
 import { RARITY_COLORS } from '../../theme/colors'
 import { getAttackSpeedDisplay } from '../../data/items'
 import { isPercentageStat, getStatDisplayName } from '../../calc/stats'
@@ -28,9 +28,18 @@ const SKILL_LABELS: Record<string, { label: string; color: string }> = {
   agility: { label: 'Agi', color: '#EEEEEE' },
 }
 
-export function ItemTooltip({ item }: { item: Item }) {
+interface ItemTooltipProps {
+  item: Item
+  /** When provided, colors skill requirements red/green based on whether they're met */
+  effectiveSP?: SkillPoints
+}
+
+export function ItemTooltip({ item, effectiveSP }: ItemTooltipProps) {
   const rarityColor = RARITY_COLORS[item.rarity]
   const rarityLabel = item.rarity.charAt(0).toUpperCase() + item.rarity.slice(1)
+
+  const hasSkillReqs = Object.values(item.skillReqs).some(v => v && v > 0)
+  const hasSkillBonuses = Object.entries(item.skillBonuses).some(([, v]) => v && v !== 0)
 
   return (
     <div
@@ -106,7 +115,6 @@ export function ItemTooltip({ item }: { item: Item }) {
         </div>
       )}
 
-      {/* Separator */}
       <div className="border-t border-border my-2" />
 
       {/* Requirements */}
@@ -114,22 +122,58 @@ export function ItemTooltip({ item }: { item: Item }) {
         <div className="text-text-muted">
           Level: <span className="text-text-primary">{item.level}</span>
         </div>
-        {Object.entries(item.skillReqs).map(([skill, val]) => {
+        {hasSkillReqs && Object.entries(item.skillReqs).map(([skill, val]) => {
           if (!val) return null
           const info = SKILL_LABELS[skill]
           if (!info) return null
+          const isMet = !effectiveSP || effectiveSP[skill as keyof SkillPoints] >= val
+          const current = effectiveSP?.[skill as keyof SkillPoints]
           return (
-            <div key={skill} className="text-text-muted">
-              {info.label} Req: <span style={{ color: info.color }}>{val}</span>
+            <div key={skill} className="flex justify-between">
+              <span className="text-text-muted">{info.label} Min</span>
+              <span style={{ color: isMet ? info.color : '#FF5555' }}>
+                {val}
+                {!isMet && current !== undefined && (
+                  <span className="text-text-dim ml-1">({current})</span>
+                )}
+              </span>
             </div>
           )
         })}
         {item.quest && (
           <div className="text-text-muted">
-            Quest: <span className="text-green-400">{item.quest}</span>
+            Quest: <span className="text-yellow-400">{item.quest}</span>
+          </div>
+        )}
+        {item.classReq && (
+          <div className="text-text-muted">
+            Class: <span className="text-text-primary capitalize">{item.classReq}</span>
           </div>
         )}
       </div>
+
+      {/* Skill bonuses */}
+      {hasSkillBonuses && (
+        <>
+          <div className="border-t border-border my-2" />
+          <div className="space-y-0.5">
+            {Object.entries(item.skillBonuses)
+              .filter(([, v]) => v && v !== 0)
+              .map(([skill, val]) => {
+                const info = SKILL_LABELS[skill]
+                if (!info) return null
+                return (
+                  <div key={skill} className="flex justify-between">
+                    <span style={{ color: info.color }}>{info.label} Bonus</span>
+                    <span style={{ color: (val as number) > 0 ? '#55FF55' : '#FF5555' }}>
+                      {(val as number) > 0 ? '+' : ''}{val}
+                    </span>
+                  </div>
+                )
+              })}
+          </div>
+        </>
+      )}
 
       {/* Identifications */}
       {item.identifications.length > 0 && (
@@ -164,7 +208,7 @@ export function ItemTooltip({ item }: { item: Item }) {
         <>
           <div className="border-t border-border my-2" />
           {item.majorIds.map(mid => (
-            <div key={mid} className="text-fabled font-semibold">{mid}</div>
+            <div key={mid} style={{ color: '#FF5555' }} className="font-semibold">{mid}</div>
           ))}
         </>
       )}
@@ -172,8 +216,13 @@ export function ItemTooltip({ item }: { item: Item }) {
       {/* Powder slots */}
       {item.powderSlots > 0 && (
         <div className="text-text-muted mt-2">
-          [{item.powderSlots}] Powder Slots
+          [{item.powderSlots}] Powder Slot{item.powderSlots !== 1 ? 's' : ''}
         </div>
+      )}
+
+      {/* Set */}
+      {item.set && (
+        <div className="mt-1" style={{ color: '#55FF55' }}>Part of {item.set} set</div>
       )}
 
       {/* Lore */}
@@ -181,7 +230,7 @@ export function ItemTooltip({ item }: { item: Item }) {
         <div className="text-text-dim italic mt-2">{item.lore}</div>
       )}
 
-      {/* Footer: rarity + type */}
+      {/* Footer: rarity + type + restriction */}
       <div className="border-t border-border mt-2 pt-2 flex justify-between">
         <span style={{ color: rarityColor }}>{rarityLabel} {item.type}</span>
         {item.restriction && (
