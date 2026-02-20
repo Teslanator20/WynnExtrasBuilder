@@ -65,7 +65,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                         key={i}
                         className="w-1.5 h-1.5 rounded-full"
                         style={{
-                          backgroundColor: i < powderCount ? '#B026FF' : 'rgba(255,255,255,0.15)',
+                          backgroundColor: i < powderCount ? 'var(--color-glow-purple)' : 'rgba(255,255,255,0.15)',
                         }}
                       />
                     ))}

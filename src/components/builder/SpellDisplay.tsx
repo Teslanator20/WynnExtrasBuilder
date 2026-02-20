@@ -192,7 +192,7 @@ export function SpellDisplay() {
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-text-primary">{spell.name}</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/20">
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-glow-purple/15 text-glow-purple border border-glow-purple/20">
                       {cost} mana
                     </span>
                   </div>
