@@ -76,6 +76,10 @@ interface BuildState {
   // Aspects (up to 5 per class, stored as aspect names or null)
   aspects: (string | null)[]
 
+  // Build metadata
+  buildName: string
+  isFavorited: boolean
+
   // Actions
   setLevel: (level: number) => void
   setClass: (classType: ClassType) => void
@@ -91,6 +95,11 @@ interface BuildState {
   setTome: (slot: TomeSlot, tomeName: string | null) => void
   setAspect: (index: number, name: string | null) => void
   setAspects: (aspects: (string | null)[]) => void
+  setBuildName: (name: string) => void
+  setFavorited: (fav: boolean) => void
+  // Active ability tree node IDs (shared with SpellDisplay for damage calc)
+  activeAbilityNodes: number[]
+  setActiveAbilityNodes: (ids: number[]) => void
   resetBuild: () => void
 }
 
@@ -151,10 +160,13 @@ export const useBuildStore = create<BuildState>((set) => ({
   skillPoints: emptySkillPoints(),
   tomes: emptyTomes(),
   aspects: Array(5).fill(null),
+  buildName: 'My Build',
+  isFavorited: false,
+  activeAbilityNodes: [],
 
   setLevel: (level) => set({ level: Math.max(1, Math.min(106, level)) }),
 
-  setClass: (classType) => set({ classType, aspects: Array(5).fill(null) }),
+  setClass: (classType) => set({ classType, aspects: Array(5).fill(null), activeAbilityNodes: [] }),
 
   setEquipment: (slot, item) => set((state) => ({
     equipment: { ...state.equipment, [slot]: item },
@@ -213,6 +225,12 @@ export const useBuildStore = create<BuildState>((set) => ({
 
   setAspects: (aspects) => set({ aspects }),
 
+  setBuildName: (name) => set({ buildName: name }),
+
+  setFavorited: (fav) => set({ isFavorited: fav }),
+
+  setActiveAbilityNodes: (ids) => set({ activeAbilityNodes: ids }),
+
   resetBuild: () => set({
     level: 106,
     classType: 'warrior',
@@ -221,6 +239,9 @@ export const useBuildStore = create<BuildState>((set) => ({
     skillPoints: emptySkillPoints(),
     tomes: emptyTomes(),
     aspects: Array(5).fill(null),
+    buildName: 'My Build',
+    isFavorited: false,
+    activeAbilityNodes: [],
   }),
 }))
 

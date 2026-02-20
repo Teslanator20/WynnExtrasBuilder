@@ -45,9 +45,52 @@ const ALL_CLASSES: { value: ClassType | ''; label: string }[] = [
   { value: 'shaman', label: 'Shaman' },
 ]
 
-type SortKey = 'level' | 'rarity' | 'name' | 'type'
+type SortKey = 'level' | 'rarity' | 'name' | 'type' | 'health' | 'powderSlots' | 'stat'
 
 const PAGE_SIZE = 60
+
+// Curated identification list with friendly labels for the stat filter
+const STAT_FILTER_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'Any stat...' },
+  { value: 'spellDamage', label: 'Spell Damage %' },
+  { value: 'rawSpellDamage', label: 'Spell Damage Raw' },
+  { value: 'mainAttackDamage', label: 'Main Attack Dmg %' },
+  { value: 'rawMainAttackDamage', label: 'Main Attack Raw' },
+  { value: 'healthRegen', label: 'Health Regen %' },
+  { value: 'rawHealthRegen', label: 'Health Regen Raw' },
+  { value: 'manaRegen', label: 'Mana Regen' },
+  { value: 'manaSteal', label: 'Mana Steal' },
+  { value: 'lifeSteal', label: 'Life Steal' },
+  { value: 'rawLifeSteal', label: 'Life Steal Raw' },
+  { value: 'rawHealth', label: 'Bonus HP' },
+  { value: 'walkSpeed', label: 'Walk Speed' },
+  { value: 'rawStrength', label: 'Strength' },
+  { value: 'rawDexterity', label: 'Dexterity' },
+  { value: 'rawIntelligence', label: 'Intelligence' },
+  { value: 'rawDefence', label: 'Defense' },
+  { value: 'rawAgility', label: 'Agility' },
+  { value: 'earthDamage', label: 'Earth Damage %' },
+  { value: 'thunderDamage', label: 'Thunder Damage %' },
+  { value: 'waterDamage', label: 'Water Damage %' },
+  { value: 'fireDamage', label: 'Fire Damage %' },
+  { value: 'airDamage', label: 'Air Damage %' },
+  { value: 'earthDefence', label: 'Earth Defense' },
+  { value: 'thunderDefence', label: 'Thunder Defense' },
+  { value: 'waterDefence', label: 'Water Defense' },
+  { value: 'fireDefence', label: 'Fire Defense' },
+  { value: 'airDefence', label: 'Air Defense' },
+  { value: 'xpBonus', label: 'XP Bonus' },
+  { value: 'lootBonus', label: 'Loot Bonus' },
+  { value: 'thorns', label: 'Thorns' },
+  { value: 'reflection', label: 'Reflection' },
+  { value: 'poison', label: 'Poison' },
+  { value: 'exploding', label: 'Exploding' },
+  { value: 'stealing', label: 'Stealing' },
+  { value: 'sprint', label: 'Sprint' },
+  { value: 'knockback', label: 'Knockback' },
+  { value: 'soulPointRegen', label: 'Soul Pt Regen' },
+  { value: 'jumpHeight', label: 'Jump Height' },
+]
 
 function getItemKey(item: Item): string {
   const dmg = item.damage
@@ -77,6 +120,12 @@ function getTopIds(item: Item, count = 2): string {
     .join(' · ')
 }
 
+function getStatValue(item: Item, statName: string): number {
+  if (!statName) return 0
+  const id = item.identifications.find(i => i.name === statName)
+  return id ? Math.max(id.min, id.max) : 0
+}
+
 export function AtlasPage() {
   const { isLoading } = useLoadData()
   const items = useDataStore(s => s.items)
@@ -87,6 +136,9 @@ export function AtlasPage() {
   const [classFilter, setClassFilter] = useState<ClassType | ''>('')
   const [minLevel, setMinLevel] = useState('')
   const [maxLevel, setMaxLevel] = useState('')
+  const [statName, setStatName] = useState('')
+  const [statMin, setStatMin] = useState('')
+  const [powderSlotsMin, setPowderSlotsMin] = useState('')
   const [sortKey, setSortKey] = useState<SortKey>('level')
   const [sortAsc, setSortAsc] = useState(false)
   const [page, setPage] = useState(0)
@@ -97,6 +149,8 @@ export function AtlasPage() {
     const q = query.toLowerCase().trim()
     const minLv = minLevel ? parseInt(minLevel) : 0
     const maxLv = maxLevel ? parseInt(maxLevel) : 999
+    const minStat = statMin ? parseInt(statMin) : undefined
+    const minSlots = powderSlotsMin ? parseInt(powderSlotsMin) : 0
 
     return items
       .filter(item => {
@@ -107,6 +161,11 @@ export function AtlasPage() {
         if (classFilter && !item.classReq && ['spear','bow','wand','dagger','relik'].includes(item.type)) return false
         if (item.level < minLv || item.level > maxLv) return false
         if (q && !item.name.toLowerCase().includes(q)) return false
+        if (minSlots > 0 && item.powderSlots < minSlots) return false
+        if (statName && minStat !== undefined) {
+          const val = getStatValue(item, statName)
+          if (val < minStat) return false
+        }
         return true
       })
       .sort((a, b) => {
@@ -116,10 +175,15 @@ export function AtlasPage() {
           case 'rarity': cmp = (RARITY_ORDER[a.rarity] ?? 9) - (RARITY_ORDER[b.rarity] ?? 9); break
           case 'name': cmp = a.name.localeCompare(b.name); break
           case 'type': cmp = a.type.localeCompare(b.type); break
+          case 'health': cmp = (a.health ?? 0) - (b.health ?? 0); break
+          case 'powderSlots': cmp = a.powderSlots - b.powderSlots; break
+          case 'stat':
+            if (statName) cmp = getStatValue(a, statName) - getStatValue(b, statName)
+            break
         }
         return sortAsc ? cmp : -cmp
       })
-  }, [items, query, typeFilter, rarityFilter, classFilter, minLevel, maxLevel, sortKey, sortAsc])
+  }, [items, query, typeFilter, rarityFilter, classFilter, minLevel, maxLevel, statName, statMin, powderSlotsMin, sortKey, sortAsc])
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
   const paged = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
@@ -132,7 +196,8 @@ export function AtlasPage() {
 
   function resetFilters() {
     setQuery(''); setTypeFilter(''); setRarityFilter(''); setClassFilter('')
-    setMinLevel(''); setMaxLevel(''); setPage(0)
+    setMinLevel(''); setMaxLevel(''); setStatName(''); setStatMin('')
+    setPowderSlotsMin(''); setPage(0)
   }
 
   const SortArrow = ({ k }: { k: SortKey }) => (
@@ -140,6 +205,15 @@ export function AtlasPage() {
       {sortKey === k ? (sortAsc ? '↑' : '↓') : '↕'}
     </span>
   )
+
+  // When a stat is selected in the filter, allow sorting by it
+  function handleStatSort() {
+    if (statName) {
+      if (sortKey === 'stat') setSortAsc(a => !a)
+      else { setSortKey('stat'); setSortAsc(false) }
+      setPage(0)
+    }
+  }
 
   if (isLoading) {
     return (
@@ -236,6 +310,86 @@ export function AtlasPage() {
             Reset
           </button>
         </div>
+
+        {/* Second row: stat filter + powder slots */}
+        <div className="flex flex-wrap gap-3 items-end mt-3 pt-3 border-t border-white/[0.06]">
+          <div>
+            <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Filter by Stat</label>
+            <select
+              value={statName}
+              onChange={e => { setStatName(e.target.value); setPage(0) }}
+              className="bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 cursor-pointer"
+            >
+              {STAT_FILTER_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </select>
+          </div>
+
+          {statName && (
+            <div>
+              <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Min Value</label>
+              <input
+                type="number"
+                value={statMin}
+                onChange={e => { setStatMin(e.target.value); setPage(0) }}
+                placeholder="0"
+                className="w-20 bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 text-center"
+              />
+            </div>
+          )}
+
+          {statName && (
+            <button
+              onClick={handleStatSort}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                sortKey === 'stat'
+                  ? 'bg-glow-purple/20 text-glow-purple border-glow-purple/30'
+                  : 'text-text-muted border-border hover:text-text-primary hover:border-white/25'
+              }`}
+            >
+              Sort by {STAT_FILTER_OPTIONS.find(s => s.value === statName)?.label || statName}
+              {sortKey === 'stat' && <span className="ml-1">{sortAsc ? '↑' : '↓'}</span>}
+            </button>
+          )}
+
+          <div>
+            <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Min Powder Slots</label>
+            <select
+              value={powderSlotsMin}
+              onChange={e => { setPowderSlotsMin(e.target.value); setPage(0) }}
+              className="bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 cursor-pointer"
+            >
+              <option value="">Any</option>
+              <option value="1">1+</option>
+              <option value="2">2+</option>
+              <option value="3">3+</option>
+              <option value="4">4+</option>
+              <option value="5">5+</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+
+          <button
+            onClick={() => handleSort('powderSlots')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+              sortKey === 'powderSlots'
+                ? 'bg-glow-purple/20 text-glow-purple border-glow-purple/30'
+                : 'text-text-muted border-border hover:text-text-primary hover:border-white/25'
+            }`}
+          >
+            Sort by Slots{sortKey === 'powderSlots' && <span className="ml-1">{sortAsc ? '↑' : '↓'}</span>}
+          </button>
+
+          <button
+            onClick={() => handleSort('health')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+              sortKey === 'health'
+                ? 'bg-glow-purple/20 text-glow-purple border-glow-purple/30'
+                : 'text-text-muted border-border hover:text-text-primary hover:border-white/25'
+            }`}
+          >
+            Sort by HP{sortKey === 'health' && <span className="ml-1">{sortAsc ? '↑' : '↓'}</span>}
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -271,8 +425,16 @@ export function AtlasPage() {
                 <th className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider">
                   Base Stats
                 </th>
+                <th
+                  className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider hidden md:table-cell cursor-pointer hover:text-text-primary select-none"
+                  onClick={() => handleSort('powderSlots')}
+                >
+                  Slots <SortArrow k="powderSlots" />
+                </th>
                 <th className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider hidden lg:table-cell">
-                  Identifications
+                  {sortKey === 'stat' && statName
+                    ? (STAT_FILTER_OPTIONS.find(s => s.value === statName)?.label || statName)
+                    : 'Identifications'}
                 </th>
               </tr>
             </thead>
@@ -316,14 +478,25 @@ export function AtlasPage() {
                   <td className="px-3 py-2">
                     <span className="text-xs text-text-muted">{getItemKey(item)}</span>
                   </td>
+                  <td className="px-3 py-2 hidden md:table-cell">
+                    <span className="text-xs text-text-muted">
+                      {item.powderSlots > 0 ? `[${item.powderSlots}]` : '—'}
+                    </span>
+                  </td>
                   <td className="px-3 py-2 hidden lg:table-cell">
-                    <span className="text-[11px] text-text-muted">{getTopIds(item)}</span>
+                    {sortKey === 'stat' && statName ? (
+                      <span className="text-[11px] text-text-primary font-mono">
+                        {getStatValue(item, statName) !== 0 ? `+${getStatValue(item, statName)}` : '—'}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-text-muted">{getTopIds(item)}</span>
+                    )}
                   </td>
                 </tr>
               ))}
               {paged.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-text-muted text-sm">
+                  <td colSpan={7} className="px-4 py-8 text-center text-text-muted text-sm">
                     No items match your filters.
                   </td>
                 </tr>

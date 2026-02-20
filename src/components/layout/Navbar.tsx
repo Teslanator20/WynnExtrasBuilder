@@ -7,6 +7,7 @@ const navLinks = [
   { to: "/builder", label: "Builder" },
   { to: "/atlas", label: "Atlas" },
   { to: "/crafter", label: "Crafter" },
+  { to: "/custom", label: "Custom" },
 ] as const;
 
 export function Navbar() {

@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import { useDataStore } from '../../store/dataStore'
+import { useBuildStore } from '../../store/buildStore'
 import { GlassCard } from '../ui/GlassCard'
 import type { AbilityNode } from '../../data/atree'
 
@@ -61,12 +62,18 @@ function NodeIcon({ icon, status, size }: { icon: string; status: NodeStatus; si
 
 export function AbilityTree({ classType }: AbilityTreeProps) {
   const atreeData = useDataStore((s) => s.atreeData)
+  const setActiveAbilityNodes = useBuildStore((s) => s.setActiveAbilityNodes)
   const [activeIds, setActiveIds] = useState<Set<number>>(new Set())
   const [hoveredNode, setHoveredNode] = useState<AbilityNode | null>(null)
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
   const containerRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => { setActiveIds(new Set()) }, [classType])
+  useEffect(() => { setActiveIds(new Set()); setActiveAbilityNodes([]) }, [classType, setActiveAbilityNodes])
+
+  // Sync active node IDs to store whenever they change (for SpellDisplay damage calc)
+  useEffect(() => {
+    setActiveAbilityNodes([...activeIds])
+  }, [activeIds, setActiveAbilityNodes])
 
   const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
   const nodes: AbilityNode[] = useMemo(() => atreeData[classKey] || [], [atreeData, classKey])
