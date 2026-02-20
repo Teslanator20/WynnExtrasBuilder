@@ -210,8 +210,11 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
 
   const handleMouseEnter = useCallback((node: AbilityNode, e: React.MouseEvent) => {
     setHoveredNode(node)
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    setTooltipPos({ x: rect.right + 12, y: rect.top })
+    setTooltipPos({ x: e.clientX + 16, y: e.clientY + 16 })
+  }, [])
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    setTooltipPos({ x: e.clientX + 16, y: e.clientY + 16 })
   }, [])
 
   const handleMouseLeave = useCallback(() => { setHoveredNode(null) }, [])
@@ -236,7 +239,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
         <h3 className="text-sm font-medium text-text-secondary">Ability Tree</h3>
         <div className="flex items-center gap-3">
           <span className="text-[11px] text-text-muted">
-            AP: <span className="text-white font-medium">{totalPointsUsed}</span>
+            AP: <span className="text-text-primary font-medium">{totalPointsUsed}</span>
           </span>
           <span className="text-[11px] text-text-muted capitalize">{classType}</span>
         </div>
@@ -247,7 +250,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
           {classArchetypes.map((arch) => (
             <span
               key={arch}
-              className="text-[10px] px-2 py-0.5 rounded-full border border-white/10 bg-white/[0.03]"
+              className="text-[10px] px-2 py-0.5 rounded-full border border-border bg-surface"
               style={{ color: ARCHETYPE_COLORS[arch] || '#AAAAAA' }}
             >
               {arch}: {archetypeCounts[arch] || 0}
@@ -259,7 +262,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
       {/* Scrollable tree - centered */}
       <div
         ref={containerRef}
-        className="overflow-auto rounded-lg border border-white/[0.06] bg-white/[0.02]"
+        className="overflow-auto rounded-lg border border-border bg-surface"
         style={{ maxHeight: '70vh' }}
       >
         <div style={{ width: gridWidth, height: gridHeight, position: 'relative', margin: '0 auto' }}>
@@ -312,6 +315,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
                 }}
                 onClick={() => toggleNode(node)}
                 onMouseEnter={(e) => handleMouseEnter(node, e)}
+                onMouseMove={handleMouseMove}
                 onMouseLeave={handleMouseLeave}
               >
                 <NodeIcon icon={icon} status={status} size={NODE_SIZE} />
@@ -365,10 +369,11 @@ function AbilityTooltip({ node, position }: { node: AbilityNode; position: { x: 
   return (
     <div
       ref={tooltipRef}
-      className="glass-strong rounded-lg shadow-lg"
+      className="rounded-lg shadow-lg border border-border"
       style={{
         position: 'fixed', left: adjustedPos.x, top: adjustedPos.y,
         zIndex: 9999, maxWidth: 320, padding: '10px 14px', pointerEvents: 'none',
+        background: '#1a1025',
       }}
     >
       <div className="font-semibold text-sm mb-1" style={{ color: tierColor }}>{node.display_name}</div>
@@ -385,7 +390,7 @@ function AbilityTooltip({ node, position }: { node: AbilityNode; position: { x: 
         </span>
       )}
       <div className="text-[11px] text-text-muted mb-1.5">
-        Cost: <span className="text-white">{node.cost} AP</span>
+        Cost: <span className="text-text-primary">{node.cost} AP</span>
       </div>
       <div className="text-[11px] text-text-secondary leading-relaxed" dangerouslySetInnerHTML={{ __html: descHtml }} />
     </div>

@@ -1,18 +1,17 @@
 import { useBuildStore, EQUIPMENT_SLOTS } from "../../store/buildStore";
 import { useDataStore } from "../../store/dataStore";
-import { getActiveSetBonuses, type ItemSet } from "../../data/sets";
+import { type ItemSet } from "../../data/sets";
 import { formatStat } from "../../utils/format";
 import { GlassCard } from "../ui/GlassCard";
 
 interface ActiveSet {
   set: ItemSet;
   equippedCount: number;
-  activeBonuses: Record<string, number>;
 }
 
 function useActiveSets(): ActiveSet[] {
   const equipment = useBuildStore((s) => s.equipment);
-  const sets = useDataStore((s) => s.sets);
+  const sets = useDataStore((s) => s.sets) || [];
 
   // Count how many items from each set are equipped
   const setCounts = new Map<string, number>();
@@ -26,14 +25,12 @@ function useActiveSets(): ActiveSet[] {
   // Build active set info
   const activeSets: ActiveSet[] = [];
   for (const [setName, count] of setCounts) {
-    const setData = sets.find((s) => s.name === setName);
+    const setData = sets.find((s: ItemSet) => s.name === setName);
     if (!setData) continue;
 
-    const activeBonuses = getActiveSetBonuses(setData, count);
     activeSets.push({
       set: setData,
       equippedCount: count,
-      activeBonuses,
     });
   }
 

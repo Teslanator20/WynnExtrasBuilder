@@ -17,7 +17,7 @@ export interface AspectSlot {
 }
 
 // Each class has aspect slots
-export const ASPECT_SLOTS_PER_CLASS = 3
+export const ASPECT_SLOTS_PER_CLASS = 5
 
 export function getAspectSlots(classType: ClassType): AspectSlot[] {
   return Array.from({ length: ASPECT_SLOTS_PER_CLASS }, (_, i) => ({

@@ -1,9 +1,8 @@
 import { useState, useMemo } from 'react'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
-import { encodeBuild, extractWynnBuilderHash, decodeWynnBuilderHash } from '../../calc/encoding'
-import { GlassCard } from '../ui/GlassCard'
-import type { EquipmentSlot } from '../../store/buildStore'
+import { encodeBuild, decodeBuild, extractWynnBuilderHash, decodeWynnBuilderHash } from '../../calc/encoding'
+import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
 
 // Our slot order
 const OUR_SLOTS: EquipmentSlot[] = [
@@ -13,6 +12,7 @@ const OUR_SLOTS: EquipmentSlot[] = [
 
 export function BuildShareBar() {
   const [copied, setCopied] = useState(false)
+  const [showImport, setShowImport] = useState(false)
   const [importUrl, setImportUrl] = useState('')
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle')
   const equipment = useBuildStore((s) => s.equipment)
@@ -60,43 +60,28 @@ export function BuildShareBar() {
     }
   }
 
-  function handleImport() {
-    const hash = extractWynnBuilderHash(importUrl.trim())
-    if (!hash) {
-      setImportStatus('error')
-      setTimeout(() => setImportStatus('idle'), 2000)
-      return
-    }
-
-    const result = decodeWynnBuilderHash(hash)
-    if (!result) {
-      setImportStatus('error')
-      setTimeout(() => setImportStatus('idle'), 2000)
-      return
-    }
-
-    // Apply the decoded build
-    // First, determine the class from the weapon item
+  function applyBuildResult(result: { classType?: string; level: number; skillPoints: { strength: number; dexterity: number; intelligence: number; defense: number; agility: number }; itemIds: (number | null)[]; powders: PowderAssignment[][] }) {
     let detectedClass = classType
-    const weaponId = result.itemIds[4] // weapon is at index 4 in our order
-    if (weaponId !== null) {
-      const weaponItem = getItemById(weaponId)
-      if (weaponItem?.classReq) {
-        detectedClass = weaponItem.classReq
+    if (result.classType) {
+      detectedClass = result.classType as typeof classType
+    } else {
+      const weaponId = result.itemIds[4]
+      if (weaponId !== null) {
+        const weaponItem = getItemById(weaponId)
+        if (weaponItem?.classReq) {
+          detectedClass = weaponItem.classReq
+        }
       }
     }
 
-    // Set class first (no longer clears equipment)
     setClass(detectedClass)
     setLevel(result.level)
     setSkillPoints(result.skillPoints)
 
-    // Clear all slots first, then set the imported items
     for (const slot of OUR_SLOTS) {
       setEquipment(slot, null)
     }
 
-    // Set equipment and powders
     for (let i = 0; i < 9; i++) {
       const slot = OUR_SLOTS[i]
       const itemId = result.itemIds[i]
@@ -104,7 +89,7 @@ export function BuildShareBar() {
         const item = getItemById(itemId)
         if (item) {
           setEquipment(slot, item)
-          if (result.powders[i].length > 0) {
+          if (result.powders[i]?.length > 0) {
             setPowders(slot, result.powders[i])
           }
         }
@@ -113,57 +98,109 @@ export function BuildShareBar() {
 
     setImportStatus('success')
     setImportUrl('')
+    setShowImport(false)
+    setTimeout(() => setImportStatus('idle'), 2000)
+  }
+
+  function handleImport() {
+    const input = importUrl.trim()
+    if (!input) {
+      setImportStatus('error')
+      setTimeout(() => setImportStatus('idle'), 2000)
+      return
+    }
+
+    // Try our own format first (URL with hash or raw hash)
+    let ownHash: string | null = null
+    const ownUrlMatch = input.match(/\/builder#(.+)/)
+    if (ownUrlMatch) {
+      ownHash = ownUrlMatch[1]
+    } else if (!input.includes('wynnbuilder')) {
+      // Could be a raw hash in our format
+      ownHash = input.startsWith('#') ? input.slice(1) : input
+    }
+
+    if (ownHash) {
+      const ownResult = decodeBuild(ownHash)
+      if (ownResult) {
+        applyBuildResult({
+          ...ownResult,
+          classType: ownResult.classType,
+        })
+        return
+      }
+    }
+
+    // Try WynnBuilder format
+    const wbHash = extractWynnBuilderHash(input)
+    if (wbHash) {
+      const wbResult = decodeWynnBuilderHash(wbHash)
+      if (wbResult) {
+        applyBuildResult(wbResult)
+        return
+      }
+    }
+
+    setImportStatus('error')
     setTimeout(() => setImportStatus('idle'), 2000)
   }
 
   return (
-    <GlassCard padding="sm">
-      <h3 className="text-sm font-medium text-text-secondary mb-2">Share Build</h3>
-      <div className="flex gap-2 mb-3">
-        <input
-          readOnly
-          value={shareUrl}
-          className="flex-1 bg-white/5 border border-white/[0.08] rounded-lg px-3 py-1.5 text-xs text-text-muted font-mono truncate outline-none"
-        />
-        <button
-          onClick={handleCopy}
-          className="px-4 py-1.5 rounded-full bg-white text-black text-xs font-medium hover:bg-white/90 transition-colors shrink-0 cursor-pointer"
-        >
-          {copied ? 'Copied!' : 'Copy'}
-        </button>
-      </div>
+    <div className="flex items-center gap-2">
+      <button
+        onClick={handleCopy}
+        className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+          copied
+            ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+            : 'bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25'
+        }`}
+      >
+        {copied ? 'Copied!' : 'Share'}
+      </button>
 
-      {/* WynnBuilder import */}
-      <div className="border-t border-white/[0.06] pt-2.5">
-        <h4 className="text-xs text-text-muted mb-1.5">Import from WynnBuilder</h4>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={importUrl}
-            onChange={(e) => {
-              setImportUrl(e.target.value)
-              setImportStatus('idle')
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleImport()
-            }}
-            placeholder="Paste WynnBuilder URL..."
-            className="flex-1 bg-white/5 border border-white/[0.08] rounded-lg px-3 py-1.5 text-xs text-white placeholder-text-muted font-mono outline-none focus:border-glow-purple/50 transition-colors"
-          />
-          <button
-            onClick={handleImport}
-            className={`px-4 py-1.5 rounded-full text-xs font-medium transition-colors shrink-0 cursor-pointer ${
-              importStatus === 'success'
-                ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                : importStatus === 'error'
-                ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                : 'bg-white/[0.06] text-white border border-white/15 hover:bg-white/10'
-            }`}
-          >
-            {importStatus === 'success' ? 'Imported!' : importStatus === 'error' ? 'Invalid' : 'Import'}
-          </button>
-        </div>
+      <div className="relative">
+        <button
+          onClick={() => setShowImport(!showImport)}
+          className="px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-all cursor-pointer"
+        >
+          Import
+        </button>
+
+        {showImport && (
+          <div className="absolute right-0 top-full mt-2 z-50 rounded-xl p-3 w-80 border border-border" style={{ background: '#1a1025' }}>
+            <div className="text-xs text-text-muted mb-2">Import build URL</div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={importUrl}
+                onChange={(e) => {
+                  setImportUrl(e.target.value)
+                  setImportStatus('idle')
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleImport()
+                  if (e.key === 'Escape') setShowImport(false)
+                }}
+                placeholder="Paste build URL..."
+                className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary placeholder-text-muted font-mono outline-none focus:border-glow-purple/50 transition-colors"
+                autoFocus
+              />
+              <button
+                onClick={handleImport}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer ${
+                  importStatus === 'success'
+                    ? 'bg-green-500/20 text-green-400'
+                    : importStatus === 'error'
+                    ? 'bg-red-500/20 text-red-400'
+                    : 'bg-glow-purple/20 text-glow-purple hover:bg-glow-purple/30'
+                }`}
+              >
+                {importStatus === 'success' ? 'Done!' : importStatus === 'error' ? 'Invalid' : 'Go'}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
-    </GlassCard>
+    </div>
   )
 }
