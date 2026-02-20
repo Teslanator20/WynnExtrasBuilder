@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useBuildStore, type EquipmentSlot } from "../../store/buildStore"
 import type { PowderAssignment } from "../../store/buildStore"
 import type { Element } from "../../data/items"
@@ -18,6 +19,8 @@ const ELEMENT_COLORS: Record<Element, string> = {
   air: "#EEEEEE",
 }
 
+const TIER_LABELS = ["I", "II", "III", "IV", "V", "VI"]
+
 interface PowderSelectorProps {
   slot: EquipmentSlot
 }
@@ -28,13 +31,15 @@ export function PowderSelector({ slot }: PowderSelectorProps) {
   const addPowder = useBuildStore((s) => s.addPowder)
   const removePowder = useBuildStore((s) => s.removePowder)
 
+  const [selectedTier, setSelectedTier] = useState<number>(6)
+
   if (!item || item.powderSlots <= 0) return null
 
   const maxSlots = item.powderSlots
   const filledCount = powders.length
 
   function handleAddPowder(element: Element) {
-    const powder: PowderAssignment = { element, tier: 6 }
+    const powder: PowderAssignment = { element, tier: selectedTier }
     addPowder(slot, powder)
   }
 
@@ -70,9 +75,10 @@ export function PowderSelector({ slot }: PowderSelectorProps) {
                   border: `2px solid ${color}`,
                   color: color,
                 }}
-                title={`${powder.element} T6 - Click to remove`}
+                title={`${powder.element} T${powder.tier} - Click to remove`}
               >
                 {powder.element.charAt(0).toUpperCase()}
+                <span className="text-[7px] leading-none">{powder.tier}</span>
               </button>
             )
           }
@@ -90,25 +96,53 @@ export function PowderSelector({ slot }: PowderSelectorProps) {
         })}
       </div>
 
-      {/* Element picker - only show when there are empty slots */}
+      {/* Tier selector */}
       {filledCount < maxSlots && (
-        <div className="flex gap-1">
-          {ELEMENTS.map(({ element, label, color }) => (
-            <button
-              key={element}
-              onClick={() => handleAddPowder(element)}
-              className="flex-1 h-6 rounded text-[10px] font-bold cursor-pointer transition-all hover:brightness-125 hover:scale-105"
-              style={{
-                backgroundColor: `${color}22`,
-                border: `1px solid ${color}66`,
-                color: color,
-              }}
-              title={`Add ${element} powder`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="flex gap-0.5 mb-1.5">
+            {TIER_LABELS.map((label, idx) => {
+              const tier = idx + 1
+              return (
+                <button
+                  key={tier}
+                  onClick={() => setSelectedTier(tier)}
+                  className="flex-1 h-5 rounded text-[9px] font-bold cursor-pointer transition-all"
+                  style={{
+                    backgroundColor: selectedTier === tier
+                      ? "rgba(176, 38, 255, 0.35)"
+                      : "rgba(255,255,255,0.05)",
+                    border: selectedTier === tier
+                      ? "1px solid #B026FF"
+                      : "1px solid rgba(255,255,255,0.1)",
+                    color: selectedTier === tier ? "#FFA8FD" : "var(--color-text-muted)",
+                  }}
+                  title={`Tier ${tier}`}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Element picker */}
+          <div className="flex gap-1">
+            {ELEMENTS.map(({ element, label, color }) => (
+              <button
+                key={element}
+                onClick={() => handleAddPowder(element)}
+                className="flex-1 h-6 rounded text-[10px] font-bold cursor-pointer transition-all hover:brightness-125 hover:scale-105"
+                style={{
+                  backgroundColor: `${color}22`,
+                  border: `1px solid ${color}66`,
+                  color: color,
+                }}
+                title={`Add ${element} T${selectedTier} powder`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </div>
   )

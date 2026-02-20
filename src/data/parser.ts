@@ -1,10 +1,11 @@
 // Parse WynnBuilder-format JSON data into our internal types
 
 import type {
-  Item, ItemType, ItemCategory, Rarity, AttackSpeed,
-  SkillPoints, Identification, DamageRange, ElementalDamage,
+  Item, ItemType, Rarity, AttackSpeed,
+  Identification, DamageRange, ElementalDamage,
 } from './items'
 import { getItemCategory } from './items'
+import type { ItemSet, SetBonus } from './sets'
 
 // WynnBuilder raw item format - covers all known fields
 interface RawItem {
@@ -423,4 +424,29 @@ export function parseAspectsData(data: Record<string, RawAspect[]>): ParsedAspec
     }
   }
   return aspects
+}
+
+// Sets JSON is a flat object: { "SetName": { items: string[], bonuses: [...] }, ... }
+interface RawSetBonus {
+  count: number
+  bonus: Record<string, number>
+}
+
+interface RawItemSet {
+  items: string[]
+  bonuses: RawSetBonus[]
+}
+
+export function parseSetsData(data: Record<string, unknown>): ItemSet[] {
+  const sets: ItemSet[] = []
+  for (const [name, raw] of Object.entries(data)) {
+    if (!raw || typeof raw !== 'object') continue
+    const r = raw as RawItemSet
+    const bonuses: SetBonus[] = (r.bonuses || []).map(b => ({
+      requiredItems: b.count,
+      bonuses: b.bonus || {},
+    }))
+    sets.push({ name, items: r.items || [], bonuses })
+  }
+  return sets
 }

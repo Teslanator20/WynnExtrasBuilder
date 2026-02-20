@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import type { Item, ItemType } from '../data/items'
 import type { ParsedTome, ParsedAspect } from '../data/parser'
 import type { AbilityNode } from '../data/atree'
+import type { ItemSet } from '../data/sets'
 
 interface DataState {
   // Loading state
@@ -21,6 +22,8 @@ interface DataState {
   aspects: ParsedAspect[]
   aspectsByClass: Map<string, ParsedAspect[]>
   atreeData: Record<string, AbilityNode[]>
+  sets: ItemSet[]
+  setsByName: Map<string, ItemSet>
 
   // Actions
   setLoading: (loading: boolean) => void
@@ -29,6 +32,7 @@ interface DataState {
   setTomes: (tomes: ParsedTome[]) => void
   setAspects: (aspects: ParsedAspect[]) => void
   setAtreeData: (data: Record<string, AbilityNode[]>) => void
+  setSets: (sets: ItemSet[]) => void
 
   // Queries
   searchItems: (query: string, type?: ItemType) => Item[]
@@ -53,6 +57,8 @@ export const useDataStore = create<DataState>((set, get) => ({
   aspects: [],
   aspectsByClass: new Map(),
   atreeData: {},
+  sets: [],
+  setsByName: new Map(),
 
   setLoading: (isLoading) => set({ isLoading }),
   setError: (error) => set({ error }),
@@ -97,6 +103,14 @@ export const useDataStore = create<DataState>((set, get) => ({
 
   setAtreeData: (data) => {
     set({ atreeData: data })
+  },
+
+  setSets: (sets) => {
+    const setsByName = new Map<string, ItemSet>()
+    for (const s of sets) {
+      setsByName.set(s.name, s)
+    }
+    set({ sets, setsByName })
   },
 
   searchItems: (query, type) => {

@@ -32,26 +32,8 @@ const SKILLPOINT_DAMAGE_MULT = [1, 1, 1, 0.867, 0.951]
 // Skill order matching WynnBuilder's skp_order
 const SKP_ORDER: (keyof SkillPoints)[] = ['strength', 'dexterity', 'intelligence', 'defense', 'agility']
 
-// Element to skill mapping
-const ELEMENT_TO_SKILL: Record<Element, keyof SkillPoints> = {
-  earth: 'strength',
-  thunder: 'dexterity',
-  water: 'intelligence',
-  fire: 'defense',
-  air: 'agility',
-}
-
 // Element order matching WynnBuilder's skp_elements
 const ELEMENT_ORDER: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
-
-// WynnBuilder round_near from utils.js
-function round_near(value: number): number {
-  const eps = 0.00000001
-  if (Math.abs(value - Math.round(value)) < eps) {
-    return Math.round(value)
-  }
-  return value
-}
 
 export interface DamageResult {
   neutral: DamageRange
@@ -268,57 +250,74 @@ export interface SpellDefinition {
   base_spell: number // spell index (0=melee, 1-4=spells)
   parts: { name: string; multipliers: [number, number, number, number, number, number] }[]
   display: string
+  manaCost: number // base mana/focus cost (0 = free)
+}
+
+// Calculate modified spell cost from base cost + identification bonuses
+// spellIdx is 1-4 (spell position in class spell list)
+export function calculateSpellCost(
+  baseCost: number,
+  spellIdx: number,
+  identifications: Record<string, number>,
+): number {
+  if (baseCost === 0) return 0
+  const pctKey = `spellCostPct${spellIdx}`
+  const rawKey = `spellCostRaw${spellIdx}`
+  const costPct = identifications[pctKey] || 0
+  const costRaw = identifications[rawKey] || 0
+  // Negative values reduce cost, positive increase cost
+  return Math.max(0, Math.ceil(baseCost * (1 + costPct / 100) + costRaw))
 }
 
 export const CLASS_SPELLS: Record<string, SpellDefinition[]> = {
   warrior: [
-    { name: 'Bash', base_spell: 1, display: 'Total Damage',
+    { name: 'Bash', base_spell: 1, manaCost: 0, display: 'Total Damage',
       parts: [{ name: 'Bash', multipliers: [130, 0, 0, 0, 0, 0] }] },
-    { name: 'Charge', base_spell: 2, display: 'Total Damage',
+    { name: 'Charge', base_spell: 2, manaCost: 2, display: 'Total Damage',
       parts: [{ name: 'Charge', multipliers: [150, 0, 0, 0, 0, 0] }] },
-    { name: 'Uppercut', base_spell: 3, display: 'Total Damage',
+    { name: 'Uppercut', base_spell: 3, manaCost: 4, display: 'Total Damage',
       parts: [{ name: 'Uppercut', multipliers: [300, 0, 0, 0, 0, 0] }] },
-    { name: 'War Scream', base_spell: 4, display: 'Total Damage',
+    { name: 'War Scream', base_spell: 4, manaCost: 4, display: 'Total Damage',
       parts: [{ name: 'War Scream', multipliers: [50, 0, 0, 0, 0, 0] }] },
   ],
   archer: [
-    { name: 'Arrow Storm', base_spell: 1, display: 'Total Damage',
+    { name: 'Arrow Storm', base_spell: 1, manaCost: 3, display: 'Total Damage',
       parts: [{ name: 'Arrow Storm', multipliers: [400, 0, 0, 0, 0, 0] }] },
-    { name: 'Escape', base_spell: 2, display: 'Total Damage',
+    { name: 'Escape', base_spell: 2, manaCost: 3, display: 'Total Damage',
       parts: [{ name: 'Escape', multipliers: [100, 0, 0, 0, 0, 0] }] },
-    { name: 'Arrow Bomb', base_spell: 3, display: 'Total Damage',
+    { name: 'Arrow Bomb', base_spell: 3, manaCost: 3, display: 'Total Damage',
       parts: [{ name: 'Arrow Bomb', multipliers: [160, 0, 0, 0, 20, 0] }] },
-    { name: 'Arrow Shield', base_spell: 4, display: 'Total Damage',
+    { name: 'Arrow Shield', base_spell: 4, manaCost: 4, display: 'Total Damage',
       parts: [{ name: 'Arrow Shield', multipliers: [100, 0, 0, 0, 0, 0] }] },
   ],
   mage: [
-    { name: 'Heal', base_spell: 1, display: 'Total Heal',
+    { name: 'Heal', base_spell: 1, manaCost: 4, display: 'Total Heal',
       parts: [{ name: 'Heal', multipliers: [0, 0, 0, 0, 0, 0] }] },
-    { name: 'Teleport', base_spell: 2, display: 'Total Damage',
+    { name: 'Teleport', base_spell: 2, manaCost: 4, display: 'Total Damage',
       parts: [{ name: 'Teleport', multipliers: [150, 0, 0, 0, 0, 0] }] },
-    { name: 'Meteor', base_spell: 3, display: 'Total Damage',
+    { name: 'Meteor', base_spell: 3, manaCost: 4, display: 'Total Damage',
       parts: [{ name: 'Meteor', multipliers: [500, 0, 0, 0, 0, 0] }] },
-    { name: 'Ice Snake', base_spell: 4, display: 'Total Damage',
+    { name: 'Ice Snake', base_spell: 4, manaCost: 3, display: 'Total Damage',
       parts: [{ name: 'Ice Snake', multipliers: [70, 0, 0, 30, 0, 0] }] },
   ],
   assassin: [
-    { name: 'Spin Attack', base_spell: 1, display: 'Total Damage',
+    { name: 'Spin Attack', base_spell: 1, manaCost: 3, display: 'Total Damage',
       parts: [{ name: 'Spin Attack', multipliers: [150, 0, 0, 0, 0, 0] }] },
-    { name: 'Vanish', base_spell: 2, display: 'Total Damage',
+    { name: 'Vanish', base_spell: 2, manaCost: 3, display: 'Total Damage',
       parts: [{ name: 'Vanish', multipliers: [0, 0, 0, 0, 0, 0] }] },
-    { name: 'Multihit', base_spell: 3, display: 'Total Damage',
+    { name: 'Multihit', base_spell: 3, manaCost: 4, display: 'Total Damage',
       parts: [{ name: 'Multihit', multipliers: [300, 0, 0, 0, 0, 0] }] },
-    { name: 'Smoke Bomb', base_spell: 4, display: 'Total Damage',
+    { name: 'Smoke Bomb', base_spell: 4, manaCost: 3, display: 'Total Damage',
       parts: [{ name: 'Smoke Bomb', multipliers: [100, 0, 0, 0, 0, 0] }] },
   ],
   shaman: [
-    { name: 'Totem', base_spell: 1, display: 'Total Damage',
+    { name: 'Totem', base_spell: 1, manaCost: 4, display: 'Total Damage',
       parts: [{ name: 'Totem', multipliers: [100, 0, 0, 0, 0, 0] }] },
-    { name: 'Haul', base_spell: 2, display: 'Total Damage',
+    { name: 'Haul', base_spell: 2, manaCost: 3, display: 'Total Damage',
       parts: [{ name: 'Haul', multipliers: [150, 0, 0, 0, 0, 0] }] },
-    { name: 'Aura', base_spell: 3, display: 'Total Damage',
+    { name: 'Aura', base_spell: 3, manaCost: 4, display: 'Total Damage',
       parts: [{ name: 'Aura', multipliers: [200, 0, 0, 0, 0, 0] }] },
-    { name: 'Uproot', base_spell: 4, display: 'Total Damage',
+    { name: 'Uproot', base_spell: 4, manaCost: 4, display: 'Total Damage',
       parts: [{ name: 'Uproot', multipliers: [50, 0, 0, 100, 0, 0] }] },
   ],
 }

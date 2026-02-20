@@ -58,12 +58,14 @@ export function StatDisplay() {
         </div>
       </GlassCard>
 
-      {/* Defense */}
+      {/* Defense + EHP */}
       <GlassCard padding="sm" className="mb-3">
-        <div className="text-xs text-text-muted uppercase tracking-wider mb-2">Defense</div>
+        <div className="text-xs text-text-muted uppercase tracking-wider mb-2">Defense / EHP</div>
         <div className="grid grid-cols-1 gap-1.5">
           {DEFENSE_STATS.map((def) => {
             const value = stats[def.key]
+            const ehpKey = `ehp${def.element.charAt(0).toUpperCase()}${def.element.slice(1)}` as keyof typeof stats
+            const ehp = stats[ehpKey] as number
             return (
               <div key={def.element} className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -73,14 +75,19 @@ export function StatDisplay() {
                   />
                   <span className="text-xs text-text-secondary">{def.label}</span>
                 </div>
-                <span
-                  className="text-xs font-mono"
-                  style={{
-                    color: value > 0 ? '#55FF55' : value < 0 ? '#FF5555' : 'var(--color-text-muted)',
-                  }}
-                >
-                  {value > 0 ? '+' : ''}{value}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className="text-xs font-mono"
+                    style={{
+                      color: value > 0 ? '#55FF55' : value < 0 ? '#FF5555' : 'var(--color-text-muted)',
+                    }}
+                  >
+                    {value > 0 ? '+' : ''}{value}
+                  </span>
+                  <span className="text-[10px] font-mono text-text-dim">
+                    ({ehp.toLocaleString()} EHP)
+                  </span>
+                </div>
               </div>
             )
           })}
