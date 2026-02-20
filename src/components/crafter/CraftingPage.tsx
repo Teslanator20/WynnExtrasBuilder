@@ -1,31 +1,36 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDataStore } from '../../store/dataStore'
-import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
+import { useBuildStore } from '../../store/buildStore'
 import { useLoadData } from '../../data/useLoadData'
 import { GlassCard } from '../ui/GlassCard'
 import { calculateCraft, craftedResultToItem } from '../../calc/crafting'
-import { encodeWynnBuilderHash } from '../../calc/encoding'
+import type { AttackSpeedCraft } from '../../calc/crafting'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill, CraftingType } from '../../data/crafting'
 import { EQUIPPABLE_TYPES, SKILL_LABELS, TYPE_LABELS, INGRED_STAT_LABELS } from '../../data/crafting'
 import type { CraftingSlot } from '../../calc/crafting'
 
 const TIER_COLORS = ['#AAAAAA', '#55FF55', '#FFAA00', '#FF55FF']
 const TIER_LABELS = ['0', 'I', 'II', 'III']
+const TIER_NAMES = ['Common', 'Refined', 'Pristine', 'Flawless']
+const MAT_TIER_COLORS = ['#AAAAAA', '#55FF55', '#FFAA00']
+const ATK_SPD_OPTIONS: AttackSpeedCraft[] = ['SLOW', 'NORMAL', 'FAST']
+const WEAPON_TYPES = new Set(['SPEAR', 'BOW', 'WAND', 'DAGGER', 'RELIK'])
 
-// Ingredient slot grid (2 cols × 3 rows)
 const SLOT_COUNT = 6
 
 function IngredientSlotCard({
   slotIdx,
   ingredient,
   recipeSkill,
+  effectiveness,
   onSelect,
   onClear,
 }: {
   slotIdx: number
   ingredient: CraftingIngredient | null
   recipeSkill: CraftingSkill | null
+  effectiveness: number
   onSelect: (slot: number, ing: CraftingIngredient) => void
   onClear: (slot: number) => void
 }) {
@@ -40,9 +45,7 @@ function IngredientSlotCard({
     return searchIngredients(query, recipeSkill || undefined)
   }, [searching, query, searchIngredients, recipeSkill])
 
-  function openSearch() {
-    setSearching(true)
-  }
+  function openSearch() { setSearching(true) }
 
   useEffect(() => {
     if (searching) setTimeout(() => inputRef.current?.focus(), 50)
@@ -60,6 +63,8 @@ function IngredientSlotCard({
     return () => document.removeEventListener('mousedown', handleClick)
   }, [searching])
 
+  const effColor = effectiveness >= 100 ? '#55FF55' : effectiveness >= 50 ? '#FFAA00' : '#FF5555'
+
   return (
     <div ref={containerRef} className="relative">
       <button
@@ -70,14 +75,18 @@ function IngredientSlotCard({
             : 'border border-dashed border-white/10 hover:border-white/25 hover:bg-white/3'
         }`}
       >
-        <span className="text-[9px] text-text-muted block mb-0.5">Slot {slotIdx + 1}</span>
+        <div className="flex items-center justify-between mb-0.5">
+          <span className="text-[9px] text-text-muted">Slot {slotIdx + 1}</span>
+          {ingredient && (
+            <span className="text-[9px] font-mono" style={{ color: effColor }}>
+              {effectiveness}%
+            </span>
+          )}
+        </div>
         {ingredient ? (
           <div>
             <div className="flex items-center gap-1 mb-0.5">
-              <span
-                className="text-[10px] font-bold"
-                style={{ color: TIER_COLORS[ingredient.tier] }}
-              >
+              <span className="text-[10px] font-bold" style={{ color: TIER_COLORS[ingredient.tier] }}>
                 [{TIER_LABELS[ingredient.tier]}]
               </span>
               <span className="text-xs text-white truncate">{ingredient.displayName}</span>
@@ -96,10 +105,7 @@ function IngredientSlotCard({
       </button>
 
       {searching && (
-        <div
-          className="absolute left-0 z-50 top-full mt-1 w-full"
-          style={{ minWidth: '240px' }}
-        >
+        <div className="absolute left-0 z-50 top-full mt-1 w-full" style={{ minWidth: '240px' }}>
           <input
             ref={inputRef}
             type="text"
@@ -167,15 +173,8 @@ function RecipePicker({
     }).slice(0, 80)
   }, [recipes, typeFilter, skillFilter, query])
 
-  const types = useMemo(() => {
-    const s = new Set(recipes.map(r => r.type))
-    return Array.from(s).sort()
-  }, [recipes])
-
-  const skills = useMemo(() => {
-    const s = new Set(recipes.map(r => r.skill))
-    return Array.from(s).sort()
-  }, [recipes])
+  const types = useMemo(() => Array.from(new Set(recipes.map(r => r.type))).sort(), [recipes])
+  const skills = useMemo(() => Array.from(new Set(recipes.map(r => r.skill))).sort(), [recipes])
 
   return (
     <GlassCard padding="sm">
@@ -238,14 +237,18 @@ function RecipePicker({
 function CraftResultPanel({
   recipe,
   slots,
+  materialTiers,
+  attackSpeed,
   onAddToBuild,
 }: {
   recipe: CraftingRecipe | null
   slots: CraftingSlot[]
-  onAddToBuild: (name: string) => Promise<void>
+  materialTiers: [number, number]
+  attackSpeed: AttackSpeedCraft
+  onAddToBuild: (name: string) => void
 }) {
   const [itemName, setItemName] = useState('Crafted Item')
-  const [copied, setCopied] = useState(false)
+  const [added, setAdded] = useState(false)
 
   if (!recipe) {
     return (
@@ -256,11 +259,12 @@ function CraftResultPanel({
     )
   }
 
-  const result = calculateCraft(recipe, slots)
+  const result = calculateCraft(recipe, slots, materialTiers, attackSpeed)
   const isEquippable = EQUIPPABLE_TYPES.has(result.type as CraftingType)
-  const isWeapon = ['SPEAR', 'BOW', 'WAND', 'DAGGER', 'RELIK'].includes(result.type)
 
-  const durPct = result.maxDurability > 0 ? Math.round((result.durability / result.maxDurability) * 100) : 0
+  const durPct = result.durability.max > 0
+    ? Math.round((result.durability.max / recipe.durability.maximum) * 100)
+    : 0
   const durColor = durPct >= 60 ? '#55FF55' : durPct >= 30 ? '#FFAA00' : '#FF5555'
 
   const reqEntries = [
@@ -285,18 +289,14 @@ function CraftResultPanel({
         />
         {isEquippable && (
           <button
-            onClick={async () => {
-              await onAddToBuild(itemName)
-              setCopied(true)
-              setTimeout(() => setCopied(false), 2000)
-            }}
+            onClick={() => { onAddToBuild(itemName); setAdded(true); setTimeout(() => setAdded(false), 2000) }}
             className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
-              copied
+              added
                 ? 'bg-green-500/20 border-green-500/40 text-green-400'
                 : 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple hover:bg-glow-purple/30'
             }`}
           >
-            {copied ? 'Copied!' : 'Add to Build'}
+            {added ? 'Added!' : 'Add to Build'}
           </button>
         )}
       </div>
@@ -312,12 +312,40 @@ function CraftResultPanel({
         </div>
         <div className="flex justify-between items-center">
           <span className="text-text-muted">Durability</span>
-          <span style={{ color: durColor }}>{result.durability}/{result.maxDurability} ({durPct}%)</span>
+          <span style={{ color: durColor }}>
+            {result.durability.min}–{result.durability.max}
+            <span className="text-text-dim ml-1">({durPct}%)</span>
+          </span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-text-muted">{isWeapon ? 'Damage' : 'Health'}</span>
-          <span className="text-white">{result.healthOrDamage.min}–{result.healthOrDamage.max}</span>
-        </div>
+
+        {result.isWeapon ? (
+          <>
+            <div className="flex justify-between">
+              <span className="text-text-muted">Damage (high)</span>
+              <span className="text-white">{result.healthOrDamage.min}–{result.healthOrDamage.max}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-text-muted">Damage (low)</span>
+              <span className="text-text-secondary">{result.healthOrDamageLow.min}–{result.healthOrDamageLow.max}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-text-muted">Attack Speed</span>
+              <span className="text-white">{attackSpeed}</span>
+            </div>
+          </>
+        ) : (
+          <div className="flex justify-between">
+            <span className="text-text-muted">Health</span>
+            <span className="text-white">{result.healthOrDamage.min}–{result.healthOrDamage.max}</span>
+          </div>
+        )}
+
+        {result.powderSlots > 0 && (
+          <div className="flex justify-between">
+            <span className="text-text-muted">Powder Slots</span>
+            <span className="text-white">{result.powderSlots}</span>
+          </div>
+        )}
 
         {reqEntries.length > 0 && (
           <div className="pt-1 border-t border-white/[0.06]">
@@ -364,15 +392,21 @@ export function CraftingPage() {
   const { isLoading } = useLoadData()
   const recipes = useDataStore(s => s.recipes)
   const setEquipment = useBuildStore(s => s.setEquipment)
+  const saveCraftedItem = useBuildStore(s => s.saveCraftedItem)
   const navigate = useNavigate()
 
   const [selectedRecipe, setSelectedRecipe] = useState<CraftingRecipe | null>(null)
-  const [slots, setSlots] = useState<CraftingSlot[]>(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
+  const [slots, setSlots] = useState<CraftingSlot[]>(
+    Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null }))
+  )
+  const [materialTiers, setMaterialTiers] = useState<[number, number]>([1, 1])
+  const [attackSpeed, setAttackSpeed] = useState<AttackSpeedCraft>('NORMAL')
 
-  // Reset slots when recipe changes
   function handleRecipeSelect(recipe: CraftingRecipe) {
     setSelectedRecipe(recipe)
     setSlots(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
+    setMaterialTiers([1, 1])
+    setAttackSpeed('NORMAL')
   }
 
   function handleIngredientSelect(slotIdx: number, ing: CraftingIngredient) {
@@ -383,12 +417,42 @@ export function CraftingPage() {
     setSlots(prev => prev.map((s, i) => i === slotIdx ? { ingredient: null } : s))
   }
 
-  async function handleAddToBuild(name: string): Promise<void> {
-    if (!selectedRecipe) return
-    const result = calculateCraft(selectedRecipe, slots)
-    const item = craftedResultToItem(result, name || 'Crafted Item')
+  // Compute effectiveness for display in each slot
+  const { calcEffectivenessForDisplay } = useMemo(() => {
+    // Import the same logic inline to avoid re-exporting the internal function
+    const eff: number[][] = [[100, 100], [100, 100], [100, 100]]
+    for (let n = 0; n < 6; n++) {
+      const ing = slots[n]?.ingredient
+      if (!ing) continue
+      const i = Math.floor(n / 2)
+      const j = n % 2
+      const { above, under, left, right, touching, notTouching } = ing.posMods
+      if (above !== 0) { for (let k = i - 1; k > -1; k--) eff[k][j] += above }
+      if (under !== 0) { for (let k = i + 1; k < 3; k++) eff[k][j] += under }
+      if (left !== 0 && j === 1) eff[i][0] += left
+      if (right !== 0 && j === 0) eff[i][1] += right
+      if (touching !== 0) {
+        for (let k = 0; k < 3; k++) for (let l = 0; l < 2; l++) {
+          if ((Math.abs(k - i) === 1 && Math.abs(l - j) === 0) ||
+              (Math.abs(k - i) === 0 && Math.abs(l - j) === 1)) eff[k][l] += touching
+        }
+      }
+      if (notTouching !== 0) {
+        for (let k = 0; k < 3; k++) for (let l = 0; l < 2; l++) {
+          if ((Math.abs(k - i) > 1) || (Math.abs(k - i) === 1 && Math.abs(l - j) === 1))
+            eff[k][l] += notTouching
+        }
+      }
+    }
+    return { calcEffectivenessForDisplay: [eff[0][0], eff[0][1], eff[1][0], eff[1][1], eff[2][0], eff[2][1]] }
+  }, [slots])
 
-    // Map recipe type to equipment slot
+  function handleAddToBuild(name: string) {
+    if (!selectedRecipe) return
+    const result = calculateCraft(selectedRecipe, slots, materialTiers, attackSpeed)
+    const item = craftedResultToItem(result, name || 'Crafted Item')
+    saveCraftedItem(item)
+
     const slotMap: Record<string, string> = {
       HELMET: 'helmet', CHESTPLATE: 'chestplate', LEGGINGS: 'leggings', BOOTS: 'boots',
       SPEAR: 'weapon', BOW: 'weapon', WAND: 'weapon', DAGGER: 'weapon', RELIK: 'weapon',
@@ -396,27 +460,7 @@ export function CraftingPage() {
     }
     const slot = slotMap[result.type]
     if (!slot) return
-
     setEquipment(slot as Parameters<typeof setEquipment>[0], item)
-
-    // Read updated build state and copy share URL to clipboard
-    const state = useBuildStore.getState()
-    const itemIds = EQUIPMENT_SLOTS.map(s => state.equipment[s]?.id ?? null)
-    const powderArrays = EQUIPMENT_SLOTS.map(s => state.powders[s])
-    const hash = encodeWynnBuilderHash({ itemIds, powders: powderArrays, skillPoints: state.skillPoints, level: state.level })
-    const url = `${window.location.origin}/builder#${hash}`
-    try {
-      await navigator.clipboard.writeText(url)
-    } catch {
-      const input = document.createElement('input')
-      input.value = url
-      document.body.appendChild(input)
-      input.select()
-      document.execCommand('copy')
-      document.body.removeChild(input)
-    }
-
-    // Navigate to the builder so the user can see their updated build
     navigate('/builder')
   }
 
@@ -431,12 +475,14 @@ export function CraftingPage() {
     )
   }
 
+  const isWeaponRecipe = selectedRecipe ? WEAPON_TYPES.has(selectedRecipe.type) : false
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-white mb-1">Crafting Simulator</h1>
         <p className="text-sm text-text-muted">
-          Select a recipe and up to 6 ingredients to preview the crafted item's stats.
+          Select a recipe, material tiers, and up to 6 ingredients to preview the crafted item's stats.
         </p>
       </div>
 
@@ -450,15 +496,13 @@ export function CraftingPage() {
           />
         </div>
 
-        {/* Ingredient slots */}
-        <div className="lg:col-span-4">
+        {/* Ingredient slots + material/attack speed controls */}
+        <div className="lg:col-span-4 flex flex-col gap-4">
           <GlassCard padding="sm">
             <div className="flex items-center justify-between mb-2.5">
               <h3 className="text-sm font-medium text-text-secondary">Ingredients</h3>
               {selectedRecipe && (
-                <span className="text-[10px] text-text-muted">
-                  {SKILL_LABELS[selectedRecipe.skill]}
-                </span>
+                <span className="text-[10px] text-text-muted">{SKILL_LABELS[selectedRecipe.skill]}</span>
               )}
             </div>
             {!selectedRecipe ? (
@@ -472,30 +516,83 @@ export function CraftingPage() {
                       slotIdx={i}
                       ingredient={slot.ingredient}
                       recipeSkill={selectedRecipe.skill}
+                      effectiveness={calcEffectivenessForDisplay[i]}
                       onSelect={handleIngredientSelect}
                       onClear={handleIngredientClear}
                     />
                   ))}
                 </div>
                 <div className="mt-2.5 pt-2 border-t border-white/[0.06]">
-                  <div className="text-[10px] text-text-muted space-y-0.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-bold" style={{ color: TIER_COLORS[0] }}>[0]</span>
-                      <span>Common</span>
-                      <span className="ml-auto font-bold" style={{ color: TIER_COLORS[1] }}>[I]</span>
-                      <span>Refined</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-bold" style={{ color: TIER_COLORS[2] }}>[II]</span>
-                      <span>Pristine</span>
-                      <span className="ml-auto font-bold" style={{ color: TIER_COLORS[3] }}>[III]</span>
-                      <span>Flawless</span>
-                    </div>
+                  <div className="text-[10px] text-text-muted flex flex-wrap gap-x-3 gap-y-0.5">
+                    {TIER_NAMES.map((name, i) => (
+                      <span key={i} className="flex items-center gap-1">
+                        <span className="font-bold" style={{ color: TIER_COLORS[i] }}>[{TIER_LABELS[i]}]</span>
+                        {name}
+                      </span>
+                    ))}
                   </div>
                 </div>
               </>
             )}
           </GlassCard>
+
+          {/* Material tiers */}
+          {selectedRecipe && (
+            <GlassCard padding="sm">
+              <h3 className="text-sm font-medium text-text-secondary mb-2.5">Material Tiers</h3>
+              <div className="flex flex-col gap-2">
+                {selectedRecipe.materials.map((mat, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <span className="text-[10px] text-text-muted flex-1 truncate" title={mat.item}>
+                      ×{mat.amount} {mat.item}
+                    </span>
+                    <div className="flex gap-1">
+                      {[1, 2, 3].map(tier => (
+                        <button
+                          key={tier}
+                          onClick={() => setMaterialTiers(prev => {
+                            const next: [number, number] = [...prev] as [number, number]
+                            next[idx] = tier
+                            return next
+                          })}
+                          className={`w-7 h-6 rounded text-[10px] font-bold transition-all cursor-pointer border ${
+                            materialTiers[idx] === tier
+                              ? 'border-current opacity-100'
+                              : 'border-white/10 text-text-muted opacity-60 hover:opacity-80'
+                          }`}
+                          style={materialTiers[idx] === tier ? { color: MAT_TIER_COLORS[tier - 1], borderColor: MAT_TIER_COLORS[tier - 1] } : {}}
+                        >
+                          {tier}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+          )}
+
+          {/* Attack speed (weapons only) */}
+          {isWeaponRecipe && (
+            <GlassCard padding="sm">
+              <h3 className="text-sm font-medium text-text-secondary mb-2.5">Attack Speed</h3>
+              <div className="flex gap-2">
+                {ATK_SPD_OPTIONS.map(spd => (
+                  <button
+                    key={spd}
+                    onClick={() => setAttackSpeed(spd)}
+                    className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer border ${
+                      attackSpeed === spd
+                        ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple'
+                        : 'border-white/10 text-text-muted hover:bg-white/5'
+                    }`}
+                  >
+                    {spd}
+                  </button>
+                ))}
+              </div>
+            </GlassCard>
+          )}
         </div>
 
         {/* Result */}
@@ -503,6 +600,8 @@ export function CraftingPage() {
           <CraftResultPanel
             recipe={selectedRecipe}
             slots={slots}
+            materialTiers={materialTiers}
+            attackSpeed={attackSpeed}
             onAddToBuild={handleAddToBuild}
           />
         </div>
