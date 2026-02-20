@@ -180,11 +180,12 @@ function IngredientSlotCard({
             onChange={e => setQuery(e.target.value)}
             onKeyDown={e => e.key === 'Escape' && (setSearching(false), setQuery(''))}
             placeholder="Search ingredients..."
-            className="w-full rounded-t-md text-xs text-white bg-bg-deep border border-white/20 placeholder-text-muted outline-none focus:border-glow-purple/60 px-2 py-1.5"
+            className="w-full rounded-t-md text-xs text-white border border-white/20 placeholder-text-muted outline-none focus:border-glow-purple/60 px-2 py-1.5"
+            style={{ background: 'rgb(10,4,20)' }}
           />
           <div
-            className="glass-strong rounded-b-lg overflow-y-auto"
-            style={{ border: '1px solid rgba(255,255,255,0.12)', borderTop: 'none', maxHeight: '220px' }}
+            className="rounded-b-lg overflow-y-auto"
+            style={{ background: 'rgb(10,4,20)', border: '1px solid rgba(255,255,255,0.12)', borderTop: 'none', maxHeight: '220px' }}
           >
             {results.length === 0 ? (
               <div className="px-3 py-2 text-xs text-text-muted">No ingredients found</div>
@@ -201,9 +202,8 @@ function IngredientSlotCard({
                   </span>
                   <div className="min-w-0">
                     <span className="text-white block truncate">{ing.displayName}</span>
-                    <span className="text-[10px] text-text-muted">Lv. {ing.level}</span>
                     {Object.keys(ing.ids).length > 0 && (
-                      <span className="text-[10px] text-text-muted ml-2">
+                      <span className="text-[10px] text-text-muted">
                         {Object.keys(ing.ids).slice(0, 3).map(k => INGRED_STAT_LABELS[k] || k).join(', ')}
                       </span>
                     )}
@@ -322,10 +322,7 @@ function RecipePicker({
                 : 'hover:bg-surface-hover text-text-secondary border border-transparent'
             }`}
           >
-            <span className="font-medium">{r.name}</span>
-            <span className="text-text-muted ml-2">
-              {TYPE_LABELS[r.type as CraftingType] || r.type} · Lv. {r.level.minimum}–{r.level.maximum}
-            </span>
+            {r.name}
           </button>
         ))}
         {filtered.length === 0 && (
