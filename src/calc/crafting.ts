@@ -62,11 +62,20 @@ const INGRED_ID_TO_ITEM_ID: Record<string, string> = {
   sprint: 'sprint',
   sprintReg: 'sprintRegen',
   jh: 'jumpHeight',
+  // Neutral damage raw
+  nDamRaw: 'rawNeutralDamage',
+  // Skill point bonuses (raw values, not percentages)
+  str: 'rawStrength',
+  dex: 'rawDexterity',
+  int: 'rawIntelligence',
+  def: 'rawDefence',
+  agi: 'rawAgility',
 }
 
 // Raw IDs (no % suffix in display)
 const RAW_IDS = new Set([
   'sdRaw', 'mdRaw', 'mr', 'ms', 'ls', 'hprRaw', 'poison', 'jh', 'spRaw1', 'spRaw2', 'spRaw3', 'spRaw4',
+  'nDamRaw', 'str', 'dex', 'int', 'def', 'agi',
 ])
 
 export interface CraftingSlot {

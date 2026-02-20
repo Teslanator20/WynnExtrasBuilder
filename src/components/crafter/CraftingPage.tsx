@@ -3,85 +3,12 @@ import { useDataStore } from '../../store/dataStore'
 import { useBuildStore } from '../../store/buildStore'
 import { useLoadData } from '../../data/useLoadData'
 import { GlassCard } from '../ui/GlassCard'
+import { DarkSelect } from '../ui/DarkSelect'
 import { calculateCraft, craftedResultToItem, encodeCraftedId } from '../../calc/crafting'
+import { getStatDisplayName } from '../../calc/stats'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill, CraftingType } from '../../data/crafting'
 import { EQUIPPABLE_TYPES, SKILL_LABELS, TYPE_LABELS, INGRED_STAT_LABELS } from '../../data/crafting'
 import type { CraftingSlot } from '../../calc/crafting'
-
-// Custom dark-themed select component matching PurpleUI
-function DarkSelect({
-  value,
-  onChange,
-  options,
-  placeholder,
-  className = '',
-}: {
-  value: string
-  onChange: (v: string) => void
-  options: { value: string; label: string }[]
-  placeholder: string
-  className?: string
-}) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  const selected = options.find(o => o.value === value)
-
-  useEffect(() => {
-    if (!open) return
-    function handle(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', handle)
-    return () => document.removeEventListener('mousedown', handle)
-  }, [open])
-
-  return (
-    <div ref={ref} className={`relative ${className}`}>
-      <button
-        type="button"
-        onClick={() => setOpen(v => !v)}
-        className={`flex items-center gap-2 bg-surface border rounded-lg px-3 py-1.5 text-xs text-text-primary outline-none transition-all cursor-pointer whitespace-nowrap ${
-          open ? 'border-glow-purple/60' : 'border-border hover:border-glow-purple/40'
-        }`}
-      >
-        <span className={selected ? 'text-text-primary' : 'text-text-muted'}>
-          {selected?.label ?? placeholder}
-        </span>
-        <svg
-          width="10" height="6" viewBox="0 0 10 6" fill="none"
-          className={`ml-0.5 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`}
-        >
-          <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-      {open && (
-        <div className="absolute top-full left-0 mt-1 rounded-lg border border-border bg-bg-deep overflow-hidden z-50 min-w-full shadow-xl">
-          <button
-            type="button"
-            onClick={() => { onChange(''); setOpen(false) }}
-            className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
-              !value ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-muted hover:bg-surface-hover hover:text-text-primary'
-            }`}
-          >
-            {placeholder}
-          </button>
-          {options.map(o => (
-            <button
-              key={o.value}
-              type="button"
-              onClick={() => { onChange(o.value); setOpen(false) }}
-              className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
-                value === o.value ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-              }`}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
 
 const TIER_COLORS = ['#AAAAAA', '#55FF55', '#FFAA00', '#FF55FF']
 const TIER_LABELS = ['0', 'I', 'II', 'III']
@@ -222,24 +149,26 @@ function RecipePicker({
   recipes,
   selected,
   onSelect,
+  minLevel,
+  maxLevel,
 }: {
   recipes: CraftingRecipe[]
   selected: CraftingRecipe | null
   onSelect: (r: CraftingRecipe) => void
+  minLevel: number
+  maxLevel: number
 }) {
   const [typeFilter, setTypeFilter] = useState<CraftingType | ''>('')
   const [skillFilter, setSkillFilter] = useState<CraftingSkill | ''>('')
   const [query, setQuery] = useState('')
-  const [minLevel, setMinLevel] = useState(103)
-  const [maxLevel, setMaxLevel] = useState(105)
 
   const filtered = useMemo(() => {
     return recipes.filter(r => {
       if (typeFilter && r.type !== typeFilter) return false
       if (skillFilter && r.skill !== skillFilter) return false
       if (query && !r.name.toLowerCase().includes(query.toLowerCase())) return false
-      // Level range filter: recipe must intersect [minLevel, maxLevel]
-      if (r.level.maximum < minLevel || r.level.minimum > maxLevel) return false
+      // Strict level filter: recipe level range must be within [minLevel, maxLevel]
+      if (r.level.minimum < minLevel || r.level.maximum > maxLevel) return false
       return true
     }).slice(0, 80)
   }, [recipes, typeFilter, skillFilter, query, minLevel, maxLevel])
@@ -281,35 +210,6 @@ function RecipePicker({
         />
       </div>
 
-      {/* Filters row 2: level range */}
-      <div className="flex items-center gap-2 mb-2.5">
-        <span className="text-[10px] text-text-muted uppercase tracking-wider">Level</span>
-        <input
-          type="number"
-          min={1}
-          max={106}
-          value={minLevel}
-          onChange={e => setMinLevel(Math.max(1, Math.min(106, parseInt(e.target.value) || 1)))}
-          className="w-14 bg-surface border border-border rounded-lg px-2 py-1 text-xs text-text-primary text-center outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-        />
-        <span className="text-text-muted text-xs">–</span>
-        <input
-          type="number"
-          min={1}
-          max={106}
-          value={maxLevel}
-          onChange={e => setMaxLevel(Math.max(1, Math.min(106, parseInt(e.target.value) || 106)))}
-          className="w-14 bg-surface border border-border rounded-lg px-2 py-1 text-xs text-text-primary text-center outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-        />
-        <button
-          type="button"
-          onClick={() => { setMinLevel(1); setMaxLevel(106) }}
-          className="text-[10px] text-text-dim hover:text-text-muted transition-colors cursor-pointer"
-        >
-          All
-        </button>
-      </div>
-
       <div className="max-h-[240px] overflow-y-auto flex flex-col gap-0.5">
         {filtered.map(r => (
           <button
@@ -337,18 +237,48 @@ function CraftResultPanel({
   recipe,
   slots,
   onAddToBuild,
+  minLevel,
+  maxLevel,
+  onMinLevelChange,
+  onMaxLevelChange,
 }: {
   recipe: CraftingRecipe | null
   slots: CraftingSlot[]
   onAddToBuild: (name: string) => Promise<void>
+  minLevel: number
+  maxLevel: number
+  onMinLevelChange: (v: number) => void
+  onMaxLevelChange: (v: number) => void
 }) {
   const [itemName, setItemName] = useState('Crafted Item')
   const [copied, setCopied] = useState(false)
 
+  const levelInputs = (
+    <div className="flex items-center gap-2 mb-3">
+      <span className="text-[10px] text-text-muted uppercase tracking-wider shrink-0">Level</span>
+      <input
+        type="number" min={1} max={106} value={minLevel}
+        onChange={e => onMinLevelChange(Math.max(1, Math.min(106, parseInt(e.target.value) || 1)))}
+        className="w-14 bg-surface border border-border rounded-lg px-2 py-1 text-xs text-text-primary text-center outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      />
+      <span className="text-text-muted text-xs">–</span>
+      <input
+        type="number" min={1} max={106} value={maxLevel}
+        onChange={e => onMaxLevelChange(Math.max(1, Math.min(106, parseInt(e.target.value) || 106)))}
+        className="w-14 bg-surface border border-border rounded-lg px-2 py-1 text-xs text-text-primary text-center outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      />
+      <button type="button" onClick={() => { onMinLevelChange(1); onMaxLevelChange(106) }}
+        className="text-[10px] text-text-dim hover:text-text-muted transition-colors cursor-pointer">
+        All
+      </button>
+    </div>
+  )
+
   if (!recipe) {
     return (
       <GlassCard padding="sm">
-        <h3 className="text-sm font-medium text-text-secondary mb-2">Result</h3>
+        <h3 className="text-sm font-medium text-text-secondary mb-3">Crafted Result</h3>
+        {levelInputs}
         <p className="text-xs text-text-muted">Select a recipe to see the crafted item.</p>
       </GlassCard>
     )
@@ -373,7 +303,8 @@ function CraftResultPanel({
     <GlassCard padding="sm" glow="subtle">
       <h3 className="text-sm font-medium text-text-secondary mb-3">Crafted Result</h3>
 
-      <div className="flex items-center gap-2 mb-3">
+      {/* Name + Copy ID */}
+      <div className="flex items-center gap-2 mb-2">
         <input
           type="text"
           value={itemName}
@@ -399,23 +330,24 @@ function CraftResultPanel({
         )}
       </div>
 
+      {/* Level range filter */}
+      {levelInputs}
+
       <div className="space-y-1.5 text-xs">
         <div className="flex justify-between">
           <span className="text-text-muted">Type</span>
           <span className="text-white">{TYPE_LABELS[result.type as CraftingType] || result.type}</span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-text-muted">Level Range</span>
-          <span className="text-white">{result.level.min}–{result.level.max}</span>
-        </div>
         <div className="flex justify-between items-center">
           <span className="text-text-muted">Durability</span>
-          <span style={{ color: durColor }}>{result.durability}/{result.maxDurability} ({durPct}%)</span>
+          <span style={{ color: durColor }}>{result.durability}</span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-text-muted">{isWeapon ? 'Damage' : 'Health'}</span>
-          <span className="text-white">{result.healthOrDamage.min}–{result.healthOrDamage.max}</span>
-        </div>
+        {(result.healthOrDamage.min !== 0 || result.healthOrDamage.max !== 0) && (
+          <div className="flex justify-between">
+            <span className="text-text-muted">{isWeapon ? 'Damage' : 'Health'}</span>
+            <span className="text-white">{result.healthOrDamage.min}–{result.healthOrDamage.max}</span>
+          </div>
+        )}
 
         {reqEntries.length > 0 && (
           <div className="pt-1 border-t border-white/[0.06]">
@@ -438,14 +370,14 @@ function CraftResultPanel({
               {result.identifications.map(id => {
                 const positive = (id.max || 0) > 0
                 const color = positive ? '#55FF55' : '#FF5555'
+                const suffix = id.raw ? '' : '%'
                 return (
                   <div key={id.name} className="flex justify-between">
-                    <span className="text-text-muted text-[10px]">
-                      {id.name.replace(/([A-Z])/g, ' $1').trim()}
-                    </span>
+                    <span className="text-text-muted text-[10px]">{getStatDisplayName(id.name)}</span>
                     <span className="text-[10px]" style={{ color }}>
-                      {id.min !== id.max ? `${id.min} to ${id.max}` : `${id.max}`}
-                      {!id.raw ? '%' : ''}
+                      {id.min !== id.max
+                        ? `${id.min > 0 ? '+' : ''}${id.min}${suffix} to ${id.max > 0 ? '+' : ''}${id.max}${suffix}`
+                        : `${id.max > 0 ? '+' : ''}${id.max}${suffix}`}
                     </span>
                   </div>
                 )
@@ -464,6 +396,8 @@ export function CraftingPage() {
 
   const [selectedRecipe, setSelectedRecipe] = useState<CraftingRecipe | null>(null)
   const [slots, setSlots] = useState<CraftingSlot[]>(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
+  const [craftMinLevel, setCraftMinLevel] = useState(103)
+  const [craftMaxLevel, setCraftMaxLevel] = useState(105)
 
   // Reset slots when recipe changes
   function handleRecipeSelect(recipe: CraftingRecipe) {
@@ -528,6 +462,8 @@ export function CraftingPage() {
             recipes={recipes}
             selected={selectedRecipe}
             onSelect={handleRecipeSelect}
+            minLevel={craftMinLevel}
+            maxLevel={craftMaxLevel}
           />
         </div>
 
@@ -585,6 +521,10 @@ export function CraftingPage() {
             recipe={selectedRecipe}
             slots={slots}
             onAddToBuild={handleAddToBuild}
+            minLevel={craftMinLevel}
+            maxLevel={craftMaxLevel}
+            onMinLevelChange={setCraftMinLevel}
+            onMaxLevelChange={setCraftMaxLevel}
           />
         </div>
       </div>

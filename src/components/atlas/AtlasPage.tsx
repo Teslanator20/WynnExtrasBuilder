@@ -3,6 +3,7 @@ import { useDataStore } from '../../store/dataStore'
 import { useLoadData } from '../../data/useLoadData'
 import { RARITY_COLORS } from '../../theme/colors'
 import { ItemTooltip } from '../builder/ItemTooltip'
+import { DarkSelect } from '../ui/DarkSelect'
 import type { Item, ItemType, Rarity, ClassType } from '../../data/items'
 
 const ALL_TYPES: { value: ItemType | ''; label: string }[] = [
@@ -43,6 +44,15 @@ const ALL_CLASSES: { value: ClassType | ''; label: string }[] = [
   { value: 'mage', label: 'Mage' },
   { value: 'assassin', label: 'Assassin' },
   { value: 'shaman', label: 'Shaman' },
+]
+
+const POWDER_SLOT_OPTIONS = [
+  { value: '1', label: '1+' },
+  { value: '2', label: '2+' },
+  { value: '3', label: '3+' },
+  { value: '4', label: '4+' },
+  { value: '5', label: '5+' },
+  { value: '6', label: '6' },
 ]
 
 type SortKey = 'level' | 'rarity' | 'name' | 'type' | 'health' | 'powderSlots' | 'stat'
@@ -249,35 +259,32 @@ export function AtlasPage() {
 
           <div>
             <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Type</label>
-            <select
+            <DarkSelect
               value={typeFilter}
-              onChange={e => { setTypeFilter(e.target.value as ItemType | ''); setPage(0) }}
-              className="bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 cursor-pointer"
-            >
-              {ALL_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-            </select>
+              onChange={v => { setTypeFilter(v as ItemType | ''); setPage(0) }}
+              options={ALL_TYPES.filter(t => t.value !== '')}
+              placeholder="All Types"
+            />
           </div>
 
           <div>
             <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Rarity</label>
-            <select
+            <DarkSelect
               value={rarityFilter}
-              onChange={e => { setRarityFilter(e.target.value as Rarity | ''); setPage(0) }}
-              className="bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 cursor-pointer"
-            >
-              {ALL_RARITIES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
-            </select>
+              onChange={v => { setRarityFilter(v as Rarity | ''); setPage(0) }}
+              options={ALL_RARITIES.filter(r => r.value !== '')}
+              placeholder="All Rarities"
+            />
           </div>
 
           <div>
             <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Class</label>
-            <select
+            <DarkSelect
               value={classFilter}
-              onChange={e => { setClassFilter(e.target.value as ClassType | ''); setPage(0) }}
-              className="bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 cursor-pointer"
-            >
-              {ALL_CLASSES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-            </select>
+              onChange={v => { setClassFilter(v as ClassType | ''); setPage(0) }}
+              options={ALL_CLASSES.filter(c => c.value !== '')}
+              placeholder="All Classes"
+            />
           </div>
 
           <div>
@@ -315,13 +322,12 @@ export function AtlasPage() {
         <div className="flex flex-wrap gap-3 items-end mt-3 pt-3 border-t border-white/[0.06]">
           <div>
             <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Filter by Stat</label>
-            <select
+            <DarkSelect
               value={statName}
-              onChange={e => { setStatName(e.target.value); setPage(0) }}
-              className="bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 cursor-pointer"
-            >
-              {STAT_FILTER_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
+              onChange={v => { setStatName(v); setPage(0) }}
+              options={STAT_FILTER_OPTIONS.filter(s => s.value !== '')}
+              placeholder="Any stat..."
+            />
           </div>
 
           {statName && (
@@ -353,19 +359,12 @@ export function AtlasPage() {
 
           <div>
             <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Min Powder Slots</label>
-            <select
+            <DarkSelect
               value={powderSlotsMin}
-              onChange={e => { setPowderSlotsMin(e.target.value); setPage(0) }}
-              className="bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 cursor-pointer"
-            >
-              <option value="">Any</option>
-              <option value="1">1+</option>
-              <option value="2">2+</option>
-              <option value="3">3+</option>
-              <option value="4">4+</option>
-              <option value="5">5+</option>
-              <option value="6">6</option>
-            </select>
+              onChange={v => { setPowderSlotsMin(v); setPage(0) }}
+              options={POWDER_SLOT_OPTIONS}
+              placeholder="Any"
+            />
           </div>
 
           <button

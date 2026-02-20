@@ -38,6 +38,8 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
   const allEquipment = useBuildStore((s) => s.equipment)
   const savedCraftedItems = useBuildStore((s) => s.savedCraftedItems)
   const saveCraftedItem = useBuildStore((s) => s.saveCraftedItem)
+  const favoritedCraftedItemNames = useBuildStore((s) => s.favoritedCraftedItemNames)
+  const toggleFavoriteCraftedItem = useBuildStore((s) => s.toggleFavoriteCraftedItem)
   const searchItems = useDataStore((s) => s.searchItems)
   const getItemsByType = useDataStore((s) => s.getItemsByType)
 
@@ -72,13 +74,19 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
     return Array.isArray(t) ? t : [t]
   }, [slot, classType])
 
-  // Saved crafted items matching this slot's types
+  // Saved crafted items matching this slot's types — favorites first
   const matchedCraftedItems = useMemo(() => {
     const q = query.toLowerCase().trim()
-    return savedCraftedItems.filter(item =>
+    const matched = savedCraftedItems.filter(item =>
       validTypes.includes(item.type) && (!q || item.name.toLowerCase().includes(q))
     )
-  }, [savedCraftedItems, validTypes, query])
+    return matched.sort((a, b) => {
+      const aFav = favoritedCraftedItemNames.includes(a.name)
+      const bFav = favoritedCraftedItemNames.includes(b.name)
+      if (aFav !== bFav) return aFav ? -1 : 1
+      return 0
+    })
+  }, [savedCraftedItems, favoritedCraftedItemNames, validTypes, query])
 
   const results = useMemo(() => {
     let pool: Item[]
@@ -184,27 +192,41 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
             {matchedCraftedItems.map((item) => {
               const reqText = getSkillReqText(item)
               const equippable = canEquip(item)
+              const isFav = favoritedCraftedItemNames.includes(item.name)
               return (
-                <button
+                <div
                   key={`crafted-${item.name}`}
-                  type="button"
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-hover cursor-pointer transition-colors duration-150 text-left ${!equippable ? 'opacity-55' : ''}`}
-                  onClick={() => handleSelect(item)}
+                  className={`flex items-center hover:bg-surface-hover transition-colors duration-150 ${!equippable ? 'opacity-55' : ''}`}
                 >
-                  <span className="w-[3px] self-stretch rounded-full shrink-0" style={{ backgroundColor: RARITY_COLORS[item.rarity] }} />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium truncate" style={{ color: RARITY_COLORS[item.rarity] }}>
-                      {item.name}
+                  <button
+                    type="button"
+                    className="flex items-center gap-2.5 px-3 py-2 cursor-pointer text-left flex-1 min-w-0"
+                    onClick={() => handleSelect(item)}
+                  >
+                    <span className="w-[3px] self-stretch rounded-full shrink-0" style={{ backgroundColor: RARITY_COLORS[item.rarity] }} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium truncate" style={{ color: RARITY_COLORS[item.rarity] }}>
+                        {item.name}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="text-text-muted">Lv. {item.level}</span>
+                        <span className="text-text-dim opacity-50">|</span>
+                        <span className="text-glow-purple/70">crafted</span>
+                        {reqText && <><span className="text-text-dim opacity-50">|</span><span className={equippable ? 'text-text-muted' : 'text-red-400'}>{reqText}</span></>}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="text-text-muted">Lv. {item.level}</span>
-                      <span className="text-text-dim opacity-50">|</span>
-                      <span className="text-glow-purple/70">crafted</span>
-                      {reqText && <><span className="text-text-dim opacity-50">|</span><span className={equippable ? 'text-text-muted' : 'text-red-400'}>{reqText}</span></>}
-                    </div>
-                  </div>
-                  {!equippable && <span className="text-red-400 text-[10px] shrink-0">⚠</span>}
-                </button>
+                    {!equippable && <span className="text-red-400 text-[10px] shrink-0">⚠</span>}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); toggleFavoriteCraftedItem(item.name) }}
+                    className="px-2 py-2 text-sm cursor-pointer transition-colors shrink-0"
+                    title={isFav ? 'Unfavorite' : 'Favorite'}
+                    style={{ color: isFav ? '#FFAA00' : 'rgba(255,255,255,0.2)' }}
+                  >
+                    {isFav ? '★' : '☆'}
+                  </button>
+                </div>
               )
             })}
             {results.length > 0 && <div className="border-t border-border" />}
