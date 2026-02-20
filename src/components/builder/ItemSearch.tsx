@@ -4,7 +4,8 @@ import { useBuildStore, slotToItemType, classToWeaponType } from '../../store/bu
 import { useDataStore } from '../../store/dataStore'
 import type { Item, ClassType, SkillPoints } from '../../data/items'
 import { RARITY_COLORS } from '../../theme/colors'
-import { decodeCraftedId } from '../../calc/crafting'
+import { decodeCraftedId, reconstructCraftedItem } from '../../calc/crafting'
+import { decodeCraftedWBHash } from '../../calc/encoding'
 
 interface ItemSearchProps {
   slot: EquipmentSlot
@@ -176,10 +177,29 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
                 return
               }
             }
+            // If user pastes a WynnBuilder CR- hash, reconstruct and equip
+            if (v.startsWith('CR-')) {
+              const srcData = decodeCraftedWBHash(v)
+              if (srcData) {
+                const { recipes, ingredients } = useDataStore.getState()
+                const item = reconstructCraftedItem(srcData, recipes, ingredients)
+                if (item && validTypes.includes(item.type)) {
+                  saveCraftedItem(item)
+                  handleSelect(item)
+                  return
+                }
+              }
+            }
             setQuery(v)
           }}
-          placeholder="Search items or paste crafted ID..."
+          placeholder="Search items, paste crafted ID or CR-hash..."
           className="w-full rounded-lg text-sm text-text-primary bg-surface border border-border placeholder-text-muted transition-all outline-none focus:border-glow-purple/50 px-4 py-2.5"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              const first = matchedCraftedItems[0] ?? results[0]
+              if (first) handleSelect(first)
+            }
+          }}
         />
       </div>
 

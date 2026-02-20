@@ -437,12 +437,14 @@ export function parseRecipesData(data: { recipes: unknown[] }): CraftingRecipe[]
     const raw = r as Record<string, unknown>
     return {
       id: (raw.id as number) || 0,
-      name: (raw.name as string) || '',
+      name: ((raw.name as string) || '').replace(/-\d+-\d+$/, ''),
       type: ((raw.type as string) || 'HELMET') as CraftingRecipe['type'],
       skill: ((raw.skill as string) || 'ARMOURING') as CraftingRecipe['skill'],
       materials: (raw.materials as { item: string; amount: number }[]) || [],
       healthOrDamage: (raw.healthOrDamage as { minimum: number; maximum: number }) || { minimum: 0, maximum: 0 },
-      durability: (raw.durability as { minimum: number; maximum: number }) || { minimum: 100, maximum: 100 },
+      durability: (raw.durability as { minimum: number; maximum: number }) || { minimum: 0, maximum: 0 },
+      duration: (raw.duration as { minimum: number; maximum: number }) || { minimum: 0, maximum: 0 },
+      basicDuration: (raw.basicDuration as { minimum: number; maximum: number }) || { minimum: 0, maximum: 0 },
       level: (raw.lvl as { minimum: number; maximum: number }) || { minimum: 1, maximum: 1 },
     }
   })

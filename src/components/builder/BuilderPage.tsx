@@ -166,23 +166,24 @@ export function BuilderPage() {
           <GlassCard padding="sm">
             <SkillPointPanel />
           </GlassCard>
+
+          <TomePanel />
         </div>
 
-        {/* Center Column: Stats + Sets */}
+        {/* Center Column: Stats */}
         <div className="lg:col-span-4 flex flex-col gap-5">
           <StatDisplay />
-          <ItemSetBonuses />
         </div>
 
-        {/* Right Column: Spells + Tomes + Aspects */}
+        {/* Right Column: Spells + Aspects + Sets */}
         <div className="lg:col-span-4 flex flex-col gap-5">
           <GlassCard padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Damage</h2>
             <SpellDisplay />
           </GlassCard>
 
-          <TomePanel />
           <AspectPanel />
+          <ItemSetBonuses />
         </div>
       </div>
 

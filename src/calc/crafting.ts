@@ -3,8 +3,10 @@
 
 import type { CraftingRecipe, CraftingIngredient } from '../data/crafting'
 import type { Item, Identification, AttackSpeed } from '../data/items'
+import type { CraftedSourceData } from './encoding'
 
 export type AttackSpeedCraft = 'SLOW' | 'NORMAL' | 'FAST'
+export type CraftCategory = 'weapon' | 'armor' | 'accessory' | 'consumable'
 
 // Material tier → multiplier (index = tier 0-3; tiers 1-3 are user-selectable)
 const TIER_TO_MULT = [0, 1, 1.25, 1.4]
@@ -67,12 +69,13 @@ const INGRED_ID_TO_ITEM_ID: Record<string, string> = {
 
 const RAW_IDS = new Set([
   'sdRaw', 'mdRaw', 'mr', 'ms', 'ls', 'hprRaw', 'poison', 'jh', 'spRaw1', 'spRaw2', 'spRaw3', 'spRaw4',
-  'nDamRaw', 'str', 'dex', 'int', 'def', 'agi',
+  'nDamRaw', 'str', 'dex', 'int', 'def', 'agi', 'hpBonus',
 ])
 
 const WEAPON_TYPES = new Set(['SPEAR', 'BOW', 'WAND', 'DAGGER', 'RELIK'])
 const ARMOR_TYPES = new Set(['HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS'])
 const CONSUMABLE_TYPES = new Set(['POTION', 'SCROLL', 'FOOD'])
+const ACCESSORY_TYPES = new Set(['RING', 'BRACELET', 'NECKLACE'])
 
 export interface CraftingSlot {
   ingredient: CraftingIngredient | null
@@ -80,14 +83,21 @@ export interface CraftingSlot {
 
 export interface CraftedItemResult {
   type: string
+  category: CraftCategory
   level: { min: number; max: number }
-  // durability is [min, max] matching WynnBuilder
+  // durability [min, max] — only meaningful for non-consumables
   durability: { min: number; max: number }
-  // For armor/accessory: health range. For weapon: high damage range (nDam = high ±10%)
-  healthOrDamage: { min: number; max: number }
-  // For weapons: low damage range (nDamLow = low ±10%)
-  healthOrDamageLow: { min: number; max: number }
-  isWeapon: boolean
+  // duration [min, max] — only for consumables (replaces durability)
+  duration: { min: number; max: number }
+  // charges — only for consumables
+  charges: number
+  // Armor: hp (high) and hpLow (low). Weapon: nDam (high ±10%). Accessory/Consumable: 0
+  hp: number
+  hpLow: number
+  // Weapon: nDam high ±10% range
+  nDam: { min: number; max: number }
+  // Weapon: nDamLow low ±10% range
+  nDamLow: { min: number; max: number }
   attackSpeed: AttackSpeedCraft
   skillReqs: { str: number; dex: number; int: number; def: number; agi: number }
   identifications: Identification[]
@@ -96,40 +106,28 @@ export interface CraftedItemResult {
 
 /**
  * Compute per-slot ingredient effectiveness for the 3×2 ingredient grid.
- *
- * Slot layout (row, col):
- *   [0,0] [0,1]   → flat indices 0, 1
- *   [1,0] [1,1]   → flat indices 2, 3
- *   [2,0] [2,1]   → flat indices 4, 5
- *
  * 1:1 port of the effectiveness loop in WynnBuilder's Craft.initCraftStats().
  */
 function calcEffectiveness(slots: CraftingSlot[]): number[] {
-  // 3×2 matrix, all start at 100
   const eff: number[][] = [[100, 100], [100, 100], [100, 100]]
 
   for (let n = 0; n < 6; n++) {
     const ing = slots[n]?.ingredient
     if (!ing) continue
 
-    const i = Math.floor(n / 2) // row 0-2
-    const j = n % 2             // col 0-1
+    const i = Math.floor(n / 2)
+    const j = n % 2
 
     const { above, under, left, right, touching, notTouching } = ing.posMods
 
-    // "above": propagates to ALL rows above in the same column
     if (above !== 0) {
       for (let k = i - 1; k > -1; k--) eff[k][j] += above
     }
-    // "under": propagates to ALL rows below in the same column
     if (under !== 0) {
       for (let k = i + 1; k < 3; k++) eff[k][j] += under
     }
-    // "left": affects the slot to the left (only if this ingredient is in col 1)
     if (left !== 0 && j === 1) eff[i][0] += left
-    // "right": affects the slot to the right (only if this ingredient is in col 0)
     if (right !== 0 && j === 0) eff[i][1] += right
-    // "touching": affects all orthogonally adjacent slots
     if (touching !== 0) {
       for (let k = 0; k < 3; k++) {
         for (let l = 0; l < 2; l++) {
@@ -140,7 +138,6 @@ function calcEffectiveness(slots: CraftingSlot[]): number[] {
         }
       }
     }
-    // "notTouching": affects all non-orthogonally-adjacent slots
     if (notTouching !== 0) {
       for (let k = 0; k < 3; k++) {
         for (let l = 0; l < 2; l++) {
@@ -153,17 +150,11 @@ function calcEffectiveness(slots: CraftingSlot[]): number[] {
     }
   }
 
-  // Flatten row-major: [eff[0][0], eff[0][1], eff[1][0], eff[1][1], eff[2][0], eff[2][1]]
   return [eff[0][0], eff[0][1], eff[1][0], eff[1][1], eff[2][0], eff[2][1]]
 }
 
 /**
- * Calculate crafted item stats.
- *
- * @param recipe        - Selected recipe
- * @param slots         - 6 ingredient slots
- * @param materialTiers - Two material tiers [1-3, 1-3] (default [1,1])
- * @param attackSpeed   - Weapon attack speed (default 'NORMAL', only used for weapons)
+ * Calculate crafted item stats — 1:1 port of WynnBuilder Craft.initCraftStats().
  */
 export function calculateCraft(
   recipe: CraftingRecipe,
@@ -176,21 +167,116 @@ export function calculateCraft(
   const isWeapon = WEAPON_TYPES.has(recipe.type)
   const isArmor = ARMOR_TYPES.has(recipe.type)
   const isConsumable = CONSUMABLE_TYPES.has(recipe.type)
+  const isAccessory = ACCESSORY_TYPES.has(recipe.type)
 
-  // Material multiplier: weighted average by material amounts, matching WynnBuilder
+  // Determine category exactly like WynnBuilder
+  let category: CraftCategory = 'armor'
+  if (isWeapon) category = 'weapon'
+  else if (isConsumable) category = 'consumable'
+  else if (isAccessory) category = 'accessory'
+
+  // Material multiplier: weighted average by material amounts
   const amounts = recipe.materials.map(m => m.amount)
   const totalAmount = amounts[0] + amounts[1]
   const matmult = (TIER_TO_MULT[materialTiers[0]] * amounts[0] +
                    TIER_TO_MULT[materialTiers[1]] * amounts[1]) / totalAmount
 
-  // Durability: scale recipe min/max by matmult, then add ingredient dura FLAT
-  let durMin = Math.round(recipe.durability.minimum * matmult)
-  let durMax = Math.round(recipe.durability.maximum * matmult)
+  // Check if all slots are empty (allNone) — used for consumable special case
+  const allNone = slots.every(s => s.ingredient === null)
 
-  // Skill reqs: accumulated as SUM (scaled by effectiveness)
+  // Initialize durability from recipe (both consumable and non-consumable have this initially)
+  let durability = { min: recipe.durability.minimum, max: recipe.durability.maximum }
+
+  // Initialize duration from recipe (only consumables have this data)
+  let duration = { min: recipe.duration.minimum, max: recipe.duration.maximum }
+
+  // Charges: based on recipe level, consumables with no ingredients always get 3
+  let charges = 0
+  if (isConsumable) {
+    if (allNone) {
+      charges = 3
+    } else if (recipe.level.minimum < 30) {
+      charges = 1
+    } else if (recipe.level.minimum < 70) {
+      charges = 2
+    } else {
+      charges = 3
+    }
+  }
+
+  // Powder slots: only weapons and armor
+  let powderSlots = 0
+  if (isWeapon || isArmor) {
+    if (recipe.level.minimum < 30) powderSlots = 1
+    else if (recipe.level.minimum < 70) powderSlots = 2
+    else powderSlots = 3
+  }
+
+  // hp and nDam: initialized to 0, set per category below
+  let hp = 0
+  let hpLow = 0
+  let nDam = { min: 0, max: 0 }
+  let nDamLow = { min: 0, max: 0 }
+
+  const low = recipe.healthOrDamage.minimum
+  const high = recipe.healthOrDamage.maximum
+
+  // --- Apply matmult to durability/duration and set hp/nDam per category ---
+  // WynnBuilder: consumables get duration scaled, non-consumables get durability scaled
+  if (isConsumable) {
+    // Consumable: allNone gets hp and uses basicDuration
+    if (allNone) {
+      hp = Math.floor(high * matmult)
+      hpLow = Math.floor(low * matmult)
+      duration = {
+        min: recipe.basicDuration.minimum,
+        max: recipe.basicDuration.maximum,
+      }
+    }
+    // Duration scaled by matmult (for non-allNone, this is the regular duration)
+    if (!allNone) {
+      duration = {
+        min: Math.round(duration.min * matmult),
+        max: Math.round(duration.max * matmult),
+      }
+    }
+    // Consumable durability is NOT matmult-scaled
+  } else {
+    // Non-consumable: durability scaled by matmult
+    durability = {
+      min: Math.round(durability.min * matmult),
+      max: Math.round(durability.max * matmult),
+    }
+  }
+
+  if (isWeapon) {
+    // Weapon: attack speed ratio then ±10% spread
+    let ratio = 2.05
+    if (attackSpeed === 'SLOW') ratio /= 1.5
+    else if (attackSpeed === 'NORMAL') ratio = 1
+    else if (attackSpeed === 'FAST') ratio /= 2.5
+
+    const nDamBaseLow = Math.floor(Math.floor(low * matmult) * ratio)
+    const nDamBaseHigh = Math.floor(Math.floor(high * matmult) * ratio)
+
+    nDamLow = {
+      min: Math.floor(nDamBaseLow * 0.9),
+      max: Math.floor(nDamBaseLow * 1.1),
+    }
+    nDam = {
+      min: Math.floor(nDamBaseHigh * 0.9),
+      max: Math.floor(nDamBaseHigh * 1.1),
+    }
+  } else if (isArmor) {
+    // Armor: hp = floor(high*matmult), hpLow = floor(low*matmult)
+    hp = Math.floor(high * matmult)
+    hpLow = Math.floor(low * matmult)
+  }
+  // Accessory: no hp, no damage (stays 0)
+  // Consumable with ingredients: no hp (stays 0, already handled above for allNone)
+
+  // --- Apply ingredient effects ---
   const skillReqs = { str: 0, dex: 0, int: 0, def: 0, agi: 0 }
-
-  // IDs: min/max rolls accumulated per stat key
   const minRolls: Record<string, number> = {}
   const maxRolls: Record<string, number> = {}
 
@@ -198,14 +284,12 @@ export function calculateCraft(
     const ing = slots[n]?.ingredient
     if (!ing) continue
 
-    // Match WynnBuilder: round eff_mult to 2 decimal places (toFixed(2) coerced to number)
     const effMult = parseFloat((effFlat[n] / 100).toFixed(2))
 
-    // itemIDs: dura is FLAT (no effectiveness), skill reqs SUM scaled by effectiveness
-    // Consumables never get skill reqs
-    durMin += ing.itemIDs.dura
-    durMax += ing.itemIDs.dura
-
+    // itemIDs: WynnBuilder logic —
+    // if key !== "dura" AND not consumable → apply as skill req (scaled by effectiveness)
+    // else → add to durability FLAT (no effectiveness)
+    // For consumables, ALL itemIDs go to durability (including req keys, though they're 0)
     if (!isConsumable) {
       skillReqs.str = Math.round(skillReqs.str + ing.itemIDs.strReq * effMult)
       skillReqs.dex = Math.round(skillReqs.dex + ing.itemIDs.dexReq * effMult)
@@ -213,6 +297,14 @@ export function calculateCraft(
       skillReqs.def = Math.round(skillReqs.def + ing.itemIDs.defReq * effMult)
       skillReqs.agi = Math.round(skillReqs.agi + ing.itemIDs.agiReq * effMult)
     }
+    // dura always goes to durability (flat, no effectiveness)
+    durability.min += ing.itemIDs.dura
+    durability.max += ing.itemIDs.dura
+
+    // consumableIDs: dura → duration, charges → charges (no effectiveness)
+    duration.min += ing.consumableIDs.dura
+    duration.max += ing.consumableIDs.dura
+    charges += ing.consumableIDs.charges
 
     // IDs: Math.floor × effMult, sort so min ≤ max, accumulate
     for (const [key, range] of Object.entries(ing.ids)) {
@@ -227,58 +319,17 @@ export function calculateCraft(
   }
 
   // Clamp durability: floor and ≥ 1
-  durMin = Math.max(1, Math.floor(durMin))
-  durMax = Math.max(1, Math.floor(durMax))
+  durability.min = Math.max(1, Math.floor(durability.min))
+  durability.max = Math.max(1, Math.floor(durability.max))
 
-  // Health / damage: scale by matmult
-  const low = recipe.healthOrDamage.minimum
-  const high = recipe.healthOrDamage.maximum
-
-  let healthOrDamage = { min: 0, max: 0 }
-  let healthOrDamageLow = { min: 0, max: 0 }
-
-  if (isArmor || (!isWeapon && !isConsumable)) {
-    // Armor and accessories: health is matmult-scaled high/low
-    healthOrDamage = {
-      min: Math.floor(low * matmult),
-      max: Math.floor(high * matmult),
-    }
-    healthOrDamageLow = healthOrDamage
-  } else if (isWeapon) {
-    // Weapon: apply attack speed ratio, then ±10% spread
-    // ratio: SLOW = 2.05/1.5, NORMAL = 1, FAST = 2.05/2.5
-    let ratio = 2.05
-    if (attackSpeed === 'SLOW') ratio /= 1.5
-    else if (attackSpeed === 'NORMAL') ratio = 1
-    else if (attackSpeed === 'FAST') ratio /= 2.5
-
-    const nDamBaseLow = Math.floor(Math.floor(low * matmult) * ratio)
-    const nDamBaseHigh = Math.floor(Math.floor(high * matmult) * ratio)
-
-    // nDamLow = low ±10%, nDam = high ±10%
-    healthOrDamageLow = {
-      min: Math.floor(nDamBaseLow * 0.9),
-      max: Math.floor(nDamBaseLow * 1.1),
-    }
-    healthOrDamage = {
-      min: Math.floor(nDamBaseHigh * 0.9),
-      max: Math.floor(nDamBaseHigh * 1.1),
-    }
-  } else if (isConsumable) {
-    healthOrDamage = {
-      min: Math.floor(low * matmult),
-      max: Math.floor(high * matmult),
-    }
-    healthOrDamageLow = healthOrDamage
+  // Clamp duration: min 10 (unless allNone)
+  if (!allNone) {
+    if (duration.min < 10) duration.min = 10
+    if (duration.max < 10) duration.max = 10
   }
 
-  // Powder slots: 1/2/3 based on recipe level range
-  let powderSlots = 0
-  if (isWeapon || isArmor) {
-    if (recipe.level.minimum < 30) powderSlots = 1
-    else if (recipe.level.minimum < 70) powderSlots = 2
-    else powderSlots = 3
-  }
+  // Clamp charges: min 1
+  if (isConsumable && charges < 1) charges = 1
 
   // Convert rolled IDs to Identification array
   const identifications: Identification[] = []
@@ -296,11 +347,15 @@ export function calculateCraft(
 
   return {
     type: recipe.type,
+    category,
     level: { min: recipe.level.minimum, max: recipe.level.maximum },
-    durability: { min: durMin, max: durMax },
-    healthOrDamage,
-    healthOrDamageLow,
-    isWeapon,
+    durability,
+    duration,
+    charges,
+    hp,
+    hpLow,
+    nDam,
+    nDamLow,
     attackSpeed,
     skillReqs,
     identifications,
@@ -316,7 +371,7 @@ const CRAFT_SPD_TO_ITEM_SPD: Record<AttackSpeedCraft, AttackSpeed> = {
 }
 
 /** Convert a CraftedItemResult into an Item for use in the builder. */
-export function craftedResultToItem(result: CraftedItemResult, name: string): Item {
+export function craftedResultToItem(result: CraftedItemResult, name: string, craftSourceData?: CraftedSourceData): Item {
   const typeMap: Record<string, Item['type']> = {
     HELMET: 'helmet', CHESTPLATE: 'chestplate', LEGGINGS: 'leggings', BOOTS: 'boots',
     SPEAR: 'spear', BOW: 'bow', WAND: 'wand', DAGGER: 'dagger', RELIK: 'relik',
@@ -324,7 +379,7 @@ export function craftedResultToItem(result: CraftedItemResult, name: string): It
   }
 
   const itemType = typeMap[result.type] || 'helmet'
-  const isWeapon = WEAPON_TYPES.has(result.type)
+  const isWeapon = result.category === 'weapon'
   const category = isWeapon ? 'weapon'
     : (['ring', 'bracelet', 'necklace'].includes(itemType) ? 'accessory' : 'armor')
 
@@ -343,16 +398,42 @@ export function craftedResultToItem(result: CraftedItemResult, name: string): It
       agility: result.skillReqs.agi || undefined,
     },
     skillBonuses: {},
-    health: !isWeapon ? result.healthOrDamage.max : undefined,
+    health: result.category === 'armor' ? result.hp : undefined,
     damage: isWeapon ? {
-      neutral: { min: result.healthOrDamage.min, max: result.healthOrDamage.max },
+      neutral: { min: result.nDam.min, max: result.nDam.max },
     } : undefined,
     attackSpeed: isWeapon ? CRAFT_SPD_TO_ITEM_SPD[result.attackSpeed] : undefined,
     identifications: result.identifications,
     powderSlots: result.powderSlots,
     id: -1,
     isCrafted: true,
+    craftSourceData,
   }
+}
+
+const CRAFT_SPD_INDEX_TO_CRAFT_SPD: AttackSpeedCraft[] = ['SLOW', 'NORMAL', 'FAST']
+
+/**
+ * Reconstruct a crafted Item from WynnBuilder source data (e.g. decoded from a CR- hash).
+ * Returns null if the recipe or any required ingredient can't be found.
+ */
+export function reconstructCraftedItem(
+  data: CraftedSourceData,
+  recipes: CraftingRecipe[],
+  ingredients: CraftingIngredient[],
+): Item | null {
+  const recipe = recipes.find(r => r.id === data.recipeId)
+  if (!recipe) return null
+
+  const ingredById = new Map(ingredients.map(i => [i.id, i]))
+  const slots: CraftingSlot[] = data.ingredientIds.map(id => ({
+    ingredient: id === 4000 ? null : (ingredById.get(id) ?? null),
+  }))
+
+  const attackSpeed = CRAFT_SPD_INDEX_TO_CRAFT_SPD[data.attackSpeedIndex] ?? 'NORMAL'
+  const result = calculateCraft(recipe, slots, data.materialTiers, attackSpeed)
+  const name = recipe.name || 'Crafted Item'
+  return craftedResultToItem(result, name, data)
 }
 
 const CRAFTED_PREFIX = 'crafted:'

@@ -4,7 +4,7 @@ import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
 import { mergeEquipmentStats, isPercentageStat, getStatDisplayName } from '../../calc/stats'
 import { GlassCard } from '../ui/GlassCard'
 import type { Element } from '../../data/items'
-import { POWDER_DATA, POWDER_SPECIALS } from '../../data/powders'
+import { POWDER_DATA, POWDER_SPECIALS_WEAPON, POWDER_SPECIALS_ARMOR } from '../../data/powders'
 
 interface DefenseStat {
   element: Element
@@ -26,6 +26,7 @@ interface ActiveSpecial {
   slot: EquipmentSlot
   specialMin: number
   specialMax: number
+  isWeapon: boolean
 }
 
 function getActiveSpecials(powders: Record<EquipmentSlot, PowderAssignment[]>): ActiveSpecial[] {
@@ -47,11 +48,18 @@ function getActiveSpecials(powders: Record<EquipmentSlot, PowderAssignment[]>): 
         slot,
         specialMin: powderData?.specialMin ?? 0,
         specialMax: powderData?.specialMax ?? 0,
+        isWeapon: slot === 'weapon',
       })
     }
   }
   return actives
 }
+
+// Stats where negative values are beneficial (e.g. spell cost reduction)
+const NEGATIVE_IS_GOOD_STATS = new Set([
+  'spellCostPct1', 'spellCostPct2', 'spellCostPct3', 'spellCostPct4',
+  'spellCostRaw1', 'spellCostRaw2', 'spellCostRaw3', 'spellCostRaw4',
+])
 
 const ELEMENT_COLORS: Record<Element, string> = {
   earth: '#00AA00',
@@ -170,7 +178,7 @@ export function StatDisplay() {
           <div className="text-xs text-text-muted uppercase tracking-wider mb-2">Powder Specials</div>
           <div className="flex flex-col gap-1.5">
             {activeSpecials.map((s, i) => {
-              const special = POWDER_SPECIALS.find(p => p.element === s.element)
+              const special = (s.isWeapon ? POWDER_SPECIALS_WEAPON : POWDER_SPECIALS_ARMOR).find(p => p.element === s.element)
               const color = ELEMENT_COLORS[s.element]
               const hasRange = s.specialMin > 0 || s.specialMax > 0
               return (
@@ -206,7 +214,8 @@ export function StatDisplay() {
             {identifications.map(({ name, min, max }) => {
               const isPercent = isPercentageStat(name)
               const displayName = getStatDisplayName(name)
-              const isPositive = max > 0
+              const invertColor = NEGATIVE_IS_GOOD_STATS.has(name)
+              const isGood = invertColor ? max < 0 : max > 0
               const suffix = isPercent ? '%' : ''
               const hasRange = min !== max
 
@@ -229,13 +238,10 @@ export function StatDisplay() {
                     )}
                     <span
                       className="text-xs font-mono font-semibold"
-                      style={{ color: isPositive ? '#55FF55' : '#FF5555' }}
+                      style={{ color: isGood ? '#55FF55' : '#FF5555' }}
                     >
                       {max > 0 ? '+' : ''}{max}{suffix}
                     </span>
-                    {hasRange && (
-                      <Stars min={min} max={max} />
-                    )}
                   </div>
                 </div>
               )
@@ -247,16 +253,3 @@ export function StatDisplay() {
   )
 }
 
-// Star rating for ID rolls - 1-3 stars based on variability between min and max
-function Stars({ min, max }: { min: number; max: number }) {
-  if (min === max) return null
-  const range = Math.abs(max - min)
-  const base = Math.max(Math.abs(max), Math.abs(min), 1)
-  const ratio = range / base
-  const stars = ratio > 0.4 ? 3 : ratio > 0.2 ? 2 : 1
-  return (
-    <span className="text-[9px] text-yellow-500/80 ml-0.5" title={`Roll range: ${min} to ${max}`}>
-      {'★'.repeat(stars)}
-    </span>
-  )
-}

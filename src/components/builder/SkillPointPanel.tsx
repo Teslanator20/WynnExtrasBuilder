@@ -51,6 +51,12 @@ export function SkillPointPanel() {
     agility: skillPoints.agility + stats.skillBonuses.agility + guildTomeSP.agility,
   }), [skillPoints, stats.skillBonuses, guildTomeSP])
 
+  // Minimum manual SP the optimizer thinks is needed (guild-tome-aware)
+  const idealSP = useMemo(
+    () => optimizeSkillPoints(equipment, maxSP, guildTomeSP),
+    [equipment, maxSP, guildTomeSP]
+  )
+
   function handleAutoAssign() {
     const result = optimizeSkillPoints(equipment, maxSP, guildTomeSP)
     setSkillPoints(result)
@@ -79,9 +85,11 @@ export function SkillPointPanel() {
           const value = skillPoints[skill.key]
           const req = skillReqs[skill.key]
           const effective = effectiveSP[skill.key]
-          const isMet = !req || effective >= req
+          // isMet: use optimizer result — if current manual >= ideal manual, requirement is covered
+          const needed = idealSP[skill.key]
+          const isMet = !req || value >= needed
           const barColor = isMet ? skill.color : '#FF5555'
-          const needMore = !isMet ? req - effective : 0
+          const needMore = !isMet ? needed - value : 0
           const hasBonus = stats.skillBonuses[skill.key] !== 0 || guildTomeSP[skill.key] !== 0
 
           return (

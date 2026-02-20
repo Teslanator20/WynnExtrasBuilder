@@ -215,11 +215,72 @@ function wbSlotToOurSlot(wbIndex: number): number {
   return map[wbIndex]
 }
 
+// Source data extracted from a WynnBuilder crafted item binary blob
+export interface CraftedSourceData {
+  ingredientIds: number[]          // 6 ingredient WB-DB IDs (4000 = empty)
+  recipeId: number                 // WB recipe DB ID
+  materialTiers: [number, number]  // 1-3 for each of 2 materials
+  attackSpeedIndex: number         // 0=SLOW 1=NORMAL 2=FAST (last 4 bits; use only for weapons)
+}
+
 export interface WynnBuilderImportResult {
-  itemIds: (number | null)[] // 9 slots in OUR order
-  powders: PowderAssignment[][] // 9 slots in OUR order
+  itemIds: (number | null)[]            // 9 slots in OUR order, null = empty or crafted
+  craftedSourceData: (CraftedSourceData | null)[]  // parallel to itemIds
+  powders: PowderAssignment[][]         // 9 slots in OUR order
   skillPoints: SkillPoints
   level: number
+}
+
+// Encode a CraftedSourceData → WB binary → CR-[17chars] standalone hash
+export function encodeCraftedWBHash(data: CraftedSourceData): string {
+  const bw = new BitWriter()
+  bw.write(0, 1)  // legacy flag = BINARY
+  bw.write(1, 7)  // encoding version = 1
+  for (const id of data.ingredientIds) bw.write(id, 12)
+  bw.write(data.recipeId, 12)
+  bw.write(data.materialTiers[0] - 1, 3)
+  bw.write(data.materialTiers[1] - 1, 3)
+  bw.write(data.attackSpeedIndex, 4)
+  return 'CR-' + bw.toBase64()
+}
+
+// Decode a WB crafted hash (with or without 'CR-' prefix) → CraftedSourceData
+export function decodeCraftedWBHash(hash: string): CraftedSourceData | null {
+  try {
+    const raw = hash.startsWith('CR-') ? hash.slice(3) : hash
+    if (raw.length < 17) return null
+    const bv = BitVector.fromBase64(raw.slice(0, 17))
+    const cursor = new BitCursor(bv)
+    cursor.read(1)  // legacy flag
+    cursor.read(7)  // version
+    const ingredientIds: number[] = []
+    for (let i = 0; i < 6; i++) ingredientIds.push(cursor.read(12))
+    const recipeId = cursor.read(12)
+    const t0 = cursor.read(3) + 1
+    const t1 = cursor.read(3) + 1
+    const attackSpeedIndex = cursor.read(4)
+    return {
+      ingredientIds,
+      recipeId,
+      materialTiers: [t0, t1] as [number, number],
+      attackSpeedIndex,
+    }
+  } catch {
+    return null
+  }
+}
+
+// Read a crafted item binary blob from the build stream (102 bits)
+function readCraftedBits(cursor: BitCursor): CraftedSourceData {
+  cursor.read(1)  // legacy flag
+  cursor.read(7)  // version
+  const ingredientIds: number[] = []
+  for (let i = 0; i < 6; i++) ingredientIds.push(cursor.read(12))
+  const recipeId = cursor.read(12)
+  const t0 = cursor.read(3) + 1
+  const t1 = cursor.read(3) + 1
+  const attackSpeedIndex = cursor.read(4)  // last 4 bits (padding for non-weapons)
+  return { ingredientIds, recipeId, materialTiers: [t0, t1], attackSpeedIndex }
 }
 
 // Decode powders from binary stream (per item)
@@ -281,6 +342,7 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
 
     // Equipment: 9 slots
     const wbItemIds: (number | null)[] = new Array(9).fill(null)
+    const wbCraftedData: (CraftedSourceData | null)[] = new Array(9).fill(null)
     const wbPowders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
 
     for (let i = 0; i < 9; i++) {
@@ -289,9 +351,14 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
         // NORMAL item
         const encodedId = cursor.read(13) // ITEM_ID_BITLEN
         wbItemIds[i] = encodedId === 0 ? null : encodedId - 1
-      } else {
-        // CRAFTED or CUSTOM - skip (we don't support these)
-        // For now, just leave as null. We'd need to parse their format to skip properly.
+      } else if (kind === 1) {
+        // CRAFTED: binary blob is always 102 bits — parse and store source data
+        wbCraftedData[i] = readCraftedBits(cursor)
+        wbItemIds[i] = null
+      } else if (kind === 2) {
+        // CUSTOM: preceded by 12-bit length in bits, then the blob
+        const customLen = cursor.read(12)
+        cursor.read(customLen)
         wbItemIds[i] = null
       }
 
@@ -348,14 +415,16 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
 
     // Remap from WB slot order to our slot order
     const itemIds: (number | null)[] = new Array(9).fill(null)
+    const craftedSourceData: (CraftedSourceData | null)[] = new Array(9).fill(null)
     const powders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
     for (let wbI = 0; wbI < 9; wbI++) {
       const ourI = wbSlotToOurSlot(wbI)
       itemIds[ourI] = wbItemIds[wbI]
+      craftedSourceData[ourI] = wbCraftedData[wbI]
       powders[ourI] = wbPowders[wbI]
     }
 
-    return { itemIds, powders, skillPoints, level }
+    return { itemIds, craftedSourceData, powders, skillPoints, level }
   } catch {
     return null
   }
@@ -439,7 +508,7 @@ function decodeLegacyFormat(hash: string): WynnBuilderImportResult | null {
       powders[ourI] = wbPowders[wbI]
     }
 
-    return { itemIds, powders, skillPoints, level }
+    return { itemIds, craftedSourceData: new Array(9).fill(null), powders, skillPoints, level }
   } catch {
     return null
   }

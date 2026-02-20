@@ -6,6 +6,7 @@ import { GlassCard } from '../ui/GlassCard'
 import { DarkSelect } from '../ui/DarkSelect'
 import { calculateCraft, craftedResultToItem, encodeCraftedId } from '../../calc/crafting'
 import type { AttackSpeedCraft } from '../../calc/crafting'
+import { encodeCraftedWBHash } from '../../calc/encoding'
 import { getStatDisplayName } from '../../calc/stats'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill, CraftingType } from '../../data/crafting'
 import { EQUIPPABLE_TYPES, SKILL_LABELS, TYPE_LABELS, INGRED_STAT_LABELS } from '../../data/crafting'
@@ -112,7 +113,10 @@ function IngredientSlotCard({
             type="text"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            onKeyDown={e => e.key === 'Escape' && (setSearching(false), setQuery(''))}
+            onKeyDown={e => {
+              if (e.key === 'Escape') { setSearching(false); setQuery('') }
+              else if (e.key === 'Enter' && results.length > 0) { onSelect(slotIdx, results[0]); setSearching(false); setQuery('') }
+            }}
             placeholder="Search ingredients..."
             className="w-full rounded-t-md text-xs text-white border border-white/20 placeholder-text-muted outline-none focus:border-glow-purple/60 px-2 py-1.5"
             style={{ background: 'rgb(10,4,20)' }}
@@ -246,6 +250,7 @@ function CraftResultPanel({
   materialTiers,
   attackSpeed,
   onAddToBuild,
+  onCopyCRHash,
   minLevel,
   maxLevel,
   onMinLevelChange,
@@ -256,6 +261,7 @@ function CraftResultPanel({
   materialTiers: [number, number]
   attackSpeed: AttackSpeedCraft
   onAddToBuild: (name: string) => void
+  onCopyCRHash?: () => void
   minLevel: number
   maxLevel: number
   onMinLevelChange: (v: number) => void
@@ -263,6 +269,7 @@ function CraftResultPanel({
 }) {
   const [itemName, setItemName] = useState('Crafted Item')
   const [copied, setCopied] = useState(false)
+  const [copiedCR, setCopiedCR] = useState(false)
 
   const levelInputs = (
     <div className="flex items-center gap-2 mb-3">
@@ -297,8 +304,10 @@ function CraftResultPanel({
 
   const result = calculateCraft(recipe, slots, materialTiers, attackSpeed)
   const isEquippable = EQUIPPABLE_TYPES.has(result.type as CraftingType)
+  const { category } = result
 
-  const durPct = result.durability.max > 0
+  // Durability color based on percentage of recipe max (only for non-consumables)
+  const durPct = category !== 'consumable' && recipe.durability.maximum > 0
     ? Math.round((result.durability.max / recipe.durability.maximum) * 100)
     : 0
   const durColor = durPct >= 60 ? '#55FF55' : durPct >= 30 ? '#FFAA00' : '#FF5555'
@@ -325,16 +334,31 @@ function CraftResultPanel({
           className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white outline-none focus:border-glow-purple/50"
         />
         {isEquippable && (
-          <button
-            onClick={() => { onAddToBuild(itemName); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
-            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
-              copied
-                ? 'bg-green-500/20 border-green-500/40 text-green-400'
-                : 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple hover:bg-glow-purple/30'
-            }`}
-          >
-            {copied ? 'Copied!' : 'Copy ID'}
-          </button>
+          <>
+            <button
+              onClick={() => { onAddToBuild(itemName); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
+                copied
+                  ? 'bg-green-500/20 border-green-500/40 text-green-400'
+                  : 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple hover:bg-glow-purple/30'
+              }`}
+            >
+              {copied ? 'Copied!' : 'Copy ID'}
+            </button>
+            {onCopyCRHash && (
+              <button
+                onClick={() => { onCopyCRHash(); setCopiedCR(true); setTimeout(() => setCopiedCR(false), 2000) }}
+                title="Copy WynnBuilder-compatible CR- hash for cross-site sharing"
+                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
+                  copiedCR
+                    ? 'bg-green-500/20 border-green-500/40 text-green-400'
+                    : 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20'
+                }`}
+              >
+                {copiedCR ? 'Copied!' : 'Copy CR'}
+              </button>
+            )}
+          </>
         )}
       </div>
 
@@ -346,37 +370,67 @@ function CraftResultPanel({
           <span className="text-text-muted">Type</span>
           <span className="text-white">{TYPE_LABELS[result.type as CraftingType] || result.type}</span>
         </div>
-        <div className="flex justify-between items-center">
-          <span className="text-text-muted">Durability</span>
-          <span style={{ color: durColor }}>
-            {result.durability.min}–{result.durability.max}
-            <span className="text-text-dim ml-1">({durPct}%)</span>
-          </span>
-        </div>
 
-        {result.isWeapon ? (
+        {/* Durability — only non-consumables */}
+        {category !== 'consumable' && (
+          <div className="flex justify-between items-center">
+            <span className="text-text-muted">Durability</span>
+            <span style={{ color: durColor }}>
+              {result.durability.min}–{result.durability.max}
+              <span className="text-text-dim ml-1">({durPct}%)</span>
+            </span>
+          </div>
+        )}
+
+        {/* Duration + charges — only consumables */}
+        {category === 'consumable' && (
+          <>
+            <div className="flex justify-between">
+              <span className="text-text-muted">Duration</span>
+              <span className="text-white">{result.duration.min}–{result.duration.max}s</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-text-muted">Charges</span>
+              <span className="text-white">{result.charges}</span>
+            </div>
+          </>
+        )}
+
+        {/* Weapon: nDam high/low + attack speed */}
+        {category === 'weapon' && (
           <>
             <div className="flex justify-between">
               <span className="text-text-muted">Damage (high)</span>
-              <span className="text-white">{result.healthOrDamage.min}–{result.healthOrDamage.max}</span>
+              <span className="text-white">{result.nDam.min}–{result.nDam.max}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-text-muted">Damage (low)</span>
-              <span className="text-text-secondary">{result.healthOrDamageLow.min}–{result.healthOrDamageLow.max}</span>
+              <span className="text-text-secondary">{result.nDamLow.min}–{result.nDamLow.max}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-text-muted">Attack Speed</span>
               <span className="text-white">{attackSpeed}</span>
             </div>
           </>
-        ) : (
-          (result.healthOrDamage.min !== 0 || result.healthOrDamage.max !== 0) && (
-            <div className="flex justify-between">
-              <span className="text-text-muted">Health</span>
-              <span className="text-white">{result.healthOrDamage.min}–{result.healthOrDamage.max}</span>
-            </div>
-          )
         )}
+
+        {/* Armor: health (hp and hpLow) */}
+        {category === 'armor' && result.hp > 0 && (
+          <div className="flex justify-between">
+            <span className="text-text-muted">Health</span>
+            <span className="text-white">{result.hpLow}–{result.hp}</span>
+          </div>
+        )}
+
+        {/* Consumable (allNone): health */}
+        {category === 'consumable' && result.hp > 0 && (
+          <div className="flex justify-between">
+            <span className="text-text-muted">Health</span>
+            <span className="text-white">{result.hpLow}–{result.hp}</span>
+          </div>
+        )}
+
+        {/* Accessory: no health, no damage — nothing shown here */}
 
         {result.powderSlots > 0 && (
           <div className="flex justify-between">
@@ -482,10 +536,20 @@ export function CraftingPage() {
     return [eff[0][0], eff[0][1], eff[1][0], eff[1][1], eff[2][0], eff[2][1]]
   }, [slots])
 
+  function buildCraftSourceData() {
+    if (!selectedRecipe) return undefined
+    return {
+      ingredientIds: slots.map(s => s.ingredient?.id ?? 4000),
+      recipeId: selectedRecipe.id,
+      materialTiers,
+      attackSpeedIndex: Math.max(0, ATK_SPD_OPTIONS.indexOf(attackSpeed)),
+    }
+  }
+
   async function handleAddToBuild(name: string): Promise<void> {
     if (!selectedRecipe) return
     const result = calculateCraft(selectedRecipe, slots, materialTiers, attackSpeed)
-    const item = craftedResultToItem(result, name || 'Crafted Item')
+    const item = craftedResultToItem(result, name || 'Crafted Item', buildCraftSourceData())
 
     // Save to store so it's available in item search this session
     saveCraftedItem(item)
@@ -497,6 +561,22 @@ export function CraftingPage() {
     } catch {
       const input = document.createElement('input')
       input.value = id
+      document.body.appendChild(input)
+      input.select()
+      document.execCommand('copy')
+      document.body.removeChild(input)
+    }
+  }
+
+  async function handleCopyCRHash(): Promise<void> {
+    const srcData = buildCraftSourceData()
+    if (!srcData) return
+    const hash = encodeCraftedWBHash(srcData)
+    try {
+      await navigator.clipboard.writeText(hash)
+    } catch {
+      const input = document.createElement('input')
+      input.value = hash
       document.body.appendChild(input)
       input.select()
       document.execCommand('copy')
@@ -645,6 +725,7 @@ export function CraftingPage() {
             materialTiers={materialTiers}
             attackSpeed={attackSpeed}
             onAddToBuild={handleAddToBuild}
+            onCopyCRHash={selectedRecipe ? handleCopyCRHash : undefined}
             minLevel={craftMinLevel}
             maxLevel={craftMaxLevel}
             onMinLevelChange={setCraftMinLevel}

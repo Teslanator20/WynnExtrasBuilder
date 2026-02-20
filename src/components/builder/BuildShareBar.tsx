@@ -7,6 +7,7 @@ import {
   extractWynnBuilderHash, decodeWynnBuilderHash,
 } from '../../calc/encoding'
 import type { WPBDecodeResult } from '../../calc/encoding'
+import { reconstructCraftedItem } from '../../calc/crafting'
 import type { EquipmentSlot } from '../../store/buildStore'
 
 const OUR_SLOTS: EquipmentSlot[] = [
@@ -35,6 +36,7 @@ export function BuildShareBar() {
   const setClass = useBuildStore((s) => s.setClass)
   const setBuildName = useBuildStore((s) => s.setBuildName)
   const setAspects = useBuildStore((s) => s.setAspects)
+  const saveCraftedItem = useBuildStore((s) => s.saveCraftedItem)
   const getItemById = useDataStore((s) => s.getItemById)
   const isLoaded = useDataStore((s) => s.isLoaded)
 
@@ -102,7 +104,7 @@ export function BuildShareBar() {
     }
   }
 
-  function applyWBResult(result: { level: number; skillPoints: { strength: number; dexterity: number; intelligence: number; defense: number; agility: number }; itemIds: (number | null)[]; powders: { element: string; tier: number }[][] }) {
+  function applyWBResult(result: import('../../calc/encoding').WynnBuilderImportResult) {
     let detectedClass = classType
     const weaponId = result.itemIds[4]
     if (weaponId !== null) {
@@ -115,8 +117,17 @@ export function BuildShareBar() {
     for (const slot of OUR_SLOTS) setEquipment(slot, null)
     for (let i = 0; i < 9; i++) {
       const slot = OUR_SLOTS[i]
+      const craftedSrc = result.craftedSourceData?.[i]
       const itemId = result.itemIds[i]
-      if (itemId !== null) {
+      if (craftedSrc) {
+        const { recipes, ingredients } = useDataStore.getState()
+        const item = reconstructCraftedItem(craftedSrc, recipes, ingredients)
+        if (item) {
+          saveCraftedItem(item)
+          setEquipment(slot, item)
+          if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i] as { element: import('../../data/items').Element; tier: number }[])
+        }
+      } else if (itemId !== null) {
         const item = getItemById(itemId)
         if (item) {
           setEquipment(slot, item)

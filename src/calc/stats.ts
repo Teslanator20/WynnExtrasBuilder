@@ -49,11 +49,10 @@ export function calculateEHP(health: number, defensePercent: number): number {
   return Math.round(health / (1 - reduction))
 }
 
-// Base health per level (approximation of Wynncraft formula)
+// Base health per level — matches WynnBuilder's levelToHPBase: 5*level + 5
 export function getBaseHealth(level: number): number {
-  if (level <= 0) return 5
-  // Rough formula: level * 5 + (some scaling)
-  return Math.floor(5 + level * 5 + Math.pow(level, 1.5) * 0.5)
+  const clamped = Math.max(1, Math.min(106, level))
+  return 5 * clamped + 5
 }
 
 // Merge stats from all equipped items

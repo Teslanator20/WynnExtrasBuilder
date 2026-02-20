@@ -24,6 +24,8 @@ export interface CraftingRecipe {
   materials: { item: string; amount: number }[]
   healthOrDamage: { minimum: number; maximum: number }
   durability: { minimum: number; maximum: number }
+  duration: { minimum: number; maximum: number }
+  basicDuration: { minimum: number; maximum: number }
   level: { minimum: number; maximum: number }
 }
 

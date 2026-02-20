@@ -111,6 +111,14 @@ export interface Item {
 
   // Crafted items flag
   isCrafted?: boolean
+
+  // WynnBuilder crafted encoding source data (ingredient IDs, recipe ID, etc.)
+  craftSourceData?: {
+    ingredientIds: number[]          // 6 ingredient WB-DB IDs (4000 = empty slot)
+    recipeId: number                 // WB recipe DB ID
+    materialTiers: [number, number]  // 1-3 for each of the 2 materials
+    attackSpeedIndex: number         // 0=SLOW 1=NORMAL 2=FAST (weapon only, else 0)
+  }
 }
 
 // Parsed item database

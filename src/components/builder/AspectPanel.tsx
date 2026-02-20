@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react"
+import { createPortal } from "react-dom"
 import { useBuildStore } from "../../store/buildStore"
 import { useDataStore } from "../../store/dataStore"
 import { GlassCard } from "../ui/GlassCard"
@@ -21,6 +22,7 @@ interface AspectSlotCardProps {
 function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectSlotCardProps) {
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -54,6 +56,10 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
   }, [searching, query, classAspects, selectedAspects, index])
 
   function openSearch() {
+    if (buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect()
+      setDropdownPos({ top: rect.bottom + 2, left: rect.left, width: rect.width })
+    }
     setSearching(true)
   }
 
@@ -75,7 +81,7 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
   }, [searching])
 
   return (
-    <div className="relative">
+    <div>
       <button
         ref={buttonRef}
         onClick={() => { if (currentAspect) { onSelect(index, null) } else { openSearch() } }}
@@ -101,10 +107,11 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
         )}
       </button>
 
-      {searching && (
+      {searching && dropdownPos && createPortal(
         <div
           ref={dropdownRef}
-          className="absolute top-full left-0 right-0 z-50 mt-0.5 rounded-lg overflow-hidden border border-border bg-bg-deep"
+          className="fixed z-[9999] rounded-lg overflow-hidden border border-border bg-bg-deep shadow-xl"
+          style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width, minWidth: '200px' }}
         >
           <input
             ref={inputRef}
@@ -147,7 +154,8 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
           {results.length === 0 && query && (
             <div className="px-2 py-2 text-xs text-text-muted">No aspects found</div>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

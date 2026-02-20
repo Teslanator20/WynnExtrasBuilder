@@ -40,15 +40,15 @@ function useActiveSets(): ActiveSet[] {
 export function ItemSetBonuses() {
   const activeSets = useActiveSets();
 
+  if (activeSets.length === 0) return null;
+
   return (
     <GlassCard padding="sm">
       <h3 className="text-sm font-medium text-text-secondary mb-2.5">
         Set Bonuses
       </h3>
 
-      {activeSets.length === 0 ? (
-        <p className="text-xs text-text-muted">No set bonuses active</p>
-      ) : (
+      {(
         <div className="flex flex-col gap-2.5">
           {activeSets.map(({ set, equippedCount }) => (
             <div key={set.name}>

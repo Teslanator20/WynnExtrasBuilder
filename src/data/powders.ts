@@ -67,13 +67,26 @@ export const POWDER_DATA: Record<Element, PowderTier[]> = {
   ],
 }
 
-export const POWDER_SPECIALS: PowderSpecial[] = [
+// Weapon powder specials (activated from weapon slot)
+export const POWDER_SPECIALS_WEAPON: PowderSpecial[] = [
   { name: 'Quake', element: 'earth', description: 'Deals earth damage in an area around you.' },
   { name: 'Chain Lightning', element: 'thunder', description: 'Bounces lightning between nearby enemies.' },
   { name: 'Curse', element: 'water', description: 'Slows enemies and reduces their damage.' },
   { name: 'Courage', element: 'fire', description: 'Deals fire damage and ignites enemies.' },
   { name: 'Wind Prison', element: 'air', description: 'Traps enemies in a wind vortex.' },
 ]
+
+// Armor powder specials (activated from armor slots)
+export const POWDER_SPECIALS_ARMOR: PowderSpecial[] = [
+  { name: 'Bash', element: 'earth', description: 'Knocks back nearby enemies.' },
+  { name: 'Static', element: 'thunder', description: 'Electrifies you, dealing thunder damage to attackers.' },
+  { name: 'Concentration', element: 'water', description: 'Restores mana over time.' },
+  { name: 'Endurance', element: 'fire', description: 'Temporarily reduces damage taken.' },
+  { name: 'Dodge', element: 'air', description: 'Grants a chance to dodge incoming attacks.' },
+]
+
+// Legacy export (weapon specials for backwards compat)
+export const POWDER_SPECIALS = POWDER_SPECIALS_WEAPON
 
 export function getPowder(element: Element, tier: number): PowderTier | undefined {
   return POWDER_DATA[element]?.find(p => p.tier === tier)
