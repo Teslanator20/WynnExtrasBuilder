@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useBuildStore } from '../../store/buildStore'
+import { useDataStore } from '../../store/dataStore'
 import { mergeEquipmentStats } from '../../calc/stats'
 import {
   calculateMeleeDamage,
@@ -7,6 +8,7 @@ import {
   calculateSpellCost,
   CLASS_SPELLS,
 } from '../../calc/damage'
+import { applyAtreeEffects } from '../../calc/atreeEffects'
 import type { DamageResult, SpellDamageResult } from '../../calc/damage'
 import { GlassCard } from '../ui/GlassCard'
 import { ProgressBar } from '../ui/ProgressBar'
@@ -88,6 +90,8 @@ export function SpellDisplay() {
   const skillPoints = useBuildStore((s) => s.skillPoints)
   const powders = useBuildStore((s) => s.powders)
   const level = useBuildStore((s) => s.level)
+  const activeAbilityNodeIds = useBuildStore((s) => s.activeAbilityNodes)
+  const atreeData = useDataStore((s) => s.atreeData)
 
   const weapon = equipment.weapon
 
@@ -104,24 +108,47 @@ export function SpellDisplay() {
     agility: skillPoints.agility + stats.skillBonuses.agility,
   }), [skillPoints, stats.skillBonuses])
 
+  // Resolve active ability nodes from IDs
+  const activeNodes = useMemo(() => {
+    const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
+    const nodes = atreeData[classKey] || []
+    const nodeById = new Map(nodes.map(n => [n.id, n]))
+    return activeAbilityNodeIds.map(id => nodeById.get(id)).filter(Boolean) as import('../../data/atree').AbilityNode[]
+  }, [activeAbilityNodeIds, atreeData, classType])
+
+  // Apply atree effects to get modified spells and extra identifications
+  const { spells: atreeSpells, extraIdentifications } = useMemo(
+    () => applyAtreeEffects(classType, activeNodes),
+    [classType, activeNodes]
+  )
+
+  // Merge atree extra identifications into equipment stats
+  const mergedIdentifications = useMemo(() => {
+    const merged = { ...stats.identifications }
+    for (const [key, val] of Object.entries(extraIdentifications)) {
+      merged[key] = (merged[key] || 0) + val
+    }
+    return merged
+  }, [stats.identifications, extraIdentifications])
+
   const meleeDamage: DamageResult | null = useMemo(() => {
     if (!weapon) return null
-    return calculateMeleeDamage(weapon, effectiveSP, stats.identifications, powders.weapon)
-  }, [weapon, effectiveSP, stats.identifications, powders.weapon])
+    return calculateMeleeDamage(weapon, effectiveSP, mergedIdentifications, powders.weapon)
+  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon])
 
-  const spells = CLASS_SPELLS[classType] || []
+  const spells = atreeSpells.length > 0 ? atreeSpells : (CLASS_SPELLS[classType] || [])
   const spellDamages: (SpellDamageResult | null)[] = useMemo(() => {
     if (!weapon) return spells.map(() => null)
     return spells.map((spell) =>
-      calculateSpellDamage(spell, weapon, effectiveSP, stats.identifications, powders.weapon)
+      calculateSpellDamage(spell, weapon, effectiveSP, mergedIdentifications, powders.weapon)
     )
-  }, [weapon, effectiveSP, stats.identifications, powders.weapon, spells])
+  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, spells])
 
   const spellCosts = useMemo(() => {
     return spells.map((spell) =>
-      calculateSpellCost(spell.base_spell, classType, effectiveSP, stats.identifications)
+      calculateSpellCost(spell.base_spell, classType, effectiveSP, mergedIdentifications)
     )
-  }, [spells, classType, effectiveSP, stats.identifications])
+  }, [spells, classType, effectiveSP, mergedIdentifications])
 
   const maxDamageValue = useMemo(() => {
     let max = 0

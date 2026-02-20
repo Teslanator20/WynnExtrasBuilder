@@ -1,7 +1,8 @@
 // Build encoding/decoding for URL sharing
 // Supports our own format + WynnBuilder URL import
 
-import type { SkillPoints, ClassType, Element } from '../data/items'
+import { getItemCategory } from '../data/items'
+import type { SkillPoints, ClassType, Element, Item, ItemType, AttackSpeed } from '../data/items'
 import type { PowderAssignment } from '../store/buildStore'
 
 // ============================================================
@@ -584,4 +585,199 @@ export function extractWynnBuilderHash(input: string): string | null {
   }
 
   return null
+}
+
+// ============================================================
+// WPB1 - Our own JSON-based format (supports crafted items)
+// ============================================================
+
+const SKILLS_ORDER: (keyof SkillPoints)[] = ['strength', 'dexterity', 'intelligence', 'defense', 'agility']
+
+interface WPBCraftedItem {
+  n: string         // name
+  t: string         // item type
+  lv: number        // level
+  lm?: number       // levelRange.min
+  hp?: number       // health
+  hb?: number       // healthBonus
+  d?: Record<string, [number, number]>  // damage per element {neutral?, earth?, ...}: [min, max]
+  spd?: string      // attackSpeed
+  rq: [number, number, number, number, number]  // skillReqs [str, dex, int, def, agi]
+  sb?: [number, number, number, number, number] // skillBonuses [str, dex, int, def, agi]
+  id: Array<[string, number, number]>           // identifications [name, min, max]
+  sl?: number       // powderSlots
+  ed?: [number, number, number, number, number] // element defenses [earth, thunder, water, fire, air]
+}
+
+interface WPBData {
+  v: 1
+  name: string
+  level: number
+  cls: string
+  sp: [number, number, number, number, number]
+  items: Array<{ id: number } | { c: WPBCraftedItem } | null>
+  pw: Array<Array<[number, number]>>
+  asp: Array<string | null>
+}
+
+function wpbBase64Encode(str: string): string {
+  const bytes = new TextEncoder().encode(str)
+  const binaryStr = Array.from(bytes).map(b => String.fromCharCode(b)).join('')
+  return btoa(binaryStr)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+}
+
+function wpbBase64Decode(str: string): string {
+  const b64 = str.replace(/-/g, '+').replace(/_/g, '/')
+  const padded = b64 + '==='.slice(0, (4 - b64.length % 4) % 4)
+  const binaryStr = atob(padded)
+  const bytes = new Uint8Array(binaryStr.length)
+  for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i)
+  return new TextDecoder().decode(bytes)
+}
+
+export interface WPBDecodeResult {
+  buildName: string
+  classType: ClassType
+  level: number
+  itemIds: (number | null)[]       // null for crafted or empty
+  craftedItems: (Item | null)[]    // reconstructed Item for crafted slots, null otherwise
+  powders: PowderAssignment[][]
+  skillPoints: SkillPoints
+  aspects: (string | null)[]
+}
+
+export function encodeWPBHash(data: {
+  buildName: string
+  classType: ClassType
+  level: number
+  items: (Item | null)[]       // 9 slots in our order
+  powders: PowderAssignment[][] // 9 slots in our order
+  skillPoints: SkillPoints
+  aspects: (string | null)[]
+}): string {
+  const wpbData: WPBData = {
+    v: 1,
+    name: data.buildName,
+    level: data.level,
+    cls: data.classType,
+    sp: SKILLS_ORDER.map(s => data.skillPoints[s]) as [number, number, number, number, number],
+    items: data.items.map(item => {
+      if (!item) return null
+      if (item.isCrafted) {
+        const c: WPBCraftedItem = {
+          n: item.name,
+          t: item.type,
+          lv: item.level,
+          rq: SKILLS_ORDER.map(s => item.skillReqs[s] ?? 0) as [number, number, number, number, number],
+          id: item.identifications.map(ident => [ident.name, ident.min, ident.max] as [string, number, number]),
+        }
+        if (item.levelRange) c.lm = item.levelRange.min
+        if (item.health) c.hp = item.health
+        if (item.healthBonus) c.hb = item.healthBonus
+        if (item.damage && Object.keys(item.damage).length > 0) {
+          c.d = {}
+          for (const [elem, dmg] of Object.entries(item.damage)) {
+            if (dmg) c.d[elem] = [dmg.min, dmg.max]
+          }
+        }
+        if (item.attackSpeed) c.spd = item.attackSpeed
+        const sb = SKILLS_ORDER.map(s => item.skillBonuses[s] ?? 0) as [number, number, number, number, number]
+        if (sb.some(v => v !== 0)) c.sb = sb
+        if (item.powderSlots) c.sl = item.powderSlots
+        const ed = [
+          item.earthDefense ?? 0, item.thunderDefense ?? 0,
+          item.waterDefense ?? 0, item.fireDefense ?? 0, item.airDefense ?? 0,
+        ] as [number, number, number, number, number]
+        if (ed.some(v => v !== 0)) c.ed = ed
+        return { c }
+      }
+      return { id: item.id }
+    }),
+    pw: data.powders.map(slotPw =>
+      slotPw.map(p => [ELEMENT_MAP[p.element], p.tier] as [number, number])
+    ),
+    asp: data.aspects,
+  }
+  return 'WPB1:' + wpbBase64Encode(JSON.stringify(wpbData))
+}
+
+export function decodeWPBHash(hash: string): WPBDecodeResult | null {
+  if (!hash.startsWith('WPB1:')) return null
+  try {
+    const json = wpbBase64Decode(hash.slice(5))
+    const wpbData = JSON.parse(json) as WPBData
+
+    const skillPoints: SkillPoints = {
+      strength: wpbData.sp[0] ?? 0,
+      dexterity: wpbData.sp[1] ?? 0,
+      intelligence: wpbData.sp[2] ?? 0,
+      defense: wpbData.sp[3] ?? 0,
+      agility: wpbData.sp[4] ?? 0,
+    }
+
+    const itemIds: (number | null)[] = []
+    const craftedItems: (Item | null)[] = []
+
+    for (const itemData of wpbData.items) {
+      if (!itemData) {
+        itemIds.push(null)
+        craftedItems.push(null)
+      } else if ('id' in itemData) {
+        itemIds.push(itemData.id)
+        craftedItems.push(null)
+      } else {
+        const c = itemData.c
+        const craftedItem: Item = {
+          name: c.n,
+          type: c.t as ItemType,
+          category: getItemCategory(c.t as ItemType),
+          rarity: 'crafted',
+          level: c.lv,
+          levelRange: c.lm !== undefined ? { min: c.lm, max: c.lv } : undefined,
+          health: c.hp,
+          healthBonus: c.hb,
+          damage: c.d
+            ? Object.fromEntries(Object.entries(c.d).map(([k, v]) => [k, { min: v[0], max: v[1] }]))
+            : undefined,
+          attackSpeed: c.spd as AttackSpeed | undefined,
+          skillReqs: Object.fromEntries(SKILLS_ORDER.map((s, i) => [s, c.rq[i] ?? 0])),
+          skillBonuses: c.sb ? Object.fromEntries(SKILLS_ORDER.map((s, i) => [s, c.sb![i] ?? 0])) : {},
+          identifications: c.id.map(([name, min, max]) => ({ name, min, max })),
+          powderSlots: c.sl ?? 0,
+          earthDefense: c.ed?.[0],
+          thunderDefense: c.ed?.[1],
+          waterDefense: c.ed?.[2],
+          fireDefense: c.ed?.[3],
+          airDefense: c.ed?.[4],
+          id: -1,
+          isCrafted: true,
+        }
+        itemIds.push(null)
+        craftedItems.push(craftedItem)
+      }
+    }
+
+    const powders: PowderAssignment[][] = (wpbData.pw || []).map(slotPw =>
+      slotPw.map(([elemIdx, tier]) => ({
+        element: ELEMENT_REVERSE[elemIdx],
+        tier,
+      }))
+    )
+
+    return {
+      buildName: wpbData.name || 'My Build',
+      classType: (wpbData.cls as ClassType) || 'warrior',
+      level: wpbData.level || 106,
+      itemIds,
+      craftedItems,
+      powders,
+      skillPoints,
+      aspects: wpbData.asp || [],
+    }
+  } catch {
+    return null
+  }
 }

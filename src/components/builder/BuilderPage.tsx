@@ -40,6 +40,10 @@ export function BuilderPage() {
   const setEquipment = useBuildStore((s) => s.setEquipment)
   const setPowders = useBuildStore((s) => s.setPowders)
   const setSkillPoints = useBuildStore((s) => s.setSkillPoints)
+  const buildName = useBuildStore((s) => s.buildName)
+  const setBuildName = useBuildStore((s) => s.setBuildName)
+  const isFavorited = useBuildStore((s) => s.isFavorited)
+  const setFavorited = useBuildStore((s) => s.setFavorited)
   const getItemById = useDataStore((s) => s.getItemById)
   const hashApplied = useRef(false)
 
@@ -107,41 +111,63 @@ export function BuilderPage() {
     <div className="max-w-[1400px] mx-auto px-4 py-6">
       {/* Header Bar */}
       <GlassCard padding="sm" className="mb-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          {/* Class selector */}
-          <div className="flex items-center gap-1 rounded-full border border-border bg-surface p-0.5">
-            {CLASSES.map((cls) => (
-              <button
-                key={cls.type}
-                onClick={() => setClass(cls.type)}
-                className={`px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
-                  classType === cls.type
-                    ? 'bg-glow-purple/20 text-text-primary font-medium border border-glow-purple/30'
-                    : 'text-text-muted hover:text-text-primary hover:bg-surface-hover'
-                }`}
-              >
-                <span className="text-xs">{cls.icon}</span>
-                <span className="hidden sm:inline">{cls.label}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-4">
-            {/* Level input */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-text-muted uppercase tracking-wider">Level</span>
-              <input
-                type="number"
-                min={1}
-                max={106}
-                value={level}
-                onChange={(e) => setLevel(parseInt(e.target.value) || 1)}
-                className="w-16 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary text-center outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(176,38,255,0.3)] transition-all"
-              />
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            {/* Class selector */}
+            <div className="flex items-center gap-1 rounded-full border border-border bg-surface p-0.5">
+              {CLASSES.map((cls) => (
+                <button
+                  key={cls.type}
+                  onClick={() => setClass(cls.type)}
+                  className={`px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
+                    classType === cls.type
+                      ? 'bg-glow-purple/20 text-text-primary font-medium border border-glow-purple/30'
+                      : 'text-text-muted hover:text-text-primary hover:bg-surface-hover'
+                  }`}
+                >
+                  <span className="text-xs">{cls.icon}</span>
+                  <span className="hidden sm:inline">{cls.label}</span>
+                </button>
+              ))}
             </div>
 
-            {/* Build share inline */}
-            <BuildShareBar />
+            <div className="flex items-center gap-4">
+              {/* Level input */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-text-muted uppercase tracking-wider">Level</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={106}
+                  value={level}
+                  onChange={(e) => setLevel(parseInt(e.target.value) || 1)}
+                  className="w-16 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary text-center outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(176,38,255,0.3)] transition-all"
+                />
+              </div>
+
+              {/* Build share inline */}
+              <BuildShareBar />
+            </div>
+          </div>
+
+          {/* Build name + favorite */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setFavorited(!isFavorited)}
+              title={isFavorited ? 'Unfavorite' : 'Favorite'}
+              className={`text-xl leading-none transition-colors cursor-pointer shrink-0 ${
+                isFavorited ? 'text-yellow-400' : 'text-text-muted hover:text-yellow-300'
+              }`}
+            >
+              {isFavorited ? '★' : '☆'}
+            </button>
+            <input
+              type="text"
+              value={buildName}
+              onChange={(e) => setBuildName(e.target.value)}
+              placeholder="Build name..."
+              className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(176,38,255,0.3)] transition-all placeholder-text-muted"
+            />
           </div>
         </div>
       </GlassCard>

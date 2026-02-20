@@ -1,7 +1,11 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
-import { encodeWynnBuilderHash, extractWynnBuilderHash, decodeWynnBuilderHash } from '../../calc/encoding'
+import {
+  encodeWPBHash, decodeWPBHash,
+  extractWynnBuilderHash, decodeWynnBuilderHash,
+} from '../../calc/encoding'
+import type { WPBDecodeResult } from '../../calc/encoding'
 import type { EquipmentSlot } from '../../store/buildStore'
 
 const OUR_SLOTS: EquipmentSlot[] = [
@@ -19,36 +23,74 @@ export function BuildShareBar() {
   const skillPoints = useBuildStore((s) => s.skillPoints)
   const classType = useBuildStore((s) => s.classType)
   const level = useBuildStore((s) => s.level)
+  const buildName = useBuildStore((s) => s.buildName)
+  const aspects = useBuildStore((s) => s.aspects)
   const setEquipment = useBuildStore((s) => s.setEquipment)
   const setPowders = useBuildStore((s) => s.setPowders)
   const setSkillPoints = useBuildStore((s) => s.setSkillPoints)
   const setLevel = useBuildStore((s) => s.setLevel)
   const setClass = useBuildStore((s) => s.setClass)
+  const setBuildName = useBuildStore((s) => s.setBuildName)
+  const setAspects = useBuildStore((s) => s.setAspects)
   const getItemById = useDataStore((s) => s.getItemById)
   const isLoaded = useDataStore((s) => s.isLoaded)
 
-  // Encode in WynnBuilder-compatible binary format
+  // Encode in WPB1 format (supports crafted items + build name + aspects)
   const buildHash = useMemo(() => {
-    const itemIds = EQUIPMENT_SLOTS.map(slot => equipment[slot]?.id ?? null)
+    const items = EQUIPMENT_SLOTS.map(slot => equipment[slot])
     const powderArrays = EQUIPMENT_SLOTS.map(slot => powders[slot])
-    return encodeWynnBuilderHash({ itemIds, powders: powderArrays, skillPoints, level })
-  }, [equipment, powders, skillPoints, level])
+    return encodeWPBHash({ buildName, classType, level, items, powders: powderArrays, skillPoints, aspects })
+  }, [equipment, powders, skillPoints, level, buildName, classType, aspects])
 
   const shareUrl = `${window.location.origin}/builder#${buildHash}`
 
-  // Load from URL hash on startup
+  // Load from URL hash on startup — try WPB1 first, then WynnBuilder format
   useEffect(() => {
     if (!isLoaded) return
     const hash = window.location.hash.slice(1)
     if (!hash) return
+
+    if (hash.startsWith('WPB1:')) {
+      const wpbResult = decodeWPBHash(hash)
+      if (wpbResult) {
+        applyWPBResult(wpbResult)
+        window.history.replaceState(null, '', window.location.pathname)
+        return
+      }
+    }
+
     const result = decodeWynnBuilderHash(hash)
     if (!result) return
-    applyResult(result)
+    applyWBResult(result)
     window.history.replaceState(null, '', window.location.pathname)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded])
 
-  function applyResult(result: { level: number; skillPoints: { strength: number; dexterity: number; intelligence: number; defense: number; agility: number }; itemIds: (number | null)[]; powders: { element: string; tier: number }[][] }) {
+  function applyWPBResult(result: WPBDecodeResult) {
+    setBuildName(result.buildName)
+    setClass(result.classType)
+    setLevel(result.level)
+    setSkillPoints(result.skillPoints)
+    if (result.aspects.length > 0) setAspects(result.aspects)
+    for (const slot of OUR_SLOTS) setEquipment(slot, null)
+    for (let i = 0; i < 9; i++) {
+      const slot = OUR_SLOTS[i]
+      const craftedItem = result.craftedItems[i]
+      const itemId = result.itemIds[i]
+      if (craftedItem) {
+        setEquipment(slot, craftedItem)
+        if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i])
+      } else if (itemId !== null) {
+        const item = getItemById(itemId)
+        if (item) {
+          setEquipment(slot, item)
+          if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i])
+        }
+      }
+    }
+  }
+
+  function applyWBResult(result: { level: number; skillPoints: { strength: number; dexterity: number; intelligence: number; defense: number; agility: number }; itemIds: (number | null)[]; powders: { element: string; tier: number }[][] }) {
     let detectedClass = classType
     const weaponId = result.itemIds[4]
     if (weaponId !== null) {
@@ -89,11 +131,25 @@ export function BuildShareBar() {
     const input = importUrl.trim()
     if (!input) { setImportStatus('error'); setTimeout(() => setImportStatus('idle'), 2000); return }
 
+    // Try WPB1 format first
+    if (input.startsWith('WPB1:')) {
+      const wpbResult = decodeWPBHash(input)
+      if (wpbResult) {
+        applyWPBResult(wpbResult)
+        setImportStatus('success')
+        setImportUrl('')
+        setShowImport(false)
+        setTimeout(() => setImportStatus('idle'), 2000)
+        return
+      }
+    }
+
+    // Try WynnBuilder format
     const hash = extractWynnBuilderHash(input)
     if (hash) {
       const result = decodeWynnBuilderHash(hash)
       if (result) {
-        applyResult(result)
+        applyWBResult(result)
         setImportStatus('success')
         setImportUrl('')
         setShowImport(false)
@@ -128,15 +184,15 @@ export function BuildShareBar() {
         </button>
 
         {showImport && (
-          <div className="absolute right-0 top-full mt-2 z-50 rounded-xl p-3 w-80 border border-border bg-bg-deep">
-            <div className="text-xs text-text-muted mb-2">Paste WynnBuilder URL or hash</div>
+          <div className="absolute right-0 top-full mt-2 z-50 glass-strong rounded-xl p-3 w-80 border border-border">
+            <div className="text-xs text-text-muted mb-2">Paste WynnBuilder URL, hash, or WPB1 link</div>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={importUrl}
                 onChange={(e) => { setImportUrl(e.target.value); setImportStatus('idle') }}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleImport(); if (e.key === 'Escape') setShowImport(false) }}
-                placeholder="wynnbuilder.github.io/builder/#..."
+                placeholder="wynnbuilder.github.io/builder/#... or WPB1:..."
                 className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary placeholder-text-muted font-mono outline-none focus:border-glow-purple/50 transition-colors"
                 autoFocus
               />

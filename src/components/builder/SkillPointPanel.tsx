@@ -52,9 +52,7 @@ export function SkillPointPanel() {
 
   function handleAutoAssign() {
     const result = optimizeSkillPoints(equipment, maxSP)
-    if (result) {
-      setSkillPoints(result)
-    }
+    setSkillPoints(result)
   }
 
   const handleSliderClick = useCallback((skill: keyof SkillPoints, e: React.MouseEvent<HTMLDivElement>) => {
