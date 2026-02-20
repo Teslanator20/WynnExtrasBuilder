@@ -426,6 +426,43 @@ export function parseAspectsData(data: Record<string, RawAspect[]>): ParsedAspec
   return aspects
 }
 
+// ============================================================
+// Crafting parsers
+// ============================================================
+
+import type { CraftingRecipe, CraftingIngredient } from './crafting'
+
+export function parseRecipesData(data: { recipes: unknown[] }): CraftingRecipe[] {
+  return (data.recipes || []).map((r) => {
+    const raw = r as Record<string, unknown>
+    return {
+      id: (raw.id as number) || 0,
+      name: (raw.name as string) || '',
+      type: ((raw.type as string) || 'HELMET') as CraftingRecipe['type'],
+      skill: ((raw.skill as string) || 'ARMOURING') as CraftingRecipe['skill'],
+      materials: (raw.materials as { item: string; amount: number }[]) || [],
+      healthOrDamage: (raw.healthOrDamage as { minimum: number; maximum: number }) || { minimum: 0, maximum: 0 },
+      durability: (raw.durability as { minimum: number; maximum: number }) || { minimum: 100, maximum: 100 },
+      level: (raw.lvl as { minimum: number; maximum: number }) || { minimum: 1, maximum: 1 },
+    }
+  })
+}
+
+export function parseIngredientsData(data: unknown[]): CraftingIngredient[] {
+  return (data as Record<string, unknown>[]).map((raw) => ({
+    id: (raw.id as number) || 0,
+    name: (raw.name as string) || '',
+    displayName: (raw.displayName as string) || (raw.name as string) || '',
+    level: (raw.lvl as number) || 0,
+    skills: ((raw.skills as string[]) || []) as CraftingIngredient['skills'],
+    tier: ((raw.tier as number) ?? 0) as 0 | 1 | 2 | 3,
+    ids: (raw.ids as CraftingIngredient['ids']) || {},
+    itemIDs: (raw.itemIDs as CraftingIngredient['itemIDs']) || { dura: 0, strReq: 0, dexReq: 0, intReq: 0, defReq: 0, agiReq: 0 },
+    consumableIDs: (raw.consumableIDs as CraftingIngredient['consumableIDs']) || { dura: 0, charges: 0 },
+    posMods: (raw.posMods as CraftingIngredient['posMods']) || { left: 0, right: 0, above: 0, under: 0, touching: 0, notTouching: 0 },
+  }))
+}
+
 // Sets JSON is a flat object: { "SetName": { items: string[], bonuses: [...] }, ... }
 interface RawSetBonus {
   count: number

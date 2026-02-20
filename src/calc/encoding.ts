@@ -444,6 +444,121 @@ function decodeLegacyFormat(hash: string): WynnBuilderImportResult | null {
   }
 }
 
+// ============================================================
+// WynnBuilder binary format ENCODER (for cross-compatibility)
+// ============================================================
+
+class BitWriter {
+  private bits: number[] = []
+
+  write(value: number, numBits: number): void {
+    for (let i = 0; i < numBits; i++) {
+      this.bits.push((value >> i) & 1)
+    }
+  }
+
+  toBase64(): string {
+    // Pad to multiple of 6
+    const padded = [...this.bits]
+    while (padded.length % 6 !== 0) padded.push(0)
+    let result = ''
+    for (let i = 0; i < padded.length; i += 6) {
+      let val = 0
+      for (let j = 0; j < 6; j++) {
+        val |= (padded[i + j] || 0) << j
+      }
+      result += WB_B64[val]
+    }
+    return result
+  }
+}
+
+// Map our slot order to WB slot order
+// Our: helmet(0), chestplate(1), leggings(2), boots(3), weapon(4), ring1(5), ring2(6), bracelet(7), necklace(8)
+// WB:  helmet(0), chestplate(1), leggings(2), boots(3), ring1(4), ring2(5), bracelet(6), necklace(7), weapon(8)
+const OUR_TO_WB_SLOT = [0, 1, 2, 3, 8, 4, 5, 6, 7]
+
+export function encodeWynnBuilderHash(data: {
+  itemIds: (number | null)[]
+  powders: PowderAssignment[][]
+  skillPoints: SkillPoints
+  level: number
+}): string {
+  // Remap from our slot order to WB slot order
+  const wbItemIds: (number | null)[] = new Array(9).fill(null)
+  const wbPowders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
+  for (let ourI = 0; ourI < 9; ourI++) {
+    const wbI = OUR_TO_WB_SLOT[ourI]
+    wbItemIds[wbI] = data.itemIds[ourI]
+    wbPowders[wbI] = data.powders[ourI] || []
+  }
+
+  const bw = new BitWriter()
+
+  // Header: 6-bit version (12 = binary format indicator) + 10-bit wynn version (0 = latest)
+  bw.write(12, 6)
+  bw.write(0, 10)
+
+  // Equipment: 9 slots in WB order
+  for (let i = 0; i < 9; i++) {
+    const itemId = wbItemIds[i]
+    // 2-bit kind: 0=NORMAL
+    bw.write(0, 2)
+    // 13-bit item ID: 0=empty, else id+1
+    bw.write(itemId === null ? 0 : itemId + 1, 13)
+
+    // Powders only for powderable slots (armor + weapon)
+    if (WB_POWDERABLE.has(i)) {
+      const powderList = wbPowders[i]
+      if (powderList.length === 0) {
+        bw.write(0, 1) // hasPowders=0
+      } else {
+        bw.write(1, 1) // hasPowders=1
+        // First powder: 5 bits
+        const first = powderList[0]
+        const firstElem = ELEMENT_REVERSE.indexOf(first.element)
+        bw.write(firstElem * 6 + (first.tier - 1), 5)
+        // Additional powders: NO_REPEAT(1) + CHANGE_POWDER(1) + NEW_POWDER(0) + id(5)
+        for (let p = 1; p < powderList.length; p++) {
+          const powder = powderList[p]
+          const elem = ELEMENT_REVERSE.indexOf(powder.element)
+          bw.write(1, 1) // NO_REPEAT
+          bw.write(1, 1) // CHANGE_POWDER
+          bw.write(0, 1) // NEW_POWDER
+          bw.write(elem * 6 + (powder.tier - 1), 5)
+        }
+        // Terminate: NO_REPEAT(1) + CHANGE_POWDER(1) + NEW_ITEM(1)
+        bw.write(1, 1)
+        bw.write(1, 1)
+        bw.write(1, 1)
+      }
+    }
+  }
+
+  // Tomes: hasTomes=0 (skip)
+  bw.write(0, 1)
+
+  // Skill points: spFlag=0 (ASSIGNED)
+  bw.write(0, 1)
+  const skillKeys: (keyof SkillPoints)[] = ['strength', 'dexterity', 'intelligence', 'defense', 'agility']
+  for (const skill of skillKeys) {
+    const sp = data.skillPoints[skill]
+    if (sp === 0) {
+      bw.write(0, 1) // elemFlag=0, no data
+    } else {
+      bw.write(1, 1) // elemFlag=1
+      bw.write(sp & 0xFFF, 12) // 12-bit value
+    }
+  }
+
+  // Level
+  const level = Math.max(1, Math.min(106, data.level))
+  bw.write(1, 1) // levelFlag=1
+  bw.write(level, 7)
+
+  return bw.toBase64()
+}
+
 // Main WynnBuilder import function
 export function decodeWynnBuilderHash(hash: string): WynnBuilderImportResult | null {
   if (!hash || hash.length < 2) return null

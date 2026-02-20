@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
-import { encodeBuild, extractWynnBuilderHash, decodeWynnBuilderHash } from '../../calc/encoding'
+import { encodeWynnBuilderHash, extractWynnBuilderHash, decodeWynnBuilderHash } from '../../calc/encoding'
 import { GlassCard } from '../ui/GlassCard'
 import type { EquipmentSlot } from '../../store/buildStore'
 
@@ -26,28 +26,58 @@ export function BuildShareBar() {
   const setLevel = useBuildStore((s) => s.setLevel)
   const setClass = useBuildStore((s) => s.setClass)
   const getItemById = useDataStore((s) => s.getItemById)
+  const isLoaded = useDataStore((s) => s.isLoaded)
 
+  // Encode build in WynnBuilder-compatible binary format
   const buildHash = useMemo(() => {
     const itemIds = EQUIPMENT_SLOTS.map(slot => equipment[slot]?.id ?? null)
     const powderArrays = EQUIPMENT_SLOTS.map(slot => powders[slot])
-
-    return encodeBuild({
-      version: 1,
-      classType,
-      level,
-      itemIds,
-      powders: powderArrays,
-      skillPoints,
-    })
-  }, [equipment, powders, skillPoints, classType, level])
+    return encodeWynnBuilderHash({ itemIds, powders: powderArrays, skillPoints, level })
+  }, [equipment, powders, skillPoints, level])
 
   const shareUrl = `${window.location.origin}/builder#${buildHash}`
+
+  // Load from URL hash on mount (after data is loaded)
+  useEffect(() => {
+    if (!isLoaded) return
+    const hash = window.location.hash.slice(1)
+    if (!hash) return
+    const result = decodeWynnBuilderHash(hash)
+    if (!result) return
+
+    let detectedClass = classType
+    const weaponId = result.itemIds[4]
+    if (weaponId !== null) {
+      const weaponItem = getItemById(weaponId)
+      if (weaponItem?.classReq) detectedClass = weaponItem.classReq
+    }
+
+    setClass(detectedClass)
+    setLevel(result.level)
+    setSkillPoints(result.skillPoints)
+
+    for (const slot of OUR_SLOTS) setEquipment(slot, null)
+
+    for (let i = 0; i < 9; i++) {
+      const slot = OUR_SLOTS[i]
+      const itemId = result.itemIds[i]
+      if (itemId !== null) {
+        const item = getItemById(itemId)
+        if (item) {
+          setEquipment(slot, item)
+          if (result.powders[i].length > 0) setPowders(slot, result.powders[i])
+        }
+      }
+    }
+
+    // Clear hash after loading so it doesn't reload on re-mount
+    window.history.replaceState(null, '', window.location.pathname)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoaded])
 
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(shareUrl)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
     } catch {
       const input = document.createElement('input')
       input.value = shareUrl
@@ -55,9 +85,47 @@ export function BuildShareBar() {
       input.select()
       document.execCommand('copy')
       document.body.removeChild(input)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
     }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  function applyImport(hash: string) {
+    const result = decodeWynnBuilderHash(hash)
+    if (!result) {
+      setImportStatus('error')
+      setTimeout(() => setImportStatus('idle'), 2000)
+      return
+    }
+
+    let detectedClass = classType
+    const weaponId = result.itemIds[4]
+    if (weaponId !== null) {
+      const weaponItem = getItemById(weaponId)
+      if (weaponItem?.classReq) detectedClass = weaponItem.classReq
+    }
+
+    setClass(detectedClass)
+    setLevel(result.level)
+    setSkillPoints(result.skillPoints)
+
+    for (const slot of OUR_SLOTS) setEquipment(slot, null)
+
+    for (let i = 0; i < 9; i++) {
+      const slot = OUR_SLOTS[i]
+      const itemId = result.itemIds[i]
+      if (itemId !== null) {
+        const item = getItemById(itemId)
+        if (item) {
+          setEquipment(slot, item)
+          if (result.powders[i].length > 0) setPowders(slot, result.powders[i])
+        }
+      }
+    }
+
+    setImportStatus('success')
+    setImportUrl('')
+    setTimeout(() => setImportStatus('idle'), 2000)
   }
 
   function handleImport() {
@@ -67,53 +135,7 @@ export function BuildShareBar() {
       setTimeout(() => setImportStatus('idle'), 2000)
       return
     }
-
-    const result = decodeWynnBuilderHash(hash)
-    if (!result) {
-      setImportStatus('error')
-      setTimeout(() => setImportStatus('idle'), 2000)
-      return
-    }
-
-    // Apply the decoded build
-    // First, determine the class from the weapon item
-    let detectedClass = classType
-    const weaponId = result.itemIds[4] // weapon is at index 4 in our order
-    if (weaponId !== null) {
-      const weaponItem = getItemById(weaponId)
-      if (weaponItem?.classReq) {
-        detectedClass = weaponItem.classReq
-      }
-    }
-
-    // Set class first (no longer clears equipment)
-    setClass(detectedClass)
-    setLevel(result.level)
-    setSkillPoints(result.skillPoints)
-
-    // Clear all slots first, then set the imported items
-    for (const slot of OUR_SLOTS) {
-      setEquipment(slot, null)
-    }
-
-    // Set equipment and powders
-    for (let i = 0; i < 9; i++) {
-      const slot = OUR_SLOTS[i]
-      const itemId = result.itemIds[i]
-      if (itemId !== null) {
-        const item = getItemById(itemId)
-        if (item) {
-          setEquipment(slot, item)
-          if (result.powders[i].length > 0) {
-            setPowders(slot, result.powders[i])
-          }
-        }
-      }
-    }
-
-    setImportStatus('success')
-    setImportUrl('')
-    setTimeout(() => setImportStatus('idle'), 2000)
+    applyImport(hash)
   }
 
   return (
@@ -133,9 +155,9 @@ export function BuildShareBar() {
         </button>
       </div>
 
-      {/* WynnBuilder import */}
+      {/* WynnBuilder import - same format now */}
       <div className="border-t border-white/[0.06] pt-2.5">
-        <h4 className="text-xs text-text-muted mb-1.5">Import from WynnBuilder</h4>
+        <h4 className="text-xs text-text-muted mb-1.5">Import from WynnBuilder / paste URL hash</h4>
         <div className="flex gap-2">
           <input
             type="text"
@@ -147,7 +169,7 @@ export function BuildShareBar() {
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleImport()
             }}
-            placeholder="Paste WynnBuilder URL..."
+            placeholder="Paste WynnBuilder URL or hash..."
             className="flex-1 bg-white/5 border border-white/[0.08] rounded-lg px-3 py-1.5 text-xs text-white placeholder-text-muted font-mono outline-none focus:border-glow-purple/50 transition-colors"
           />
           <button

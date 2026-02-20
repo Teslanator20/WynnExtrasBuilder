@@ -210,8 +210,12 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
 
   const handleMouseEnter = useCallback((node: AbilityNode, e: React.MouseEvent) => {
     setHoveredNode(node)
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    setTooltipPos({ x: rect.right + 12, y: rect.top })
+    setTooltipPos({ x: e.clientX + 16, y: e.clientY + 8 })
+  }, [])
+
+  const handleMouseMove = useCallback((node: AbilityNode, e: React.MouseEvent) => {
+    setHoveredNode(node)
+    setTooltipPos({ x: e.clientX + 16, y: e.clientY + 8 })
   }, [])
 
   const handleMouseLeave = useCallback(() => { setHoveredNode(null) }, [])
@@ -312,6 +316,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
                 }}
                 onClick={() => toggleNode(node)}
                 onMouseEnter={(e) => handleMouseEnter(node, e)}
+                onMouseMove={(e) => handleMouseMove(node, e)}
                 onMouseLeave={handleMouseLeave}
               >
                 <NodeIcon icon={icon} status={status} size={NODE_SIZE} />
@@ -328,16 +333,17 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
 
 function AbilityTooltip({ node, position }: { node: AbilityNode; position: { x: number; y: number } }) {
   const tooltipRef = useRef<HTMLDivElement>(null)
-  const [adjustedPos, setAdjustedPos] = useState(position)
 
-  useEffect(() => {
-    if (!tooltipRef.current) { setAdjustedPos(position); return }
-    const rect = tooltipRef.current.getBoundingClientRect()
+  // Clamp tooltip so it doesn't overflow the viewport
+  const adjustedPos = useMemo(() => {
     let { x, y } = position
-    if (x + rect.width > window.innerWidth - 16) x = position.x - rect.width - 60
-    if (y + rect.height > window.innerHeight - 16) y = window.innerHeight - rect.height - 16
-    if (y < 16) y = 16
-    setAdjustedPos({ x, y })
+    if (tooltipRef.current) {
+      const rect = tooltipRef.current.getBoundingClientRect()
+      if (x + rect.width > window.innerWidth - 16) x = position.x - rect.width - 16
+      if (y + rect.height > window.innerHeight - 16) y = window.innerHeight - rect.height - 16
+      if (y < 8) y = 8
+    }
+    return { x, y }
   }, [position])
 
   const icon = node.display.icon || 'node_0'
