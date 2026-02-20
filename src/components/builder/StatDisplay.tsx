@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
-import { useBuildStore } from '../../store/buildStore'
+import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
+import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
 import { mergeEquipmentStats, isPercentageStat, getStatDisplayName } from '../../calc/stats'
 import { GlassCard } from '../ui/GlassCard'
 import type { Element } from '../../data/items'
+import { POWDER_DATA, POWDER_SPECIALS } from '../../data/powders'
 
 interface DefenseStat {
   element: Element
@@ -19,6 +21,46 @@ const DEFENSE_STATS: DefenseStat[] = [
   { element: 'air', label: 'Air', color: '#EEEEEE', key: 'airDefense' },
 ]
 
+interface ActiveSpecial {
+  element: Element
+  slot: EquipmentSlot
+  specialMin: number
+  specialMax: number
+}
+
+function getActiveSpecials(powders: Record<EquipmentSlot, PowderAssignment[]>): ActiveSpecial[] {
+  const actives: ActiveSpecial[] = []
+  for (const slot of EQUIPMENT_SLOTS) {
+    const slotPowders = powders[slot]
+    if (!slotPowders || slotPowders.length < 2) continue
+    const byElement: Record<string, PowderAssignment[]> = {}
+    for (const p of slotPowders) {
+      ;(byElement[p.element] ??= []).push(p)
+    }
+    for (const [element, ps] of Object.entries(byElement) as [Element, PowderAssignment[]][]) {
+      if (ps.length < 2) continue
+      // Use the lowest tier among the triggering pair for damage values
+      const minTier = Math.min(...ps.map(p => p.tier))
+      const powderData = POWDER_DATA[element]?.find(d => d.tier === minTier)
+      actives.push({
+        element,
+        slot,
+        specialMin: powderData?.specialMin ?? 0,
+        specialMax: powderData?.specialMax ?? 0,
+      })
+    }
+  }
+  return actives
+}
+
+const ELEMENT_COLORS: Record<Element, string> = {
+  earth: '#00AA00',
+  thunder: '#FFAA00',
+  water: '#55AAFF',
+  fire: '#FF5555',
+  air: '#EEEEEE',
+}
+
 export function StatDisplay() {
   const equipment = useBuildStore((s) => s.equipment)
   const powders = useBuildStore((s) => s.powders)
@@ -28,6 +70,8 @@ export function StatDisplay() {
     () => mergeEquipmentStats(equipment, powders, level),
     [equipment, powders, level]
   )
+
+  const activeSpecials = useMemo(() => getActiveSpecials(powders), [powders])
 
   const avgEhp = useMemo(() => {
     const ehps = [stats.ehpEarth, stats.ehpThunder, stats.ehpWater, stats.ehpFire, stats.ehpAir]
@@ -119,6 +163,36 @@ export function StatDisplay() {
           })}
         </div>
       </GlassCard>
+
+      {/* Powder Specials */}
+      {activeSpecials.length > 0 && (
+        <GlassCard padding="sm">
+          <div className="text-xs text-text-muted uppercase tracking-wider mb-2">Powder Specials</div>
+          <div className="flex flex-col gap-1.5">
+            {activeSpecials.map((s, i) => {
+              const special = POWDER_SPECIALS.find(p => p.element === s.element)
+              const color = ELEMENT_COLORS[s.element]
+              const hasRange = s.specialMin > 0 || s.specialMax > 0
+              return (
+                <div key={i} className="flex items-start gap-2">
+                  <span className="w-[3px] self-stretch rounded-full shrink-0 mt-0.5" style={{ backgroundColor: color }} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium" style={{ color }}>{special?.name ?? s.element}</span>
+                      {hasRange && (
+                        <span className="text-[10px] font-mono text-text-muted shrink-0">
+                          {s.specialMin}-{s.specialMax}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-text-dim block truncate">{special?.description}</span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </GlassCard>
+      )}
 
       {/* Identifications */}
       <GlassCard padding="sm">

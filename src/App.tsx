@@ -4,6 +4,7 @@ import { LandingPage } from './components/landing/LandingPage'
 import { BuilderPage } from './components/builder/BuilderPage'
 import { LoginPage } from './components/auth/LoginPage'
 import { CraftingPage } from './components/crafter/CraftingPage'
+import { AtlasPage } from './components/atlas/AtlasPage'
 
 function App() {
   return (
@@ -12,6 +13,7 @@ function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/builder" element={<BuilderPage />} />
         <Route path="/crafter" element={<CraftingPage />} />
+        <Route path="/atlas" element={<AtlasPage />} />
         <Route path="/login" element={<LoginPage />} />
       </Routes>
     </PageLayout>
