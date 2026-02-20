@@ -4,6 +4,7 @@ import { useTheme } from "../../hooks/useTheme";
 const navLinks = [
   { to: "/", label: "Home" },
   { to: "/builder", label: "Builder" },
+  { to: "/atlas", label: "Atlas" },
   { to: "/crafter", label: "Crafter" },
 ] as const;
 
