@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useDataStore } from '../../store/dataStore'
 import { useBuildStore } from '../../store/buildStore'
 import { GlassCard } from '../ui/GlassCard'
@@ -277,7 +278,7 @@ function AbilityTooltip({ node, position }: { node: AbilityNode; position: { x: 
       .replace(/class='mc-dark-gray'/g, "style='color:#555555'")
   }, [node.desc])
 
-  return (
+  return createPortal(
     <div
       ref={tooltipRef}
       className="rounded-lg shadow-lg"
@@ -296,6 +297,7 @@ function AbilityTooltip({ node, position }: { node: AbilityNode; position: { x: 
       )}
       <div className="text-[11px] text-text-muted mb-1.5">Cost: <span className="text-text-primary">{node.cost} AP</span></div>
       <div className="text-[11px] text-text-secondary leading-relaxed" dangerouslySetInnerHTML={{ __html: descHtml }} />
-    </div>
+    </div>,
+    document.body
   )
 }
