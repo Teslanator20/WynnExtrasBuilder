@@ -4,6 +4,7 @@ import { mergeEquipmentStats } from '../../calc/stats'
 import {
   calculateMeleeDamage,
   calculateSpellDamage,
+  calculateSpellCost,
   CLASS_SPELLS,
 } from '../../calc/damage'
 import type { DamageResult, SpellDamageResult } from '../../calc/damage'
@@ -32,11 +33,13 @@ function formatDamageRange(min: number, max: number): string {
   return `${min} - ${max}`
 }
 
+type ElementDamages = { neutral: { min: number; max: number }; earth: { min: number; max: number }; thunder: { min: number; max: number }; water: { min: number; max: number }; fire: { min: number; max: number }; air: { min: number; max: number } }
+
 function DamageBreakdown({
   damages,
   maxDamage,
 }: {
-  damages: Record<string, { min: number; max: number }>
+  damages: ElementDamages
   maxDamage: number
 }) {
   return (
@@ -155,7 +158,7 @@ export function SpellDisplay() {
                   </span>
                 </div>
                 <DamageBreakdown
-                  damages={meleeDamage}
+                  damages={meleeDamage as ElementDamages}
                   maxDamage={maxDamageValue}
                 />
               </>
@@ -167,12 +170,20 @@ export function SpellDisplay() {
           {/* Spells */}
           {spells.map((spell, i) => {
             const sd = spellDamages[i]
+            const manaCost = calculateSpellCost(spell.manaCost, spell.base_spell, stats.identifications)
 
             return (
               <GlassCard key={spell.name} padding="sm">
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-sm font-semibold text-white">{spell.name}</span>
-                  <span className="text-xs text-text-muted">{spell.display}</span>
+                  <div className="flex items-center gap-2">
+                    {manaCost > 0 && (
+                      <span className="text-[10px] font-mono text-blue-300">
+                        {manaCost} mana
+                      </span>
+                    )}
+                    <span className="text-xs text-text-muted">{spell.display}</span>
+                  </div>
                 </div>
                 {sd && sd.totalMax > 0 ? (
                   <>
@@ -189,7 +200,7 @@ export function SpellDisplay() {
                       </span>
                     </div>
                     <DamageBreakdown
-                      damages={sd}
+                      damages={sd as ElementDamages}
                       maxDamage={maxDamageValue}
                     />
                   </>

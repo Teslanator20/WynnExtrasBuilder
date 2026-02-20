@@ -183,7 +183,8 @@ class BitVector {
 
 class BitCursor {
   private pos = 0
-  constructor(private bv: BitVector) {}
+  private bv: BitVector
+  constructor(bv: BitVector) { this.bv = bv }
 
   read(bits: number): number {
     const val = this.bv.slice(this.pos, this.pos + bits)

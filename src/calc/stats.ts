@@ -1,6 +1,6 @@
 // Stat merging and computation engine
 
-import type { Item, SkillPoints, Element, Identification } from '../data/items'
+import type { Item, SkillPoints, Element } from '../data/items'
 import type { PowderAssignment, EquipmentSlot } from '../store/buildStore'
 import { POWDER_DATA } from '../data/powders'
 
@@ -16,6 +16,13 @@ export interface MergedStats {
   fireDefense: number
   airDefense: number
 
+  // EHP per element (effective HP accounting for defense reduction)
+  ehpEarth: number
+  ehpThunder: number
+  ehpWater: number
+  ehpFire: number
+  ehpAir: number
+
   // Skill point bonuses from items
   skillBonuses: SkillPoints
 
@@ -24,6 +31,22 @@ export interface MergedStats {
 
   // Set bonus stats
   setBonuses: Record<string, number>
+}
+
+// Wynncraft defense stat → damage reduction percentage
+// Matches WynnBuilder's defense_pct formula
+export function defenseToPercent(def: number): number {
+  if (def >= 0) {
+    return def / (def + 100)
+  } else {
+    return 2 - 100 / (100 - def)
+  }
+}
+
+// Calculate effective HP: HP / (1 - defensePercent), capped to avoid division by zero
+export function calculateEHP(health: number, defensePercent: number): number {
+  const reduction = Math.max(-10, Math.min(0.99, defensePercent))
+  return Math.round(health / (1 - reduction))
 }
 
 // Base health per level (approximation of Wynncraft formula)
@@ -47,6 +70,11 @@ export function mergeEquipmentStats(
     waterDefense: 0,
     fireDefense: 0,
     airDefense: 0,
+    ehpEarth: 0,
+    ehpThunder: 0,
+    ehpWater: 0,
+    ehpFire: 0,
+    ehpAir: 0,
     skillBonuses: { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 },
     identifications: {},
     setBonuses: {},
@@ -100,6 +128,13 @@ export function mergeEquipmentStats(
   const healthBonusPct = stats.identifications['rawHealth'] || 0
   stats.healthBonus = healthBonusPct
   stats.health += healthBonusPct
+
+  // Compute EHP per element
+  stats.ehpEarth = calculateEHP(stats.health, defenseToPercent(stats.earthDefense))
+  stats.ehpThunder = calculateEHP(stats.health, defenseToPercent(stats.thunderDefense))
+  stats.ehpWater = calculateEHP(stats.health, defenseToPercent(stats.waterDefense))
+  stats.ehpFire = calculateEHP(stats.health, defenseToPercent(stats.fireDefense))
+  stats.ehpAir = calculateEHP(stats.health, defenseToPercent(stats.airDefense))
 
   return stats
 }

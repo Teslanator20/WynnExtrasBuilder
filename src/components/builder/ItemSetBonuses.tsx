@@ -53,7 +53,7 @@ export function ItemSetBonuses() {
         <p className="text-xs text-text-muted">No set bonuses active</p>
       ) : (
         <div className="flex flex-col gap-2.5">
-          {activeSets.map(({ set, equippedCount, activeBonuses }) => (
+          {activeSets.map(({ set, equippedCount }) => (
             <div key={set.name}>
               {/* Set header */}
               <div className="flex items-center justify-between mb-1">
