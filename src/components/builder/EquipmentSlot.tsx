@@ -50,7 +50,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
   }, [item, effectiveSP])
 
   function handleSlotClick() {
-    setIsSearchOpen(true)
+    setIsSearchOpen((prev) => !prev)
   }
 
   function handleClear(e: React.MouseEvent) {

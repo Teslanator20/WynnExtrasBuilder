@@ -1,9 +1,5 @@
-import { useEffect, useRef } from 'react'
-import { useBuildStore } from '../../store/buildStore'
-import type { EquipmentSlot } from '../../store/buildStore'
-import { useDataStore } from '../../store/dataStore'
 import { useLoadData } from '../../data/useLoadData'
-import { decodeBuild } from '../../calc/encoding'
+import { useBuildStore } from '../../store/buildStore'
 import { EquipmentGrid } from './EquipmentGrid'
 import { SkillPointPanel } from './SkillPointPanel'
 import { StatDisplay } from './StatDisplay'
@@ -25,61 +21,17 @@ const CLASSES: { type: ClassType; label: string; icon: string }[] = [
   { type: 'shaman', label: 'Shaman', icon: '☀' },
 ]
 
-const OUR_SLOTS: EquipmentSlot[] = [
-  'helmet', 'chestplate', 'leggings', 'boots',
-  'weapon', 'ring1', 'ring2', 'bracelet', 'necklace',
-]
-
 export function BuilderPage() {
-  const { isLoading, error, isLoaded } = useLoadData()
+  const { isLoading, error } = useLoadData()
   const classType = useBuildStore((s) => s.classType)
   const setClass = useBuildStore((s) => s.setClass)
   const level = useBuildStore((s) => s.level)
   const setLevel = useBuildStore((s) => s.setLevel)
   const equipment = useBuildStore((s) => s.equipment)
-  const setEquipment = useBuildStore((s) => s.setEquipment)
-  const setPowders = useBuildStore((s) => s.setPowders)
-  const setSkillPoints = useBuildStore((s) => s.setSkillPoints)
   const buildName = useBuildStore((s) => s.buildName)
   const setBuildName = useBuildStore((s) => s.setBuildName)
   const isFavorited = useBuildStore((s) => s.isFavorited)
   const setFavorited = useBuildStore((s) => s.setFavorited)
-  const getItemById = useDataStore((s) => s.getItemById)
-  const hashApplied = useRef(false)
-
-  // Load build from URL hash on mount
-  useEffect(() => {
-    if (!isLoaded || hashApplied.current) return
-    const hash = window.location.hash.slice(1)
-    if (!hash) return
-    hashApplied.current = true
-
-    const build = decodeBuild(hash)
-    if (!build) return
-
-    // Apply class first
-    setClass(build.classType)
-    setLevel(build.level)
-    setSkillPoints(build.skillPoints)
-
-    // Clear and set equipment
-    for (const slot of OUR_SLOTS) {
-      setEquipment(slot, null)
-    }
-    for (let i = 0; i < 9; i++) {
-      const slot = OUR_SLOTS[i]
-      const itemId = build.itemIds[i]
-      if (itemId !== null) {
-        const item = getItemById(itemId)
-        if (item) {
-          setEquipment(slot, item)
-          if (build.powders[i]?.length > 0) {
-            setPowders(slot, build.powders[i])
-          }
-        }
-      }
-    }
-  }, [isLoaded, setClass, setLevel, setSkillPoints, setEquipment, setPowders, getItemById])
 
   if (isLoading) {
     return (

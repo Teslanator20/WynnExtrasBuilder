@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import {
@@ -14,6 +15,8 @@ const OUR_SLOTS: EquipmentSlot[] = [
 ]
 
 export function BuildShareBar() {
+  const { buildHash: urlBuildHash } = useParams<{ buildHash: string }>()
+  const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [importUrl, setImportUrl] = useState('')
@@ -42,29 +45,38 @@ export function BuildShareBar() {
     return encodeWPBHash({ buildName, classType, level, items, powders: powderArrays, skillPoints, aspects })
   }, [equipment, powders, skillPoints, level, buildName, classType, aspects])
 
-  const shareUrl = `${window.location.origin}/builder#${buildHash}`
+  const shareUrl = `${window.location.origin}/builder/${buildHash}`
 
-  // Load from URL hash on startup — try WPB1 first, then WynnBuilder format
+  // Load from URL path param on startup — try WPB1 first, then WynnBuilder format
   useEffect(() => {
-    if (!isLoaded) return
-    const hash = window.location.hash.slice(1)
-    if (!hash) return
+    if (!isLoaded || !urlBuildHash) return
 
-    if (hash.startsWith('WPB1:')) {
-      const wpbResult = decodeWPBHash(hash)
+    if (urlBuildHash.startsWith('WPB1:')) {
+      const wpbResult = decodeWPBHash(urlBuildHash)
       if (wpbResult) {
         applyWPBResult(wpbResult)
-        window.history.replaceState(null, '', window.location.pathname)
+        navigate('/builder', { replace: true })
         return
       }
     }
 
-    const result = decodeWynnBuilderHash(hash)
-    if (!result) return
-    applyWBResult(result)
-    window.history.replaceState(null, '', window.location.pathname)
+    const result = decodeWynnBuilderHash(urlBuildHash)
+    if (result) {
+      applyWBResult(result)
+      navigate('/builder', { replace: true })
+      return
+    }
+
+    // Also fall back to legacy fragment hash in case someone still has an old link
+    const fragmentHash = window.location.hash.slice(1)
+    if (fragmentHash.startsWith('WPB1:')) {
+      const wpbResult = decodeWPBHash(fragmentHash)
+      if (wpbResult) { applyWPBResult(wpbResult); navigate('/builder', { replace: true }); return }
+    }
+    const legacyResult = decodeWynnBuilderHash(fragmentHash)
+    if (legacyResult) { applyWBResult(legacyResult); navigate('/builder', { replace: true }) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoaded])
+  }, [isLoaded, urlBuildHash])
 
   function applyWPBResult(result: WPBDecodeResult) {
     setBuildName(result.buildName)
