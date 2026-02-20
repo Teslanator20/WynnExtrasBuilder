@@ -24,7 +24,6 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
   const inputRef = useRef<HTMLInputElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
-  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null)
   const getAspectsForClass = useDataStore((s) => s.getAspectsForClass)
 
   const currentAspect = selectedAspects[index]
@@ -55,10 +54,6 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
   }, [searching, query, classAspects, selectedAspects, index])
 
   function openSearch() {
-    if (buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect()
-      setDropdownPos({ top: rect.bottom + 4, left: rect.left, width: rect.width })
-    }
     setSearching(true)
   }
 
@@ -106,10 +101,10 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
         )}
       </button>
 
-      {searching && dropdownPos && (
+      {searching && (
         <div
           ref={dropdownRef}
-          style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width, zIndex: 99999 }}
+          className="absolute top-full left-0 right-0 z-50 mt-0.5 rounded-lg overflow-hidden border border-border bg-bg-deep"
         >
           <input
             ref={inputRef}
@@ -118,11 +113,10 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape') { setSearching(false); setQuery('') } }}
             placeholder="Search aspects..."
-            className="w-full rounded-t-md text-xs text-text-primary border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-2 py-1.5"
-            style={{ background: '#1a1025' }}
+            className="w-full text-xs text-text-primary bg-transparent border-b border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-2 py-1.5"
           />
           {results.length > 0 && (
-            <div className="rounded-b-lg overflow-hidden max-h-[220px] overflow-y-auto" style={{ background: '#1a1025', border: '1px solid rgba(255,255,255,0.12)', borderTop: 'none' }}>
+            <div className="max-h-[220px] overflow-y-auto">
               {results.map((aspect) => {
                 const isMythicBlocked = aspect.rarity === 'mythic' && mythicSelectedElsewhere
                 return (
@@ -151,9 +145,7 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
             </div>
           )}
           {results.length === 0 && query && (
-            <div className="rounded-b-lg px-2 py-2 text-xs text-text-muted" style={{ background: '#1a1025', border: '1px solid rgba(255,255,255,0.12)', borderTop: 'none' }}>
-              No aspects found
-            </div>
+            <div className="px-2 py-2 text-xs text-text-muted">No aspects found</div>
           )}
         </div>
       )}

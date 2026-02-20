@@ -399,7 +399,7 @@ export function CraftingPage() {
 
     setEquipment(slot as Parameters<typeof setEquipment>[0], item)
 
-    // Encode the current build as a WynnBuilder-compatible hash and copy to clipboard
+    // Read updated build state and copy share URL to clipboard
     const state = useBuildStore.getState()
     const itemIds = EQUIPMENT_SLOTS.map(s => state.equipment[s]?.id ?? null)
     const powderArrays = EQUIPMENT_SLOTS.map(s => state.powders[s])

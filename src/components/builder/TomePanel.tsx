@@ -86,7 +86,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
           className="w-full rounded-md text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-2 py-1.5"
         />
         {results.length > 0 && (
-          <div className="absolute top-full left-0 right-0 z-50 mt-1 rounded-lg overflow-hidden max-h-[200px] overflow-y-auto border border-border" style={{ background: '#1a1025' }}>
+          <div className="absolute top-full left-0 right-0 z-50 mt-1 rounded-lg overflow-hidden max-h-[200px] overflow-y-auto border border-border bg-bg-deep">
             {results.map((tome) => (
               <button
                 key={tome.id}

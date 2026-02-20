@@ -1,6 +1,6 @@
 import { useMemo, useCallback } from 'react'
 import { useBuildStore, getTotalSkillReqs } from '../../store/buildStore'
-import { getTotalAssignedPoints, getMaxSkillPoints } from '../../calc/stats'
+import { getTotalAssignedPoints, getMaxSkillPoints, mergeEquipmentStats } from '../../calc/stats'
 import { optimizeSkillPoints } from '../../calc/skillpoints'
 import { PillButton } from '../ui/PillButton'
 import type { SkillPoints } from '../../data/items'
@@ -26,14 +26,29 @@ export function SkillPointPanel() {
   const setSkillPoints = useBuildStore((s) => s.setSkillPoints)
   const resetSkillPoints = useBuildStore((s) => s.resetSkillPoints)
   const equipment = useBuildStore((s) => s.equipment)
+  const powders = useBuildStore((s) => s.powders)
   const level = useBuildStore((s) => s.level)
 
   const totalUsed = getTotalAssignedPoints(skillPoints)
   const maxSP = getMaxSkillPoints(level)
+  const isOverBudget = totalUsed > maxSP
 
   const skillReqs = useMemo(() => {
     return getTotalSkillReqs(useBuildStore.getState())
   }, [equipment])
+
+  // Effective SP = manual + item skill bonuses
+  const stats = useMemo(
+    () => mergeEquipmentStats(equipment, powders, level),
+    [equipment, powders, level]
+  )
+  const effectiveSP = useMemo<SkillPoints>(() => ({
+    strength: skillPoints.strength + stats.skillBonuses.strength,
+    dexterity: skillPoints.dexterity + stats.skillBonuses.dexterity,
+    intelligence: skillPoints.intelligence + stats.skillBonuses.intelligence,
+    defense: skillPoints.defense + stats.skillBonuses.defense,
+    agility: skillPoints.agility + stats.skillBonuses.agility,
+  }), [skillPoints, stats.skillBonuses])
 
   function handleAutoAssign() {
     const result = optimizeSkillPoints(equipment, maxSP)
@@ -52,8 +67,9 @@ export function SkillPointPanel() {
     <div>
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-xs text-text-muted uppercase tracking-wider">Skill Points</h2>
-        <span className="text-xs font-mono text-text-secondary">
+        <span className={`text-xs font-mono ${isOverBudget ? 'text-red-400' : 'text-text-secondary'}`}>
           {totalUsed}<span className="text-text-dim">/{maxSP}</span>
+          {isOverBudget && <span className="ml-1 text-[10px]">⚠</span>}
         </span>
       </div>
 
@@ -61,20 +77,37 @@ export function SkillPointPanel() {
         {SKILLS.map((skill) => {
           const value = skillPoints[skill.key]
           const req = skillReqs[skill.key]
+          const effective = effectiveSP[skill.key]
+          const isMet = !req || effective >= req
+          const barColor = isMet ? skill.color : '#FF5555'
+          const needMore = !isMet ? req - effective : 0
+          const hasBonus = stats.skillBonuses[skill.key] !== 0
 
           return (
-            <div key={skill.key} className="glass-light rounded-lg p-3">
+            <div
+              key={skill.key}
+              className={`glass-light rounded-lg p-3 transition-all duration-200 ${
+                !isMet ? 'ring-1 ring-red-500/30' : ''
+              }`}
+            >
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">
                   <span
                     className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-                    style={{ color: skill.color, backgroundColor: `${skill.color}20` }}
+                    style={{
+                      color: isMet ? skill.color : '#FF5555',
+                      backgroundColor: `${isMet ? skill.color : '#FF5555'}20`,
+                    }}
                   >
                     {skill.short}
                   </span>
-                  <span className="text-xs text-text-secondary">{skill.label}</span>
+                  <span className={`text-xs ${!isMet ? 'text-red-400' : 'text-text-secondary'}`}>
+                    {skill.label}
+                  </span>
                   {req > 0 && (
-                    <span className="text-[10px] text-text-muted">(req: {req})</span>
+                    <span className={`text-[10px] font-medium ${!isMet ? 'text-red-400' : 'text-text-muted'}`}>
+                      {!isMet ? `⚠ need ${needMore} more` : `(req: ${req})`}
+                    </span>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -110,20 +143,44 @@ export function SkillPointPanel() {
                 </div>
               </div>
 
-              {/* Clickable slider bar */}
+              {/* Clickable slider bar with req threshold marker */}
               <div
-                className="w-full h-2 bg-surface rounded-full overflow-hidden cursor-pointer relative"
+                className="w-full h-2 bg-surface rounded-full cursor-pointer relative"
                 onClick={(e) => handleSliderClick(skill.key, e)}
               >
                 <div
-                  className="h-full rounded-full transition-[width] duration-150"
+                  className="h-full rounded-full transition-[width,background-color] duration-150"
                   style={{
                     width: `${(value / 150) * 100}%`,
-                    backgroundColor: skill.color,
-                    boxShadow: `0 0 8px ${skill.color}66`,
+                    backgroundColor: barColor,
+                    boxShadow: `0 0 8px ${barColor}66`,
                   }}
                 />
+                {/* Requirement threshold marker */}
+                {req > 0 && req <= 150 && (
+                  <div
+                    className="absolute top-0 bottom-0 w-0.5 rounded-full pointer-events-none"
+                    style={{
+                      left: `${(req / 150) * 100}%`,
+                      backgroundColor: isMet ? `${skill.color}90` : '#FF555590',
+                    }}
+                  />
+                )}
               </div>
+
+              {/* Item bonus indicator — shown when items provide bonus to this skill */}
+              {hasBonus && (
+                <div className="text-[9px] mt-1 text-text-dim">
+                  {value} manual
+                  <span
+                    className="ml-1"
+                    style={{ color: stats.skillBonuses[skill.key] > 0 ? '#55FF55' : '#FF5555' }}
+                  >
+                    {stats.skillBonuses[skill.key] > 0 ? '+' : ''}{stats.skillBonuses[skill.key]} items
+                  </span>
+                  <span className="ml-1">= {effective} effective</span>
+                </div>
+              )}
             </div>
           )
         })}

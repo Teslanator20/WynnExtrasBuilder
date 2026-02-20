@@ -128,7 +128,7 @@ export function BuildShareBar() {
         </button>
 
         {showImport && (
-          <div className="absolute right-0 top-full mt-2 z-50 rounded-xl p-3 w-80 border border-border" style={{ background: '#1a1025' }}>
+          <div className="absolute right-0 top-full mt-2 z-50 rounded-xl p-3 w-80 border border-border bg-bg-deep">
             <div className="text-xs text-text-muted mb-2">Paste WynnBuilder URL or hash</div>
             <div className="flex gap-2">
               <input

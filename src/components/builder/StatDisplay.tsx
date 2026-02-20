@@ -247,15 +247,16 @@ export function StatDisplay() {
   )
 }
 
-// Star rating for ID rolls - shows 0-3 stars based on how close current roll is to max
+// Star rating for ID rolls - 1-3 stars based on variability between min and max
 function Stars({ min, max }: { min: number; max: number }) {
-  // For items with fixed IDs (min===max), no stars
   if (min === max) return null
-  // Stars represent the roll quality tiers: 30-60%, 60-80%, 80-100% of max
-  // Since we show the summed min/max, we show 3 stars to indicate the range exists
+  const range = Math.abs(max - min)
+  const base = Math.max(Math.abs(max), Math.abs(min), 1)
+  const ratio = range / base
+  const stars = ratio > 0.4 ? 3 : ratio > 0.2 ? 2 : 1
   return (
-    <span className="text-[9px] text-yellow-500 ml-0.5" title={`Roll range: ${min} to ${max}`}>
-      ★
+    <span className="text-[9px] text-yellow-500/80 ml-0.5" title={`Roll range: ${min} to ${max}`}>
+      {'★'.repeat(stars)}
     </span>
   )
 }
