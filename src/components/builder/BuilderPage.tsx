@@ -124,15 +124,16 @@ export function BuilderPage() {
         </div>
       </GlassCard>
 
-      {/* Main Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left Column: Equipment + Powders + Skills */}
-        <div className="lg:col-span-4 flex flex-col gap-5">
-          <GlassCard padding="sm">
-            <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Equipment</h2>
-            <EquipmentGrid />
-          </GlassCard>
+      {/* Equipment — full width */}
+      <GlassCard padding="sm" className="mb-5">
+        <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Equipment</h2>
+        <EquipmentGrid />
+      </GlassCard>
 
+      {/* Main Layout — below equipment */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left Column: Powders + Skills */}
+        <div className="lg:col-span-4 flex flex-col gap-5">
           {slotsWithPowders.length > 0 && (
             <GlassCard padding="sm">
               <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Powders</h2>
@@ -152,7 +153,6 @@ export function BuilderPage() {
         {/* Center Column: Stats + Sets */}
         <div className="lg:col-span-4 flex flex-col gap-5">
           <StatDisplay />
-
           <ItemSetBonuses />
         </div>
 

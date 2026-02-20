@@ -222,7 +222,7 @@ function RecipePicker({
                 : 'hover:bg-surface-hover text-text-secondary border border-transparent'
             }`}
           >
-            {r.name}
+            {r.name.replace(/\s+\d+-\d+$/, '')}
           </button>
         ))}
         {filtered.length === 0 && (
