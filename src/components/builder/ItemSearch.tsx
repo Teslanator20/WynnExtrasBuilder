@@ -149,7 +149,7 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
   return (
     <div
       ref={containerRef}
-      className="absolute top-full left-0 right-0 z-50 mt-1 rounded-xl overflow-hidden border border-border bg-bg-deep"
+      className="rounded-xl overflow-hidden border border-border bg-bg-deep shadow-2xl"
       style={{ minWidth: '280px' }}
     >
       <div className="p-2">

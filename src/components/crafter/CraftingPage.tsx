@@ -8,6 +8,81 @@ import type { CraftingRecipe, CraftingIngredient, CraftingSkill, CraftingType } 
 import { EQUIPPABLE_TYPES, SKILL_LABELS, TYPE_LABELS, INGRED_STAT_LABELS } from '../../data/crafting'
 import type { CraftingSlot } from '../../calc/crafting'
 
+// Custom dark-themed select component matching PurpleUI
+function DarkSelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+  className = '',
+}: {
+  value: string
+  onChange: (v: string) => void
+  options: { value: string; label: string }[]
+  placeholder: string
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const selected = options.find(o => o.value === value)
+
+  useEffect(() => {
+    if (!open) return
+    function handle(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', handle)
+    return () => document.removeEventListener('mousedown', handle)
+  }, [open])
+
+  return (
+    <div ref={ref} className={`relative ${className}`}>
+      <button
+        type="button"
+        onClick={() => setOpen(v => !v)}
+        className={`flex items-center gap-2 bg-surface border rounded-lg px-3 py-1.5 text-xs text-text-primary outline-none transition-all cursor-pointer whitespace-nowrap ${
+          open ? 'border-glow-purple/60' : 'border-border hover:border-glow-purple/40'
+        }`}
+      >
+        <span className={selected ? 'text-text-primary' : 'text-text-muted'}>
+          {selected?.label ?? placeholder}
+        </span>
+        <svg
+          width="10" height="6" viewBox="0 0 10 6" fill="none"
+          className={`ml-0.5 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+        >
+          <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="absolute top-full left-0 mt-1 rounded-lg border border-border bg-bg-deep overflow-hidden z-50 min-w-full shadow-xl">
+          <button
+            type="button"
+            onClick={() => { onChange(''); setOpen(false) }}
+            className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
+              !value ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-muted hover:bg-surface-hover hover:text-text-primary'
+            }`}
+          >
+            {placeholder}
+          </button>
+          {options.map(o => (
+            <button
+              key={o.value}
+              type="button"
+              onClick={() => { onChange(o.value); setOpen(false) }}
+              className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
+                value === o.value ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+              }`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const TIER_COLORS = ['#AAAAAA', '#55FF55', '#FFAA00', '#FF55FF']
 const TIER_LABELS = ['0', 'I', 'II', 'III']
 
@@ -155,73 +230,101 @@ function RecipePicker({
   const [typeFilter, setTypeFilter] = useState<CraftingType | ''>('')
   const [skillFilter, setSkillFilter] = useState<CraftingSkill | ''>('')
   const [query, setQuery] = useState('')
+  const [minLevel, setMinLevel] = useState(103)
+  const [maxLevel, setMaxLevel] = useState(105)
 
   const filtered = useMemo(() => {
     return recipes.filter(r => {
       if (typeFilter && r.type !== typeFilter) return false
       if (skillFilter && r.skill !== skillFilter) return false
       if (query && !r.name.toLowerCase().includes(query.toLowerCase())) return false
+      // Level range filter: recipe must intersect [minLevel, maxLevel]
+      if (r.level.maximum < minLevel || r.level.minimum > maxLevel) return false
       return true
     }).slice(0, 80)
-  }, [recipes, typeFilter, skillFilter, query])
+  }, [recipes, typeFilter, skillFilter, query, minLevel, maxLevel])
 
   const types = useMemo(() => {
     const s = new Set(recipes.map(r => r.type))
-    return Array.from(s).sort()
+    return Array.from(s).sort().map(t => ({ value: t, label: TYPE_LABELS[t as CraftingType] || t }))
   }, [recipes])
 
   const skills = useMemo(() => {
     const s = new Set(recipes.map(r => r.skill))
-    return Array.from(s).sort()
+    return Array.from(s).sort().map(s => ({ value: s, label: SKILL_LABELS[s as CraftingSkill] || s }))
   }, [recipes])
 
   return (
     <GlassCard padding="sm">
       <h3 className="text-sm font-medium text-text-secondary mb-2.5">Recipe</h3>
+
+      {/* Filters row 1: type + skill */}
       <div className="flex flex-wrap gap-2 mb-2">
-        <select
+        <DarkSelect
           value={typeFilter}
-          onChange={e => setTypeFilter(e.target.value as CraftingType | '')}
-          className="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white outline-none focus:border-glow-purple/50 cursor-pointer"
-        >
-          <option value="">All Types</option>
-          {types.map(t => (
-            <option key={t} value={t}>{TYPE_LABELS[t as CraftingType] || t}</option>
-          ))}
-        </select>
-        <select
+          onChange={v => setTypeFilter(v as CraftingType | '')}
+          options={types}
+          placeholder="All Types"
+        />
+        <DarkSelect
           value={skillFilter}
-          onChange={e => setSkillFilter(e.target.value as CraftingSkill | '')}
-          className="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white outline-none focus:border-glow-purple/50 cursor-pointer"
-        >
-          <option value="">All Skills</option>
-          {skills.map(s => (
-            <option key={s} value={s}>{SKILL_LABELS[s as CraftingSkill] || s}</option>
-          ))}
-        </select>
+          onChange={v => setSkillFilter(v as CraftingSkill | '')}
+          options={skills}
+          placeholder="All Skills"
+        />
         <input
           type="text"
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder="Search recipes..."
-          className="flex-1 min-w-[120px] bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white placeholder-text-muted outline-none focus:border-glow-purple/50"
+          placeholder="Search..."
+          className="flex-1 min-w-[80px] bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
         />
       </div>
-      <div className="max-h-[240px] overflow-y-auto flex flex-col gap-1">
+
+      {/* Filters row 2: level range */}
+      <div className="flex items-center gap-2 mb-2.5">
+        <span className="text-[10px] text-text-muted uppercase tracking-wider">Level</span>
+        <input
+          type="number"
+          min={1}
+          max={106}
+          value={minLevel}
+          onChange={e => setMinLevel(Math.max(1, Math.min(106, parseInt(e.target.value) || 1)))}
+          className="w-14 bg-surface border border-border rounded-lg px-2 py-1 text-xs text-text-primary text-center outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        />
+        <span className="text-text-muted text-xs">–</span>
+        <input
+          type="number"
+          min={1}
+          max={106}
+          value={maxLevel}
+          onChange={e => setMaxLevel(Math.max(1, Math.min(106, parseInt(e.target.value) || 106)))}
+          className="w-14 bg-surface border border-border rounded-lg px-2 py-1 text-xs text-text-primary text-center outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        />
+        <button
+          type="button"
+          onClick={() => { setMinLevel(1); setMaxLevel(106) }}
+          className="text-[10px] text-text-dim hover:text-text-muted transition-colors cursor-pointer"
+        >
+          All
+        </button>
+      </div>
+
+      <div className="max-h-[240px] overflow-y-auto flex flex-col gap-0.5">
         {filtered.map(r => (
           <button
             key={r.id}
             type="button"
             onClick={() => onSelect(r)}
-            className={`w-full text-left px-2 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
+            className={`w-full text-left px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
               selected?.id === r.id
                 ? 'bg-glow-purple/20 border border-glow-purple/40 text-white'
-                : 'hover:bg-white/8 text-text-secondary border border-transparent'
+                : 'hover:bg-surface-hover text-text-secondary border border-transparent'
             }`}
           >
             <span className="font-medium">{r.name}</span>
             <span className="text-text-muted ml-2">
-              {TYPE_LABELS[r.type as CraftingType] || r.type} · Lv. {r.level.minimum}-{r.level.maximum}
+              {TYPE_LABELS[r.type as CraftingType] || r.type} · Lv. {r.level.minimum}–{r.level.maximum}
             </span>
           </button>
         ))}
