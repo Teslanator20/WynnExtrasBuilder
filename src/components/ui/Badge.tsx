@@ -30,7 +30,7 @@ const variantClasses: Record<string, string> = {
   rare: "bg-rare/20 text-rare border border-rare/30",
   unique: "bg-unique/20 text-unique border border-unique/30",
   set: "bg-set-item/20 text-set-item border border-set-item/30",
-  normal: "bg-white/10 text-text-secondary border border-white/10",
+  normal: "bg-surface text-text-secondary border border-border",
   crafted: "bg-crafted/20 text-crafted border border-crafted/30",
 };
 

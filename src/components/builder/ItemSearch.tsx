@@ -128,8 +128,8 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
   return (
     <div
       ref={containerRef}
-      className="absolute top-full left-0 right-0 z-50 mt-1 glass-strong rounded-xl overflow-hidden"
-      style={{ minWidth: '280px' }}
+      className="absolute top-full left-0 right-0 z-50 mt-1 rounded-xl overflow-hidden border border-border"
+      style={{ background: '#1a1025', minWidth: '280px' }}
     >
       <div className="p-2">
         <input
@@ -138,11 +138,11 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search items..."
-          className="w-full rounded-lg text-sm text-white bg-white/5 border border-white/[0.08] placeholder-text-muted transition-all outline-none focus:border-glow-purple/50 px-4 py-2.5"
+          className="w-full rounded-lg text-sm text-text-primary bg-surface border border-border placeholder-text-muted transition-all outline-none focus:border-glow-purple/50 px-4 py-2.5"
         />
       </div>
 
-      <div className="overflow-y-auto max-h-[400px] border-t border-white/[0.06]">
+      <div className="overflow-y-auto max-h-[400px] border-t border-border">
         {results.length === 0 ? (
           <div className="px-4 py-6 text-center text-sm text-text-muted">
             No items found
@@ -154,7 +154,7 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
               <button
                 key={item.name}
                 type="button"
-                className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-white/10 cursor-pointer transition-colors duration-150 text-left"
+                className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-hover cursor-pointer transition-colors duration-150 text-left"
                 onClick={() => handleSelect(item)}
               >
                 <span

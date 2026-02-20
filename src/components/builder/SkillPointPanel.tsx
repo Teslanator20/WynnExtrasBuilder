@@ -52,10 +52,10 @@ export function SkillPointPanel() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-white">Skill Points</h2>
-        <span className="text-sm text-text-muted">
-          {totalUsed} / {maxSP}
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-xs text-text-muted uppercase tracking-wider">Skill Points</h2>
+        <span className="text-xs font-mono text-text-secondary">
+          {totalUsed}<span className="text-text-dim">/{maxSP}</span>
         </span>
       </div>
 
@@ -84,7 +84,7 @@ export function SkillPointPanel() {
                     type="button"
                     onClick={() => setSkillPoint(skill.key, Math.max(0, value - 1))}
                     disabled={value <= 0}
-                    className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold bg-white/5 border border-white/10 text-text-secondary hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     -
                   </button>
@@ -99,13 +99,13 @@ export function SkillPointPanel() {
                         setSkillPoint(skill.key, Math.max(0, Math.min(150, v)))
                       }
                     }}
-                    className="w-12 text-center text-xs font-mono text-white bg-white/5 border border-white/[0.08] rounded px-1 py-0.5 outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 text-center text-xs font-mono text-text-primary bg-surface border border-border rounded px-1 py-0.5 outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <button
                     type="button"
                     onClick={() => setSkillPoint(skill.key, Math.min(150, value + 1))}
                     disabled={value >= 150 || totalUsed >= maxSP}
-                    className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold bg-white/5 border border-white/10 text-text-secondary hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     +
                   </button>
@@ -114,7 +114,7 @@ export function SkillPointPanel() {
 
               {/* Clickable slider bar */}
               <div
-                className="w-full h-2 bg-white/5 rounded-full overflow-hidden cursor-pointer relative"
+                className="w-full h-2 bg-surface rounded-full overflow-hidden cursor-pointer relative"
                 onClick={(e) => handleSliderClick(skill.key, e)}
               >
                 <div

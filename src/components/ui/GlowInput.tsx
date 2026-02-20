@@ -28,8 +28,8 @@ export function GlowInput({
         onChange={onChange}
         placeholder={placeholder}
         className={[
-          "w-full rounded-lg text-sm text-white bg-white/5",
-          "border border-white/[0.08]",
+          "w-full rounded-lg text-sm text-text-primary bg-surface",
+          "border border-border",
           "placeholder-text-muted",
           "transition-all duration-200 ease-out",
           "outline-none",

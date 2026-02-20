@@ -30,10 +30,21 @@ const ELEMENTS: ElementConfig[] = [
 
 function formatDamageRange(min: number, max: number): string {
   if (min === 0 && max === 0) return '0'
-  return `${min} - ${max}`
+  return `${min.toLocaleString()} - ${max.toLocaleString()}`
 }
 
-type ElementDamages = { neutral: { min: number; max: number }; earth: { min: number; max: number }; thunder: { min: number; max: number }; water: { min: number; max: number }; fire: { min: number; max: number }; air: { min: number; max: number } }
+interface ElementDamages {
+  neutral: { min: number; max: number }
+  earth: { min: number; max: number }
+  thunder: { min: number; max: number }
+  water: { min: number; max: number }
+  fire: { min: number; max: number }
+  air: { min: number; max: number }
+}
+
+function pickElementDamages(d: DamageResult | SpellDamageResult): ElementDamages {
+  return { neutral: d.neutral, earth: d.earth, thunder: d.thunder, water: d.water, fire: d.fire, air: d.air }
+}
 
 function DamageBreakdown({
   damages,
@@ -45,7 +56,7 @@ function DamageBreakdown({
   return (
     <div className="space-y-1 mt-2">
       {ELEMENTS.map((elem) => {
-        const dmg = damages[elem.key]
+        const dmg = damages[elem.key as keyof ElementDamages]
         if (!dmg || (dmg.min === 0 && dmg.max === 0)) return null
         return (
           <div key={elem.key} className="flex items-center gap-2">
@@ -106,6 +117,12 @@ export function SpellDisplay() {
     )
   }, [weapon, effectiveSP, stats.identifications, powders.weapon, spells])
 
+  const spellCosts = useMemo(() => {
+    return spells.map((spell) =>
+      calculateSpellCost(spell.base_spell, classType, effectiveSP, stats.identifications)
+    )
+  }, [spells, classType, effectiveSP, stats.identifications])
+
   const maxDamageValue = useMemo(() => {
     let max = 0
     if (meleeDamage) max = Math.max(max, meleeDamage.totalMax)
@@ -116,9 +133,7 @@ export function SpellDisplay() {
   }, [meleeDamage, spellDamages])
 
   return (
-    <div>
-      <h2 className="text-lg font-semibold text-white mb-4">Spells</h2>
-
+    <div className="flex flex-col gap-3">
       {!weapon ? (
         <GlassCard padding="sm">
           <div className="text-sm text-text-dim py-4 text-center">
@@ -126,11 +141,11 @@ export function SpellDisplay() {
           </div>
         </GlassCard>
       ) : (
-        <div className="flex flex-col gap-3">
+        <>
           {/* Melee */}
           <GlassCard padding="sm">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-sm font-semibold text-white">Melee</span>
+              <span className="text-sm font-semibold text-text-primary">Melee</span>
               {meleeDamage && (
                 <span className="text-xs text-text-muted">
                   {getAttackSpeedDisplay(meleeDamage.attackSpeed)}
@@ -141,7 +156,7 @@ export function SpellDisplay() {
               <>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-text-muted">Normal</span>
-                  <span className="text-sm font-mono text-white">
+                  <span className="text-sm font-mono text-text-primary">
                     {formatDamageRange(meleeDamage.totalMin, meleeDamage.totalMax)}
                   </span>
                 </div>
@@ -158,7 +173,7 @@ export function SpellDisplay() {
                   </span>
                 </div>
                 <DamageBreakdown
-                  damages={meleeDamage as ElementDamages}
+                  damages={pickElementDamages(meleeDamage)}
                   maxDamage={maxDamageValue}
                 />
               </>
@@ -170,26 +185,24 @@ export function SpellDisplay() {
           {/* Spells */}
           {spells.map((spell, i) => {
             const sd = spellDamages[i]
-            const manaCost = calculateSpellCost(spell.manaCost, spell.base_spell, stats.identifications)
+            const cost = spellCosts[i]
 
             return (
               <GlassCard key={spell.name} padding="sm">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-sm font-semibold text-white">{spell.name}</span>
                   <div className="flex items-center gap-2">
-                    {manaCost > 0 && (
-                      <span className="text-[10px] font-mono text-blue-300">
-                        {manaCost} mana
-                      </span>
-                    )}
-                    <span className="text-xs text-text-muted">{spell.display}</span>
+                    <span className="text-sm font-semibold text-text-primary">{spell.name}</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/20">
+                      {cost} mana
+                    </span>
                   </div>
+                  <span className="text-xs text-text-muted">{spell.display}</span>
                 </div>
                 {sd && sd.totalMax > 0 ? (
                   <>
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-text-muted">Normal</span>
-                      <span className="text-sm font-mono text-white">
+                      <span className="text-sm font-mono text-text-primary">
                         {formatDamageRange(sd.totalMin, sd.totalMax)}
                       </span>
                     </div>
@@ -200,7 +213,7 @@ export function SpellDisplay() {
                       </span>
                     </div>
                     <DamageBreakdown
-                      damages={sd as ElementDamages}
+                      damages={pickElementDamages(sd)}
                       maxDamage={maxDamageValue}
                     />
                   </>
@@ -212,7 +225,7 @@ export function SpellDisplay() {
               </GlassCard>
             )
           })}
-        </div>
+        </>
       )}
     </div>
   )

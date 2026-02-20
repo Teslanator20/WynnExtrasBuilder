@@ -6,6 +6,7 @@ import { fetchData } from './loader'
 import { parseItemsData, parseTomesData, parseAspectsData, parseSetsData } from './parser'
 import type { AbilityNode } from './atree'
 
+
 export function useLoadData() {
   const { isLoaded, isLoading, setLoading, setError, setItems, setTomes, setAspects, setAtreeData, setSets } = useDataStore()
 

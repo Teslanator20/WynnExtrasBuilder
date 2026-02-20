@@ -20,8 +20,6 @@ export function EquipmentGrid() {
 
   return (
     <div>
-      <h2 className="text-lg font-semibold text-white mb-4">Equipment</h2>
-
       {/* Desktop layout: armor | weapon | accessories */}
       <div className="hidden md:flex gap-3">
         {/* Left: Armor slots */}

@@ -3,6 +3,7 @@ import type { EquipmentSlot as EquipmentSlotType } from '../../store/buildStore'
 import { useBuildStore } from '../../store/buildStore'
 import { GlassCard } from '../ui/GlassCard'
 import { ItemSearch } from './ItemSearch'
+import { ItemTooltip } from './ItemTooltip'
 import { RARITY_COLORS } from '../../theme/colors'
 
 interface EquipmentSlotProps {
@@ -12,6 +13,7 @@ interface EquipmentSlotProps {
 
 export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
   const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
   const item = useBuildStore((s) => s.equipment[slot])
   const clearEquipment = useBuildStore((s) => s.clearEquipment)
   const powders = useBuildStore((s) => s.powders[slot])
@@ -34,14 +36,18 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
     const maxPowders = item.powderSlots || 0
 
     return (
-      <div className="relative">
+      <div
+        className="relative"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
         <GlassCard hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick}>
           <div
             className="flex items-start gap-2"
             style={{ borderLeft: `3px solid ${rarityColor}`, paddingLeft: '8px' }}
           >
             <div className="flex-1 min-w-0">
-              <div className="text-xs text-text-muted uppercase tracking-wider mb-0.5">
+              <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">
                 {label}
               </div>
               <div
@@ -51,7 +57,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 {item.displayName || item.name}
               </div>
               <div className="flex items-center gap-2 mt-1">
-                <span className="text-xs text-text-muted">Lv. {item.level}</span>
+                <span className="text-[10px] text-text-muted">Lv. {item.level}</span>
                 {maxPowders > 0 && (
                   <div className="flex items-center gap-0.5">
                     {Array.from({ length: maxPowders }).map((_, i) => (
@@ -81,6 +87,13 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
           </div>
         </GlassCard>
 
+        {/* Rich tooltip on hover */}
+        {isHovered && !isSearchOpen && (
+          <div className="absolute left-full top-0 ml-2 z-50 pointer-events-none">
+            <ItemTooltip item={item} />
+          </div>
+        )}
+
         {isSearchOpen && (
           <ItemSearch slot={slot} onClose={() => setIsSearchOpen(false)} />
         )}
@@ -91,13 +104,13 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
   return (
     <div className="relative">
       <div
-        className="glass rounded-xl p-3 border border-dashed border-white/10 cursor-pointer hover:border-white/20 hover:bg-white/[0.03] transition-all duration-200"
+        className="glass-light rounded-xl p-3 border border-dashed border-border cursor-pointer hover:border-glow-purple/30 hover:bg-surface transition-all duration-200"
         onClick={handleSlotClick}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => { if (e.key === 'Enter') handleSlotClick() }}
       >
-        <div className="text-xs text-text-muted uppercase tracking-wider mb-0.5">
+        <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">
           {label}
         </div>
         <div className="text-sm text-text-dim">Empty</div>

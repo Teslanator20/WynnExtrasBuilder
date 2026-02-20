@@ -32,8 +32,26 @@ const SKILLPOINT_DAMAGE_MULT = [1, 1, 1, 0.867, 0.951]
 // Skill order matching WynnBuilder's skp_order
 const SKP_ORDER: (keyof SkillPoints)[] = ['strength', 'dexterity', 'intelligence', 'defense', 'agility']
 
+// Element to skill mapping (used by EHP and spell cost calculations)
+export const ELEMENT_TO_SKILL: Record<Element, keyof SkillPoints> = {
+  earth: 'strength',
+  thunder: 'dexterity',
+  water: 'intelligence',
+  fire: 'defense',
+  air: 'agility',
+}
+
 // Element order matching WynnBuilder's skp_elements
 const ELEMENT_ORDER: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
+
+// WynnBuilder round_near from utils.js
+export function round_near(value: number): number {
+  const eps = 0.00000001
+  if (Math.abs(value - Math.round(value)) < eps) {
+    return Math.round(value)
+  }
+  return value
+}
 
 export interface DamageResult {
   neutral: DamageRange
@@ -243,6 +261,43 @@ export function calculateMeleeDamage(
   }
 }
 
+// Base spell costs per class (mana)
+const BASE_SPELL_COSTS: Record<string, number[]> = {
+  warrior:  [6, 4, 9, 6],
+  archer:   [6, 3, 8, 8],
+  mage:     [8, 4, 8, 4],
+  assassin: [6, 2, 8, 8],
+  shaman:   [8, 4, 6, 6],
+}
+
+// Calculate spell cost with intelligence reduction and item modifiers
+// intel_pct scaling: 0.5 / skillPointsToPercentage(150) (WynnBuilder's spell cost reduction)
+export function calculateSpellCost(
+  spellIndex: number, // 1-4
+  classType: string,
+  skillPoints: SkillPoints,
+  identifications: Record<string, number>,
+): number {
+  const baseCosts = BASE_SPELL_COSTS[classType]
+  if (!baseCosts) return 0
+  const baseCost = baseCosts[spellIndex - 1]
+  if (baseCost === undefined) return 0
+
+  // Intelligence-based cost reduction
+  // WynnBuilder formula: intel scales spell cost with factor 0.5/skpToPct(150)
+  const maxIntelPct = skillPointsToPercentage(150)
+  const intelPct = skillPointsToPercentage(skillPoints.intelligence)
+  const intelReduction = maxIntelPct > 0 ? (0.5 * intelPct) / maxIntelPct : 0
+
+  // Spell cost modifiers from items
+  const spPct = (identifications[`spellCostPct${spellIndex}`] || 0) / 100
+  const spRaw = identifications[`spellCostRaw${spellIndex}`] || 0
+
+  // Apply: base * (1 - intelReduction) * (1 + pctMod) + rawMod, min 1
+  const cost = baseCost * Math.max(0.01, 1 - intelReduction) * (1 + spPct) + spRaw
+  return Math.max(1, Math.round(cost))
+}
+
 // Spell definitions per class - base spells from WynnBuilder's atree default_spells
 // These are the base spells before ability tree modifications
 export interface SpellDefinition {
@@ -251,22 +306,6 @@ export interface SpellDefinition {
   parts: { name: string; multipliers: [number, number, number, number, number, number] }[]
   display: string
   manaCost: number // base mana/focus cost (0 = free)
-}
-
-// Calculate modified spell cost from base cost + identification bonuses
-// spellIdx is 1-4 (spell position in class spell list)
-export function calculateSpellCost(
-  baseCost: number,
-  spellIdx: number,
-  identifications: Record<string, number>,
-): number {
-  if (baseCost === 0) return 0
-  const pctKey = `spellCostPct${spellIdx}`
-  const rawKey = `spellCostRaw${spellIdx}`
-  const costPct = identifications[pctKey] || 0
-  const costRaw = identifications[rawKey] || 0
-  // Negative values reduce cost, positive increase cost
-  return Math.max(0, Math.ceil(baseCost * (1 + costPct / 100) + costRaw))
 }
 
 export const CLASS_SPELLS: Record<string, SpellDefinition[]> = {

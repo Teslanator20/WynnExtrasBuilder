@@ -40,6 +40,9 @@
   --color-warning: #FFAA00;
   --color-error: #FF5555;
 
+  /* Border */
+  --color-border: rgba(255, 255, 255, 0.12);
+
   /* Shadows */
   --shadow-glow-sm: 0 0 30px rgba(176, 38, 255, 0.1);
   --shadow-glow-md: 0 0 40px rgba(176, 38, 255, 0.2), 0 0 80px rgba(176, 38, 255, 0.1);
@@ -50,10 +53,29 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
+/* Light mode overrides */
+html[data-theme="light"] {
+  --color-bg-base: #F4F2F7;
+  --color-bg-deep: #EBE5F5;
+  --color-surface: rgba(0, 0, 0, 0.04);
+  --color-surface-light: rgba(0, 0, 0, 0.06);
+  --color-surface-hover: rgba(0, 0, 0, 0.08);
+  --color-text-primary: #1A1A2E;
+  --color-text-secondary: #4A4A6A;
+  --color-text-muted: #7A7A9A;
+  --color-text-dim: #9A9AB0;
+  --color-air: #888888;
+  --color-border: rgba(0, 0, 0, 0.1);
+  --shadow-glow-sm: 0 0 30px rgba(176, 38, 255, 0.08);
+  --shadow-glow-md: 0 0 40px rgba(176, 38, 255, 0.12), 0 0 80px rgba(176, 38, 255, 0.06);
+  --shadow-glow-lg: 0 0 60px rgba(176, 38, 255, 0.18), 0 0 120px rgba(176, 38, 255, 0.08);
+  --shadow-glow-focus: 0 0 0 2px rgba(176, 38, 255, 0.4), 0 0 20px rgba(176, 38, 255, 0.2);
+}
+
 /* Base styles */
 html {
-  background-color: #0A0A0F;
-  color: #FFFFFF;
+  background-color: var(--color-bg-base);
+  color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -82,6 +104,14 @@ body {
   background: rgba(255, 255, 255, 0.25);
 }
 
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.25);
+}
+
 /* Glass utility classes */
 .glass {
   background: rgba(255, 255, 255, 0.05);
@@ -102,6 +132,21 @@ body {
   backdrop-filter: blur(40px);
   -webkit-backdrop-filter: blur(40px);
   border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="light"] .glass {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="light"] .glass-light {
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+html[data-theme="light"] .glass-strong {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(0, 0, 0, 0.1);
 }
 
 /* Glow animations */

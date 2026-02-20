@@ -75,7 +75,7 @@ export function LandingPage() {
 
           {/* Headline */}
           <motion.h1
-            className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.1]"
+            className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-text-primary leading-[1.1]"
             variants={fadeUp}
             transition={{ duration: 0.5 }}
           >
@@ -102,13 +102,13 @@ export function LandingPage() {
           >
             <Link
               to="/builder"
-              className="inline-flex items-center justify-center bg-white text-black rounded-full px-8 py-3 text-base font-medium no-underline transition-all duration-200 hover:bg-white/90 hover:scale-[1.02] active:bg-white/80 cursor-pointer select-none"
+              className="inline-flex items-center justify-center bg-glow-purple text-white rounded-full px-8 py-3 text-base font-medium no-underline transition-all duration-200 hover:bg-glow-purple/90 hover:scale-[1.02] active:bg-glow-purple/80 cursor-pointer select-none"
             >
               Start Building
             </Link>
             <a
               href="#features"
-              className="inline-flex items-center justify-center bg-transparent border border-white/15 text-white rounded-full px-8 py-3 text-base no-underline transition-all duration-200 hover:border-white/30 hover:bg-white/[0.03] cursor-pointer select-none"
+              className="inline-flex items-center justify-center bg-transparent border border-border text-text-primary rounded-full px-8 py-3 text-base no-underline transition-all duration-200 hover:border-glow-purple/30 hover:bg-surface cursor-pointer select-none"
             >
               Learn More
             </a>
@@ -125,7 +125,7 @@ export function LandingPage() {
           viewport={{ once: true, margin: "-100px" }}
           transition={{ duration: 0.5 }}
         >
-          <h2 className="text-3xl font-bold text-white">
+          <h2 className="text-3xl font-bold text-text-primary">
             Everything You Need
           </h2>
           <p className="text-text-muted mt-3">
@@ -146,7 +146,7 @@ export function LandingPage() {
               <div className="w-10 h-10 rounded-lg bg-glow-purple/20 flex items-center justify-center text-lg">
                 {feature.icon}
               </div>
-              <h3 className="text-lg font-semibold text-white mt-4">
+              <h3 className="text-lg font-semibold text-text-primary mt-4">
                 {feature.title}
               </h3>
               <p className="text-sm text-text-secondary mt-2">
@@ -175,7 +175,7 @@ export function LandingPage() {
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: index * 0.1 }}
             >
-              <div className="text-4xl font-bold text-white">{stat.value}</div>
+              <div className="text-4xl font-bold text-text-primary">{stat.value}</div>
               <div className="text-sm text-text-muted mt-1">{stat.label}</div>
             </motion.div>
           ))}
