@@ -80,6 +80,11 @@ interface BuildState {
   buildName: string
   isFavorited: boolean
 
+  // Saved crafted items (persists across builds in this session)
+  savedCraftedItems: Item[]
+  saveCraftedItem: (item: Item) => void
+  removeSavedCraftedItem: (name: string) => void
+
   // Actions
   setLevel: (level: number) => void
   setClass: (classType: ClassType) => void
@@ -162,6 +167,7 @@ export const useBuildStore = create<BuildState>((set) => ({
   aspects: Array(5).fill(null),
   buildName: 'My Build',
   isFavorited: false,
+  savedCraftedItems: [],
   activeAbilityNodes: [],
 
   setLevel: (level) => set({ level: Math.max(1, Math.min(106, level)) }),
@@ -228,6 +234,20 @@ export const useBuildStore = create<BuildState>((set) => ({
   setBuildName: (name) => set({ buildName: name }),
 
   setFavorited: (fav) => set({ isFavorited: fav }),
+
+  saveCraftedItem: (item) => set((state) => {
+    const idx = state.savedCraftedItems.findIndex(i => i.name === item.name)
+    if (idx >= 0) {
+      const next = [...state.savedCraftedItems]
+      next[idx] = item
+      return { savedCraftedItems: next }
+    }
+    return { savedCraftedItems: [...state.savedCraftedItems, item] }
+  }),
+
+  removeSavedCraftedItem: (name) => set((state) => ({
+    savedCraftedItems: state.savedCraftedItems.filter(i => i.name !== name),
+  })),
 
   setActiveAbilityNodes: (ids) => set({ activeAbilityNodes: ids }),
 

@@ -5,6 +5,7 @@ import { GlassCard } from '../ui/GlassCard'
 import { IDENTIFICATION_NAMES } from '../../data/items'
 import { getItemCategory } from '../../data/items'
 import type { Item, ItemType, Rarity, AttackSpeed, Element, ClassType } from '../../data/items'
+import { RARITY_COLORS } from '../../theme/colors'
 
 const ITEM_TYPES: { value: ItemType; label: string; category: string }[] = [
   { value: 'helmet', label: 'Helmet', category: 'Armor' },
@@ -19,6 +20,17 @@ const ITEM_TYPES: { value: ItemType; label: string; category: string }[] = [
   { value: 'ring', label: 'Ring', category: 'Accessory' },
   { value: 'bracelet', label: 'Bracelet', category: 'Accessory' },
   { value: 'necklace', label: 'Necklace', category: 'Accessory' },
+]
+
+const RARITIES: { value: Rarity; label: string }[] = [
+  { value: 'mythic', label: 'Mythic' },
+  { value: 'fabled', label: 'Fabled' },
+  { value: 'legendary', label: 'Legendary' },
+  { value: 'rare', label: 'Rare' },
+  { value: 'unique', label: 'Unique' },
+  { value: 'set', label: 'Set' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'crafted', label: 'Crafted' },
 ]
 
 const WEAPON_CLASSES: Record<string, ClassType> = {
@@ -115,12 +127,13 @@ function parseSkillEntry(e: SkillEntry) {
 export function CustomPage() {
   const navigate = useNavigate()
   const setEquipment = useBuildStore(s => s.setEquipment)
+  const saveCraftedItem = useBuildStore(s => s.saveCraftedItem)
 
   // Metadata
   const [name, setName] = useState('Custom Item')
   const [type, setType] = useState<ItemType>('helmet')
   const [level, setLevel] = useState('100')
-  const [rarity] = useState<Rarity>('crafted')
+  const [rarity, setRarity] = useState<Rarity>('crafted')
   const [attackSpeed, setAttackSpeed] = useState<AttackSpeed>('normal')
   const [powderSlots, setPowderSlots] = useState('0')
 
@@ -194,6 +207,7 @@ export function CustomPage() {
 
   function handleAddToBuild() {
     const item = buildItem()
+    saveCraftedItem(item)
     const slot = SLOT_FOR_TYPE[type]
     // For rings, try ring2 if ring1 is taken
     const buildStore = useBuildStore.getState()
@@ -205,6 +219,13 @@ export function CustomPage() {
     setAddedTo(targetSlot)
     setTimeout(() => setAddedTo(null), 2000)
     navigate('/builder')
+  }
+
+  function handleSaveOnly() {
+    const item = buildItem()
+    saveCraftedItem(item)
+    setAddedTo('saved')
+    setTimeout(() => setAddedTo(null), 2000)
   }
 
   function addIdent() {
@@ -265,6 +286,21 @@ export function CustomPage() {
                     className={inputCls + ' text-center'}
                   />
                 </div>
+              </div>
+              <div>
+                <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Rarity</label>
+                <select
+                  value={rarity}
+                  onChange={e => setRarity(e.target.value as Rarity)}
+                  className="bg-surface border border-border rounded-lg px-2 py-1.5 text-sm outline-none focus:border-glow-purple/50 cursor-pointer w-full font-medium"
+                  style={{ color: RARITY_COLORS[rarity] }}
+                >
+                  {RARITIES.map(r => (
+                    <option key={r.value} value={r.value} style={{ color: RARITY_COLORS[r.value] }}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -476,9 +512,9 @@ export function CustomPage() {
           <GlassCard padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Preview</h2>
             <div className="bg-surface/50 rounded-lg p-3 font-mono text-xs leading-relaxed">
-              <div className="font-semibold text-gray-300 mb-1">{name || 'Unnamed'}</div>
+              <div className="font-semibold mb-1" style={{ color: RARITY_COLORS[rarity] }}>{name || 'Unnamed'}</div>
               <div className="text-gray-400">
-                {type.charAt(0).toUpperCase() + type.slice(1)} · Level {level} · Crafted
+                {type.charAt(0).toUpperCase() + type.slice(1)} · Level {level} · {RARITIES.find(r => r.value === rarity)?.label}
               </div>
               {isWeapon && <div className="text-gray-400">{attackSpeed.replace(/_/g, ' ')} · {powderSlots} powder slots</div>}
               {isArmor && health && <div className="text-red-300">❤ {health} HP</div>}
@@ -509,17 +545,30 @@ export function CustomPage() {
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Actions</h2>
             <p className="text-xs text-text-muted mb-3">
               Item will be added to the <span className="text-text-secondary capitalize">{SLOT_FOR_TYPE[type]}</span> slot in the builder.
+              Saved items are also searchable from any equipment slot.
             </p>
-            <button
-              onClick={handleAddToBuild}
-              className={`w-full py-2.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
-                addedTo
-                  ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                  : 'bg-glow-purple/20 text-glow-purple border border-glow-purple/30 hover:bg-glow-purple/30'
-              }`}
-            >
-              {addedTo ? `Added to ${addedTo}! Redirecting...` : 'Add to Builder'}
-            </button>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={handleAddToBuild}
+                className={`w-full py-2.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
+                  addedTo && addedTo !== 'saved'
+                    ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                    : 'bg-glow-purple/20 text-glow-purple border border-glow-purple/30 hover:bg-glow-purple/30'
+                }`}
+              >
+                {addedTo && addedTo !== 'saved' ? `Added to ${addedTo}! Redirecting...` : 'Save & Add to Builder'}
+              </button>
+              <button
+                onClick={handleSaveOnly}
+                className={`w-full py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${
+                  addedTo === 'saved'
+                    ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                    : 'bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                }`}
+              >
+                {addedTo === 'saved' ? 'Saved!' : 'Save to Library'}
+              </button>
+            </div>
           </GlassCard>
         </div>
       </div>
