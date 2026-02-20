@@ -4,7 +4,7 @@ import { useBuildStore } from '../../store/buildStore'
 import { useLoadData } from '../../data/useLoadData'
 import { GlassCard } from '../ui/GlassCard'
 import { DarkSelect } from '../ui/DarkSelect'
-import { calculateCraft, craftedResultToItem, encodeCraftedId } from '../../calc/crafting'
+import { calculateCraft, craftedResultToItem, encodeCraftedId, MAT_TIER_MULT } from '../../calc/crafting'
 import { getStatDisplayName } from '../../calc/stats'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill, CraftingType } from '../../data/crafting'
 import { EQUIPPABLE_TYPES, SKILL_LABELS, TYPE_LABELS, INGRED_STAT_LABELS } from '../../data/crafting'
@@ -241,6 +241,8 @@ function CraftResultPanel({
   maxLevel,
   onMinLevelChange,
   onMaxLevelChange,
+  matTiers,
+  onMatTierChange,
 }: {
   recipe: CraftingRecipe | null
   slots: CraftingSlot[]
@@ -249,6 +251,8 @@ function CraftResultPanel({
   maxLevel: number
   onMinLevelChange: (v: number) => void
   onMaxLevelChange: (v: number) => void
+  matTiers: [number, number]
+  onMatTierChange: (i: number, t: number) => void
 }) {
   const [itemName, setItemName] = useState('Crafted Item')
   const [copied, setCopied] = useState(false)
@@ -284,12 +288,11 @@ function CraftResultPanel({
     )
   }
 
-  const result = calculateCraft(recipe, slots)
+  const result = calculateCraft(recipe, slots, matTiers)
   const isEquippable = EQUIPPABLE_TYPES.has(result.type as CraftingType)
   const isWeapon = ['SPEAR', 'BOW', 'WAND', 'DAGGER', 'RELIK'].includes(result.type)
 
-  const durPct = result.maxDurability > 0 ? Math.round((result.durability / result.maxDurability) * 100) : 0
-  const durColor = durPct >= 60 ? '#55FF55' : durPct >= 30 ? '#FFAA00' : '#FF5555'
+  const durColor = result.durability > 200 ? '#55FF55' : result.durability > 50 ? '#FFAA00' : '#FF5555'
 
   const reqEntries = [
     ['STR', result.skillReqs.str],
@@ -332,6 +335,36 @@ function CraftResultPanel({
 
       {/* Level range filter */}
       {levelInputs}
+
+      {/* Material tiers */}
+      <div className="mb-3 space-y-1.5">
+        {recipe.materials.map((mat, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <span className="text-[10px] text-text-muted truncate flex-1 min-w-0" title={mat.item}>
+              {mat.item} ×{mat.amount}
+            </span>
+            <div className="flex items-center gap-0.5 shrink-0">
+              {[1, 2, 3].map(t => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => onMatTierChange(i, t)}
+                  className={`px-1.5 py-0.5 text-[10px] rounded font-medium transition-colors cursor-pointer ${
+                    matTiers[i] === t
+                      ? 'bg-glow-purple/30 text-glow-purple border border-glow-purple/50'
+                      : 'text-text-muted border border-border hover:border-white/25 hover:text-text-primary'
+                  }`}
+                >
+                  T{t}
+                </button>
+              ))}
+            </div>
+            <span className="text-[10px] text-text-dim shrink-0 w-8 text-right">
+              ×{MAT_TIER_MULT[matTiers[i]].toFixed(2)}
+            </span>
+          </div>
+        ))}
+      </div>
 
       <div className="space-y-1.5 text-xs">
         <div className="flex justify-between">
@@ -398,11 +431,13 @@ export function CraftingPage() {
   const [slots, setSlots] = useState<CraftingSlot[]>(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
   const [craftMinLevel, setCraftMinLevel] = useState(103)
   const [craftMaxLevel, setCraftMaxLevel] = useState(105)
+  const [matTiers, setMatTiers] = useState<[number, number]>([1, 1])
 
   // Reset slots when recipe changes
   function handleRecipeSelect(recipe: CraftingRecipe) {
     setSelectedRecipe(recipe)
     setSlots(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
+    setMatTiers([1, 1])
   }
 
   function handleIngredientSelect(slotIdx: number, ing: CraftingIngredient) {
@@ -415,7 +450,7 @@ export function CraftingPage() {
 
   async function handleAddToBuild(name: string): Promise<void> {
     if (!selectedRecipe) return
-    const result = calculateCraft(selectedRecipe, slots)
+    const result = calculateCraft(selectedRecipe, slots, matTiers)
     const item = craftedResultToItem(result, name || 'Crafted Item')
 
     // Save to store so it's available in item search this session
@@ -525,6 +560,8 @@ export function CraftingPage() {
             maxLevel={craftMaxLevel}
             onMinLevelChange={setCraftMinLevel}
             onMaxLevelChange={setCraftMaxLevel}
+            matTiers={matTiers}
+            onMatTierChange={(i, t) => setMatTiers(prev => { const n: [number,number] = [...prev]; n[i] = t; return n })}
           />
         </div>
       </div>

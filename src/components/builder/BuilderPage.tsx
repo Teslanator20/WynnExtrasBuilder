@@ -87,14 +87,32 @@ export function BuilderPage() {
               {/* Level input */}
               <div className="flex items-center gap-2">
                 <span className="text-xs text-text-muted uppercase tracking-wider">Level</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={106}
-                  value={level}
-                  onChange={(e) => setLevel(parseInt(e.target.value) || 1)}
-                  className="w-16 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary text-center outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(176,38,255,0.3)] transition-all"
-                />
+                <div className="flex items-center rounded-lg border border-border bg-surface overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setLevel(Math.max(1, level - 1))}
+                    disabled={level <= 1}
+                    className="px-2 py-1.5 text-text-muted hover:text-text-primary hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm leading-none"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={106}
+                    value={level}
+                    onChange={(e) => setLevel(parseInt(e.target.value) || 1)}
+                    className="w-10 bg-transparent text-sm text-text-primary text-center outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setLevel(Math.min(106, level + 1))}
+                    disabled={level >= 106}
+                    className="px-2 py-1.5 text-text-muted hover:text-text-primary hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm leading-none"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
 
               {/* Build share inline */}

@@ -52,7 +52,7 @@ export function SkillPointPanel() {
   }), [skillPoints, stats.skillBonuses, guildTomeSP])
 
   function handleAutoAssign() {
-    const result = optimizeSkillPoints(equipment, maxSP)
+    const result = optimizeSkillPoints(equipment, maxSP, guildTomeSP)
     setSkillPoints(result)
   }
 

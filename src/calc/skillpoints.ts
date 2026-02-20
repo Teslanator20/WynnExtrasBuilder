@@ -14,7 +14,12 @@ function zeroSP(): SkillPoints {
  * given the current manual SP + already-accumulated bonuses.
  * Iterates until no new items become equippable.
  */
-function accumulateBonuses(items: Item[], manualSP: SkillPoints, startBonuses: SkillPoints): SkillPoints {
+function accumulateBonuses(
+  items: Item[],
+  manualSP: SkillPoints,
+  startBonuses: SkillPoints,
+  guildTomeSP: SkillPoints,
+): SkillPoints {
   const bonuses = { ...startBonuses }
   const equipped = new Set<Item>()
   // Pre-seed: items with no requirements always contribute bonuses
@@ -36,7 +41,7 @@ function accumulateBonuses(items: Item[], manualSP: SkillPoints, startBonuses: S
       const canEquip = Object.entries(item.skillReqs).every(([skill, req]) => {
         if (!req) return true
         const key = skill as keyof SkillPoints
-        return manualSP[key] + bonuses[key] >= req
+        return manualSP[key] + bonuses[key] + guildTomeSP[key] >= req
       })
       if (canEquip) {
         for (const [skill, val] of Object.entries(item.skillBonuses)) {
@@ -62,6 +67,7 @@ function accumulateBonuses(items: Item[], manualSP: SkillPoints, startBonuses: S
 export function optimizeSkillPoints(
   equipment: Record<EquipmentSlot, Item | null>,
   maxPoints: number,
+  guildTomeSP: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 },
 ): SkillPoints {
   const slots = Object.keys(equipment) as EquipmentSlot[]
   const items = slots.map(s => equipment[s]).filter(Boolean) as Item[]
@@ -79,13 +85,14 @@ export function optimizeSkillPoints(
 
   for (let iter = 0; iter < MAX_ITER && remaining.size > 0; iter++) {
     // Phase 1: accumulate bonuses from all currently-equippable items
-    const bonuses = accumulateBonuses(items, manualSP, zeroSP())
+    const bonuses = accumulateBonuses(items, manualSP, zeroSP(), guildTomeSP)
 
     // Remove items that are now equippable from remaining
     for (const item of remaining) {
       const canEquip = Object.entries(item.skillReqs).every(([skill, req]) => {
         if (!req) return true
-        return manualSP[skill as keyof SkillPoints] + bonuses[skill as keyof SkillPoints] >= req
+        const key = skill as keyof SkillPoints
+        return manualSP[key] + bonuses[key] + guildTomeSP[key] >= req
       })
       if (canEquip) remaining.delete(item)
     }
@@ -102,7 +109,7 @@ export function optimizeSkillPoints(
       for (const [skill, req] of Object.entries(item.skillReqs)) {
         if (!req) continue
         const key = skill as keyof SkillPoints
-        const gap = req - manualSP[key] - bonuses[key]
+        const gap = req - manualSP[key] - bonuses[key] - guildTomeSP[key]
         if (gap > 0) {
           extra[key] = gap
           cost += gap
