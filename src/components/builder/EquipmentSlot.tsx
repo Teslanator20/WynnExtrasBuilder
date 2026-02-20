@@ -57,8 +57,8 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
     const rect = slotRef.current.getBoundingClientRect()
     // Tooltip: to the right of the slot
     setTooltipPos({ x: rect.right + 10, y: rect.top })
-    // Search: below the slot, at least 300px wide
-    setSearchRect({ x: rect.left, y: rect.bottom + 4, width: Math.max(rect.width, 300) })
+    // Search: below the slot, fixed 300px wide
+    setSearchRect({ x: rect.left, y: rect.bottom + 4, width: 300 })
   }
 
   function handleSlotClick() {

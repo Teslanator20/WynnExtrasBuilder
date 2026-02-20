@@ -126,8 +126,8 @@ export function BuilderPage() {
 
       {/* Main Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left Column: Equipment + Powders */}
-        <div className="lg:col-span-3 flex flex-col gap-5">
+        {/* Left Column: Equipment + Powders + Skills */}
+        <div className="lg:col-span-4 flex flex-col gap-5">
           <GlassCard padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Equipment</h2>
             <EquipmentGrid />
@@ -143,21 +143,21 @@ export function BuilderPage() {
               </div>
             </GlassCard>
           )}
-        </div>
 
-        {/* Center Column: Skills + Stats + Sets */}
-        <div className="lg:col-span-4 flex flex-col gap-5">
           <GlassCard padding="sm">
             <SkillPointPanel />
           </GlassCard>
+        </div>
 
+        {/* Center Column: Stats + Sets */}
+        <div className="lg:col-span-4 flex flex-col gap-5">
           <StatDisplay />
 
           <ItemSetBonuses />
         </div>
 
         {/* Right Column: Spells + Tomes + Aspects */}
-        <div className="lg:col-span-5 flex flex-col gap-5">
+        <div className="lg:col-span-4 flex flex-col gap-5">
           <GlassCard padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Damage</h2>
             <SpellDisplay />
