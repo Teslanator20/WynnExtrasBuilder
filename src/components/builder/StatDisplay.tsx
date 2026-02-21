@@ -61,6 +61,40 @@ const NEGATIVE_IS_GOOD_STATS = new Set([
   'spellCostRaw1', 'spellCostRaw2', 'spellCostRaw3', 'spellCostRaw4',
 ])
 
+// WynnBuilder canonical stat order (matches in-game tooltip ordering)
+const WB_STAT_ORDER: string[] = [
+  // Health
+  'healthBonus',
+  // Damage
+  'spellDamage', 'rawSpellDamage',
+  'mainAttackDamage', 'rawMainAttackDamage',
+  'damageBonus', 'rawDamage',
+  // Elemental damage
+  'earthDamage', 'thunderDamage', 'waterDamage', 'fireDamage', 'airDamage',
+  // Rainbow damage
+  'rainbowSpellDamage', 'rainbowRawSpellDamage',
+  'rainbowMainAttackDamage', 'rainbowRawMainAttackDamage',
+  'rainbowDamage', 'rainbowRawDamage',
+  // Elemental defence bonus (%)
+  'earthDefence', 'thunderDefence', 'waterDefence', 'fireDefence', 'airDefence',
+  // Sustain
+  'manaRegen', 'manaSteal', 'lifeSteal',
+  'healthRegen', 'rawHealthRegen', 'healingBonus',
+  // Spell costs
+  'spellCostPct1', 'spellCostRaw1',
+  'spellCostPct2', 'spellCostRaw2',
+  'spellCostPct3', 'spellCostRaw3',
+  'spellCostPct4', 'spellCostRaw4',
+  // Movement
+  'walkSpeed', 'sprint', 'sprintRegen', 'jumpHeight',
+  // Combat misc
+  'exploding', 'poison', 'thorns', 'reflection',
+  'criticalDamageBonus', 'knockback', 'weakenEnemy', 'slowEnemy',
+  // Economy / utility
+  'xpBonus', 'lootBonus', 'lootQuality', 'soulPointRegen', 'emeraldStealing',
+]
+const WB_STAT_ORDER_MAP = new Map(WB_STAT_ORDER.map((name, i) => [name, i]))
+
 const ELEMENT_COLORS: Record<Element, string> = {
   earth: '#00AA00',
   thunder: '#FFAA00',
@@ -113,8 +147,10 @@ export function StatDisplay() {
         isRaw: idRaw[name] ?? false,
       }))
       .sort((a, b) => {
-        if (a.max > 0 && b.max <= 0) return -1
-        if (a.max <= 0 && b.max > 0) return 1
+        const ai = WB_STAT_ORDER_MAP.get(a.name) ?? 9999
+        const bi = WB_STAT_ORDER_MAP.get(b.name) ?? 9999
+        if (ai !== bi) return ai - bi
+        // Unknown stats: sort by abs value descending
         return Math.abs(b.max) - Math.abs(a.max)
       })
   }, [equipment])

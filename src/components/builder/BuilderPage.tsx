@@ -146,38 +146,44 @@ export function BuilderPage() {
         </GlassCard>
       </motion.div>
 
-      {/* Equipment — full width */}
+      {/* Equipment + Skills row */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.1, ease: 'easeOut' }}
-        className="mb-5"
+        className="mb-5 grid grid-cols-1 lg:grid-cols-12 gap-5"
       >
-        <GlassCard padding="sm">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs text-text-muted uppercase tracking-wider">Equipment</h2>
-            {equippedCount > 0 && (
-              <span className="text-[10px] text-text-dim tabular-nums">{equippedCount} / 9</span>
-            )}
-          </div>
-          <EquipmentGrid />
-        </GlassCard>
+        {/* Equipment grid */}
+        <div className="lg:col-span-7">
+          <GlassCard padding="sm">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-xs text-text-muted uppercase tracking-wider">Equipment</h2>
+              {equippedCount > 0 && (
+                <span className="text-[10px] text-text-dim tabular-nums">{equippedCount} / 9</span>
+              )}
+            </div>
+            <EquipmentGrid />
+          </GlassCard>
+        </div>
+
+        {/* Skill points */}
+        <div className="lg:col-span-5">
+          <GlassCard padding="sm">
+            <SkillPointPanel />
+          </GlassCard>
+        </div>
       </motion.div>
 
       {/* Main Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-        {/* Left Column: Skills + tabbed secondary panel */}
+        {/* Left Column: tabbed secondary panel */}
         <motion.div
           className="lg:col-span-4 flex flex-col gap-5"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.18, ease: 'easeOut' }}
         >
-          <GlassCard padding="sm">
-            <SkillPointPanel />
-          </GlassCard>
-
           {/* Tabbed: Tomes | Aspects | Powders */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-1">

@@ -7,7 +7,7 @@ import { POWDER_DATA } from '../data/powders'
 // Merged stats from all equipment
 export interface MergedStats {
   health: number
-  healthBonus: number // % bonus from IDs
+  healthBonus: number // flat HP bonus from IDs (hpBonus identification)
 
   // Defense per element
   earthDefense: number
@@ -89,6 +89,8 @@ export function mergeEquipmentStats(
 
     // Add base health from armor
     if (item.health) stats.health += item.health
+    // Add fixed healthBonus from crafted items (base stat, not identification)
+    if (item.healthBonus) stats.health += item.healthBonus
 
     // Add defense values
     if (item.earthDefense) stats.earthDefense += item.earthDefense
@@ -125,11 +127,11 @@ export function mergeEquipmentStats(
     }
   }
 
-  // healthBonus (%) is an ID that multiplies total HP — apply if present
-  const healthBonusPct = stats.identifications['healthBonus'] || 0
-  stats.healthBonus = healthBonusPct
-  if (healthBonusPct !== 0) {
-    stats.health = Math.round(stats.health * (1 + healthBonusPct / 100))
+  // healthBonus is a raw HP identification (flat HP bonus/penalty) — add directly to total HP
+  const healthBonusFlat = stats.identifications['healthBonus'] || 0
+  stats.healthBonus = healthBonusFlat
+  if (healthBonusFlat !== 0) {
+    stats.health += healthBonusFlat
   }
 
   // Compute EHP per element
@@ -191,7 +193,7 @@ const RAW_STAT_NAMES = new Set([
   'rainbowRawSpellDamage', 'rainbowRawMainAttackDamage', 'rainbowRawDamage',
   'manaRegen', 'manaSteal', 'lifeSteal', 'rawHealthRegen',
   'spellCostRaw1', 'spellCostRaw2', 'spellCostRaw3', 'spellCostRaw4',
-  'jumpHeight', 'poison',
+  'jumpHeight', 'poison', 'healthBonus',
 ])
 
 // Returns true if the stat value should be shown with a % suffix.
@@ -226,6 +228,9 @@ const STAT_DISPLAY_NAMES: Record<string, string> = {
   waterDefence: 'Water Defence',
   fireDefence: 'Fire Defence',
   airDefence: 'Air Defence',
+  // Health bonus
+  healthBonus: 'Health Bonus',
+  hpBonus: 'Health Bonus',
   // Sustain
   manaRegen: 'Mana Regen',
   manaSteal: 'Mana Steal',

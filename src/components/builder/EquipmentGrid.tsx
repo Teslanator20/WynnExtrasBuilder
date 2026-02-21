@@ -19,42 +19,26 @@ export function EquipmentGrid() {
   const weapon = useBuildStore((s) => s.equipment.weapon)
 
   return (
-    <div>
-      {/* Desktop layout: armor | weapon | accessories */}
-      <div className="hidden md:flex gap-3">
-        {/* Left: Armor slots */}
-        <div className="flex flex-col gap-3 flex-1">
+    <div className="flex flex-col gap-2">
+      {/* 2-column grid: armor left, accessories right */}
+      <div className="grid grid-cols-2 gap-2">
+        {/* Left: Armor */}
+        <div className="flex flex-col gap-2">
           {ARMOR_SLOTS.map(({ slot, label }) => (
             <EquipmentSlot key={slot} slot={slot} label={label} />
           ))}
         </div>
-
-        {/* Center: Weapon slot (larger, prominent) */}
-        <div className="flex items-center justify-center flex-1">
-          <div className={`w-full ${weapon === null ? 'animate-pulse-glow' : ''}`}>
-            <EquipmentSlot slot="weapon" label="Weapon" />
-          </div>
-        </div>
-
-        {/* Right: Accessory slots */}
-        <div className="flex flex-col gap-3 flex-1">
+        {/* Right: Accessories */}
+        <div className="flex flex-col gap-2">
           {ACCESSORY_SLOTS.map(({ slot, label }) => (
             <EquipmentSlot key={slot} slot={slot} label={label} />
           ))}
         </div>
       </div>
 
-      {/* Mobile layout: weapon first, then all others stacked */}
-      <div className="flex flex-col gap-3 md:hidden">
-        <div className={weapon === null ? 'animate-pulse-glow' : ''}>
-          <EquipmentSlot slot="weapon" label="Weapon" />
-        </div>
-        {ARMOR_SLOTS.map(({ slot, label }) => (
-          <EquipmentSlot key={slot} slot={slot} label={label} />
-        ))}
-        {ACCESSORY_SLOTS.map(({ slot, label }) => (
-          <EquipmentSlot key={slot} slot={slot} label={label} />
-        ))}
+      {/* Weapon: full width at bottom */}
+      <div className={weapon === null ? 'animate-pulse-glow' : ''}>
+        <EquipmentSlot slot="weapon" label="Weapon" />
       </div>
     </div>
   )

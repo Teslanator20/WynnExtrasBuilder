@@ -47,6 +47,7 @@ const INGRED_ID_TO_ITEM_ID: Record<string, string> = {
   weakenEnemy: 'weakenEnemy',
   slowEnemy: 'slowEnemy',
   healPct: 'healingBonus',
+  hpBonus: 'healthBonus',
   spPct1: 'spellCostPct1',
   spRaw1: 'spellCostRaw1',
   spPct2: 'spellCostPct2',

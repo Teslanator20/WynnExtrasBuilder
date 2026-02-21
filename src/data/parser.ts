@@ -241,6 +241,7 @@ function extractIdentifications(raw: RawItem): Identification[] {
     ['weakenEnemy', 'weakenEnemy', false],
     ['slowEnemy', 'slowEnemy', false],
     ['healPct', 'healingBonus', false],
+    ['hpBonus', 'healthBonus', true],
   ]
 
   for (const [rawKey, name, isRaw] of idMap) {
