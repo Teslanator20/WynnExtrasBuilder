@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { GlassCard } from '../ui/GlassCard'
 import { ClassIcon } from '../ui/ClassIcon'
@@ -101,13 +102,23 @@ export function LibraryPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       {/* Header */}
-      <div className="mb-6">
+      <motion.div
+        className="mb-6"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: 'easeOut' }}
+      >
         <h1 className="text-2xl font-bold text-text-primary mb-1">Library</h1>
         <p className="text-sm text-text-muted">Your saved builds, items, and crafting recipes</p>
-      </div>
+      </motion.div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-surface border border-border rounded-full p-1 w-fit mb-5">
+      <motion.div
+        className="flex gap-1 bg-surface border border-border rounded-full p-1 w-fit mb-5"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.1, ease: 'easeOut' }}
+      >
         {tabs.map(({ key, label, count }) => (
           <button
             key={key}
@@ -126,10 +137,15 @@ export function LibraryPage() {
             </span>
           </button>
         ))}
-      </div>
+      </motion.div>
 
       {/* Filter */}
-      <div className="relative mb-5">
+      <motion.div
+        className="relative mb-5"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.18, ease: 'easeOut' }}
+      >
         <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
           <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
         </svg>
@@ -139,7 +155,7 @@ export function LibraryPage() {
           placeholder={`Filter ${tab}…`}
           className="w-full bg-surface border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
         />
-      </div>
+      </motion.div>
 
       {/* ── Builds ── */}
       {tab === 'builds' && (
@@ -151,11 +167,17 @@ export function LibraryPage() {
               filteredMsg="No builds match your filter."
             />
           )}
-          {filteredBuilds.map((build) => {
+          {filteredBuilds.map((build, i) => {
             const cc = CLASS_COLORS[build.classType]
             const copied = copiedId === build.id
             return (
-              <GlassCard key={build.id} padding="sm" hoverable>
+              <motion.div
+                key={build.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
+              >
+              <GlassCard padding="sm" hoverable>
                 <div className="flex items-center gap-4">
                   {/* Class icon */}
                   <div
@@ -210,6 +232,7 @@ export function LibraryPage() {
                   </div>
                 </div>
               </GlassCard>
+              </motion.div>
             )
           })}
         </div>
@@ -227,10 +250,16 @@ export function LibraryPage() {
               />
             </div>
           )}
-          {filteredItems.map((item) => {
+          {filteredItems.map((item, i) => {
             const color = (RARITY_COLORS as Record<string, string>)[item.rarity] ?? '#FFFFFF'
             return (
-              <GlassCard key={item.name} padding="sm">
+              <motion.div
+                key={item.name}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: 0.24 + i * 0.05, ease: 'easeOut' }}
+              >
+              <GlassCard padding="sm">
                 <div className="flex items-center gap-3" style={{ borderLeft: `3px solid ${color}`, paddingLeft: '10px' }}>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium truncate" style={{ color }}>
@@ -249,6 +278,7 @@ export function LibraryPage() {
                   </button>
                 </div>
               </GlassCard>
+              </motion.div>
             )
           })}
         </div>
@@ -264,8 +294,14 @@ export function LibraryPage() {
               filteredMsg="No recipes match your filter."
             />
           )}
-          {filteredRecipes.map((recipe) => (
-            <GlassCard key={recipe.recipeId} padding="sm" hoverable>
+          {filteredRecipes.map((recipe, i) => (
+            <motion.div
+              key={recipe.recipeId}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
+            >
+            <GlassCard padding="sm" hoverable>
               <div className="flex items-center gap-4">
                 {/* Crafting tool icon */}
                 <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
@@ -289,6 +325,7 @@ export function LibraryPage() {
                 </button>
               </div>
             </GlassCard>
+            </motion.div>
           ))}
         </div>
       )}

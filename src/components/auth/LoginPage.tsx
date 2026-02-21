@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useProfileStore } from "../../store/profileStore";
 
@@ -12,6 +12,8 @@ export function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [toast, setToast] = useState<string | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from ?? '/';
   const login = useProfileStore((s) => s.login);
 
   function showToast(message: string) {
@@ -29,7 +31,7 @@ export function LoginPage() {
       return;
     }
     login(name);
-    navigate("/builder");
+    navigate(from, { replace: true });
   }
 
   function handleSocialClick(provider: string) {
@@ -141,7 +143,7 @@ export function LoginPage() {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="YourUsername"
+                  placeholder="Your Username"
                   className={inputClasses}
                 />
               </div>

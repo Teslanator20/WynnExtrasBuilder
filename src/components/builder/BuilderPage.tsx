@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion'
 import { useLoadData } from '../../data/useLoadData'
 import { useBuildStore } from '../../store/buildStore'
 import { EquipmentGrid } from './EquipmentGrid'
@@ -63,7 +64,13 @@ export function BuilderPage() {
   return (
     <div className="max-w-[1400px] mx-auto px-4 py-6">
       {/* Header Bar */}
-      <GlassCard padding="sm" className="mb-6">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: 'easeOut' }}
+        className="mb-6"
+      >
+      <GlassCard padding="sm">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             {/* Class selector */}
@@ -142,17 +149,30 @@ export function BuilderPage() {
           </div>
         </div>
       </GlassCard>
+      </motion.div>
 
       {/* Equipment — full width */}
-      <GlassCard padding="sm" className="mb-5">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.1, ease: 'easeOut' }}
+        className="mb-5"
+      >
+      <GlassCard padding="sm">
         <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Equipment</h2>
         <EquipmentGrid />
       </GlassCard>
+      </motion.div>
 
       {/* Main Layout — below equipment */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Column: Powders + Skills */}
-        <div className="lg:col-span-4 flex flex-col gap-5">
+        <motion.div
+          className="lg:col-span-4 flex flex-col gap-5"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.18, ease: 'easeOut' }}
+        >
           {slotsWithPowders.length > 0 && (
             <GlassCard padding="sm">
               <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Powders</h2>
@@ -169,15 +189,25 @@ export function BuilderPage() {
           </GlassCard>
 
           <TomePanel />
-        </div>
+        </motion.div>
 
         {/* Center Column: Stats */}
-        <div className="lg:col-span-4 flex flex-col gap-5">
+        <motion.div
+          className="lg:col-span-4 flex flex-col gap-5"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.24, ease: 'easeOut' }}
+        >
           <StatDisplay />
-        </div>
+        </motion.div>
 
         {/* Right Column: Spells + Aspects + Sets */}
-        <div className="lg:col-span-4 flex flex-col gap-5">
+        <motion.div
+          className="lg:col-span-4 flex flex-col gap-5"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.3, ease: 'easeOut' }}
+        >
           <GlassCard padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Damage</h2>
             <SpellDisplay />
@@ -185,13 +215,18 @@ export function BuilderPage() {
 
           <AspectPanel />
           <ItemSetBonuses />
-        </div>
+        </motion.div>
       </div>
 
       {/* Ability Tree - full width below */}
-      <div className="mt-6">
+      <motion.div
+        className="mt-6"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.36, ease: 'easeOut' }}
+      >
         <AbilityTree classType={classType} />
-      </div>
+      </motion.div>
     </div>
   )
 }
