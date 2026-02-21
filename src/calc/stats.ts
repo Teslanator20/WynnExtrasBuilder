@@ -33,17 +33,19 @@ export interface MergedStats {
   setBonuses: Record<string, number>
 }
 
-// Wynncraft defense stat → damage reduction percentage.
-// Uses def / (def + 100) for ALL values — matches WynnBuilder exactly.
-// Positive def → fraction of damage blocked (EHP > HP).
-// Negative def → negative fraction (mob deals more damage, EHP < HP).
+// Wynncraft defense → damage reduction percentage.
+// Positive def (≥0): hyperbolic scaling — def / (def + 100).
+//   e.g. 100 def → 50% reduction → EHP = 2×HP
+// Negative def (<0): linear damage increase — def / 100.
+//   e.g. -50 def → 50% more damage → EHP = HP/1.5 ≈ 0.67×HP
+//   This avoids division-by-zero and formula flip at def=-100.
 export function defenseToPercent(def: number): number {
-  return def / (def + 100)
+  if (def >= 0) return def / (def + 100)
+  return def / 100
 }
 
 // Calculate effective HP: HP / (1 - defensePercent).
-// Negative defensePercent (negative defense) correctly gives EHP < health.
-// Only clamp at top to avoid division-by-zero for extreme positive defense.
+// Clamp only at the top to prevent division-by-zero for extreme positive defense.
 export function calculateEHP(health: number, defensePercent: number): number {
   const clamped = Math.min(0.9999, defensePercent)
   return Math.round(health / (1 - clamped))
