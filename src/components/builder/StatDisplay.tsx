@@ -81,9 +81,9 @@ export function StatDisplay() {
 
   const activeSpecials = useMemo(() => getActiveSpecials(powders), [powders])
 
-  const avgEhp = useMemo(() => {
+  const minEhp = useMemo(() => {
     const ehps = [stats.ehpEarth, stats.ehpThunder, stats.ehpWater, stats.ehpFire, stats.ehpAir]
-    return Math.round(ehps.reduce((a, b) => a + b, 0) / 5)
+    return Math.min(...ehps)
   }, [stats])
 
   // Build sorted identification list with min/max from equipped items.
@@ -132,8 +132,8 @@ export function StatDisplay() {
             <span className="text-sm text-text-muted">HP</span>
           </div>
           <div className="text-right">
-            <div className="text-xs text-text-muted">EHP</div>
-            <div className="text-sm font-bold text-blue-400">{avgEhp.toLocaleString()}</div>
+            <div className="text-xs text-text-muted">min EHP</div>
+            <div className="text-sm font-bold text-blue-400">{minEhp.toLocaleString()}</div>
           </div>
         </div>
       </GlassCard>

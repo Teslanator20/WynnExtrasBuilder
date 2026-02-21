@@ -397,7 +397,7 @@ export function craftedResultToItem(result: CraftedItemResult, name: string, cra
       agility: result.skillReqs.agi || undefined,
     },
     skillBonuses: {},
-    health: result.category === 'armor' ? result.hp : undefined,
+    health: result.category === 'armor' ? result.hpLow : undefined,
     damage: isWeapon ? {
       neutral: { min: result.nDam.min, max: result.nDam.max },
     } : undefined,
