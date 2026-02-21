@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
@@ -22,6 +22,9 @@ export function BuildShareBar() {
   const [showImport, setShowImport] = useState(false)
   const [importUrl, setImportUrl] = useState('')
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle')
+  // Track the last hash we pushed so we don't re-decode our own URL updates
+  const autoSyncedHash = useRef<string | null>(null)
+
   const equipment = useBuildStore((s) => s.equipment)
   const powders = useBuildStore((s) => s.powders)
   const skillPoints = useBuildStore((s) => s.skillPoints)
@@ -47,36 +50,34 @@ export function BuildShareBar() {
     return encodeWPBHash({ buildName, classType, level, items, powders: powderArrays, skillPoints, aspects })
   }, [equipment, powders, skillPoints, level, buildName, classType, aspects])
 
-  const shareUrl = `${window.location.origin}/builder/${buildHash}`
+  // Auto-sync URL with current build — replaces history entry so refresh works
+  useEffect(() => {
+    if (!isLoaded) return
+    autoSyncedHash.current = buildHash
+    navigate(`/builder/${buildHash}`, { replace: true })
+  }, [buildHash, isLoaded, navigate])
 
-  // Load from URL path param on startup — try WPB1 first, then WynnBuilder format
+  // Load from URL path param on startup — skip hashes we pushed ourselves
   useEffect(() => {
     if (!isLoaded || !urlBuildHash) return
+    if (urlBuildHash === autoSyncedHash.current) return
 
     if (urlBuildHash.startsWith('WPB1:')) {
       const wpbResult = decodeWPBHash(urlBuildHash)
-      if (wpbResult) {
-        applyWPBResult(wpbResult)
-        navigate('/builder', { replace: true })
-        return
-      }
+      if (wpbResult) { applyWPBResult(wpbResult); return }
     }
 
     const result = decodeWynnBuilderHash(urlBuildHash)
-    if (result) {
-      applyWBResult(result)
-      navigate('/builder', { replace: true })
-      return
-    }
+    if (result) { applyWBResult(result); return }
 
-    // Also fall back to legacy fragment hash in case someone still has an old link
+    // Legacy fragment hash fallback
     const fragmentHash = window.location.hash.slice(1)
     if (fragmentHash.startsWith('WPB1:')) {
       const wpbResult = decodeWPBHash(fragmentHash)
-      if (wpbResult) { applyWPBResult(wpbResult); navigate('/builder', { replace: true }); return }
+      if (wpbResult) { applyWPBResult(wpbResult); return }
     }
     const legacyResult = decodeWynnBuilderHash(fragmentHash)
-    if (legacyResult) { applyWBResult(legacyResult); navigate('/builder', { replace: true }) }
+    if (legacyResult) applyWBResult(legacyResult)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, urlBuildHash])
 
@@ -137,7 +138,23 @@ export function BuildShareBar() {
     }
   }
 
+  // Shared import logic — returns true if successfully imported
+  function doImport(input: string): boolean {
+    if (!input) return false
+    if (input.startsWith('WPB1:')) {
+      const wpbResult = decodeWPBHash(input)
+      if (wpbResult) { applyWPBResult(wpbResult); return true }
+    }
+    const hash = extractWynnBuilderHash(input)
+    if (hash) {
+      const result = decodeWynnBuilderHash(hash)
+      if (result) { applyWBResult(result); return true }
+    }
+    return false
+  }
+
   async function handleCopy() {
+    const shareUrl = `${window.location.origin}/builder/${buildHash}`
     try { await navigator.clipboard.writeText(shareUrl) } catch {
       const input = document.createElement('input')
       input.value = shareUrl
@@ -150,39 +167,34 @@ export function BuildShareBar() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  function handleImport() {
+  // Click Import → try clipboard first; fall back to input panel
+  async function handleImportClick() {
+    try {
+      const text = (await navigator.clipboard.readText()).trim()
+      if (text && doImport(text)) {
+        setImportStatus('success')
+        setTimeout(() => setImportStatus('idle'), 2000)
+        return
+      }
+      // Clipboard had content but wasn't a valid build — pre-fill the input
+      if (text) setImportUrl(text)
+    } catch {
+      // Clipboard permission denied or unavailable — fall through
+    }
+    setShowImport((v) => !v)
+  }
+
+  function handleImportSubmit() {
     const input = importUrl.trim()
-    if (!input) { setImportStatus('error'); setTimeout(() => setImportStatus('idle'), 2000); return }
-
-    // Try WPB1 format first
-    if (input.startsWith('WPB1:')) {
-      const wpbResult = decodeWPBHash(input)
-      if (wpbResult) {
-        applyWPBResult(wpbResult)
-        setImportStatus('success')
-        setImportUrl('')
-        setShowImport(false)
-        setTimeout(() => setImportStatus('idle'), 2000)
-        return
-      }
+    if (doImport(input)) {
+      setImportStatus('success')
+      setImportUrl('')
+      setShowImport(false)
+      setTimeout(() => setImportStatus('idle'), 2000)
+    } else {
+      setImportStatus('error')
+      setTimeout(() => setImportStatus('idle'), 2000)
     }
-
-    // Try WynnBuilder format
-    const hash = extractWynnBuilderHash(input)
-    if (hash) {
-      const result = decodeWynnBuilderHash(hash)
-      if (result) {
-        applyWBResult(result)
-        setImportStatus('success')
-        setImportUrl('')
-        setShowImport(false)
-        setTimeout(() => setImportStatus('idle'), 2000)
-        return
-      }
-    }
-
-    setImportStatus('error')
-    setTimeout(() => setImportStatus('idle'), 2000)
   }
 
   return (
@@ -200,10 +212,16 @@ export function BuildShareBar() {
 
       <div className="relative">
         <button
-          onClick={() => setShowImport(!showImport)}
-          className="px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-all cursor-pointer"
+          onClick={handleImportClick}
+          className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+            importStatus === 'success'
+              ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+              : importStatus === 'error'
+              ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+              : 'bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+          }`}
         >
-          Import
+          {importStatus === 'success' ? 'Imported!' : importStatus === 'error' ? 'Invalid' : 'Import'}
         </button>
 
         {showImport && (
@@ -214,13 +232,13 @@ export function BuildShareBar() {
                 type="text"
                 value={importUrl}
                 onChange={(e) => { setImportUrl(e.target.value); setImportStatus('idle') }}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleImport(); if (e.key === 'Escape') setShowImport(false) }}
+                onKeyDown={(e) => { if (e.key === 'Enter') handleImportSubmit(); if (e.key === 'Escape') setShowImport(false) }}
                 placeholder="wynnbuilder.github.io/builder/#... or WPB1:..."
                 className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary placeholder-text-muted font-mono outline-none focus:border-glow-purple/50 transition-colors"
                 autoFocus
               />
               <button
-                onClick={handleImport}
+                onClick={handleImportSubmit}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer ${
                   importStatus === 'success' ? 'bg-green-500/20 text-green-400'
                   : importStatus === 'error' ? 'bg-red-500/20 text-red-400'
