@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { GlassCard } from '../ui/GlassCard'
+import { ClassIcon } from '../ui/ClassIcon'
 import { RARITY_COLORS } from '../../theme/colors'
 import type { ClassType } from '../../data/items'
 
@@ -12,9 +13,7 @@ const CLASS_COLORS: Record<ClassType, string> = {
   assassin: '#FFFF55',
   shaman:   '#FF55FF',
 }
-const CLASS_LABELS: Record<ClassType, string> = {
-  warrior: 'WAR', archer: 'ARR', mage: 'MAG', assassin: 'ASN', shaman: 'SHA',
-}
+
 const SKILL_LABELS: Record<string, string> = {
   ARMOURING: 'Armouring', TAILORING: 'Tailoring', WEAPONSMITHING: 'Weaponsmithing',
   WOODWORKING: 'Woodworking', JEWELING: 'Jeweling', COOKING: 'Cooking',
@@ -36,11 +35,33 @@ const TrashIcon = () => (
   </svg>
 )
 
+const ShareIcon = () => (
+  <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+    <polyline points="16 6 12 2 8 6"/>
+    <line x1="12" y1="2" x2="12" y2="15"/>
+  </svg>
+)
+
+const CraftingIcon = () => (
+  <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" viewBox="0 0 24 24">
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+  </svg>
+)
+
+const EmptyFolderIcon = () => (
+  <svg width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.2" viewBox="0 0 24 24" className="opacity-30">
+    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+    <line x1="9" y1="14" x2="15" y2="14"/>
+  </svg>
+)
+
 type Tab = 'builds' | 'items' | 'recipes'
 
 export function LibraryPage() {
   const [tab, setTab] = useState<Tab>('builds')
   const [query, setQuery] = useState('')
+  const [copiedId, setCopiedId] = useState<string | null>(null)
   const navigate = useNavigate()
 
   const builds   = useFavoritesStore((s) => s.builds)
@@ -62,6 +83,20 @@ export function LibraryPage() {
     { key: 'items',   label: 'Items',   count: items.length },
     { key: 'recipes', label: 'Recipes', count: recipes.length },
   ]
+
+  async function handleShare(hash: string, id: string) {
+    const url = `${window.location.origin}/builder/${hash}`
+    try { await navigator.clipboard.writeText(url) } catch {
+      const inp = document.createElement('input')
+      inp.value = url
+      document.body.appendChild(inp)
+      inp.select()
+      document.execCommand('copy')
+      document.body.removeChild(inp)
+    }
+    setCopiedId(id)
+    setTimeout(() => setCopiedId(null), 2000)
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
@@ -112,20 +147,22 @@ export function LibraryPage() {
           {filteredBuilds.length === 0 && (
             <EmptyState
               empty={builds.length === 0}
-              emptyMsg="No saved builds yet. Click ★ in the builder to save a build."
+              emptyMsg='No saved builds yet. Click the star in the builder to save a build.'
               filteredMsg="No builds match your filter."
             />
           )}
           {filteredBuilds.map((build) => {
             const cc = CLASS_COLORS[build.classType]
+            const copied = copiedId === build.id
             return (
               <GlassCard key={build.id} padding="sm" hoverable>
                 <div className="flex items-center gap-4">
+                  {/* Class icon */}
                   <div
-                    className="w-9 h-9 rounded-lg flex items-center justify-center text-[10px] font-bold shrink-0"
-                    style={{ background: `${cc}22`, color: cc, border: `1px solid ${cc}44` }}
+                    className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                    style={{ background: `${cc}18`, color: cc, border: `1px solid ${cc}33` }}
                   >
-                    {CLASS_LABELS[build.classType]}
+                    <ClassIcon classType={build.classType} size={18} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-semibold text-text-primary truncate">{build.name}</div>
@@ -139,6 +176,29 @@ export function LibraryPage() {
                       className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer"
                     >
                       Load
+                    </button>
+                    <button
+                      onClick={() => handleShare(build.hash, build.id)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                        copied
+                          ? 'bg-green-500/15 text-green-400 border-green-500/25'
+                          : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'
+                      }`}
+                      title="Copy share link"
+                    >
+                      {copied ? (
+                        <>
+                          <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                            <polyline points="20 6 9 17 4 12"/>
+                          </svg>
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <ShareIcon />
+                          Share
+                        </>
+                      )}
                     </button>
                     <button
                       onClick={() => removeBuild(build.id)}
@@ -162,7 +222,7 @@ export function LibraryPage() {
             <div className="col-span-2">
               <EmptyState
                 empty={items.length === 0}
-                emptyMsg="No saved items yet. Click ★ on an equipped item to save it."
+                emptyMsg="No saved items yet. Click the star on an equipped item to save it."
                 filteredMsg="No items match your filter."
               />
             </div>
@@ -200,15 +260,16 @@ export function LibraryPage() {
           {filteredRecipes.length === 0 && (
             <EmptyState
               empty={recipes.length === 0}
-              emptyMsg="No saved recipes yet. Click ★ in the crafter to save a recipe."
+              emptyMsg="No saved recipes yet. Click the star in the crafter to save a recipe."
               filteredMsg="No recipes match your filter."
             />
           )}
           {filteredRecipes.map((recipe) => (
             <GlassCard key={recipe.recipeId} padding="sm" hoverable>
               <div className="flex items-center gap-4">
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center text-lg bg-surface-hover shrink-0">
-                  🔨
+                {/* Crafting tool icon */}
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
+                  <CraftingIcon />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-semibold text-text-primary">
@@ -238,7 +299,9 @@ export function LibraryPage() {
 function EmptyState({ empty, emptyMsg, filteredMsg }: { empty: boolean; emptyMsg: string; filteredMsg: string }) {
   return (
     <div className="text-center py-16 text-text-muted text-sm">
-      <div className="text-3xl mb-3 opacity-40">✦</div>
+      <div className="flex justify-center mb-3">
+        <EmptyFolderIcon />
+      </div>
       {empty ? emptyMsg : filteredMsg}
     </div>
   )

@@ -223,12 +223,19 @@ export interface CraftedSourceData {
   attackSpeedIndex: number         // 0=SLOW 1=NORMAL 2=FAST (last 4 bits; use only for weapons)
 }
 
+export interface WBRawAspect {
+  id: number    // WynnBuilder aspect ID (matches ParsedAspect.id)
+  tier: number  // 0-3
+}
+
 export interface WynnBuilderImportResult {
   itemIds: (number | null)[]            // 9 slots in OUR order, null = empty or crafted
   craftedSourceData: (CraftedSourceData | null)[]  // parallel to itemIds
   powders: PowderAssignment[][]         // 9 slots in OUR order
   skillPoints: SkillPoints
   level: number
+  aspectIds: (WBRawAspect | null)[]     // up to 5 aspect slots (raw WB IDs)
+  tomeIds: (number | null)[]            // 14 tome slots (raw WB IDs, 0 = empty)
 }
 
 // Encode a CraftedSourceData → WB binary → CR-[17chars] standalone hash
@@ -371,14 +378,31 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
       }
     }
 
-    // Tomes
+    // Tomes (capture IDs for import)
+    const wbTomeIds: (number | null)[] = new Array(14).fill(null)
     if (cursor.remaining > 0) {
       const hasTomes = cursor.read(1)
       if (hasTomes === 1) {
         for (let i = 0; i < 14; i++) {
           const used = cursor.read(1)
           if (used === 1) {
-            cursor.read(8) // TOME_ID_BITLEN - skip tome ID
+            wbTomeIds[i] = cursor.read(8) // TOME_ID_BITLEN
+          }
+        }
+      }
+    }
+
+    // Aspects (1-bit flag, then per slot: 1-bit used + 5-bit ID + 2-bit tier)
+    const wbAspectIds: (WBRawAspect | null)[] = new Array(5).fill(null)
+    if (cursor.remaining > 0) {
+      const hasAspects = cursor.read(1)
+      if (hasAspects === 1) {
+        for (let i = 0; i < 5; i++) {
+          const used = cursor.read(1)
+          if (used === 1) {
+            const id = cursor.read(5)   // ASPECT_ID_BITLEN
+            const tier = cursor.read(2) // ASPECT_TIER_BITLEN
+            wbAspectIds[i] = { id, tier }
           }
         }
       }
@@ -424,7 +448,7 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
       powders[ourI] = wbPowders[wbI]
     }
 
-    return { itemIds, craftedSourceData, powders, skillPoints, level }
+    return { itemIds, craftedSourceData, powders, skillPoints, level, aspectIds: wbAspectIds, tomeIds: wbTomeIds }
   } catch {
     return null
   }
@@ -508,7 +532,15 @@ function decodeLegacyFormat(hash: string): WynnBuilderImportResult | null {
       powders[ourI] = wbPowders[wbI]
     }
 
-    return { itemIds, craftedSourceData: new Array(9).fill(null), powders, skillPoints, level }
+    return {
+      itemIds,
+      craftedSourceData: new Array(9).fill(null),
+      powders,
+      skillPoints,
+      level,
+      aspectIds: new Array(5).fill(null),
+      tomeIds: new Array(14).fill(null),
+    }
   } catch {
     return null
   }

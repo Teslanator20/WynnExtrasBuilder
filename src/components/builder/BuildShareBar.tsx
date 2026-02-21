@@ -48,6 +48,7 @@ export function BuildShareBar() {
   const saveCraftedItem = useBuildStore((s) => s.saveCraftedItem)
   const getItemById = useDataStore((s) => s.getItemById)
   const isLoaded = useDataStore((s) => s.isLoaded)
+  const setTome = useBuildStore((s) => s.setTome)
 
   // Encode in WPB1 format (supports crafted items + build name + aspects)
   const buildHash = useMemo(() => {
@@ -140,6 +141,32 @@ export function BuildShareBar() {
           setEquipment(slot, item)
           if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i] as { element: import('../../data/items').Element; tier: number }[])
         }
+      }
+    }
+
+    // Aspects — map WynnBuilder aspect IDs to our aspect names
+    if (result.aspectIds?.some(a => a !== null)) {
+      const { aspects: allAspects } = useDataStore.getState()
+      const classAspects = allAspects.filter(a => a.class === detectedClass)
+      const idToName = new Map(classAspects.map(a => [a.id, a.name]))
+      const aspectNames = result.aspectIds.map(entry => entry ? (idToName.get(entry.id) ?? null) : null)
+      setAspects(aspectNames)
+    }
+
+    // Tomes — map WynnBuilder tome IDs to our tome names
+    if (result.tomeIds?.some(t => t !== null)) {
+      const { tomes: allTomes } = useDataStore.getState()
+      const idToTome = new Map(allTomes.map(t => [t.id, t.name]))
+      const TOME_SLOT_KEYS = [
+        'weapon_tome_1', 'armor_tome_1',
+        'guild_tome_1', 'guild_tome_2', 'guild_tome_3', 'guild_tome_4', 'guild_tome_5',
+        'guild_tome_6', 'guild_tome_7', 'guild_tome_8', 'guild_tome_9', 'guild_tome_10',
+        'guild_tome_11', 'guild_tome_12',
+      ] as const
+      for (let i = 0; i < 14; i++) {
+        const tomeId = result.tomeIds[i]
+        const tomeName = tomeId !== null ? (idToTome.get(tomeId) ?? null) : null
+        setTome(TOME_SLOT_KEYS[i], tomeName)
       }
     }
   }

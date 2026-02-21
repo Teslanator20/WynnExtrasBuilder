@@ -11,14 +11,15 @@ import { ItemSetBonuses } from './ItemSetBonuses'
 import { BuildShareBar } from './BuildShareBar'
 import { AbilityTree } from './AbilityTree'
 import { GlassCard } from '../ui/GlassCard'
+import { ClassIcon } from '../ui/ClassIcon'
 import type { ClassType } from '../../data/items'
 
-const CLASSES: { type: ClassType; label: string; icon: string }[] = [
-  { type: 'warrior', label: 'Warrior', icon: '⚔' },
-  { type: 'archer', label: 'Archer', icon: '🏹' },
-  { type: 'mage', label: 'Mage', icon: '✦' },
-  { type: 'assassin', label: 'Assassin', icon: '🗡' },
-  { type: 'shaman', label: 'Shaman', icon: '☀' },
+const CLASSES: { type: ClassType; label: string }[] = [
+  { type: 'warrior', label: 'Warrior' },
+  { type: 'archer', label: 'Archer' },
+  { type: 'mage', label: 'Mage' },
+  { type: 'assassin', label: 'Assassin' },
+  { type: 'shaman', label: 'Shaman' },
 ]
 
 export function BuilderPage() {
@@ -77,7 +78,7 @@ export function BuilderPage() {
                       : 'text-text-muted hover:text-text-primary hover:bg-surface-hover'
                   }`}
                 >
-                  <span className="text-xs">{cls.icon}</span>
+                  <ClassIcon classType={cls.type} size={14} />
                   <span className="hidden sm:inline">{cls.label}</span>
                 </button>
               ))}
