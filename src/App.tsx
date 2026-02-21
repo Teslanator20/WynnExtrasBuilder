@@ -18,6 +18,7 @@ function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/builder" element={<BuilderPage />} />
+        <Route path="/builder/" element={<BuilderPage />} />
         <Route path="/crafter" element={<CraftingPage />} />
         <Route path="/atlas" element={<AtlasPage />} />
         <Route path="/custom" element={<CustomPage />} />

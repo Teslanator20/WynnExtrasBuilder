@@ -68,7 +68,8 @@ export const useDataStore = create<DataState>((set, get) => ({
   recipes: [],
   ingredients: [],
 
-  setLoading: (isLoading) => set({ isLoading }),
+  // isLoaded is set to true only when setLoading(false) is called (after ALL data is loaded)
+  setLoading: (isLoading) => set(isLoading ? { isLoading } : { isLoading, isLoaded: true }),
   setError: (error) => set({ error }),
 
   setItems: (items) => {
@@ -86,7 +87,7 @@ export const useDataStore = create<DataState>((set, get) => ({
       itemsByType.set(item.type, typeList)
     }
 
-    set({ items, itemsByName, itemsById, itemsByType, isLoaded: true })
+    set({ items, itemsByName, itemsById, itemsByType })
   },
 
   setTomes: (tomes) => {

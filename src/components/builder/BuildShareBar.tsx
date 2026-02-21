@@ -136,7 +136,7 @@ export function BuildShareBar() {
   useEffect(() => {
     if (!isLoaded) return
     autoSyncedHash.current = buildHash
-    navigate(`/builder#${buildHash}`, { replace: true })
+    navigate(`/builder/#${buildHash}`, { replace: true })
   }, [buildHash, isLoaded, navigate])
 
   // Load from URL hash on startup — skip hashes we pushed ourselves
@@ -286,7 +286,7 @@ export function BuildShareBar() {
   }
 
   async function handleCopy() {
-    const shareUrl = `${window.location.origin}/builder#${buildHash}`
+    const shareUrl = `${window.location.origin}/builder/#${buildHash}`
     try { await navigator.clipboard.writeText(shareUrl) } catch {
       const input = document.createElement('input')
       input.value = shareUrl
@@ -456,7 +456,7 @@ export function BuildShareBar() {
                 {recentBuilds.map((b: RecentBuild) => (
                   <button
                     key={b.hash}
-                    onClick={() => { navigate(`/builder#${b.hash}`); setShowRecent(false) }}
+                    onClick={() => { navigate(`/builder/#${b.hash}`); setShowRecent(false) }}
                     className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-hover transition-colors cursor-pointer border-b border-border/30 last:border-0"
                   >
                     <div className="flex-1 min-w-0">

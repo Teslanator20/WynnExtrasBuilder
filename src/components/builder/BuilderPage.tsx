@@ -154,8 +154,8 @@ export function BuilderPage() {
         className="mb-5 grid grid-cols-1 lg:grid-cols-12 gap-5"
       >
         {/* Equipment grid */}
-        <div className="lg:col-span-7">
-          <GlassCard padding="sm">
+        <div className="lg:col-span-7 flex flex-col">
+          <GlassCard padding="sm" className="flex-1">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-xs text-text-muted uppercase tracking-wider">Equipment</h2>
               {equippedCount > 0 && (
@@ -167,8 +167,8 @@ export function BuilderPage() {
         </div>
 
         {/* Skill points */}
-        <div className="lg:col-span-5">
-          <GlassCard padding="sm">
+        <div className="lg:col-span-5 flex flex-col">
+          <GlassCard padding="sm" className="flex-1">
             <SkillPointPanel />
           </GlassCard>
         </div>
