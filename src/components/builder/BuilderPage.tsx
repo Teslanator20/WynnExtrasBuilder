@@ -32,8 +32,6 @@ export function BuilderPage() {
   const equipment = useBuildStore((s) => s.equipment)
   const buildName = useBuildStore((s) => s.buildName)
   const setBuildName = useBuildStore((s) => s.setBuildName)
-  const isFavorited = useBuildStore((s) => s.isFavorited)
-  const setFavorited = useBuildStore((s) => s.setFavorited)
 
   if (isLoading) {
     return (
@@ -128,17 +126,8 @@ export function BuilderPage() {
             </div>
           </div>
 
-          {/* Build name + favorite */}
+          {/* Build name */}
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setFavorited(!isFavorited)}
-              title={isFavorited ? 'Unfavorite' : 'Favorite'}
-              className={`text-xl leading-none transition-colors cursor-pointer shrink-0 ${
-                isFavorited ? 'text-yellow-400' : 'text-text-muted hover:text-yellow-300'
-              }`}
-            >
-              {isFavorited ? '★' : '☆'}
-            </button>
             <input
               type="text"
               value={buildName}

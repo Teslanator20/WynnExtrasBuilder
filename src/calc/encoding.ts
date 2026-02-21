@@ -719,6 +719,8 @@ interface WPBData {
   items: Array<{ id: number } | { c: WPBCraftedItem } | null>
   pw: Array<Array<[number, number]>>
   asp: Array<string | null>
+  tm?: Array<string | null>  // 14 tome slot names (omitted if all null)
+  abn?: number[]             // active ability tree node IDs (omitted if empty)
 }
 
 function wpbBase64Encode(str: string): string {
@@ -748,6 +750,8 @@ export interface WPBDecodeResult {
   powders: PowderAssignment[][]
   skillPoints: SkillPoints
   aspects: (string | null)[]
+  tomes?: (string | null)[]        // 14 tome slot names (undefined = not present in URL)
+  activeAbilityNodes?: number[]    // active ability tree node IDs
 }
 
 export function encodeWPBHash(data: {
@@ -758,6 +762,8 @@ export function encodeWPBHash(data: {
   powders: PowderAssignment[][] // 9 slots in our order
   skillPoints: SkillPoints
   aspects: (string | null)[]
+  tomes?: (string | null)[]        // 14 tome slot names
+  activeAbilityNodes?: number[]    // active ability tree node IDs
 }): string {
   const wpbData: WPBData = {
     v: 1,
@@ -802,6 +808,8 @@ export function encodeWPBHash(data: {
     ),
     asp: data.aspects,
   }
+  if (data.tomes?.some(t => t !== null)) wpbData.tm = data.tomes
+  if (data.activeAbilityNodes?.length) wpbData.abn = data.activeAbilityNodes
   return 'WPB1:' + wpbBase64Encode(JSON.stringify(wpbData))
 }
 
@@ -877,6 +885,8 @@ export function decodeWPBHash(hash: string): WPBDecodeResult | null {
       powders,
       skillPoints,
       aspects: wpbData.asp || [],
+      tomes: wpbData.tm,
+      activeAbilityNodes: wpbData.abn,
     }
   } catch {
     return null

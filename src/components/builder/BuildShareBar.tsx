@@ -16,11 +16,19 @@ const OUR_SLOTS: EquipmentSlot[] = [
   'weapon', 'ring1', 'ring2', 'bracelet', 'necklace',
 ]
 
+const TOME_SLOT_KEYS = [
+  'weapon_tome_1', 'armor_tome_1',
+  'guild_tome_1', 'guild_tome_2', 'guild_tome_3', 'guild_tome_4', 'guild_tome_5',
+  'guild_tome_6', 'guild_tome_7', 'guild_tome_8', 'guild_tome_9', 'guild_tome_10',
+  'guild_tome_11', 'guild_tome_12',
+] as const
+
 export function BuildShareBar() {
   const { buildHash: urlBuildHash } = useParams<{ buildHash: string }>()
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
   const [showImport, setShowImport] = useState(false)
+  const [showReset, setShowReset] = useState(false)
   const [importUrl, setImportUrl] = useState('')
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle')
   // Track the last hash we pushed so we don't re-decode our own URL updates
@@ -38,6 +46,8 @@ export function BuildShareBar() {
   const level = useBuildStore((s) => s.level)
   const buildName = useBuildStore((s) => s.buildName)
   const aspects = useBuildStore((s) => s.aspects)
+  const tomes = useBuildStore((s) => s.tomes)
+  const activeAbilityNodes = useBuildStore((s) => s.activeAbilityNodes)
   const setEquipment = useBuildStore((s) => s.setEquipment)
   const setPowders = useBuildStore((s) => s.setPowders)
   const setSkillPoints = useBuildStore((s) => s.setSkillPoints)
@@ -45,17 +55,23 @@ export function BuildShareBar() {
   const setClass = useBuildStore((s) => s.setClass)
   const setBuildName = useBuildStore((s) => s.setBuildName)
   const setAspects = useBuildStore((s) => s.setAspects)
+  const setActiveAbilityNodes = useBuildStore((s) => s.setActiveAbilityNodes)
   const saveCraftedItem = useBuildStore((s) => s.saveCraftedItem)
+  const resetBuild = useBuildStore((s) => s.resetBuild)
   const getItemById = useDataStore((s) => s.getItemById)
   const isLoaded = useDataStore((s) => s.isLoaded)
   const setTome = useBuildStore((s) => s.setTome)
 
-  // Encode in WPB1 format (supports crafted items + build name + aspects)
+  // Encode in WPB1 format (supports crafted items + build name + aspects + tomes + ability tree)
   const buildHash = useMemo(() => {
     const items = EQUIPMENT_SLOTS.map(slot => equipment[slot])
     const powderArrays = EQUIPMENT_SLOTS.map(slot => powders[slot])
-    return encodeWPBHash({ buildName, classType, level, items, powders: powderArrays, skillPoints, aspects })
-  }, [equipment, powders, skillPoints, level, buildName, classType, aspects])
+    const tomeArray = TOME_SLOT_KEYS.map(slot => tomes[slot])
+    return encodeWPBHash({
+      buildName, classType, level, items, powders: powderArrays,
+      skillPoints, aspects, tomes: tomeArray, activeAbilityNodes,
+    })
+  }, [equipment, powders, skillPoints, level, buildName, classType, aspects, tomes, activeAbilityNodes])
 
   // Auto-sync URL with current build — replaces history entry so refresh works
   useEffect(() => {
@@ -94,6 +110,16 @@ export function BuildShareBar() {
     setLevel(result.level)
     setSkillPoints(result.skillPoints)
     if (result.aspects.length > 0) setAspects(result.aspects)
+    // Tomes
+    if (result.tomes) {
+      for (let i = 0; i < TOME_SLOT_KEYS.length; i++) {
+        setTome(TOME_SLOT_KEYS[i], result.tomes[i] ?? null)
+      }
+    }
+    // Ability tree nodes
+    if (result.activeAbilityNodes?.length) {
+      setActiveAbilityNodes(result.activeAbilityNodes)
+    }
     for (const slot of OUR_SLOTS) setEquipment(slot, null)
     for (let i = 0; i < 9; i++) {
       const slot = OUR_SLOTS[i]
@@ -157,13 +183,7 @@ export function BuildShareBar() {
     if (result.tomeIds?.some(t => t !== null)) {
       const { tomes: allTomes } = useDataStore.getState()
       const idToTome = new Map(allTomes.map(t => [t.id, t.name]))
-      const TOME_SLOT_KEYS = [
-        'weapon_tome_1', 'armor_tome_1',
-        'guild_tome_1', 'guild_tome_2', 'guild_tome_3', 'guild_tome_4', 'guild_tome_5',
-        'guild_tome_6', 'guild_tome_7', 'guild_tome_8', 'guild_tome_9', 'guild_tome_10',
-        'guild_tome_11', 'guild_tome_12',
-      ] as const
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < TOME_SLOT_KEYS.length; i++) {
         const tomeId = result.tomeIds[i]
         const tomeName = tomeId !== null ? (idToTome.get(tomeId) ?? null) : null
         setTome(TOME_SLOT_KEYS[i], tomeName)
@@ -225,6 +245,7 @@ export function BuildShareBar() {
       // Clipboard permission denied or unavailable — fall through
     }
     setShowImport((v) => !v)
+    setShowReset(false)
   }
 
   function handleImportSubmit() {
@@ -254,6 +275,37 @@ export function BuildShareBar() {
       >
         {isSaved ? '★' : '☆'}
       </button>
+
+      {/* Reset button with confirm */}
+      <div className="relative">
+        <button
+          onClick={() => { setShowReset((v) => !v); setShowImport(false) }}
+          className="px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-red-400 hover:border-red-400/25 hover:bg-red-400/10 transition-all cursor-pointer"
+        >
+          Reset
+        </button>
+        {showReset && (
+          <div className="absolute right-0 top-full mt-2 z-50 glass-strong rounded-xl p-3 w-52 border border-border">
+            <div className="text-xs font-medium text-text-primary mb-1">Reset build?</div>
+            <div className="text-xs text-text-muted mb-3">All gear, skills, tomes, and aspects will be cleared.</div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => { resetBuild(); setShowReset(false) }}
+                className="flex-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors cursor-pointer"
+              >
+                Reset
+              </button>
+              <button
+                onClick={() => setShowReset(false)}
+                className="flex-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface hover:bg-surface-hover text-text-secondary transition-colors cursor-pointer border border-border"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
       <button
         onClick={handleCopy}
         className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
