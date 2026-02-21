@@ -6,6 +6,7 @@ import { useFavoritesStore } from '../../store/favoritesStore'
 import {
   encodeWPBHash, decodeWPBHash,
   extractWynnBuilderHash, decodeWynnBuilderHash,
+  decodeWBAtreeBits,
 } from '../../calc/encoding'
 import type { WPBDecodeResult } from '../../calc/encoding'
 import { reconstructCraftedItem } from '../../calc/crafting'
@@ -60,6 +61,7 @@ export function BuildShareBar() {
   const resetBuild = useBuildStore((s) => s.resetBuild)
   const getItemById = useDataStore((s) => s.getItemById)
   const isLoaded = useDataStore((s) => s.isLoaded)
+  const atreeData = useDataStore((s) => s.atreeData)
   const setTome = useBuildStore((s) => s.setTome)
 
   // Encode in WPB1 format (supports crafted items + build name + aspects + tomes + ability tree)
@@ -188,6 +190,12 @@ export function BuildShareBar() {
         const tomeName = tomeId !== null ? (idToTome.get(tomeId) ?? null) : null
         setTome(TOME_SLOT_KEYS[i], tomeName)
       }
+    }
+
+    // Ability tree — decode DFS bits using the detected class tree structure
+    if (result.atreeBits && result.atreeBits.length > 0) {
+      const activeIds = decodeWBAtreeBits(result.atreeBits, detectedClass, atreeData)
+      if (activeIds.length > 0) setActiveAbilityNodes(activeIds)
     }
   }
 

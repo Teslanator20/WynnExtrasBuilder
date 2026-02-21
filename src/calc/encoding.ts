@@ -4,6 +4,7 @@
 import { getItemCategory } from '../data/items'
 import type { SkillPoints, ClassType, Element, Item, ItemType, AttackSpeed } from '../data/items'
 import type { PowderAssignment } from '../store/buildStore'
+import type { AbilityNode } from '../data/atree'
 
 // ============================================================
 // Our own Base64 encoding (for WynnPalace share URLs)
@@ -236,6 +237,7 @@ export interface WynnBuilderImportResult {
   level: number
   aspectIds: (WBRawAspect | null)[]     // up to 5 aspect slots (raw WB IDs)
   tomeIds: (number | null)[]            // 14 tome slots (raw WB IDs, 0 = empty)
+  atreeBits?: number[]                  // raw DFS bits for ability tree (decoded separately, needs class)
 }
 
 // Encode a CraftedSourceData → WB binary → CR-[17chars] standalone hash
@@ -392,23 +394,7 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
       }
     }
 
-    // Aspects (1-bit flag, then per slot: 1-bit used + 5-bit ID + 2-bit tier)
-    const wbAspectIds: (WBRawAspect | null)[] = new Array(5).fill(null)
-    if (cursor.remaining > 0) {
-      const hasAspects = cursor.read(1)
-      if (hasAspects === 1) {
-        for (let i = 0; i < 5; i++) {
-          const used = cursor.read(1)
-          if (used === 1) {
-            const id = cursor.read(5)   // ASPECT_ID_BITLEN
-            const tier = cursor.read(2) // ASPECT_TIER_BITLEN
-            wbAspectIds[i] = { id, tier }
-          }
-        }
-      }
-    }
-
-    // Skill points
+    // Skill points (comes BEFORE level and aspects in WynnBuilder format)
     const skillPoints: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
     const skillKeys: (keyof SkillPoints)[] = ['strength', 'dexterity', 'intelligence', 'defense', 'agility']
     if (cursor.remaining > 0) {
@@ -428,13 +414,35 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
       // AUTOMATIC: leave as 0s
     }
 
-    // Level
+    // Level (comes AFTER skillpoints, BEFORE aspects)
     let level = 106
     if (cursor.remaining > 0) {
       const levelFlag = cursor.read(1)
       if (levelFlag === 1) {
         level = cursor.read(7) // LEVEL_BITLEN
       }
+    }
+
+    // Aspects (comes AFTER level in WynnBuilder format: 1-bit flag, then per slot: 1-bit used + 5-bit ID + 2-bit tier)
+    const wbAspectIds: (WBRawAspect | null)[] = new Array(5).fill(null)
+    if (cursor.remaining > 0) {
+      const hasAspects = cursor.read(1)
+      if (hasAspects === 1) {
+        for (let i = 0; i < 5; i++) {
+          const used = cursor.read(1)
+          if (used === 1) {
+            const id = cursor.read(5)   // ASPECT_ID_BITLEN
+            const tier = cursor.read(2) // ASPECT_TIER_BITLEN
+            wbAspectIds[i] = { id, tier }
+          }
+        }
+      }
+    }
+
+    // Ability tree: remaining bits are the DFS-encoded tree (decoded separately, needs class)
+    const atreeBits: number[] = []
+    while (cursor.remaining > 0) {
+      atreeBits.push(cursor.read(1))
     }
 
     // Remap from WB slot order to our slot order
@@ -448,7 +456,7 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
       powders[ourI] = wbPowders[wbI]
     }
 
-    return { itemIds, craftedSourceData, powders, skillPoints, level, aspectIds: wbAspectIds, tomeIds: wbTomeIds }
+    return { itemIds, craftedSourceData, powders, skillPoints, level, aspectIds: wbAspectIds, tomeIds: wbTomeIds, atreeBits }
   } catch {
     return null
   }
@@ -659,6 +667,56 @@ export function encodeWynnBuilderHash(data: {
   bw.write(level, 7)
 
   return bw.toBase64()
+}
+
+// Decode ability tree bits (from WynnBuilderImportResult.atreeBits) using DFS traversal.
+// Matches WynnBuilder's decodeAtree algorithm: root is always active, each child
+// node occupies 1 bit (1=active+recurse, 0=inactive+stop), visited nodes skipped.
+export function decodeWBAtreeBits(
+  bits: number[],
+  classType: string,
+  atreeData: Record<string, AbilityNode[]>,
+): number[] {
+  // Map lowercase class to capitalized key used in atree.json
+  const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
+  const nodes = atreeData[classKey]
+  if (!nodes || nodes.length === 0 || bits.length === 0) return []
+
+  // Build children map: parentId → child nodes ordered by their position in nodes array
+  const childrenMap = new Map<number, AbilityNode[]>()
+  for (const node of nodes) {
+    if (!childrenMap.has(node.id)) childrenMap.set(node.id, [])
+    for (const parentId of node.parents) {
+      if (!childrenMap.has(parentId)) childrenMap.set(parentId, [])
+      childrenMap.get(parentId)!.push(node)
+    }
+  }
+
+  // Find root: the single node with no parents (WynnBuilder asserts exactly one exists)
+  const root = nodes.find(n => n.parents.length === 0)
+  if (!root) return []
+
+  // DFS matching WynnBuilder's decodeAtree:
+  // root is always active (not encoded in bits), children encoded as 1=active/0=inactive
+  const activeIds: number[] = [root.id]
+  let bitIndex = 0
+
+  function traverse(nodeId: number, visited: Set<number>) {
+    for (const child of (childrenMap.get(nodeId) ?? [])) {
+      if (visited.has(child.id)) continue
+      visited.add(child.id)
+      if (bitIndex >= bits.length) return
+      const bit = bits[bitIndex++]
+      if (bit === 1) {
+        activeIds.push(child.id)
+        traverse(child.id, visited)
+      }
+      // bit=0: inactive, don't recurse (whole subtree treated as off)
+    }
+  }
+
+  traverse(root.id, new Set([root.id]))
+  return activeIds
 }
 
 // Main WynnBuilder import function
