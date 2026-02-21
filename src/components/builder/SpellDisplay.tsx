@@ -92,21 +92,25 @@ export function SpellDisplay() {
   const level = useBuildStore((s) => s.level)
   const activeAbilityNodeIds = useBuildStore((s) => s.activeAbilityNodes)
   const atreeData = useDataStore((s) => s.atreeData)
+  const sets = useDataStore((s) => s.sets) || []
 
   const weapon = equipment.weapon
+  const weaponType = weapon?.type // 'spear', 'bow', 'wand', 'dagger', 'relik'
 
-  const stats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level),
-    [equipment, powders, level]
+  const baseStats = useMemo(
+    () => mergeEquipmentStats(equipment, powders, level, undefined, weaponType, undefined, sets),
+    [equipment, powders, level, weaponType, sets]
   )
 
+  const guildTomeSP = useBuildStore((s) => s.guildTomeSkillPoints)
+
   const effectiveSP: SkillPoints = useMemo(() => ({
-    strength: skillPoints.strength + stats.skillBonuses.strength,
-    dexterity: skillPoints.dexterity + stats.skillBonuses.dexterity,
-    intelligence: skillPoints.intelligence + stats.skillBonuses.intelligence,
-    defense: skillPoints.defense + stats.skillBonuses.defense,
-    agility: skillPoints.agility + stats.skillBonuses.agility,
-  }), [skillPoints, stats.skillBonuses])
+    strength: skillPoints.strength + baseStats.skillBonuses.strength + guildTomeSP.strength,
+    dexterity: skillPoints.dexterity + baseStats.skillBonuses.dexterity + guildTomeSP.dexterity,
+    intelligence: skillPoints.intelligence + baseStats.skillBonuses.intelligence + guildTomeSP.intelligence,
+    defense: skillPoints.defense + baseStats.skillBonuses.defense + guildTomeSP.defense,
+    agility: skillPoints.agility + baseStats.skillBonuses.agility + guildTomeSP.agility,
+  }), [skillPoints, baseStats.skillBonuses, guildTomeSP])
 
   // Resolve active ability nodes from IDs
   const activeNodes = useMemo(() => {
@@ -116,10 +120,22 @@ export function SpellDisplay() {
     return activeAbilityNodeIds.map(id => nodeById.get(id)).filter(Boolean) as import('../../data/atree').AbilityNode[]
   }, [activeAbilityNodeIds, atreeData, classType])
 
-  // Apply atree effects to get modified spells and extra identifications
-  const { spells: atreeSpells, extraIdentifications } = useMemo(
-    () => applyAtreeEffects(classType, activeNodes),
-    [classType, activeNodes]
+  // Apply atree effects to get modified spells, extra identifications, and multiplier maps
+  // Build preScaleStats from base identifications for stat_scaling effects
+  const preScaleStats: Record<string, number> = useMemo(
+    () => ({ ...baseStats.identifications }),
+    [baseStats.identifications]
+  )
+
+  const { spells: atreeSpells, extraIdentifications, damMult = {}, defMult = {}, healMult = {} } = useMemo(
+    () => applyAtreeEffects(classType, activeNodes, preScaleStats),
+    [classType, activeNodes, preScaleStats]
+  )
+
+  // Full stats with EHP using effective skill points, weapon class defense, and atree defMult
+  const stats = useMemo(
+    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, defMult, sets),
+    [equipment, powders, level, effectiveSP, weaponType, defMult, sets]
   )
 
   // Merge atree extra identifications into equipment stats
@@ -133,16 +149,16 @@ export function SpellDisplay() {
 
   const meleeDamage: DamageResult | null = useMemo(() => {
     if (!weapon) return null
-    return calculateMeleeDamage(weapon, effectiveSP, mergedIdentifications, powders.weapon)
-  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon])
+    return calculateMeleeDamage(weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult)
+  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult])
 
   const spells = atreeSpells.length > 0 ? atreeSpells : (CLASS_SPELLS[classType] || [])
   const spellDamages: (SpellDamageResult | null)[] = useMemo(() => {
     if (!weapon) return spells.map(() => null)
     return spells.map((spell) =>
-      calculateSpellDamage(spell, weapon, effectiveSP, mergedIdentifications, powders.weapon)
+      calculateSpellDamage(spell, weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, stats.health, healMult)
     )
-  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, spells])
+  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, spells, damMult, stats.health, healMult])
 
   const spellCosts = useMemo(() => {
     return spells.map((spell) =>
@@ -225,7 +241,14 @@ export function SpellDisplay() {
                   </div>
                   <span className="text-xs text-text-muted">{spell.display}</span>
                 </div>
-                {sd && sd.totalMax > 0 ? (
+                {sd && (sd as SpellDamageResult & { type?: string; healAmount?: number }).type === 'heal' && (sd as SpellDamageResult & { healAmount?: number }).healAmount ? (
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-text-muted">Heal</span>
+                    <span className="text-sm font-mono text-green-400">
+                      {Math.round((sd as SpellDamageResult & { healAmount: number }).healAmount).toLocaleString()} HP
+                    </span>
+                  </div>
+                ) : sd && sd.totalMax > 0 ? (
                   <>
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-text-muted">Normal</span>

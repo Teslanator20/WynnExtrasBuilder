@@ -1,163 +1,701 @@
-// Ability tree effects on damage calculations
-// Applies active ability nodes to modify spell definitions and identifications
+// Ability tree effects engine
+// Processes all 5 WynnBuilder effect types: replace_spell, add_spell_prop,
+// convert_spell_conv, raw_stat, stat_scaling
 
-import type { AbilityNode } from '../data/atree'
-import type { SpellDefinition } from './damage'
-import { CLASS_SPELLS } from './damage'
+import type { AbilityNode, AbilityNodeEffect } from '../data/atree'
+import type { SpellDefinition, SpellPart } from './damage'
+import { CLASS_SPELLS, round_near } from './damage'
 
-// Map atree raw_stat bonus names to our identification names
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+/** Internal mutable spell part, matching WynnBuilder's part structure */
+interface MutableSpellPart {
+  name: string
+  type: 'damage' | 'heal' | 'total'
+  multipliers: [number, number, number, number, number, number]
+  power: number
+  hits: Record<string, number>
+  use_str: boolean
+  display: boolean
+}
+
+/** Internal mutable spell, mirrors SpellDefinition but with richer parts */
+interface MutableSpell {
+  name: string
+  base_spell: number
+  display: string
+  manaCost: number
+  parts: MutableSpellPart[]
+}
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+/** Element conversion mapping for convert_spell_conv */
+const CONVERSION_ELEMENTS: Record<string, number> = {
+  e: 1, earth: 1,
+  t: 2, thunder: 2,
+  w: 3, water: 3,
+  f: 4, fire: 4,
+  a: 5, air: 5,
+}
+
+/** Map WynnBuilder raw_stat bonus names to our identification names */
 const RAW_STAT_TO_ID: Record<string, string> = {
+  // Core damage
   damRaw: 'rawDamage',
   damPct: 'damageBonus',
   mdRaw: 'rawMainAttackDamage',
   mdPct: 'mainAttackDamage',
   sdRaw: 'rawSpellDamage',
   sdPct: 'spellDamage',
+  // Element-specific damage %
+  eDamPct: 'earthDamage',
+  tDamPct: 'thunderDamage',
+  wDamPct: 'waterDamage',
+  fDamPct: 'fireDamage',
+  aDamPct: 'airDamage',
+  // Regen
+  hprRaw: 'rawHealthRegen',
+  hprPct: 'healthRegen',
+  mr: 'manaRegen',
+  ms: 'manaSteal',
+  ls: 'lifeSteal',
+  // Crit
+  critDamPct: 'criticalDamageBonus',
+  // Spell costs
+  spPct1: 'spellCostPct1',
+  spPct2: 'spellCostPct2',
+  spPct3: 'spellCostPct3',
+  spPct4: 'spellCostPct4',
+  spRaw1: 'spellCostRaw1',
+  spRaw2: 'spellCostRaw2',
+  spRaw3: 'spellCostRaw3',
+  spRaw4: 'spellCostRaw4',
+  // Movement
+  ws: 'walkSpeed',
+  jh: 'jumpHeight',
+  // Loot / XP
+  xpb: 'xpBonus',
+  lb: 'lootBonus',
+  lq: 'lootQuality',
+  spRegen: 'soulPointRegen',
+  eSteal: 'emeraldStealing',
+  expd: 'exploding',
+  // Rainbow
+  rSdRaw: 'rainbowRawSpellDamage',
+  rSdPct: 'rainbowSpellDamage',
+  rMdRaw: 'rainbowRawMainAttackDamage',
+  rMdPct: 'rainbowMainAttackDamage',
+  rDamRaw: 'rainbowRawDamage',
+  rDamPct: 'rainbowDamage',
+  // Defence %
+  rDefPct: 'rDefPct',
+  eDefPct: 'earthDefence',
+  tDefPct: 'thunderDefence',
+  wDefPct: 'waterDefence',
+  fDefPct: 'fireDefence',
+  aDefPct: 'airDefence',
+  // Health / heal
+  hpBonus: 'healthBonus',
+  healPct: 'healingBonus',
+  // Misc
+  poison: 'poison',
+  thorns: 'thorns',
+  ref: 'reflection',
+  kb: 'knockback',
+  weakenEnemy: 'weakenEnemy',
+  slowEnemy: 'slowEnemy',
 }
 
-// Element index (1-5) to identification name for melee elemental boosts
-const ELEM_IDX_TO_ID: Record<number, string> = {
-  1: 'earthDamage',
-  2: 'thunderDamage',
-  3: 'waterDamage',
-  4: 'fireDamage',
-  5: 'airDamage',
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/** Normalize a multipliers-like value into a fixed 6-tuple */
+function toMults6(raw: number[] | undefined): [number, number, number, number, number, number] {
+  if (!raw) return [0, 0, 0, 0, 0, 0]
+  const out: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0]
+  for (let i = 0; i < 6 && i < raw.length; i++) {
+    out[i] = raw[i] ?? 0
+  }
+  return out
 }
 
-type PartMap = Map<string, [number, number, number, number, number, number]>
+/** Create a default mutable spell part */
+function makeDefaultPart(name: string, type: 'damage' | 'heal' | 'total' = 'damage'): MutableSpellPart {
+  return {
+    name,
+    type,
+    multipliers: [0, 0, 0, 0, 0, 0],
+    power: 0,
+    hits: {},
+    use_str: false,
+    display: true,
+  }
+}
 
 /**
- * Apply active ability tree node effects to produce modified spell definitions
- * and bonus identifications for use in damage calculations.
+ * Build a lookup of ability node id -> properties for resolving atree_translate references.
+ * WynnBuilder uses string references like "999.range" to look up property values.
  */
-export function applyAtreeEffects(
-  classType: string,
-  activeNodes: AbilityNode[],
-): {
-  spells: SpellDefinition[]
-  extraIdentifications: Record<string, number>
-} {
-  const baseSpells = CLASS_SPELLS[classType] || []
-
-  // Build mutable parts map: base_spell -> partName -> multipliers[6]
-  const spellParts = new Map<number, PartMap>()
-  const spellMeta = new Map<number, { name: string; display: string; manaCost: number }>()
-
-  for (const spell of baseSpells) {
-    const parts: PartMap = new Map()
-    for (const part of spell.parts) {
-      parts.set(part.name, [...part.multipliers] as [number, number, number, number, number, number])
+function buildPropertyMap(nodes: AbilityNode[]): Map<number, Record<string, unknown>> {
+  const map = new Map<number, Record<string, unknown>>()
+  for (const node of nodes) {
+    if (node.properties && Object.keys(node.properties).length > 0) {
+      map.set(node.id, node.properties)
     }
-    spellParts.set(spell.base_spell, parts)
-    spellMeta.set(spell.base_spell, {
-      name: spell.name,
-      display: spell.display,
-      manaCost: spell.manaCost,
-    })
   }
+  return map
+}
 
-  const extraIdentifications: Record<string, number> = {}
+/**
+ * Resolve a value that might be a string reference (e.g. "999.range") into a number.
+ * WynnBuilder's atree_translate resolves property references from the merged ability tree.
+ */
+function resolveValue(
+  value: unknown,
+  propMap: Map<number, Record<string, unknown>>,
+): number {
+  if (typeof value === 'number') return value
+  if (typeof value !== 'string') return 0
 
-  for (const node of activeNodes) {
-    for (const effect of node.effects) {
-      if (effect.type === 'replace_spell') {
-        const bs = effect.base_spell as number
-        if (bs < 1 || bs > 4) continue // only handle main 4 spells
-        const newParts: PartMap = new Map()
-        const effectParts = (effect.parts as Array<{
-          name: string; type: string; multipliers?: number[]
-        }>) || []
-        for (const p of effectParts) {
-          if (p.type === 'damage' && p.multipliers) {
-            const mults = p.multipliers.slice(0, 6)
-            while (mults.length < 6) mults.push(0)
-            newParts.set(p.name, mults as [number, number, number, number, number, number])
-          }
-        }
-        spellParts.set(bs, newParts)
-        // Preserve metadata but use atree spell name/display if provided
-        const existing = spellMeta.get(bs)
-        spellMeta.set(bs, {
-          name: (effect.name as string) || existing?.name || '',
-          display: (effect.display as string) || existing?.display || 'Total Damage',
-          manaCost: existing?.manaCost || 0,
-        })
-      } else if (effect.type === 'add_spell_prop') {
-        const bs = effect.base_spell as number
-        const targetPart = effect.target_part as string | undefined
-        const multipliers = effect.multipliers as number[] | undefined
-        const costDelta = effect.cost as number | undefined
-        const isHidden = effect.hide as boolean | undefined
-
-        // Cost adjustments (treat as spellCostPct mod)
-        if (costDelta !== undefined && costDelta !== 0 && bs >= 1 && bs <= 4) {
-          const key = `spellCostPct${bs}`
-          extraIdentifications[key] = (extraIdentifications[key] || 0) + costDelta
-        }
-
-        // Multiplier additions
-        if (!isHidden && targetPart && multipliers && multipliers.some(m => m !== 0)) {
-          if (bs === 0) {
-            // Melee: map neutral/element adjustments to identification bonuses
-            const neutralAdj = multipliers[0] || 0
-            if (neutralAdj !== 0) {
-              extraIdentifications['mainAttackDamage'] =
-                (extraIdentifications['mainAttackDamage'] || 0) + neutralAdj
-            }
-            for (let i = 1; i < 6; i++) {
-              const elemAdj = multipliers[i] || 0
-              if (elemAdj !== 0) {
-                const idName = ELEM_IDX_TO_ID[i]
-                extraIdentifications[idName] = (extraIdentifications[idName] || 0) + elemAdj
-              }
-            }
-          } else if (bs >= 1 && bs <= 4) {
-            const parts = spellParts.get(bs)
-            if (parts) {
-              const mults6 = multipliers.slice(0, 6)
-              while (mults6.length < 6) mults6.push(0)
-              if (parts.has(targetPart)) {
-                const existing = parts.get(targetPart)!
-                for (let i = 0; i < 6; i++) existing[i] += mults6[i]
-              } else {
-                parts.set(targetPart, mults6 as [number, number, number, number, number, number])
-              }
-            }
-          }
-        }
-      } else if (effect.type === 'raw_stat') {
-        const bonuses = (effect.bonuses as Array<{ type: string; name: string; value: number }>) || []
-        for (const bonus of bonuses) {
-          if (bonus.type === 'stat') {
-            const mappedId = RAW_STAT_TO_ID[bonus.name]
-            if (mappedId) {
-              extraIdentifications[mappedId] = (extraIdentifications[mappedId] || 0) + bonus.value
-            }
-          }
-        }
+  // Try "id.property" format
+  const dotIdx = value.indexOf('.')
+  if (dotIdx > 0) {
+    const idStr = value.slice(0, dotIdx)
+    const propName = value.slice(dotIdx + 1)
+    const nodeId = parseInt(idStr, 10)
+    if (!isNaN(nodeId)) {
+      const props = propMap.get(nodeId)
+      if (props && propName in props) {
+        const resolved = props[propName]
+        if (typeof resolved === 'number') return resolved
       }
     }
   }
 
-  // Convert back to SpellDefinition[] with summed multipliers
-  const spells: SpellDefinition[] = baseSpells.map(baseSpell => {
-    const parts = spellParts.get(baseSpell.base_spell)
-    const meta = spellMeta.get(baseSpell.base_spell)
-    if (!parts || !meta) return baseSpell
+  // Try plain number parse
+  const parsed = parseFloat(value)
+  return isNaN(parsed) ? 0 : parsed
+}
 
-    const totalMultipliers: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0]
-    for (const mults of parts.values()) {
-      for (let i = 0; i < 6; i++) totalMultipliers[i] += mults[i]
+/**
+ * Resolve all string references in a hits map.
+ */
+function resolveHits(
+  hits: Record<string, unknown> | undefined,
+  propMap: Map<number, Record<string, unknown>>,
+): Record<string, number> {
+  if (!hits) return {}
+  const resolved: Record<string, number> = {}
+  for (const [key, val] of Object.entries(hits)) {
+    resolved[key] = resolveValue(val, propMap)
+  }
+  return resolved
+}
+
+/**
+ * Merge a stat value into the appropriate output bucket.
+ * Handles damMult.*, defMult.*, healMult.* prefixes with special semantics.
+ */
+function mergeStatValue(
+  identifications: Record<string, number>,
+  damMult: Record<string, number>,
+  defMult: Record<string, number>,
+  healMult: Record<string, number>,
+  name: string,
+  value: number,
+): void {
+  if (name.startsWith('damMult.')) {
+    const subkey = name.slice(8)
+    if (subkey === 'Potion' || subkey === 'Vulnerability') {
+      damMult[subkey] = Math.max(damMult[subkey] ?? 0, value)
+    } else {
+      damMult[subkey] = (damMult[subkey] ?? 0) + value
+    }
+  } else if (name.startsWith('defMult.')) {
+    const subkey = name.slice(8)
+    defMult[subkey] = (defMult[subkey] ?? 0) + value
+  } else if (name.startsWith('healMult.')) {
+    const subkey = name.slice(9)
+    healMult[subkey] = (healMult[subkey] ?? 0) + value
+  } else {
+    // Map to our identification name if known, otherwise pass through
+    const idName = RAW_STAT_TO_ID[name] ?? name
+    identifications[idName] = (identifications[idName] ?? 0) + value
+  }
+}
+
+/**
+ * Convert a SpellDefinition into our internal MutableSpell format.
+ */
+function spellDefToMutable(def: SpellDefinition): MutableSpell {
+  return {
+    name: def.name,
+    base_spell: def.base_spell,
+    display: def.display,
+    manaCost: def.manaCost,
+    parts: def.parts.map(p => ({
+      name: p.name,
+      type: (p.type || 'damage') as 'damage' | 'heal' | 'total',
+      multipliers: (p.multipliers ? [...p.multipliers] : [0, 0, 0, 0, 0, 0]) as [number, number, number, number, number, number],
+      power: p.power || 0,
+      hits: p.hits ? { ...p.hits } : {},
+      use_str: p.use_str !== false,
+      display: p.display !== false,
+    })),
+  }
+}
+
+/**
+ * Convert a MutableSpell back into SpellDefinition for external consumption.
+ * Only includes visible parts. Preserves type, multipliers, power, hits, and use_str.
+ */
+function mutableToSpellDef(spell: MutableSpell): SpellDefinition {
+  const parts: SpellPart[] = []
+
+  for (const p of spell.parts) {
+    if (!p.display) continue
+
+    const part: SpellPart = { name: p.name, type: p.type }
+
+    if (p.type === 'damage') {
+      part.multipliers = [...p.multipliers] as [number, number, number, number, number, number]
+      part.use_str = p.use_str
+    } else if (p.type === 'heal') {
+      part.power = p.power
+    } else if (p.type === 'total') {
+      part.hits = { ...p.hits }
     }
 
-    return {
-      name: meta.name || baseSpell.name,
-      base_spell: baseSpell.base_spell,
-      manaCost: meta.manaCost,
-      display: meta.display || baseSpell.display,
-      parts: [{ name: 'Total', multipliers: totalMultipliers }],
-    }
-  })
+    parts.push(part)
+  }
 
-  return { spells, extraIdentifications }
+  return {
+    name: spell.name,
+    base_spell: spell.base_spell,
+    display: spell.display,
+    manaCost: spell.manaCost,
+    parts,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Effect processors
+// ---------------------------------------------------------------------------
+
+/**
+ * Process a replace_spell effect.
+ * Creates a new spell or merges into an existing one (each key from effect overwrites).
+ */
+function processReplaceSpell(
+  spells: Map<number, MutableSpell>,
+  effect: AbilityNodeEffect,
+  propMap: Map<number, Record<string, unknown>>,
+): void {
+  const bs = effect.base_spell
+  if (bs === undefined) return
+
+  const existing = spells.get(bs)
+
+  if (existing) {
+    // Merge: overwrite name/display/cost if provided
+    if (effect.name && typeof effect.name === 'string') existing.name = effect.name
+    if (effect.display && typeof effect.display === 'string') existing.display = effect.display
+    if (typeof effect.cost === 'number') existing.manaCost = effect.cost
+  }
+
+  // Build new parts from the effect
+  const effectParts = effect.parts
+  if (!effectParts || !Array.isArray(effectParts)) {
+    // No parts to replace - if spell doesn't exist yet, create an empty one
+    if (!existing) {
+      spells.set(bs, {
+        name: (typeof effect.name === 'string' ? effect.name : '') || `Spell ${bs}`,
+        base_spell: bs,
+        display: (typeof effect.display === 'string' ? effect.display : '') || 'Total Damage',
+        manaCost: typeof effect.cost === 'number' ? effect.cost : 0,
+        parts: [],
+      })
+    }
+    return
+  }
+
+  const newParts: MutableSpellPart[] = []
+  for (const p of effectParts) {
+    const partType = (p.type === 'heal' || p.type === 'total') ? p.type : 'damage'
+    const part = makeDefaultPart(p.name, partType)
+
+    if (p.multipliers) {
+      part.multipliers = toMults6(p.multipliers)
+    }
+    if (typeof (p as Record<string, unknown>).power === 'number') {
+      part.power = (p as Record<string, unknown>).power as number
+    }
+    if (p.hits) {
+      part.hits = resolveHits(p.hits as Record<string, unknown>, propMap)
+    }
+    if (p.use_str !== undefined) {
+      part.use_str = !!p.use_str
+    }
+
+    newParts.push(part)
+  }
+
+  if (existing) {
+    // Replace existing parts with new parts, merging by name where possible
+    for (const newPart of newParts) {
+      const idx = existing.parts.findIndex(ep => ep.name === newPart.name)
+      if (idx >= 0) {
+        // Overwrite existing part
+        existing.parts[idx] = newPart
+      } else {
+        // Add new part
+        existing.parts.push(newPart)
+      }
+    }
+  } else {
+    // Create new spell entry
+    spells.set(bs, {
+      name: (typeof effect.name === 'string' ? effect.name : '') || `Spell ${bs}`,
+      base_spell: bs,
+      display: (typeof effect.display === 'string' ? effect.display : '') || 'Total Damage',
+      manaCost: typeof effect.cost === 'number' ? effect.cost : 0,
+      parts: newParts,
+    })
+  }
+}
+
+/**
+ * Process an add_spell_prop effect.
+ * Three behavior modes: merge (default), modify, overwrite.
+ * Also handles cost, hide, and display changes.
+ */
+function processAddSpellProp(
+  spells: Map<number, MutableSpell>,
+  effect: AbilityNodeEffect,
+  extraIdentifications: Record<string, number>,
+  propMap: Map<number, Record<string, unknown>>,
+): void {
+  const bs = effect.base_spell
+  if (bs === undefined) return
+
+  const spell = spells.get(bs)
+  const behavior = (typeof effect.behavior === 'string' ? effect.behavior : 'merge') as 'merge' | 'modify' | 'overwrite'
+  const targetPart = effect.target_part as string | undefined
+
+  // Cost adjustments are always additive, stored as spellCostPct
+  if (typeof effect.cost === 'number' && effect.cost !== 0) {
+    const key = `spellCostPct${bs}`
+    extraIdentifications[key] = (extraIdentifications[key] ?? 0) + effect.cost
+  }
+
+  // Display name change
+  if (typeof effect.display === 'string' && spell) {
+    spell.display = effect.display
+  }
+
+  if (!spell) return
+
+  // Hide part(s)
+  if (effect.hide === true && targetPart) {
+    for (const part of spell.parts) {
+      if (targetPart === 'all' || part.name === targetPart) {
+        part.display = false
+      }
+    }
+  }
+
+  // Nothing more to do if no target_part specified for multiplier/power/hits changes
+  if (!targetPart) return
+
+  // Gather the modification values
+  const mults = effect.multipliers ? toMults6(effect.multipliers as number[]) : undefined
+  const power = typeof effect.power === 'number' ? effect.power : undefined
+  const hits = effect.hits ? resolveHits(effect.hits as Record<string, unknown>, propMap) : undefined
+
+  const hasModification = mults !== undefined || power !== undefined || hits !== undefined
+  if (!hasModification) return
+
+  // Find or create target part(s)
+  const matchingParts = spell.parts.filter(
+    p => targetPart === 'all' || p.name === targetPart,
+  )
+
+  if (matchingParts.length === 0) {
+    if (behavior === 'merge') {
+      // Create a new part
+      const newPart = makeDefaultPart(targetPart)
+      if (mults) newPart.multipliers = [...mults] as [number, number, number, number, number, number]
+      if (power !== undefined) newPart.power = power
+      if (hits) newPart.hits = { ...hits }
+      spell.parts.push(newPart)
+    }
+    // modify and overwrite: skip if part not found
+    return
+  }
+
+  for (const part of matchingParts) {
+    if (behavior === 'overwrite') {
+      // Set values directly
+      if (mults) part.multipliers = [...mults] as [number, number, number, number, number, number]
+      if (power !== undefined) part.power = power
+      if (hits) part.hits = { ...hits }
+    } else {
+      // merge and modify: add to existing values
+      if (mults) {
+        for (let i = 0; i < 6; i++) {
+          part.multipliers[i] += mults[i]
+        }
+      }
+      if (power !== undefined) {
+        part.power += power
+      }
+      if (hits) {
+        for (const [key, val] of Object.entries(hits)) {
+          part.hits[key] = (part.hits[key] ?? 0) + val
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Process a convert_spell_conv effect.
+ * Converts all elemental damage to a single target element.
+ * Neutral (index 0) is unchanged. Sums indices 1-5, puts total into target slot.
+ */
+function processConvertSpellConv(
+  spells: Map<number, MutableSpell>,
+  effect: AbilityNodeEffect,
+): void {
+  const bs = effect.base_spell
+  if (bs === undefined) return
+
+  const spell = spells.get(bs)
+  if (!spell) return
+
+  const targetPart = effect.target_part as string | undefined
+  const conversion = effect.conversion as string | undefined
+  if (!conversion) return
+
+  const elemIdx = CONVERSION_ELEMENTS[conversion]
+  if (elemIdx === undefined) return
+
+  for (const part of spell.parts) {
+    if (targetPart && targetPart !== 'all' && part.name !== targetPart) continue
+
+    // Only convert parts that have multipliers (damage parts)
+    if (part.type !== 'damage') continue
+
+    let totalConv = 0
+    for (let i = 1; i < 6; i++) {
+      totalConv += part.multipliers[i]
+    }
+
+    const newMults: [number, number, number, number, number, number] = [part.multipliers[0], 0, 0, 0, 0, 0]
+    newMults[elemIdx] = totalConv
+    part.multipliers = newMults
+  }
+}
+
+/**
+ * Process a raw_stat effect.
+ * Each bonus with type 'stat' is merged into identifications/damMult/defMult/healMult.
+ * Skip 'toggle' effects (no UI support) and 'prop' type.
+ */
+function processRawStat(
+  effect: AbilityNodeEffect,
+  identifications: Record<string, number>,
+  damMult: Record<string, number>,
+  defMult: Record<string, number>,
+  healMult: Record<string, number>,
+): void {
+  // Skip toggle effects (require UI toggle state we don't have)
+  if (effect.toggle !== undefined) return
+
+  const bonuses = effect.bonuses as Array<{ type: string; name: string; value: number }> | undefined
+  if (!bonuses || !Array.isArray(bonuses)) return
+
+  for (const bonus of bonuses) {
+    if (bonus.type !== 'stat') continue
+    if (typeof bonus.name !== 'string' || typeof bonus.value !== 'number') continue
+
+    mergeStatValue(identifications, damMult, defMult, healMult, bonus.name, bonus.value)
+  }
+}
+
+/**
+ * Process a stat_scaling effect (non-slider variant only).
+ * Reads stat values from preScaleStats, multiplies by scaling factors,
+ * and outputs to a target stat.
+ */
+function processStatScaling(
+  effect: AbilityNodeEffect,
+  preScaleStats: Record<string, number>,
+  identifications: Record<string, number>,
+  damMult: Record<string, number>,
+  defMult: Record<string, number>,
+  healMult: Record<string, number>,
+): void {
+  // Skip slider-based stat_scaling (requires UI slider state)
+  if (effect.slider === true || effect.slider_name !== undefined) return
+
+  const inputs = effect.inputs as Array<{ type: string; name: string }> | undefined
+  const scaling = effect.scaling as number[] | undefined
+  const output = effect.output as { type: string; name: string } | undefined
+
+  if (!inputs || !scaling || !output) return
+  if (!Array.isArray(inputs) || !Array.isArray(scaling)) return
+
+  let total = 0
+
+  for (let i = 0; i < inputs.length && i < scaling.length; i++) {
+    const input = inputs[i]
+    const scale = scaling[i]
+
+    if (!input || typeof scale !== 'number') continue
+
+    if (input.type === 'stat') {
+      // Look up the stat value: first try the raw name in preScaleStats,
+      // then try the mapped identification name
+      const rawName = input.name
+      const mappedName = RAW_STAT_TO_ID[rawName] ?? rawName
+      const statVal = preScaleStats[rawName] ?? preScaleStats[mappedName] ?? 0
+      total += statVal * scale
+    }
+  }
+
+  // Apply positive clamping
+  if (effect.positive === true && total < 0) {
+    total = 0
+  }
+
+  // Apply rounding
+  if (effect.round === true) {
+    total = Math.floor(round_near(total))
+  }
+
+  // Apply max clamp
+  if (typeof effect.max === 'number' && total > effect.max) {
+    total = effect.max
+  }
+
+  // Output the result
+  if (output.type === 'stat' && typeof output.name === 'string') {
+    mergeStatValue(identifications, damMult, defMult, healMult, output.name, total)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Main export
+// ---------------------------------------------------------------------------
+
+/**
+ * Apply active ability tree node effects to produce modified spell definitions
+ * and bonus identifications/multiplier maps for use in damage calculations.
+ *
+ * Processing order:
+ *   1. Spell effects: replace_spell, add_spell_prop, convert_spell_conv
+ *   2. Stat effects: raw_stat, stat_scaling
+ *
+ * Effects are processed in node order (iterate activeNodes, then each node's effects).
+ */
+export function applyAtreeEffects(
+  classType: string,
+  activeNodes: AbilityNode[],
+  preScaleStats?: Record<string, number>,
+): {
+  spells: SpellDefinition[]
+  extraIdentifications: Record<string, number>
+  damMult: Record<string, number>
+  defMult: Record<string, number>
+  healMult: Record<string, number>
+} {
+  const baseSpells = CLASS_SPELLS[classType] ?? []
+
+  // Build mutable spell map from base class spells
+  const spells = new Map<number, MutableSpell>()
+  for (const def of baseSpells) {
+    spells.set(def.base_spell, spellDefToMutable(def))
+  }
+
+  // Build property map for atree_translate references
+  const propMap = buildPropertyMap(activeNodes)
+
+  // Output accumulators
+  const extraIdentifications: Record<string, number> = {}
+  const damMult: Record<string, number> = {}
+  const defMult: Record<string, number> = {}
+  const healMult: Record<string, number> = {}
+
+  // Pass 1: Spell effects (order matters - replace before add before convert)
+  for (const node of activeNodes) {
+    for (const effect of node.effects) {
+      switch (effect.type) {
+        case 'replace_spell':
+          processReplaceSpell(spells, effect, propMap)
+          break
+        case 'add_spell_prop':
+          processAddSpellProp(spells, effect, extraIdentifications, propMap)
+          break
+        case 'convert_spell_conv':
+          processConvertSpellConv(spells, effect)
+          break
+      }
+    }
+  }
+
+  // Pass 2: Stat effects
+  for (const node of activeNodes) {
+    for (const effect of node.effects) {
+      switch (effect.type) {
+        case 'raw_stat':
+          processRawStat(effect, extraIdentifications, damMult, defMult, healMult)
+          break
+        case 'stat_scaling':
+          processStatScaling(
+            effect,
+            preScaleStats ?? {},
+            extraIdentifications,
+            damMult,
+            defMult,
+            healMult,
+          )
+          break
+      }
+    }
+  }
+
+  // Convert mutable spells back to SpellDefinition[]
+  // Maintain base spell order, then append any new spells from the atree
+  const outputSpells: SpellDefinition[] = []
+  const seen = new Set<number>()
+
+  for (const def of baseSpells) {
+    const mutable = spells.get(def.base_spell)
+    if (mutable) {
+      outputSpells.push(mutableToSpellDef(mutable))
+    }
+    seen.add(def.base_spell)
+  }
+
+  // Add any spells created by the atree that aren't in the base set
+  for (const [bs, mutable] of spells) {
+    if (!seen.has(bs)) {
+      outputSpells.push(mutableToSpellDef(mutable))
+    }
+  }
+
+  return {
+    spells: outputSpells,
+    extraIdentifications,
+    damMult,
+    defMult,
+    healMult,
+  }
 }

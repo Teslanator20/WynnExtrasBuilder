@@ -48,6 +48,7 @@ export interface Identification {
   min: number
   max: number
   raw?: boolean // true = flat value, false = percentage
+  base?: number // The original unrolled base value (for calculations)
 }
 
 // Powder slot info
@@ -105,6 +106,9 @@ export interface Item {
 
   // Major IDs
   majorIds?: string[]
+
+  // Fixed identifications (no rolling variance)
+  fixedID?: boolean
 
   // Internal ID for encoding
   id: number

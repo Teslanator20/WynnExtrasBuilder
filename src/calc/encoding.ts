@@ -239,7 +239,7 @@ export interface WynnBuilderImportResult {
 export function encodeCraftedWBHash(data: CraftedSourceData): string {
   const bw = new BitWriter()
   bw.write(0, 1)  // legacy flag = BINARY
-  bw.write(1, 7)  // encoding version = 1
+  bw.write(2, 7)  // encoding version = 2 (CRAFTED_ENCODING_VERSION)
   for (const id of data.ingredientIds) bw.write(id, 12)
   bw.write(data.recipeId, 12)
   bw.write(data.materialTiers[0] - 1, 3)
@@ -274,8 +274,9 @@ export function decodeCraftedWBHash(hash: string): CraftedSourceData | null {
   }
 }
 
-// Read a crafted item binary blob from the build stream (102 bits)
+// Read a crafted item binary blob from the build stream (102 bits + padding to 6-bit alignment)
 function readCraftedBits(cursor: BitCursor): CraftedSourceData {
+  const startPos = cursor.position
   cursor.read(1)  // legacy flag
   cursor.read(7)  // version
   const ingredientIds: number[] = []
@@ -284,6 +285,10 @@ function readCraftedBits(cursor: BitCursor): CraftedSourceData {
   const t0 = cursor.read(3) + 1
   const t1 = cursor.read(3) + 1
   const attackSpeedIndex = cursor.read(4)  // last 4 bits (padding for non-weapons)
+  // Skip padding to 6-bit alignment (WB pads crafted blobs to B64 boundary)
+  const used = cursor.position - startPos
+  const pad = (6 - (used % 6)) % 6
+  if (pad > 0) cursor.read(pad)
   return { ingredientIds, recipeId, materialTiers: [t0, t1], attackSpeedIndex }
 }
 
@@ -360,9 +365,9 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
         wbCraftedData[i] = readCraftedBits(cursor)
         wbItemIds[i] = null
       } else if (kind === 2) {
-        // CUSTOM: preceded by 12-bit length in bits, then the blob
-        const customLen = cursor.read(12)
-        cursor.read(customLen)
+        // CUSTOM: preceded by 12-bit length in B64 chars, then the blob
+        const customLenChars = cursor.read(12)
+        cursor.read(customLenChars * 6) // each B64 char = 6 bits
         wbItemIds[i] = null
       }
 
@@ -562,6 +567,10 @@ class BitWriter {
     }
   }
 
+  get bitCount(): number {
+    return this.bits.length
+  }
+
   toBase64(): string {
     // Pad to multiple of 6
     const padded = [...this.bits]
@@ -585,35 +594,105 @@ const OUR_TO_WB_SLOT = [0, 1, 2, 3, 8, 4, 5, 6, 7]
 
 // Write crafted item bits into BitWriter (102 bits, matches WB's crafted binary blob format)
 function writeCraftedBits(bw: BitWriter, src: CraftedSourceData): void {
+  const startBits = bw.bitCount
   bw.write(0, 1)  // legacy flag = BINARY
-  bw.write(1, 7)  // encoding version = 1
+  bw.write(2, 7)  // encoding version = 2 (CRAFTED_ENCODING_VERSION)
   for (const id of src.ingredientIds) bw.write(id, 12)
   bw.write(src.recipeId, 12)
   bw.write(src.materialTiers[0] - 1, 3)
   bw.write(src.materialTiers[1] - 1, 3)
   bw.write(src.attackSpeedIndex, 4)
+  // Pad to 6-bit alignment (WB pads each crafted blob to B64 boundary)
+  const used = bw.bitCount - startBits
+  const pad = (6 - (used % 6)) % 6
+  if (pad > 0) bw.write(0, pad)
 }
 
-// Write powder list into BitWriter (WB binary powder encoding)
+// Collect powders element-wise (matching WB's collectPowders algorithm)
+// Groups powders by element, preserving order of first appearance
+function collectPowdersElementWise(powderList: PowderAssignment[]): number[] {
+  const POWDER_TIERS = 6
+  const chunks: number[][] = [[], [], [], [], []] // one per element slot in order of first appearance
+  const elementOrder = [-1, -1, -1, -1, -1]       // elementIdx → order slot
+  let currOrder = 0
+  for (const powder of powderList) {
+    const elemIdx = ELEMENT_REVERSE.indexOf(powder.element)
+    const pid = elemIdx * POWDER_TIERS + (powder.tier - 1)
+    if (elementOrder[elemIdx] < 0) {
+      chunks[currOrder].push(pid)
+      elementOrder[elemIdx] = currOrder
+      currOrder++
+    } else {
+      chunks[elementOrder[elemIdx]].push(pid)
+    }
+  }
+  // Flatten chunks in order
+  const result: number[] = []
+  for (const chunk of chunks) result.push(...chunk)
+  return result
+}
+
+// True modulo (always non-negative)
+function mod(v: number, m: number): number {
+  return ((v % m) + m) % m
+}
+
+// Write powder list into BitWriter (WB binary powder encoding with REPEAT/REPEAT_TIER optimization)
 function writePowderBits(bw: BitWriter, powderList: PowderAssignment[]): void {
+  const POWDER_TIERS = 6
+  const NUM_ELEMENTS = 5
+
   if (powderList.length === 0) {
     bw.write(0, 1) // hasPowders=0
     return
   }
   bw.write(1, 1) // hasPowders=1
-  // First powder: 5 bits
-  const first = powderList[0]
-  const firstElem = ELEMENT_REVERSE.indexOf(first.element)
-  bw.write(firstElem * 6 + (first.tier - 1), 5)
-  // Additional powders: NO_REPEAT(1) + CHANGE_POWDER(1) + NEW_POWDER(0) + id(5)
-  for (let p = 1; p < powderList.length; p++) {
-    const powder = powderList[p]
-    const elem = ELEMENT_REVERSE.indexOf(powder.element)
-    bw.write(1, 1) // NO_REPEAT
-    bw.write(1, 1) // CHANGE_POWDER
-    bw.write(0, 1) // NEW_POWDER
-    bw.write(elem * 6 + (powder.tier - 1), 5)
+
+  // Collect element-wise (matching WB's collectPowders)
+  const collected = collectPowdersElementWise(powderList)
+
+  let i = 0
+  let prevPid = -1
+
+  while (i < collected.length) {
+    const pid = collected[i]
+
+    if (i === 0) {
+      // First powder: write raw 5-bit ID
+      bw.write(pid, 5) // POWDER_ID_BITLEN
+      prevPid = pid
+      i++
+    } else {
+      // Check for REPEAT: same powder as previous
+      // WB writes the current powder, THEN writes REPEAT for each subsequent identical powder
+      // So we need to first encode the current powder, then handle repeats
+
+      if (pid === prevPid) {
+        // REPEAT: 1 bit = 0
+        bw.write(0, 1) // REPEAT
+        i++
+      } else if (pid % POWDER_TIERS === prevPid % POWDER_TIERS) {
+        // Same tier, different element → REPEAT_TIER
+        bw.write(1, 1) // NO_REPEAT
+        bw.write(0, 1) // REPEAT_TIER
+        const prevElem = Math.floor(prevPid / POWDER_TIERS)
+        const newElem = Math.floor(pid / POWDER_TIERS)
+        const elementWrap = mod(newElem - prevElem, NUM_ELEMENTS) - 1
+        bw.write(elementWrap, 2) // POWDER_WRAPPER_BITLEN
+        prevPid = pid
+        i++
+      } else {
+        // Different powder entirely → NEW_POWDER
+        bw.write(1, 1) // NO_REPEAT
+        bw.write(1, 1) // CHANGE_POWDER
+        bw.write(0, 1) // NEW_POWDER
+        bw.write(pid, 5) // POWDER_ID_BITLEN
+        prevPid = pid
+        i++
+      }
+    }
   }
+
   // Terminate: NO_REPEAT(1) + CHANGE_POWDER(1) + NEW_ITEM(1)
   bw.write(1, 1)
   bw.write(1, 1)
@@ -643,9 +722,9 @@ export function encodeWynnBuilderHash(data: {
 
   const bw = new BitWriter()
 
-  // Header: 6-bit version (12 = binary format indicator) + 10-bit wynn version (0 = latest)
+  // Header: 6-bit version (12 = binary format indicator) + 10-bit wynn version
   bw.write(12, 6)
-  bw.write(0, 10)
+  bw.write(23, 10) // WynnBuilder WYNN_VERSION_LATEST = 23 (2.1.6.0)
 
   // Equipment: 9 slots in WB order
   for (let i = 0; i < 9; i++) {
@@ -678,23 +757,32 @@ export function encodeWynnBuilderHash(data: {
     }
   }
 
-  // Skill points: spFlag=0 (ASSIGNED)
-  bw.write(0, 1)
+  // Skill points: AUTOMATIC(1) when all zero, ASSIGNED(0) otherwise
   const skillKeys: (keyof SkillPoints)[] = ['strength', 'dexterity', 'intelligence', 'defense', 'agility']
-  for (const skill of skillKeys) {
-    const sp = data.skillPoints[skill]
-    if (sp === 0) {
-      bw.write(0, 1) // elemFlag=0, no data
-    } else {
-      bw.write(1, 1) // elemFlag=1
-      bw.write(sp & 0xFFF, 12) // 12-bit value
+  const allZero = skillKeys.every(k => data.skillPoints[k] === 0)
+  if (allZero) {
+    bw.write(1, 1) // spFlag=1 (AUTOMATIC)
+  } else {
+    bw.write(0, 1) // spFlag=0 (ASSIGNED)
+    for (const skill of skillKeys) {
+      const sp = data.skillPoints[skill]
+      if (sp === 0) {
+        bw.write(0, 1) // elemFlag=0, no data
+      } else {
+        bw.write(1, 1) // elemFlag=1
+        bw.write(sp & 0xFFF, 12) // 12-bit value
+      }
     }
   }
 
-  // Level
+  // Level: MAX(0) = 106, OTHER(1) = custom level
   const level = Math.max(1, Math.min(106, data.level))
-  bw.write(1, 1) // levelFlag=1
-  bw.write(level, 7)
+  if (level === 106) {
+    bw.write(0, 1) // levelFlag=0 (MAX)
+  } else {
+    bw.write(1, 1) // levelFlag=1 (OTHER)
+    bw.write(level, 7)
+  }
 
   // Aspects: 1-bit hasAspects flag, then per slot: 1-bit used + 5-bit ID + 2-bit tier
   const aspectIds = data.aspectIds

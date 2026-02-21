@@ -2,19 +2,32 @@
 
 import type { Item, SkillPoints, Element } from '../data/items'
 import type { PowderAssignment, EquipmentSlot } from '../store/buildStore'
-import { POWDER_DATA } from '../data/powders'
+import { POWDER_DATA, POWDER_PREV_ELEMENT } from '../data/powders'
+import { skillPointsToPercentage } from './damage'
+import type { ItemSet } from '../data/sets'
+import { getActiveSetBonuses } from '../data/sets'
+
+// Element order for iteration
+const ELEMENTS: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
 
 // Merged stats from all equipment
 export interface MergedStats {
   health: number
   healthBonus: number // flat HP bonus from IDs (hpBonus identification)
 
-  // Defense per element
+  // Defense per element (raw values before % modifiers)
   earthDefense: number
   thunderDefense: number
   waterDefense: number
   fireDefense: number
   airDefense: number
+
+  // Final elemental defenses (after applying % defence IDs)
+  earthDefenseFinal: number
+  thunderDefenseFinal: number
+  waterDefenseFinal: number
+  fireDefenseFinal: number
+  airDefenseFinal: number
 
   // EHP per element (effective HP accounting for defense reduction)
   ehpEarth: number
@@ -22,6 +35,16 @@ export interface MergedStats {
   ehpWater: number
   ehpFire: number
   ehpAir: number
+
+  // Overall EHP (WynnBuilder formula using def/agi skillpoints)
+  ehp: number        // EHP with agility
+  ehpNoAgi: number   // EHP without agility (defense only)
+  defPercent: number  // def_pct * 100 (defense skillpoint reduction %)
+  agiPercent: number  // agi_pct * 100 (agility dodge chance %)
+
+  // Health regen
+  hpr: number   // total health per second (after % modifier)
+  ehpr: number  // effective HPR (HPR / EHP divisor)
 
   // Skill point bonuses from items
   skillBonuses: SkillPoints
@@ -33,28 +56,49 @@ export interface MergedStats {
   setBonuses: Record<string, number>
 }
 
-// Wynncraft defense → damage reduction percentage.
-// Positive def (≥0): hyperbolic scaling — def / (def + 100).
-//   e.g. 100 def → 50% reduction → EHP = 2×HP
-// Negative def (<0): linear damage increase — def / 100.
-//   e.g. -50 def → 50% more damage → EHP = HP/1.5 ≈ 0.67×HP
-//   This avoids division-by-zero and formula flip at def=-100.
+// --- Utility: rawToPct variants ---
+
+// Uncapped version: negative raw CAN become positive with enough %
+// e.g. raw=-100, pct=1.2 => -100 - (-100 * 1.2) = -100 + 120 = +20
+export function rawToPctUncapped(raw: number, pct: number): number {
+  if (raw < 0) return raw - (raw * pct)
+  if (raw > 0) return raw + (raw * pct)
+  return 0
+}
+
+// Capped version: negative raw stays <= 0 (for HPR etc)
+export function rawToPct(raw: number, pct: number): number {
+  if (raw < 0) return Math.min(0, raw - (raw * pct))
+  if (raw > 0) return raw + (raw * pct)
+  return 0
+}
+
+// --- Legacy defense functions (kept for backwards compatibility) ---
+
+// Legacy: Wynncraft defense -> damage reduction percentage.
+// Positive def (>=0): hyperbolic scaling -- def / (def + 100).
+// Negative def (<0): linear damage increase -- def / 100.
 export function defenseToPercent(def: number): number {
   if (def >= 0) return def / (def + 100)
   return def / 100
 }
 
-// Calculate effective HP: HP / (1 - defensePercent).
-// Clamp only at the top to prevent division-by-zero for extreme positive defense.
+// Legacy: Calculate effective HP: HP / (1 - defensePercent).
 export function calculateEHP(health: number, defensePercent: number): number {
   const clamped = Math.min(0.9999, defensePercent)
   return Math.round(health / (1 - clamped))
 }
 
-// Base health per level — matches WynnBuilder's levelToHPBase: 5*level + 5
+// Base health per level -- matches WynnBuilder's levelToHPBase: 5*level + 5
 export function getBaseHealth(level: number): number {
   const clamped = Math.max(1, Math.min(106, level))
   return 5 * clamped + 5
+}
+
+// Class defense values from WynnBuilder: classDefenseMultipliers
+// defMult = (2 - classDef), so shaman gets 1.40x EHP, archer 1.30x, mage 1.20x, warrior/assassin 1.0x
+const CLASS_DEFENSE_VALUES: Record<string, number> = {
+  relik: 0.60, bow: 0.70, wand: 0.80, dagger: 1.0, spear: 1.0,
 }
 
 // Merge stats from all equipped items
@@ -62,6 +106,10 @@ export function mergeEquipmentStats(
   equipment: Record<EquipmentSlot, Item | null>,
   powders: Record<EquipmentSlot, PowderAssignment[]>,
   level: number,
+  skillPoints?: SkillPoints,
+  weaponType?: string,                    // 'spear', 'bow', 'wand', 'dagger', 'relik'
+  defMultMap?: Record<string, number>,    // from ability tree defMult entries
+  sets?: ItemSet[],                       // item set definitions for set bonus calculation
 ): MergedStats {
   const stats: MergedStats = {
     health: getBaseHealth(level),
@@ -71,11 +119,22 @@ export function mergeEquipmentStats(
     waterDefense: 0,
     fireDefense: 0,
     airDefense: 0,
+    earthDefenseFinal: 0,
+    thunderDefenseFinal: 0,
+    waterDefenseFinal: 0,
+    fireDefenseFinal: 0,
+    airDefenseFinal: 0,
     ehpEarth: 0,
     ehpThunder: 0,
     ehpWater: 0,
     ehpFire: 0,
     ehpAir: 0,
+    ehp: 0,
+    ehpNoAgi: 0,
+    defPercent: 0,
+    agiPercent: 0,
+    hpr: 0,
+    ehpr: 0,
     skillBonuses: { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 },
     identifications: {},
     setBonuses: {},
@@ -106,40 +165,130 @@ export function mergeEquipmentStats(
       }
     }
 
-    // Merge identifications (use max roll for display)
+    // Merge identifications (use base value for calculations; base is the original unrolled value)
     for (const id of item.identifications) {
-      stats.identifications[id.name] = (stats.identifications[id.name] || 0) + id.max
+      stats.identifications[id.name] = (stats.identifications[id.name] || 0) + (id.base ?? id.max)
     }
 
-    // Add powder defense bonuses
+    // Add powder defense bonuses (armor only)
     const slotPowders = powders[slot] || []
     for (const powder of slotPowders) {
       const powderData = POWDER_DATA[powder.element]?.[powder.tier - 1]
       if (!powderData) continue
 
-      // Armor powders add defense
+      // Armor powders add defense to this element and subtract from previous element in ETWFA cycle
       if (item.category === 'armor') {
         const defKey = `${powder.element}Defense` as keyof MergedStats
+        const prevElem = POWDER_PREV_ELEMENT[powder.element]
+        const prevDefKey = `${prevElem}Defense` as keyof MergedStats
         if (typeof stats[defKey] === 'number') {
           (stats[defKey] as number) += powderData.defense
+        }
+        if (typeof stats[prevDefKey] === 'number') {
+          (stats[prevDefKey] as number) -= powderData.defMinus
         }
       }
     }
   }
 
-  // healthBonus is a raw HP identification (flat HP bonus/penalty) — add directly to total HP
+  // Apply set bonuses
+  if (sets && sets.length > 0) {
+    // Count equipped items per set
+    const setCounts = new Map<string, number>()
+    for (const slot of slots) {
+      const item = equipment[slot]
+      if (item?.set) {
+        setCounts.set(item.set, (setCounts.get(item.set) || 0) + 1)
+      }
+    }
+
+    // Apply active bonuses
+    for (const [setName, count] of setCounts) {
+      const setData = sets.find(s => s.name === setName)
+      if (!setData) continue
+      const bonuses = getActiveSetBonuses(setData, count)
+      for (const [stat, value] of Object.entries(bonuses)) {
+        stats.identifications[stat] = (stats.identifications[stat] || 0) + value
+        stats.setBonuses[stat] = (stats.setBonuses[stat] || 0) + value
+      }
+    }
+  }
+
+  // healthBonus is a raw HP identification (flat HP bonus/penalty) -- add directly to total HP
   const healthBonusFlat = stats.identifications['healthBonus'] || 0
   stats.healthBonus = healthBonusFlat
   if (healthBonusFlat !== 0) {
     stats.health += healthBonusFlat
   }
 
-  // Compute EHP per element
-  stats.ehpEarth = calculateEHP(stats.health, defenseToPercent(stats.earthDefense))
-  stats.ehpThunder = calculateEHP(stats.health, defenseToPercent(stats.thunderDefense))
-  stats.ehpWater = calculateEHP(stats.health, defenseToPercent(stats.waterDefense))
-  stats.ehpFire = calculateEHP(stats.health, defenseToPercent(stats.fireDefense))
-  stats.ehpAir = calculateEHP(stats.health, defenseToPercent(stats.airDefense))
+  // --- Compute final elemental defenses (raw + % modifiers from IDs) ---
+  const rDefPct = stats.identifications['rDefPct'] || 0 // rainbow defense %
+  for (const elem of ELEMENTS) {
+    const rawDefKey = `${elem}Defense` as keyof MergedStats
+    const finalDefKey = `${elem}DefenseFinal` as keyof MergedStats
+    const rawDef = stats[rawDefKey] as number
+    // Element-specific defence % IDs use British spelling (earthDefence, etc.)
+    const elemDefPct = stats.identifications[`${elem}Defence`] || 0
+    const finalDef = rawToPctUncapped(rawDef, (elemDefPct + rDefPct) / 100)
+    ;(stats[finalDefKey] as number) = Math.round(finalDef)
+  }
+
+  // --- WynnBuilder EHP formula (skillpoint-based) ---
+  // Default skill points if not provided (backwards compatibility)
+  const sp = skillPoints ?? { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
+
+  // WynnBuilder formula from builder_graph.js getDefenseStats()
+  const def_pct = skillPointsToPercentage(sp.defense) * 0.867
+  const agi_pct = skillPointsToPercentage(sp.agility) * 0.951
+
+  stats.defPercent = def_pct * 100
+  stats.agiPercent = agi_pct * 100
+
+  // Total HP (clamped to minimum 5)
+  let totalHp = stats.health
+  if (totalHp < 5) totalHp = 5
+
+  // classDef from weapon type (shaman=0.60, archer=0.70, mage=0.80, warrior/assassin=1.0)
+  // defMult = (2 - classDef), then further reduced by ability tree defMult entries
+  const classDef = weaponType ? (CLASS_DEFENSE_VALUES[weaponType] ?? 1) : 1
+  let defMult = 2 - classDef
+  if (defMultMap) {
+    for (const v of Object.values(defMultMap)) {
+      defMult *= (1 - v / 100)
+    }
+  }
+
+  // agiDef = 90 (WynnBuilder build.js:93 -- statMap.set("agiDef", 90))
+  const agiDef = 90
+  const agi_reduction = (100 - agiDef) / 100
+
+  // EHP divisor (used for both EHP and EHPR)
+  // ehp = totalHp / (agi_reduction * agi_pct + (1 - agi_pct) * (1 - def_pct)) / defMult
+  const ehpDivisor = (agi_reduction * agi_pct + (1 - agi_pct) * (1 - def_pct)) * defMult
+
+  // EHP with agility
+  stats.ehp = ehpDivisor > 0 ? Math.round(totalHp / ehpDivisor) : totalHp
+  // EHP without agility (defense only)
+  const ehpNoAgiDivisor = (1 - def_pct) * defMult
+  stats.ehpNoAgi = ehpNoAgiDivisor > 0 ? Math.round(totalHp / ehpNoAgiDivisor) : totalHp
+
+  // --- Per-element EHP (combines skillpoint-based EHP divisor with elemental defense) ---
+  for (const elem of ELEMENTS) {
+    const finalDefKey = `${elem}DefenseFinal` as keyof MergedStats
+    const ehpKey = `ehp${elem.charAt(0).toUpperCase()}${elem.slice(1)}` as keyof MergedStats
+    const elemDefPct = defenseToPercent(stats[finalDefKey] as number)
+    const clampedElemDef = Math.min(0.9999, elemDefPct)
+    const combinedDivisor = ehpDivisor * (1 - clampedElemDef)
+    ;(stats[ehpKey] as number) = combinedDivisor > 0 ? Math.round(totalHp / combinedDivisor) : totalHp
+  }
+
+  // --- HPR / EHPR ---
+  const hprRaw = stats.identifications['rawHealthRegen'] || 0
+  const hprPct = stats.identifications['healthRegen'] || 0
+  const totalHpr = rawToPct(hprRaw, hprPct / 100)
+  stats.hpr = Math.round(totalHpr)
+  // EHPR uses same divisor as EHP
+  stats.ehpr = ehpDivisor > 0 ? Math.round(totalHpr / ehpDivisor) : Math.round(totalHpr)
 
   return stats
 }
@@ -186,7 +335,7 @@ export function elementToDefenseKey(element: Element): string {
   return `${element}Defense`
 }
 
-// Raw (flat) identification names — based on parser.ts idMap isRaw flags.
+// Raw (flat) identification names -- based on parser.ts idMap isRaw flags.
 // These are NOT percentage stats (no % suffix in display).
 const RAW_STAT_NAMES = new Set([
   'rawSpellDamage', 'rawMainAttackDamage', 'rawDamage',

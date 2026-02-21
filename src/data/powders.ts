@@ -1,4 +1,4 @@
-// Wynncraft powder data
+// Wynncraft powder data — exact values from WynnBuilder's powders.js
 
 import type { Element } from './items'
 
@@ -6,12 +6,13 @@ export interface PowderTier {
   element: Element
   tier: number // 1-6
   name: string
-  // Weapon effects (added to damage)
+  // Weapon effects
   minDamage: number
   maxDamage: number
-  // Armor effects (added to defense)
-  defense: number
-  defenseConversion: number // % of health converted
+  convert: number // conversion % (neutral → elemental)
+  // Armor effects
+  defense: number // defPlus: added to this element
+  defMinus: number // subtracted from previous element in ETWFA cycle
   // Special effect at tier 4+
   specialMin?: number
   specialMax?: number
@@ -23,47 +24,58 @@ export interface PowderSpecial {
   description: string
 }
 
-// Powder data by element and tier
+// Element cycle for defense penalties: Earth→Air, Thunder→Earth, Water→Thunder, Fire→Water, Air→Fire
+// i.e. previous element = ELEMENT_ORDER[(idx + 4) % 5]
+export const POWDER_PREV_ELEMENT: Record<Element, Element> = {
+  earth: 'air',
+  thunder: 'earth',
+  water: 'thunder',
+  fire: 'water',
+  air: 'fire',
+}
+
+// Powder data by element and tier — exact WynnBuilder values
+// WynnBuilder format: [dmgMin, dmgMax, convert%, defPlus, defMinus]
 export const POWDER_DATA: Record<Element, PowderTier[]> = {
   earth: [
-    { element: 'earth', tier: 1, name: 'Earth I', minDamage: 3, maxDamage: 6, defense: 2, defenseConversion: 0 },
-    { element: 'earth', tier: 2, name: 'Earth II', minDamage: 5, maxDamage: 8, defense: 4, defenseConversion: 0 },
-    { element: 'earth', tier: 3, name: 'Earth III', minDamage: 6, maxDamage: 10, defense: 8, defenseConversion: 0 },
-    { element: 'earth', tier: 4, name: 'Earth IV', minDamage: 8, maxDamage: 14, defense: 14, defenseConversion: 0, specialMin: 50, specialMax: 120 },
-    { element: 'earth', tier: 5, name: 'Earth V', minDamage: 11, maxDamage: 16, defense: 22, defenseConversion: 0, specialMin: 80, specialMax: 160 },
-    { element: 'earth', tier: 6, name: 'Earth VI', minDamage: 13, maxDamage: 18, defense: 30, defenseConversion: 0, specialMin: 100, specialMax: 200 },
+    { element: 'earth', tier: 1, name: 'Earth I', minDamage: 3, maxDamage: 6, convert: 17, defense: 2, defMinus: 1 },
+    { element: 'earth', tier: 2, name: 'Earth II', minDamage: 5, maxDamage: 8, convert: 21, defense: 4, defMinus: 2 },
+    { element: 'earth', tier: 3, name: 'Earth III', minDamage: 6, maxDamage: 10, convert: 25, defense: 8, defMinus: 3 },
+    { element: 'earth', tier: 4, name: 'Earth IV', minDamage: 7, maxDamage: 10, convert: 31, defense: 14, defMinus: 5, specialMin: 50, specialMax: 120 },
+    { element: 'earth', tier: 5, name: 'Earth V', minDamage: 9, maxDamage: 11, convert: 38, defense: 22, defMinus: 9, specialMin: 80, specialMax: 160 },
+    { element: 'earth', tier: 6, name: 'Earth VI', minDamage: 11, maxDamage: 13, convert: 46, defense: 30, defMinus: 13, specialMin: 100, specialMax: 200 },
   ],
   thunder: [
-    { element: 'thunder', tier: 1, name: 'Thunder I', minDamage: 1, maxDamage: 8, defense: 1, defenseConversion: 0 },
-    { element: 'thunder', tier: 2, name: 'Thunder II', minDamage: 1, maxDamage: 12, defense: 2, defenseConversion: 0 },
-    { element: 'thunder', tier: 3, name: 'Thunder III', minDamage: 2, maxDamage: 15, defense: 3, defenseConversion: 0 },
-    { element: 'thunder', tier: 4, name: 'Thunder IV', minDamage: 3, maxDamage: 20, defense: 5, defenseConversion: 0, specialMin: 60, specialMax: 140 },
-    { element: 'thunder', tier: 5, name: 'Thunder V', minDamage: 4, maxDamage: 24, defense: 9, defenseConversion: 0, specialMin: 100, specialMax: 180 },
-    { element: 'thunder', tier: 6, name: 'Thunder VI', minDamage: 5, maxDamage: 28, defense: 13, defenseConversion: 0, specialMin: 120, specialMax: 220 },
+    { element: 'thunder', tier: 1, name: 'Thunder I', minDamage: 1, maxDamage: 8, convert: 9, defense: 3, defMinus: 1 },
+    { element: 'thunder', tier: 2, name: 'Thunder II', minDamage: 1, maxDamage: 12, convert: 11, defense: 5, defMinus: 1 },
+    { element: 'thunder', tier: 3, name: 'Thunder III', minDamage: 2, maxDamage: 15, convert: 13, defense: 9, defMinus: 2 },
+    { element: 'thunder', tier: 4, name: 'Thunder IV', minDamage: 3, maxDamage: 15, convert: 17, defense: 14, defMinus: 4, specialMin: 60, specialMax: 140 },
+    { element: 'thunder', tier: 5, name: 'Thunder V', minDamage: 4, maxDamage: 17, convert: 22, defense: 20, defMinus: 7, specialMin: 100, specialMax: 180 },
+    { element: 'thunder', tier: 6, name: 'Thunder VI', minDamage: 5, maxDamage: 20, convert: 28, defense: 28, defMinus: 10, specialMin: 120, specialMax: 220 },
   ],
   water: [
-    { element: 'water', tier: 1, name: 'Water I', minDamage: 3, maxDamage: 4, defense: 3, defenseConversion: 0 },
-    { element: 'water', tier: 2, name: 'Water II', minDamage: 4, maxDamage: 7, defense: 5, defenseConversion: 0 },
-    { element: 'water', tier: 3, name: 'Water III', minDamage: 5, maxDamage: 9, defense: 9, defenseConversion: 0 },
-    { element: 'water', tier: 4, name: 'Water IV', minDamage: 6, maxDamage: 12, defense: 14, defenseConversion: 0, specialMin: 40, specialMax: 100 },
-    { element: 'water', tier: 5, name: 'Water V', minDamage: 8, maxDamage: 14, defense: 21, defenseConversion: 0, specialMin: 70, specialMax: 140 },
-    { element: 'water', tier: 6, name: 'Water VI', minDamage: 10, maxDamage: 16, defense: 28, defenseConversion: 0, specialMin: 90, specialMax: 180 },
+    { element: 'water', tier: 1, name: 'Water I', minDamage: 3, maxDamage: 4, convert: 13, defense: 3, defMinus: 1 },
+    { element: 'water', tier: 2, name: 'Water II', minDamage: 4, maxDamage: 6, convert: 15, defense: 6, defMinus: 1 },
+    { element: 'water', tier: 3, name: 'Water III', minDamage: 5, maxDamage: 8, convert: 17, defense: 11, defMinus: 2 },
+    { element: 'water', tier: 4, name: 'Water IV', minDamage: 6, maxDamage: 8, convert: 21, defense: 18, defMinus: 4, specialMin: 40, specialMax: 100 },
+    { element: 'water', tier: 5, name: 'Water V', minDamage: 7, maxDamage: 10, convert: 26, defense: 28, defMinus: 7, specialMin: 70, specialMax: 140 },
+    { element: 'water', tier: 6, name: 'Water VI', minDamage: 9, maxDamage: 11, convert: 32, defense: 40, defMinus: 10, specialMin: 90, specialMax: 180 },
   ],
   fire: [
-    { element: 'fire', tier: 1, name: 'Fire I', minDamage: 2, maxDamage: 5, defense: 2, defenseConversion: 0 },
-    { element: 'fire', tier: 2, name: 'Fire II', minDamage: 4, maxDamage: 8, defense: 3, defenseConversion: 0 },
-    { element: 'fire', tier: 3, name: 'Fire III', minDamage: 5, maxDamage: 10, defense: 5, defenseConversion: 0 },
-    { element: 'fire', tier: 4, name: 'Fire IV', minDamage: 7, maxDamage: 14, defense: 9, defenseConversion: 0, specialMin: 70, specialMax: 130 },
-    { element: 'fire', tier: 5, name: 'Fire V', minDamage: 9, maxDamage: 17, defense: 14, defenseConversion: 0, specialMin: 110, specialMax: 170 },
-    { element: 'fire', tier: 6, name: 'Fire VI', minDamage: 11, maxDamage: 20, defense: 20, defenseConversion: 0, specialMin: 130, specialMax: 210 },
+    { element: 'fire', tier: 1, name: 'Fire I', minDamage: 2, maxDamage: 5, convert: 14, defense: 3, defMinus: 1 },
+    { element: 'fire', tier: 2, name: 'Fire II', minDamage: 4, maxDamage: 8, convert: 16, defense: 5, defMinus: 2 },
+    { element: 'fire', tier: 3, name: 'Fire III', minDamage: 5, maxDamage: 9, convert: 19, defense: 9, defMinus: 3 },
+    { element: 'fire', tier: 4, name: 'Fire IV', minDamage: 6, maxDamage: 9, convert: 24, defense: 16, defMinus: 5, specialMin: 70, specialMax: 130 },
+    { element: 'fire', tier: 5, name: 'Fire V', minDamage: 8, maxDamage: 10, convert: 30, defense: 25, defMinus: 9, specialMin: 110, specialMax: 170 },
+    { element: 'fire', tier: 6, name: 'Fire VI', minDamage: 10, maxDamage: 12, convert: 37, defense: 36, defMinus: 13, specialMin: 130, specialMax: 210 },
   ],
   air: [
-    { element: 'air', tier: 1, name: 'Air I', minDamage: 2, maxDamage: 6, defense: 1, defenseConversion: 0 },
-    { element: 'air', tier: 2, name: 'Air II', minDamage: 3, maxDamage: 10, defense: 2, defenseConversion: 0 },
-    { element: 'air', tier: 3, name: 'Air III', minDamage: 4, maxDamage: 12, defense: 4, defenseConversion: 0 },
-    { element: 'air', tier: 4, name: 'Air IV', minDamage: 5, maxDamage: 16, defense: 7, defenseConversion: 0, specialMin: 50, specialMax: 120 },
-    { element: 'air', tier: 5, name: 'Air V', minDamage: 7, maxDamage: 19, defense: 11, defenseConversion: 0, specialMin: 80, specialMax: 160 },
-    { element: 'air', tier: 6, name: 'Air VI', minDamage: 8, maxDamage: 22, defense: 16, defenseConversion: 0, specialMin: 100, specialMax: 200 },
+    { element: 'air', tier: 1, name: 'Air I', minDamage: 2, maxDamage: 6, convert: 11, defense: 3, defMinus: 1 },
+    { element: 'air', tier: 2, name: 'Air II', minDamage: 3, maxDamage: 10, convert: 14, defense: 6, defMinus: 2 },
+    { element: 'air', tier: 3, name: 'Air III', minDamage: 4, maxDamage: 11, convert: 17, defense: 10, defMinus: 3 },
+    { element: 'air', tier: 4, name: 'Air IV', minDamage: 5, maxDamage: 11, convert: 22, defense: 16, defMinus: 5, specialMin: 50, specialMax: 120 },
+    { element: 'air', tier: 5, name: 'Air V', minDamage: 7, maxDamage: 12, convert: 28, defense: 24, defMinus: 9, specialMin: 80, specialMax: 160 },
+    { element: 'air', tier: 6, name: 'Air VI', minDamage: 8, maxDamage: 14, convert: 35, defense: 34, defMinus: 13, specialMin: 100, specialMax: 200 },
   ],
 }
 

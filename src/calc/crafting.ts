@@ -224,7 +224,7 @@ export function calculateCraft(
   // --- Apply matmult to durability/duration and set hp/nDam per category ---
   // WynnBuilder: consumables get duration scaled, non-consumables get durability scaled
   if (isConsumable) {
-    // Consumable: allNone gets hp and uses basicDuration
+    // Consumable: allNone gets hp and resets duration to basicDuration
     if (allNone) {
       hp = Math.floor(high * matmult)
       hpLow = Math.floor(low * matmult)
@@ -233,12 +233,10 @@ export function calculateCraft(
         max: recipe.basicDuration.maximum,
       }
     }
-    // Duration scaled by matmult (for non-allNone, this is the regular duration)
-    if (!allNone) {
-      duration = {
-        min: Math.round(duration.min * matmult),
-        max: Math.round(duration.max * matmult),
-      }
+    // Duration always scaled by matmult (matches WynnBuilder — applies to both allNone and regular)
+    duration = {
+      min: Math.round(duration.min * matmult),
+      max: Math.round(duration.max * matmult),
     }
     // Consumable durability is NOT matmult-scaled
   } else {

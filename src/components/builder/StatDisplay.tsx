@@ -2,8 +2,11 @@ import { useMemo } from 'react'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
 import { mergeEquipmentStats, getStatDisplayName } from '../../calc/stats'
+import { applyAtreeEffects } from '../../calc/atreeEffects'
+import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
 import type { Element } from '../../data/items'
+import type { AbilityNode } from '../../data/atree'
 import { POWDER_DATA, POWDER_SPECIALS_WEAPON, POWDER_SPECIALS_ARMOR } from '../../data/powders'
 
 interface DefenseStat {
@@ -107,10 +110,47 @@ export function StatDisplay() {
   const equipment = useBuildStore((s) => s.equipment)
   const powders = useBuildStore((s) => s.powders)
   const level = useBuildStore((s) => s.level)
+  const skillPoints = useBuildStore((s) => s.skillPoints)
+  const guildTomeSP = useBuildStore((s) => s.guildTomeSkillPoints)
+  const sets = useDataStore((s) => s.sets) || []
 
+  const classType = useBuildStore((s) => s.classType)
+  const activeAbilityNodeIds = useBuildStore((s) => s.activeAbilityNodes)
+  const atreeData = useDataStore((s) => s.atreeData)
+
+  const weapon = equipment.weapon
+  const weaponType = weapon?.type // 'spear', 'bow', 'wand', 'dagger', 'relik'
+
+  // First pass: get item-based stats including skillBonuses (no skillPoints needed for this)
+  const baseStats = useMemo(
+    () => mergeEquipmentStats(equipment, powders, level, undefined, weaponType, undefined, sets),
+    [equipment, powders, level, weaponType, sets]
+  )
+
+  // Compute effective skill points (manual + item bonuses + guild tomes)
+  const effectiveSP = useMemo(() => ({
+    strength: skillPoints.strength + baseStats.skillBonuses.strength + guildTomeSP.strength,
+    dexterity: skillPoints.dexterity + baseStats.skillBonuses.dexterity + guildTomeSP.dexterity,
+    intelligence: skillPoints.intelligence + baseStats.skillBonuses.intelligence + guildTomeSP.intelligence,
+    defense: skillPoints.defense + baseStats.skillBonuses.defense + guildTomeSP.defense,
+    agility: skillPoints.agility + baseStats.skillBonuses.agility + guildTomeSP.agility,
+  }), [skillPoints, baseStats.skillBonuses, guildTomeSP])
+
+  // Resolve active ability nodes and compute defMult from atree
+  const atreeDefMult = useMemo(() => {
+    const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
+    const nodes = atreeData[classKey] || []
+    const nodeById = new Map(nodes.map((n: AbilityNode) => [n.id, n]))
+    const activeNodes = activeAbilityNodeIds.map(id => nodeById.get(id)).filter(Boolean) as AbilityNode[]
+    const preScaleStats: Record<string, number> = { ...baseStats.identifications }
+    const { defMult } = applyAtreeEffects(classType, activeNodes, preScaleStats)
+    return defMult
+  }, [classType, activeAbilityNodeIds, atreeData, baseStats.identifications])
+
+  // Full stats with EHP computed using effective skill points and atree defMult
   const stats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level),
-    [equipment, powders, level]
+    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, atreeDefMult, sets),
+    [equipment, powders, level, effectiveSP, weaponType, atreeDefMult, sets]
   )
 
   const activeSpecials = useMemo(() => getActiveSpecials(powders), [powders])
@@ -167,11 +207,33 @@ export function StatDisplay() {
             <span className="text-2xl font-bold text-green-400">{stats.health.toLocaleString()}</span>
             <span className="text-sm text-text-muted">HP</span>
           </div>
-          <div className="text-right">
-            <div className="text-xs text-text-muted">min EHP</div>
-            <div className="text-sm font-bold text-blue-400">{minEhp.toLocaleString()}</div>
+          <div className="flex items-center gap-4">
+            <div className="text-right">
+              <div className="text-xs text-text-muted">EHP</div>
+              <div className="text-sm font-bold text-blue-400">{stats.ehp.toLocaleString()}</div>
+            </div>
+            <div className="text-right">
+              <div className="text-xs text-text-muted">min EHP</div>
+              <div className="text-sm font-bold text-blue-400">{minEhp.toLocaleString()}</div>
+            </div>
           </div>
         </div>
+        {(stats.hpr !== 0) && (
+          <div className="flex items-center justify-between mt-1 pt-1 border-t border-white/5">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-text-muted">HPR</span>
+              <span className="text-xs font-mono" style={{ color: stats.hpr > 0 ? '#55FF55' : '#FF5555' }}>
+                {stats.hpr > 0 ? '+' : ''}{stats.hpr}/s
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-text-muted">EHPR</span>
+              <span className="text-xs font-mono" style={{ color: stats.ehpr > 0 ? '#55FF55' : '#FF5555' }}>
+                {stats.ehpr > 0 ? '+' : ''}{stats.ehpr}/s
+              </span>
+            </div>
+          </div>
+        )}
       </GlassCard>
 
       {/* Defense + EHP */}

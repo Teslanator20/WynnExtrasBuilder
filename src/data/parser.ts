@@ -183,6 +183,18 @@ function normalizeAttackSpeed(spd?: string): AttackSpeed {
   }
 }
 
+// WynnBuilder's idRound: rounds to nearest int, but if result is 0 returns sign of original
+export function idRound(val: number): number {
+  const rounded = Math.round(val)
+  return rounded === 0 ? Math.sign(val) : rounded
+}
+
+// Spell cost IDs where negative values are beneficial (reversed polarity)
+export const REVERSED_IDS = new Set([
+  'spPct1', 'spRaw1', 'spPct2', 'spRaw2',
+  'spPct3', 'spRaw3', 'spPct4', 'spRaw4',
+])
+
 // Extract identifications from raw item
 function extractIdentifications(raw: RawItem): Identification[] {
   const ids: Identification[] = []
@@ -249,12 +261,33 @@ function extractIdentifications(raw: RawItem): Identification[] {
     if (val && val !== 0) {
       // fixID means the item has fixed (non-variable) identifications
       const isFixed = raw.fixID === true
-      ids.push({
-        name,
-        min: isFixed ? val : Math.ceil(val * 0.3),
-        max: val,
-        raw: isRaw,
-      })
+      if (isFixed) {
+        ids.push({ name, min: val, max: val, base: val, raw: isRaw })
+      } else {
+        const isReversed = REVERSED_IDS.has(rawKey)
+        // Positive identification: val > 0 XOR reversed
+        // For positive IDs: higher roll is better, max = idRound(base * 1.3), min = idRound(base * 0.3)
+        // For negative IDs: lower roll (more negative) is worse, higher (less negative) is better
+        //   min (worst) = idRound(base * 1.3), max (best) = idRound(base * 0.7)
+        const isPositiveId = (val > 0) !== isReversed
+        if (isPositiveId) {
+          ids.push({
+            name,
+            min: idRound(val * 0.3),
+            max: idRound(val * 1.3),
+            base: val,
+            raw: isRaw,
+          })
+        } else {
+          ids.push({
+            name,
+            min: idRound(val * 1.3), // worst roll (more negative)
+            max: idRound(val * 0.7), // best roll (less negative)
+            base: val,
+            raw: isRaw,
+          })
+        }
+      }
     }
   }
 
@@ -317,6 +350,7 @@ export function parseItem(raw: RawItem): Item {
     restriction: raw.restrict as Item['restriction'],
     lore: raw.lore,
     majorIds: raw.majorIds,
+    fixedID: raw.fixID === true ? true : undefined,
     id: raw.id || 0,
   }
 }

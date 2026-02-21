@@ -2,6 +2,7 @@ import type { Item, Element, SkillPoints } from '../../data/items'
 import { RARITY_COLORS } from '../../theme/colors'
 import { getAttackSpeedDisplay } from '../../data/items'
 import { isPercentageStat, getStatDisplayName } from '../../calc/stats'
+import { getRerollCost } from '../../utils/format'
 
 const ELEMENT_COLORS: Record<Element | 'neutral', string> = {
   neutral: '#DDDDDD',
@@ -237,6 +238,16 @@ export function ItemTooltip({ item, effectiveSP }: ItemTooltipProps) {
           <span className="text-red-400">{item.restriction}</span>
         )}
       </div>
+
+      {/* Reroll cost */}
+      {!item.fixedID && (() => {
+        const cost = getRerollCost(item.rarity, item.level)
+        return cost !== null ? (
+          <div className="text-text-dim mt-1">
+            Reroll: <span className="text-emerald-400">{cost}</span> <span className="text-text-dim">emeralds</span>
+          </div>
+        ) : null
+      })()}
     </div>
   )
 }

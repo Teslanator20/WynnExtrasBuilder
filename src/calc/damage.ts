@@ -44,6 +44,27 @@ export const ELEMENT_TO_SKILL: Record<Element, keyof SkillPoints> = {
 // Element order matching WynnBuilder's skp_elements
 const ELEMENT_ORDER: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
 
+// Element char codes used in WynnBuilder IDs: n=neutral, e=earth, t=thunder, w=water, f=fire, a=air
+const ELEM_CHARS = ['n', 'e', 't', 'w', 'f', 'a']
+
+// Class defense multipliers from WynnBuilder's classDefenseMultipliers
+export const CLASS_DEFENSE_MULT: Record<string, number> = {
+  relik: 0.60,
+  bow: 0.70,
+  wand: 0.80,
+  dagger: 1.0,
+  spear: 1.0,
+}
+
+// Weapon type to class mapping
+export const CLASS_TO_WEAPON: Record<string, string> = {
+  warrior: 'spear',
+  archer: 'bow',
+  mage: 'wand',
+  assassin: 'dagger',
+  shaman: 'relik',
+}
+
 // WynnBuilder round_near from utils.js
 export function round_near(value: number): number {
   const eps = 0.00000001
@@ -74,9 +95,30 @@ export interface DamageResult {
   attackSpeedMultiplier: number
 }
 
+export interface SpellPart {
+  name: string
+  type?: 'damage' | 'heal' | 'total' // default 'damage'
+  multipliers?: [number, number, number, number, number, number] // for damage
+  power?: number // for heal (fraction of max HP, e.g. 0.10 = 10%)
+  hits?: Record<string, number> // for total aggregation (subpart_name -> hit_count)
+  use_str?: boolean // default true; false = no strength boost or crit
+  display?: boolean // default true; false = hidden part
+}
+
+export interface SpellDefinition {
+  name: string
+  base_spell: number // 0=melee, 1-4=spells
+  parts: SpellPart[]
+  display: string
+  manaCost: number // base mana/focus cost (0 = free)
+  use_atkspd?: boolean // default true; false = skip attack speed multiplier
+  scaling?: 'melee' | 'spell' // default 'spell'; determines sdPct vs mdPct
+}
+
 export interface SpellDamageResult {
   spellName: string
   spellMultiplier: number
+  type: 'damage' | 'heal'
   neutral: DamageRange
   earth: DamageRange
   thunder: DamageRange
@@ -89,6 +131,104 @@ export interface SpellDamageResult {
   critTotalMin: number
   critTotalMax: number
   critTotalAvg: number
+  healAmount: number
+}
+
+// Element index mapping: 0=earth, 1=thunder, 2=water, 3=fire, 4=air
+// In ELEMENT_ORDER array. In damages array: 0=neutral, 1=earth, 2=thunder, 3=water, 4=fire, 5=air
+const ELEMENT_TO_IDX: Record<Element, number> = {
+  earth: 0,
+  thunder: 1,
+  water: 2,
+  fire: 3,
+  air: 4,
+}
+
+/**
+ * Apply weapon powders using WynnBuilder's calc_weapon_powder algorithm.
+ * Groups powders by element, then for each group in order:
+ *   1. Converts neutral damage proportionally (capped by remaining neutral)
+ *   2. Adds flat powder damage
+ *
+ * Returns modified damages array and present-elements array.
+ */
+function applyWeaponPowders(
+  damages: [number, number][],
+  powders: PowderAssignment[],
+  ingredPowders?: number[], // WynnBuilder pid values (0-29) from crafted ingredient slots
+): { damages: [number, number][]; present: boolean[] } {
+  // Group powders by element in application order
+  const applyOrder: number[] = []
+  const applyMap = new Map<number, { conv: number; min: number; max: number }>()
+
+  for (const powder of powders) {
+    const pData = POWDER_DATA[powder.element]?.[powder.tier - 1]
+    if (!pData) continue
+    const elemIdx = ELEMENT_TO_IDX[powder.element] // 0-4
+    const conversionRatio = pData.convert / 100
+
+    if (applyMap.has(elemIdx)) {
+      const info = applyMap.get(elemIdx)!
+      info.conv += conversionRatio
+      info.min += pData.minDamage
+      info.max += pData.maxDamage
+    } else {
+      applyMap.set(elemIdx, { conv: conversionRatio, min: pData.minDamage, max: pData.maxDamage })
+      applyOrder.push(elemIdx)
+    }
+  }
+
+  // Crafted ingredient powder half-bonuses (WynnBuilder powders.js lines 184-211)
+  // Each ingredient powder contributes half its min, max, and convert ratio.
+  if (ingredPowders && ingredPowders.length > 0) {
+    const ELEM_KEYS: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
+    for (const p of ingredPowders) {
+      const elemIdx = (p / 6) | 0    // integer division: 0=earth,1=thunder,...,4=air
+      const tier = (p % 6) + 1       // 1-6
+      const pData = POWDER_DATA[ELEM_KEYS[elemIdx]]?.[tier - 1]
+      if (!pData) continue
+
+      const halfMin = Math.floor(pData.minDamage / 2)
+      const halfMax = Math.floor(pData.maxDamage / 2)
+      const halfConv = pData.convert / 100 / 2
+
+      if (applyMap.has(elemIdx)) {
+        const info = applyMap.get(elemIdx)!
+        info.conv += halfConv
+        info.min += halfMin
+        info.max += halfMax
+      } else {
+        applyMap.set(elemIdx, { conv: halfConv, min: halfMin, max: halfMax })
+        applyOrder.push(elemIdx)
+      }
+    }
+  }
+
+  // Track remaining neutral for conversion
+  const neutralRemaining: [number, number] = [damages[0][0], damages[0][1]]
+
+  // Apply each element's accumulated conversion + flat bonus
+  for (const elemIdx of applyOrder) {
+    const info = applyMap.get(elemIdx)!
+    const damIdx = elemIdx + 1 // offset by 1 because damages[0] = neutral
+
+    const minDiff = Math.min(neutralRemaining[0], info.conv * neutralRemaining[0])
+    const maxDiff = Math.min(neutralRemaining[1], info.conv * neutralRemaining[1])
+
+    neutralRemaining[0] -= minDiff
+    neutralRemaining[1] -= maxDiff
+
+    damages[damIdx][0] += minDiff + info.min
+    damages[damIdx][1] += maxDiff + info.max
+  }
+
+  // Update neutral to remaining
+  damages[0] = neutralRemaining
+
+  // Track which elements are present (have nonzero damage)
+  const present = damages.map(d => d[0] !== 0 || d[1] !== 0)
+
+  return { damages, present }
 }
 
 // Calculate melee damage using exact WynnBuilder pipeline
@@ -97,6 +237,8 @@ export function calculateMeleeDamage(
   skillPoints: SkillPoints,
   identifications: Record<string, number>,
   powders: PowderAssignment[],
+  damMult?: Record<string, number>,
+  ingredPowders?: number[],
 ): DamageResult | null {
   if (!weapon.damage || !weapon.attackSpeed) return null
 
@@ -113,29 +255,27 @@ export function calculateMeleeDamage(
     [weapon.damage.air?.min ?? 0, weapon.damage.air?.max ?? 0],
   ]
 
-  // Add powder damages to weapon elements
-  for (const powder of powders) {
-    const pData = POWDER_DATA[powder.element]?.[powder.tier - 1]
-    if (!pData) continue
-    const elemIdx = ELEMENT_ORDER.indexOf(powder.element) + 1 // +1 for neutral offset
-    baseDamages[elemIdx][0] += pData.minDamage
-    baseDamages[elemIdx][1] += pData.maxDamage
-  }
+  // Apply weapon powders with neutral conversion (+ ingredient half-bonuses for crafted)
+  const { damages, present } = applyWeaponPowders(baseDamages, powders, ingredPowders)
 
-  // Track which elements are present
-  const present = baseDamages.map(d => d[0] !== 0 || d[1] !== 0)
+  // 3. (Attack speed NOT applied to per-hit damages — WynnBuilder melee uses use_atkspd: false)
+  // DPS is computed at the end as perHitAvg * speedMultiplier.
 
-  // 2. Neutral conversion = 100% (melee uses 100% neutral, no elemental conversion)
-  const damages: [number, number][] = baseDamages.map(d => [...d] as [number, number])
-
-  // 3. Apply attack speed multiplier
+  // 4. Additive damage bonuses (DamAddMin/DamAddMax per element)
   for (let i = 0; i < 6; i++) {
-    damages[i][0] *= speedMultiplier
-    damages[i][1] *= speedMultiplier
+    if (present[i]) {
+      const ec = ELEM_CHARS[i]
+      damages[i][0] += identifications[`${ec}DamAddMin`] || 0
+      damages[i][1] += identifications[`${ec}DamAddMax`] || 0
+    }
   }
-
-  // 4. Additive damage (nDamAddMin etc. - from ability tree, not typically in basic items)
-  // Skip for basic melee - ability tree handles this
+  // Global additive damage
+  for (let i = 0; i < 6; i++) {
+    if (present[i]) {
+      damages[i][0] += identifications['damAddMin'] || 0
+      damages[i][1] += identifications['damAddMax'] || 0
+    }
+  }
 
   // 5. ID % boost
   // skill_boost: [0, str%, dex%, int%, def%, agi%]
@@ -156,18 +296,23 @@ export function calculateMeleeDamage(
     totalMin += damages[i][0]
     totalMax += damages[i][1]
 
-    // Element-specific damage bonus
+    // Element-specific damage bonus: {elem}MdPct + {elem}DamPct
     let elemDmgPct = 0
     if (i > 0) {
-      const elem = ELEMENT_ORDER[i - 1]
-      elemDmgPct = (identifications[`${elem}Damage`] || 0) / 100
+      const ec = ELEM_CHARS[i]
+      elemDmgPct = (identifications[`${ec}MdPct`] || 0) / 100
+        + (identifications[`${ec}DamPct`] || 0) / 100
+    } else {
+      // Neutral-specific melee and damage %
+      elemDmgPct = (identifications['nMdPct'] || 0) / 100
+        + (identifications['nDamPct'] || 0) / 100
     }
 
     // Rainbow damage (applies only to elemental, not neutral)
     let rainbowPct = 0
     if (i > 0) {
-      rainbowPct = (identifications['rainbowMainAttackDamage'] || 0) / 100
-        + (identifications['rainbowDamage'] || 0) / 100
+      rainbowPct = (identifications['rMdPct'] || 0) / 100
+        + (identifications['rDamPct'] || 0) / 100
     }
 
     const damageBoost = 1 + skill_boost[i] + staticBoost + elemDmgPct + rainbowPct
@@ -186,9 +331,17 @@ export function calculateMeleeDamage(
 
   for (let i = 0; i < 6; i++) {
     let minBoost = 0, maxBoost = 0
+
+    // Element-specific raw: {elem}MdRaw + {elem}DamRaw
     if (present[i]) {
-      // Element-specific raw (rarely present from basic items)
+      const ec = ELEM_CHARS[i]
+      const specificRaw = (identifications[`${ec}MdRaw`] || 0)
+        + (identifications[`${ec}DamRaw`] || 0)
+      minBoost += specificRaw
+      maxBoost += specificRaw
     }
+
+    // Proportional raw distribution
     if (totalMax > 0) {
       if (totalMin === 0) {
         minBoost += (saveProp[i][1] / totalMax) * propRaw
@@ -209,7 +362,39 @@ export function calculateMeleeDamage(
     damages[i][1] += maxBoost
   }
 
-  // 6. Strength (multiplicative) + crit
+  // 6. Multiplicative damage (damMult) with part-specific filtering
+  // Melee part filter: "0.{partName}" from DEFAULT_MELEE_SPELLS
+  const meleeSpellDef = DEFAULT_MELEE_SPELLS[weapon.type || '']
+  const meleePartFilter = meleeSpellDef?.parts[0]?.name ? `0.${meleeSpellDef.parts[0].name}` : undefined
+  let damage_mult = 1
+  const ele_damage_mult = [1, 1, 1, 1, 1, 1]
+  if (damMult) {
+    for (const [k, v] of Object.entries(damMult)) {
+      let key = k
+      if (key.includes(':')) {
+        const partRef = key.slice(key.indexOf(':') + 1)
+        if (meleePartFilter && partRef !== meleePartFilter) continue
+        key = key.slice(0, key.indexOf(':'))
+      }
+      if (key.includes(';')) {
+        const elemChar = key.split(';')[1]
+        const elemIdxMult = ELEM_CHARS.indexOf(elemChar)
+        if (elemIdxMult !== -1) {
+          ele_damage_mult[elemIdxMult] *= (1 + v / 100)
+        }
+      } else {
+        damage_mult *= (1 + v / 100)
+      }
+    }
+  }
+
+  // Apply element-specific multiplicative damage
+  for (let i = 0; i < 6; i++) {
+    damages[i][0] *= ele_damage_mult[i]
+    damages[i][1] *= ele_damage_mult[i]
+  }
+
+  // 7. Strength (multiplicative) + crit
   const strBoost = 1 + skill_boost[1] // skill_boost[1] is STR
   const critDamPct = identifications['criticalDamageBonus'] || 0
   const critMult = 1 + critDamPct / 100
@@ -226,10 +411,10 @@ export function calculateMeleeDamage(
   const elemKeys = ['neutral', ...ELEMENT_ORDER]
 
   for (let i = 0; i < 6; i++) {
-    const nMin = damages[i][0] * strBoost
-    const nMax = damages[i][1] * strBoost
-    const cMin = damages[i][0] * (strBoost + critMult)
-    const cMax = damages[i][1] * (strBoost + critMult)
+    const nMin = damages[i][0] * strBoost * damage_mult
+    const nMax = damages[i][1] * strBoost * damage_mult
+    const cMin = damages[i][0] * (strBoost + critMult) * damage_mult
+    const cMax = damages[i][1] * (strBoost + critMult) * damage_mult
 
     damagesResult[elemKeys[i]] = { min: Math.round(nMin), max: Math.round(nMax) }
     normMin += nMin
@@ -254,8 +439,8 @@ export function calculateMeleeDamage(
     critTotalMin: Math.round(critMin),
     critTotalMax: Math.round(critMax),
     critTotalAvg: Math.round(critAvg),
-    dps: Math.round(normAvg),
-    critDps: Math.round(critAvg),
+    dps: Math.round(normAvg * speedMultiplier),
+    critDps: Math.round(critAvg * speedMultiplier),
     attackSpeed: atkSpeed,
     attackSpeedMultiplier: speedMultiplier,
   }
@@ -293,143 +478,208 @@ export function calculateSpellCost(
   const spPct = (identifications[`spellCostPct${spellIndex}`] || 0) / 100
   const spRaw = identifications[`spellCostRaw${spellIndex}`] || 0
 
-  // Apply: base * (1 - intelReduction) * (1 + pctMod) + rawMod, min 1
-  const cost = baseCost * Math.max(0.01, 1 - intelReduction) * (1 + spPct) + spRaw
-  return Math.max(1, Math.round(cost))
+  // WynnBuilder order: base*(1-intel) + spRaw, then *spPct, then *spPctFinal
+  let cost = baseCost * (1 - intelReduction)
+  cost += spRaw
+  cost *= (1 + spPct)
+
+  // Apply spPctNFinal from ability tree (final multiplicative modifier)
+  const spPctFinal = (identifications[`spPctFinal${spellIndex}`] || 0) / 100
+  const finalCost = cost * (1 + spPctFinal)
+
+  return Math.max(1, Math.round(finalCost))
 }
 
 // Spell definitions per class - base spells from WynnBuilder's atree default_spells
 // These are the base spells before ability tree modifications
-export interface SpellDefinition {
-  name: string
-  base_spell: number // spell index (0=melee, 1-4=spells)
-  parts: { name: string; multipliers: [number, number, number, number, number, number] }[]
-  display: string
-  manaCost: number // base mana/focus cost (0 = free)
-}
-
 export const CLASS_SPELLS: Record<string, SpellDefinition[]> = {
   warrior: [
     { name: 'Bash', base_spell: 1, manaCost: 0, display: 'Total Damage',
-      parts: [{ name: 'Bash', multipliers: [130, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Bash', type: 'damage', multipliers: [130, 0, 0, 0, 0, 0] }] },
     { name: 'Charge', base_spell: 2, manaCost: 2, display: 'Total Damage',
-      parts: [{ name: 'Charge', multipliers: [150, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Charge', type: 'damage', multipliers: [150, 0, 0, 0, 0, 0] }] },
     { name: 'Uppercut', base_spell: 3, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Uppercut', multipliers: [300, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Uppercut', type: 'damage', multipliers: [300, 0, 0, 0, 0, 0] }] },
     { name: 'War Scream', base_spell: 4, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'War Scream', multipliers: [50, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'War Scream', type: 'damage', multipliers: [50, 0, 0, 0, 0, 0] }] },
   ],
   archer: [
     { name: 'Arrow Storm', base_spell: 1, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Arrow Storm', multipliers: [400, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Arrow Storm', type: 'damage', multipliers: [400, 0, 0, 0, 0, 0] }] },
     { name: 'Escape', base_spell: 2, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Escape', multipliers: [100, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Escape', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] }] },
     { name: 'Arrow Bomb', base_spell: 3, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Arrow Bomb', multipliers: [160, 0, 0, 0, 20, 0] }] },
+      parts: [{ name: 'Arrow Bomb', type: 'damage', multipliers: [160, 0, 0, 0, 20, 0] }] },
     { name: 'Arrow Shield', base_spell: 4, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Arrow Shield', multipliers: [100, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Arrow Shield', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] }] },
   ],
   mage: [
     { name: 'Heal', base_spell: 1, manaCost: 4, display: 'Total Heal',
-      parts: [{ name: 'Heal', multipliers: [0, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Heal', type: 'damage', multipliers: [0, 0, 0, 0, 0, 0] }] },
     { name: 'Teleport', base_spell: 2, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Teleport', multipliers: [150, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Teleport', type: 'damage', multipliers: [150, 0, 0, 0, 0, 0] }] },
     { name: 'Meteor', base_spell: 3, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Meteor', multipliers: [500, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Meteor', type: 'damage', multipliers: [500, 0, 0, 0, 0, 0] }] },
     { name: 'Ice Snake', base_spell: 4, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Ice Snake', multipliers: [70, 0, 0, 30, 0, 0] }] },
+      parts: [{ name: 'Ice Snake', type: 'damage', multipliers: [70, 0, 0, 30, 0, 0] }] },
   ],
   assassin: [
     { name: 'Spin Attack', base_spell: 1, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Spin Attack', multipliers: [150, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Spin Attack', type: 'damage', multipliers: [150, 0, 0, 0, 0, 0] }] },
     { name: 'Vanish', base_spell: 2, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Vanish', multipliers: [0, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Vanish', type: 'damage', multipliers: [0, 0, 0, 0, 0, 0] }] },
     { name: 'Multihit', base_spell: 3, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Multihit', multipliers: [300, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Multihit', type: 'damage', multipliers: [300, 0, 0, 0, 0, 0] }] },
     { name: 'Smoke Bomb', base_spell: 4, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Smoke Bomb', multipliers: [100, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Smoke Bomb', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] }] },
   ],
   shaman: [
     { name: 'Totem', base_spell: 1, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Totem', multipliers: [100, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Totem', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] }] },
     { name: 'Haul', base_spell: 2, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Haul', multipliers: [150, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Haul', type: 'damage', multipliers: [150, 0, 0, 0, 0, 0] }] },
     { name: 'Aura', base_spell: 3, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Aura', multipliers: [200, 0, 0, 0, 0, 0] }] },
+      parts: [{ name: 'Aura', type: 'damage', multipliers: [200, 0, 0, 0, 0, 0] }] },
     { name: 'Uproot', base_spell: 4, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Uproot', multipliers: [50, 0, 0, 100, 0, 0] }] },
+      parts: [{ name: 'Uproot', type: 'damage', multipliers: [50, 0, 0, 100, 0, 0] }] },
   ],
 }
 
-// Calculate spell damage using WynnBuilder's exact pipeline
-export function calculateSpellDamage(
-  spell: SpellDefinition,
+// Default melee spells per weapon type from WynnBuilder's default_spells
+export const DEFAULT_MELEE_SPELLS: Record<string, SpellDefinition> = {
+  spear: {
+    name: 'Melee', base_spell: 0, manaCost: 0, display: 'Melee',
+    use_atkspd: false, scaling: 'melee',
+    parts: [{ name: 'Melee', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] }],
+  },
+  bow: {
+    name: 'Bow Shot', base_spell: 0, manaCost: 0, display: 'Single Shot',
+    use_atkspd: false, scaling: 'melee',
+    parts: [{ name: 'Single Shot', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] }],
+  },
+  wand: {
+    name: 'Wand Melee', base_spell: 0, manaCost: 0, display: 'Melee',
+    use_atkspd: false, scaling: 'melee',
+    parts: [{ name: 'Melee', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] }],
+  },
+  dagger: {
+    name: 'Melee', base_spell: 0, manaCost: 0, display: 'Melee',
+    use_atkspd: false, scaling: 'melee',
+    parts: [{ name: 'Melee', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] }],
+  },
+  relik: {
+    name: 'Relik Melee', base_spell: 0, manaCost: 0, display: 'Total',
+    use_atkspd: false, scaling: 'melee',
+    parts: [
+      { name: 'Single Beam', type: 'damage', multipliers: [33, 0, 0, 0, 0, 0] },
+      { name: 'Total', type: 'total', hits: { 'Single Beam': 3 } },
+    ],
+  },
+}
+
+// ---------------------------------------------------------------------------
+// Internal types for per-part evaluation
+// ---------------------------------------------------------------------------
+
+interface PartDamageResult {
+  type: 'damage'
+  neutral: DamageRange
+  earth: DamageRange
+  thunder: DamageRange
+  water: DamageRange
+  fire: DamageRange
+  air: DamageRange
+  totalMin: number
+  totalMax: number
+  critTotalMin: number
+  critTotalMax: number
+  healAmount: 0
+}
+
+interface PartHealResult {
+  type: 'heal'
+  neutral: DamageRange
+  earth: DamageRange
+  thunder: DamageRange
+  water: DamageRange
+  fire: DamageRange
+  air: DamageRange
+  totalMin: number
+  totalMax: number
+  critTotalMin: number
+  critTotalMax: number
+  healAmount: number
+}
+
+type PartResult = PartDamageResult | PartHealResult
+
+function zeroDamageRange(): DamageRange {
+  return { min: 0, max: 0 }
+}
+
+function zeroPartResult(resultType: 'damage' | 'heal'): PartResult {
+  if (resultType === 'heal') {
+    return {
+      type: 'heal',
+      neutral: zeroDamageRange(), earth: zeroDamageRange(), thunder: zeroDamageRange(),
+      water: zeroDamageRange(), fire: zeroDamageRange(), air: zeroDamageRange(),
+      totalMin: 0, totalMax: 0, critTotalMin: 0, critTotalMax: 0,
+      healAmount: 0,
+    }
+  }
+  return {
+    type: 'damage',
+    neutral: zeroDamageRange(), earth: zeroDamageRange(), thunder: zeroDamageRange(),
+    water: zeroDamageRange(), fire: zeroDamageRange(), air: zeroDamageRange(),
+    totalMin: 0, totalMax: 0, critTotalMin: 0, critTotalMax: 0,
+    healAmount: 0 as const,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Per-part damage pipeline
+// ---------------------------------------------------------------------------
+
+/**
+ * Evaluate a single damage part through the full WynnBuilder damage pipeline.
+ */
+function evaluateDamagePart(
+  partMultipliers: [number, number, number, number, number, number],
   weapon: Item,
+  powderedDamages: [number, number][],
+  powderPresent: boolean[],
   skillPoints: SkillPoints,
   identifications: Record<string, number>,
-  powders: PowderAssignment[],
-): SpellDamageResult | null {
-  if (!weapon.damage) return null
-
-  // Calculate total multiplier from all parts
-  const totalMultipliers = [0, 0, 0, 0, 0, 0]
-  for (const part of spell.parts) {
-    for (let i = 0; i < 6; i++) {
-      totalMultipliers[i] += part.multipliers[i]
-    }
-  }
-
-  // If all zeros, it's a utility spell
-  if (totalMultipliers.every(m => m === 0)) {
-    return {
-      spellName: spell.name,
-      spellMultiplier: 0,
-      neutral: { min: 0, max: 0 },
-      earth: { min: 0, max: 0 },
-      thunder: { min: 0, max: 0 },
-      water: { min: 0, max: 0 },
-      fire: { min: 0, max: 0 },
-      air: { min: 0, max: 0 },
-      totalMin: 0, totalMax: 0, totalAvg: 0,
-      critTotalMin: 0, critTotalMax: 0, critTotalAvg: 0,
-    }
-  }
-
-  // 1. Base weapon damages
-  const baseDamages: [number, number][] = [
-    [weapon.damage.neutral?.min ?? 0, weapon.damage.neutral?.max ?? 0],
-    [weapon.damage.earth?.min ?? 0, weapon.damage.earth?.max ?? 0],
-    [weapon.damage.thunder?.min ?? 0, weapon.damage.thunder?.max ?? 0],
-    [weapon.damage.water?.min ?? 0, weapon.damage.water?.max ?? 0],
-    [weapon.damage.fire?.min ?? 0, weapon.damage.fire?.max ?? 0],
-    [weapon.damage.air?.min ?? 0, weapon.damage.air?.max ?? 0],
-  ]
-
-  // Add powder damages
-  for (const powder of powders) {
-    const pData = POWDER_DATA[powder.element]?.[powder.tier - 1]
-    if (!pData) continue
-    const elemIdx = ELEMENT_ORDER.indexOf(powder.element) + 1
-    baseDamages[elemIdx][0] += pData.minDamage
-    baseDamages[elemIdx][1] += pData.maxDamage
-  }
-
-  // 2. Apply conversions (spell multipliers act as conversions)
-  // Neutral conversion = totalMultipliers[0] / 100
+  spell: SpellDefinition,
+  damMult: Record<string, number> | undefined,
+  useStr: boolean,
+  partFilter?: string,
+): PartDamageResult {
+  // Compute total weapon damage for elemental conversions
   let weaponMin = 0, weaponMax = 0
-  for (const d of baseDamages) {
+  for (const d of powderedDamages) {
     weaponMin += d[0]
     weaponMax += d[1]
   }
 
-  const neutralConvert = totalMultipliers[0] / 100
-  const damages: [number, number][] = baseDamages.map(d => [d[0] * neutralConvert, d[1] * neutralConvert])
-  const present = baseDamages.map(d => d[0] !== 0 || d[1] !== 0)
+  // Apply ConvBase modifications to conversions (WynnBuilder step 2.0)
+  const conversions: [number, number, number, number, number, number] = [...partMultipliers]
+  for (let i = 0; i < 6; i++) {
+    const ec = ELEM_CHARS[i]
+    conversions[i] += identifications[`${ec}ConvBase`] || 0
+    if (partFilter) {
+      conversions[i] += identifications[`${ec}ConvBase:${partFilter}`] || 0
+    }
+  }
 
-  // Apply elemental conversions using total weapon damage
+  // Apply spell multipliers/conversions
+  const neutralConvert = conversions[0] / 100
+  const damages: [number, number][] = powderedDamages.map(d => [d[0] * neutralConvert, d[1] * neutralConvert])
+  const present = [...powderPresent]
+
   for (let i = 1; i <= 5; i++) {
-    if (totalMultipliers[i] > 0) {
-      const convFrac = totalMultipliers[i] / 100
+    if (conversions[i] > 0) {
+      const convFrac = conversions[i] / 100
       damages[i][0] += convFrac * weaponMin
       damages[i][1] += convFrac * weaponMax
       present[i] = true
@@ -438,44 +688,80 @@ export function calculateSpellDamage(
 
   let totalConvert = neutralConvert
   for (let i = 1; i <= 5; i++) {
-    if (totalMultipliers[i] > 0) {
-      totalConvert += totalMultipliers[i] / 100
+    if (conversions[i] > 0) {
+      totalConvert += conversions[i] / 100
     }
   }
 
-  // 3. Attack speed for spells (spells USE attack speed in WynnBuilder)
-  const speedMultiplier = ATTACK_SPEED_MULTIPLIER[weapon.attackSpeed || 'normal']
+  // Recompute present after conversions
   for (let i = 0; i < 6; i++) {
-    damages[i][0] *= speedMultiplier
-    damages[i][1] *= speedMultiplier
+    if (damages[i][0] !== 0 || damages[i][1] !== 0) {
+      present[i] = true
+    }
   }
 
-  // 5. ID % boost
+  // Attack speed (only if spell.use_atkspd !== false)
+  if (spell.use_atkspd !== false) {
+    const speedMultiplier = ATTACK_SPEED_MULTIPLIER[weapon.attackSpeed || 'normal']
+    for (let i = 0; i < 6; i++) {
+      damages[i][0] *= speedMultiplier
+      damages[i][1] *= speedMultiplier
+    }
+  }
+
+  // Additive damage bonuses
+  for (let i = 0; i < 6; i++) {
+    if (present[i]) {
+      const ec = ELEM_CHARS[i]
+      damages[i][0] += identifications[`${ec}DamAddMin`] || 0
+      damages[i][1] += identifications[`${ec}DamAddMax`] || 0
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    if (present[i]) {
+      damages[i][0] += identifications['damAddMin'] || 0
+      damages[i][1] += identifications['damAddMax'] || 0
+    }
+  }
+
+  // ID % boost
   const skill_boost = [0, ...SKP_ORDER.map((sk, idx) =>
     skillPointsToPercentage(skillPoints[sk]) * SKILLPOINT_DAMAGE_MULT[idx]
   )]
 
-  const sdPct = (identifications['spellDamage'] || 0) / 100
-  const damPctId = (identifications['damageBonus'] || 0) / 100
-  const staticBoost = sdPct + damPctId
+  // Determine which damage type IDs to use based on spell.scaling
+  const useSpellDamage = spell.scaling !== 'melee'
+  const specificPct = useSpellDamage ? 'spellDamage' : 'mainAttackDamage'
+  const specificRaw = useSpellDamage ? 'rawSpellDamage' : 'rawMainAttackDamage'
+  const specificPrefix = useSpellDamage ? 'Sd' : 'Md'
 
-  let totalMin = 0, totalMax = 0
+  const typePct = (identifications[specificPct] || 0) / 100
+  const damPctId = (identifications['damageBonus'] || 0) / 100
+  const staticBoost = typePct + damPctId
+
+  let preTotalMin = 0, preTotalMax = 0
   const saveProp: [number, number][] = []
   for (let i = 0; i < 6; i++) {
     saveProp.push([...damages[i]] as [number, number])
-    totalMin += damages[i][0]
-    totalMax += damages[i][1]
+    preTotalMin += damages[i][0]
+    preTotalMax += damages[i][1]
 
+    // Element-specific damage bonus
     let elemDmgPct = 0
     if (i > 0) {
-      const elem = ELEMENT_ORDER[i - 1]
-      elemDmgPct = (identifications[`${elem}Damage`] || 0) / 100
+      const ec = ELEM_CHARS[i]
+      elemDmgPct = (identifications[`${ec}${specificPrefix}Pct`] || 0) / 100
+        + (identifications[`${ec}DamPct`] || 0) / 100
+    } else {
+      elemDmgPct = (identifications[`n${specificPrefix}Pct`] || 0) / 100
+        + (identifications['nDamPct'] || 0) / 100
     }
 
+    // Rainbow damage (applies only to elemental, not neutral)
     let rainbowPct = 0
     if (i > 0) {
-      rainbowPct = (identifications['rainbowSpellDamage'] || 0) / 100
-        + (identifications['rainbowDamage'] || 0) / 100
+      rainbowPct = (identifications[`r${specificPrefix}Pct`] || 0) / 100
+        + (identifications['rDamPct'] || 0) / 100
     }
 
     const damageBoost = 1 + skill_boost[i] + staticBoost + elemDmgPct + rainbowPct
@@ -483,22 +769,34 @@ export function calculateSpellDamage(
     damages[i][1] *= damageBoost
   }
 
-  // 5.2 Raw distribution
-  const totalElemMin = totalMin - saveProp[0][0]
-  const totalElemMax = totalMax - saveProp[0][1]
+  // Raw damage distribution
+  const totalElemMin = preTotalMin - saveProp[0][0]
+  const totalElemMax = preTotalMax - saveProp[0][1]
 
-  const propRaw = (identifications['rawSpellDamage'] || 0) + (identifications['rawDamage'] || 0)
-  const rainbowRaw = (identifications['rainbowRawSpellDamage'] || 0) + (identifications['rainbowRawDamage'] || 0)
+  const propRaw = (identifications[specificRaw] || 0) + (identifications['rawDamage'] || 0)
+  const rainbowRawKey = useSpellDamage ? 'rainbowRawSpellDamage' : 'rainbowRawMainAttackDamage'
+  const rainbowRaw = (identifications[rainbowRawKey] || 0) + (identifications['rainbowRawDamage'] || 0)
 
   for (let i = 0; i < 6; i++) {
     let minBoost = 0, maxBoost = 0
-    if (totalMax > 0) {
-      if (totalMin === 0) {
-        minBoost += (saveProp[i][1] / totalMax) * propRaw
+
+    // Element-specific raw
+    if (present[i]) {
+      const ec = ELEM_CHARS[i]
+      const elemSpecificRaw = (identifications[`${ec}${specificPrefix}Raw`] || 0)
+        + (identifications[`${ec}DamRaw`] || 0)
+      minBoost += elemSpecificRaw
+      maxBoost += elemSpecificRaw
+    }
+
+    // Proportional raw distribution
+    if (preTotalMax > 0) {
+      if (preTotalMin === 0) {
+        minBoost += (saveProp[i][1] / preTotalMax) * propRaw
       } else {
-        minBoost += (saveProp[i][0] / totalMin) * propRaw
+        minBoost += (saveProp[i][0] / preTotalMin) * propRaw
       }
-      maxBoost += (saveProp[i][1] / totalMax) * propRaw
+      maxBoost += (saveProp[i][1] / preTotalMax) * propRaw
     }
     if (i !== 0 && totalElemMax > 0) {
       if (totalElemMin === 0) {
@@ -512,11 +810,41 @@ export function calculateSpellDamage(
     damages[i][1] += maxBoost * totalConvert
   }
 
-  // 6. Strength + crit
-  const strBoost = 1 + skill_boost[1]
-  const critDamPct = identifications['criticalDamageBonus'] || 0
-  const critMult = 1 + critDamPct / 100
+  // Multiplicative damage (damMult) with part-specific filtering
+  let damage_mult = 1
+  const ele_damage_mult = [1, 1, 1, 1, 1, 1]
+  if (damMult) {
+    for (const [k, v] of Object.entries(damMult)) {
+      // Part-specific damMult: keys with ':' only apply to matching part
+      let key = k
+      if (key.includes(':')) {
+        const partRef = key.slice(key.indexOf(':') + 1)
+        if (partFilter && partRef !== partFilter) continue
+        key = key.slice(0, key.indexOf(':'))
+      }
+      if (key.includes(';')) {
+        const elemChar = key.split(';')[1]
+        const elemIdxMult = ELEM_CHARS.indexOf(elemChar)
+        if (elemIdxMult !== -1) {
+          ele_damage_mult[elemIdxMult] *= (1 + v / 100)
+        }
+      } else {
+        damage_mult *= (1 + v / 100)
+      }
+    }
+  }
 
+  for (let i = 0; i < 6; i++) {
+    damages[i][0] *= ele_damage_mult[i]
+    damages[i][1] *= ele_damage_mult[i]
+  }
+
+  // Strength + crit (respect use_str: if false, strBoost=1, critMult=0)
+  const strBoost = useStr ? (1 + skill_boost[1]) : 1
+  const critDamPctVal = identifications['criticalDamageBonus'] || 0
+  const critMult = useStr ? (1 + critDamPctVal / 100) : 0
+
+  // Floor negative damages to 0
   for (const d of damages) {
     if (d[0] < 0) d[0] = 0
     if (d[1] < 0) d[1] = 0
@@ -528,10 +856,10 @@ export function calculateSpellDamage(
   const elemKeys = ['neutral', ...ELEMENT_ORDER]
 
   for (let i = 0; i < 6; i++) {
-    const nMin = damages[i][0] * strBoost
-    const nMax = damages[i][1] * strBoost
-    const cMin = damages[i][0] * (strBoost + critMult)
-    const cMax = damages[i][1] * (strBoost + critMult)
+    const nMin = damages[i][0] * strBoost * damage_mult
+    const nMax = damages[i][1] * strBoost * damage_mult
+    const cMin = damages[i][0] * (strBoost + critMult) * damage_mult
+    const cMax = damages[i][1] * (strBoost + critMult) * damage_mult
 
     damagesResult[elemKeys[i]] = { min: Math.round(nMin), max: Math.round(nMax) }
     normMin += nMin
@@ -541,8 +869,7 @@ export function calculateSpellDamage(
   }
 
   return {
-    spellName: spell.name,
-    spellMultiplier: totalConvert,
+    type: 'damage',
     neutral: damagesResult.neutral,
     earth: damagesResult.earth,
     thunder: damagesResult.thunder,
@@ -551,9 +878,204 @@ export function calculateSpellDamage(
     air: damagesResult.air,
     totalMin: Math.round(normMin),
     totalMax: Math.round(normMax),
-    totalAvg: Math.round((normMin + normMax) / 2),
     critTotalMin: Math.round(critMinTotal),
     critTotalMax: Math.round(critMaxTotal),
-    critTotalAvg: Math.round((critMinTotal + critMaxTotal) / 2),
+    healAmount: 0 as const,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// calculateSpellDamage - per-part evaluation
+// ---------------------------------------------------------------------------
+
+// Calculate spell damage using WynnBuilder's exact pipeline, evaluating each part independently
+export function calculateSpellDamage(
+  spell: SpellDefinition,
+  weapon: Item,
+  skillPoints: SkillPoints,
+  identifications: Record<string, number>,
+  powders: PowderAssignment[],
+  damMult?: Record<string, number>,
+  totalHP?: number,
+  healMult?: Record<string, number>,
+  ingredPowders?: number[],
+): SpellDamageResult | null {
+  if (!weapon.damage) return null
+
+  // Get base weapon damages and apply powders (shared across all parts)
+  const baseDamages: [number, number][] = [
+    [weapon.damage.neutral?.min ?? 0, weapon.damage.neutral?.max ?? 0],
+    [weapon.damage.earth?.min ?? 0, weapon.damage.earth?.max ?? 0],
+    [weapon.damage.thunder?.min ?? 0, weapon.damage.thunder?.max ?? 0],
+    [weapon.damage.water?.min ?? 0, weapon.damage.water?.max ?? 0],
+    [weapon.damage.fire?.min ?? 0, weapon.damage.fire?.max ?? 0],
+    [weapon.damage.air?.min ?? 0, weapon.damage.air?.max ?? 0],
+  ]
+
+  const powderResult = applyWeaponPowders(baseDamages, powders, ingredPowders)
+  const powderedDamages = powderResult.damages
+  const powderPresent = powderResult.present
+
+  // Evaluate each part independently, storing results by name
+  const partResults = new Map<string, PartResult>()
+
+  for (const part of spell.parts) {
+    const partType = part.type || 'damage'
+
+    if (partType === 'damage' && part.multipliers) {
+      // Damage part: run through full damage pipeline
+      const useStr = part.use_str !== false // default true
+      const partFilterId = `${spell.base_spell}.${part.name}`
+      const result = evaluateDamagePart(
+        part.multipliers,
+        weapon,
+        // Clone powderedDamages so each part gets a fresh copy
+        powderedDamages.map(d => [d[0], d[1]] as [number, number]),
+        [...powderPresent],
+        skillPoints,
+        identifications,
+        spell,
+        damMult,
+        useStr,
+        partFilterId,
+      )
+      partResults.set(part.name, result)
+    } else if (partType === 'heal') {
+      // Heal part: healAmount = power * totalHP * healMult
+      let healMultiplier = 1
+      if (healMult) {
+        for (const [k, v] of Object.entries(healMult)) {
+          // Part-specific: key contains ':' with 'spell_id.part_name'
+          if (k.includes(':')) {
+            const partFilter = k.split(':')[1]
+            if (partFilter !== `${spell.base_spell}.${part.name}`) continue
+          }
+          healMultiplier *= (1 + v / 100)
+        }
+      }
+      const healAmount = (part.power || 0) * (totalHP || 0) * healMultiplier
+
+      const result: PartHealResult = {
+        type: 'heal',
+        neutral: zeroDamageRange(), earth: zeroDamageRange(), thunder: zeroDamageRange(),
+        water: zeroDamageRange(), fire: zeroDamageRange(), air: zeroDamageRange(),
+        totalMin: 0, totalMax: 0, critTotalMin: 0, critTotalMax: 0,
+        healAmount,
+      }
+      partResults.set(part.name, result)
+    } else if (partType === 'total' && part.hits) {
+      // Total part: sum up already-computed subparts * hit counts
+      let aggTotalMin = 0, aggTotalMax = 0
+      let aggCritMin = 0, aggCritMax = 0
+      let aggHeal = 0
+      const aggDamages: Record<string, { min: number; max: number }> = {
+        neutral: { min: 0, max: 0 },
+        earth: { min: 0, max: 0 },
+        thunder: { min: 0, max: 0 },
+        water: { min: 0, max: 0 },
+        fire: { min: 0, max: 0 },
+        air: { min: 0, max: 0 },
+      }
+
+      let hasAnyDamage = false
+      let hasAnyHeal = false
+
+      for (const [subpartName, hitCount] of Object.entries(part.hits)) {
+        const subResult = partResults.get(subpartName)
+        if (!subResult) continue
+
+        if (subResult.type === 'damage') {
+          hasAnyDamage = true
+          aggTotalMin += subResult.totalMin * hitCount
+          aggTotalMax += subResult.totalMax * hitCount
+          aggCritMin += subResult.critTotalMin * hitCount
+          aggCritMax += subResult.critTotalMax * hitCount
+
+          const elemKeys = ['neutral', 'earth', 'thunder', 'water', 'fire', 'air'] as const
+          for (const ek of elemKeys) {
+            aggDamages[ek].min += subResult[ek].min * hitCount
+            aggDamages[ek].max += subResult[ek].max * hitCount
+          }
+        } else if (subResult.type === 'heal') {
+          hasAnyHeal = true
+          aggHeal += subResult.healAmount * hitCount
+        }
+      }
+
+      // Determine result type: if only heals, it's heal; otherwise damage
+      if (hasAnyHeal && !hasAnyDamage) {
+        const result: PartHealResult = {
+          type: 'heal',
+          neutral: aggDamages.neutral, earth: aggDamages.earth, thunder: aggDamages.thunder,
+          water: aggDamages.water, fire: aggDamages.fire, air: aggDamages.air,
+          totalMin: aggTotalMin, totalMax: aggTotalMax,
+          critTotalMin: aggCritMin, critTotalMax: aggCritMax,
+          healAmount: aggHeal,
+        }
+        partResults.set(part.name, result)
+      } else {
+        const result: PartDamageResult = {
+          type: 'damage',
+          neutral: aggDamages.neutral, earth: aggDamages.earth, thunder: aggDamages.thunder,
+          water: aggDamages.water, fire: aggDamages.fire, air: aggDamages.air,
+          totalMin: aggTotalMin, totalMax: aggTotalMax,
+          critTotalMin: aggCritMin, critTotalMax: aggCritMax,
+          healAmount: 0 as const,
+        }
+        partResults.set(part.name, result)
+      }
+    }
+  }
+
+  // Find the display part's result
+  const displayResult = partResults.get(spell.display)
+
+  if (!displayResult) {
+    // Fallback: if no display part found, return zero result
+    const zero = zeroPartResult('damage')
+    return {
+      spellName: spell.name,
+      spellMultiplier: 0,
+      type: 'damage',
+      neutral: zero.neutral,
+      earth: zero.earth,
+      thunder: zero.thunder,
+      water: zero.water,
+      fire: zero.fire,
+      air: zero.air,
+      totalMin: 0, totalMax: 0, totalAvg: 0,
+      critTotalMin: 0, critTotalMax: 0, critTotalAvg: 0,
+      healAmount: 0,
+    }
+  }
+
+  // Compute total multiplier for reporting (sum of all damage parts' multipliers)
+  let totalConvert = 0
+  for (const part of spell.parts) {
+    if ((part.type || 'damage') === 'damage' && part.multipliers) {
+      for (let i = 0; i < 6; i++) {
+        totalConvert += part.multipliers[i]
+      }
+    }
+  }
+  totalConvert /= 100
+
+  return {
+    spellName: spell.name,
+    spellMultiplier: totalConvert,
+    type: displayResult.type,
+    neutral: displayResult.neutral,
+    earth: displayResult.earth,
+    thunder: displayResult.thunder,
+    water: displayResult.water,
+    fire: displayResult.fire,
+    air: displayResult.air,
+    totalMin: displayResult.totalMin,
+    totalMax: displayResult.totalMax,
+    totalAvg: Math.round((displayResult.totalMin + displayResult.totalMax) / 2),
+    critTotalMin: displayResult.critTotalMin,
+    critTotalMax: displayResult.critTotalMax,
+    critTotalAvg: Math.round((displayResult.critTotalMin + displayResult.critTotalMax) / 2),
+    healAmount: displayResult.type === 'heal' ? displayResult.healAmount : 0,
   }
 }
