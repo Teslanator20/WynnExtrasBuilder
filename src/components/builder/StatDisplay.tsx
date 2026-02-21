@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
-import { mergeEquipmentStats, isPercentageStat, getStatDisplayName } from '../../calc/stats'
+import { mergeEquipmentStats, getStatDisplayName } from '../../calc/stats'
 import { GlassCard } from '../ui/GlassCard'
 import type { Element } from '../../data/items'
 import { POWDER_DATA, POWDER_SPECIALS_WEAPON, POWDER_SPECIALS_ARMOR } from '../../data/powders'
@@ -86,11 +86,12 @@ export function StatDisplay() {
     return Math.round(ehps.reduce((a, b) => a + b, 0) / 5)
   }, [stats])
 
-  // Build sorted identification list with min/max from equipped items
+  // Build sorted identification list with min/max from equipped items.
+  // Also tracks `raw` flag directly from item data (not from isPercentageStat).
   const identifications = useMemo(() => {
-    // Aggregate min/max across all equipped items
     const idMins: Record<string, number> = {}
     const idMaxes: Record<string, number> = {}
+    const idRaw: Record<string, boolean> = {}
 
     const slots = Object.keys(equipment) as (keyof typeof equipment)[]
     for (const slot of slots) {
@@ -99,6 +100,7 @@ export function StatDisplay() {
       for (const id of item.identifications) {
         idMins[id.name] = (idMins[id.name] || 0) + id.min
         idMaxes[id.name] = (idMaxes[id.name] || 0) + id.max
+        idRaw[id.name] = id.raw === true  // consistent across items for the same stat
       }
     }
 
@@ -108,6 +110,7 @@ export function StatDisplay() {
         name,
         min: idMins[name] || 0,
         max: idMaxes[name] || 0,
+        isRaw: idRaw[name] ?? false,
       }))
       .sort((a, b) => {
         if (a.max > 0 && b.max <= 0) return -1
@@ -211,12 +214,11 @@ export function StatDisplay() {
           <div className="text-xs text-text-dim py-2">No identifications active</div>
         ) : (
           <div className="max-h-[300px] overflow-y-auto space-y-0.5">
-            {identifications.map(({ name, min, max }) => {
-              const isPercent = isPercentageStat(name)
+            {identifications.map(({ name, min, max, isRaw }) => {
               const displayName = getStatDisplayName(name)
               const invertColor = NEGATIVE_IS_GOOD_STATS.has(name)
               const isGood = invertColor ? max < 0 : max > 0
-              const suffix = isPercent ? '%' : ''
+              const suffix = isRaw ? '' : '%'
               const hasRange = min !== max
 
               return (

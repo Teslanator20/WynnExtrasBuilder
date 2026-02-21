@@ -33,20 +33,20 @@ export interface MergedStats {
   setBonuses: Record<string, number>
 }
 
-// Wynncraft defense stat → damage reduction percentage
-// Matches WynnBuilder's defense_pct formula
+// Wynncraft defense stat → damage reduction percentage.
+// Uses def / (def + 100) for ALL values — matches WynnBuilder exactly.
+// Positive def → fraction of damage blocked (EHP > HP).
+// Negative def → negative fraction (mob deals more damage, EHP < HP).
 export function defenseToPercent(def: number): number {
-  if (def >= 0) {
-    return def / (def + 100)
-  } else {
-    return 2 - 100 / (100 - def)
-  }
+  return def / (def + 100)
 }
 
-// Calculate effective HP: HP / (1 - defensePercent), capped to avoid division by zero
+// Calculate effective HP: HP / (1 - defensePercent).
+// Negative defensePercent (negative defense) correctly gives EHP < health.
+// Only clamp at top to avoid division-by-zero for extreme positive defense.
 export function calculateEHP(health: number, defensePercent: number): number {
-  const reduction = Math.max(-10, Math.min(0.99, defensePercent))
-  return Math.round(health / (1 - reduction))
+  const clamped = Math.min(0.9999, defensePercent)
+  return Math.round(health / (1 - clamped))
 }
 
 // Base health per level — matches WynnBuilder's levelToHPBase: 5*level + 5
@@ -123,10 +123,12 @@ export function mergeEquipmentStats(
     }
   }
 
-  // Apply health bonus percentage
-  const healthBonusPct = stats.identifications['rawHealth'] || 0
+  // healthBonus (%) is an ID that multiplies total HP — apply if present
+  const healthBonusPct = stats.identifications['healthBonus'] || 0
   stats.healthBonus = healthBonusPct
-  stats.health += healthBonusPct
+  if (healthBonusPct !== 0) {
+    stats.health = Math.round(stats.health * (1 + healthBonusPct / 100))
+  }
 
   // Compute EHP per element
   stats.ehpEarth = calculateEHP(stats.health, defenseToPercent(stats.earthDefense))
@@ -180,25 +182,92 @@ export function elementToDefenseKey(element: Element): string {
   return `${element}Defense`
 }
 
-// Identification display helpers
+// Raw (flat) identification names — based on parser.ts idMap isRaw flags.
+// These are NOT percentage stats (no % suffix in display).
+const RAW_STAT_NAMES = new Set([
+  'rawSpellDamage', 'rawMainAttackDamage', 'rawDamage',
+  'rainbowRawSpellDamage', 'rainbowRawMainAttackDamage', 'rainbowRawDamage',
+  'manaRegen', 'manaSteal', 'lifeSteal', 'rawHealthRegen',
+  'spellCostRaw1', 'spellCostRaw2', 'spellCostRaw3', 'spellCostRaw4',
+  'jumpHeight', 'poison',
+])
+
+// Returns true if the stat value should be shown with a % suffix.
 export function isPercentageStat(statName: string): boolean {
-  const rawStats = [
-    'rawHealth', 'rawStrength', 'rawDexterity', 'rawIntelligence',
-    'rawDefence', 'rawAgility', 'rawHealthRegen', 'rawLifeSteal',
-    'rawSpellDamage', 'rawMainAttackDamage', 'rawSprint',
-    'spellCostRaw1', 'spellCostRaw2', 'spellCostRaw3', 'spellCostRaw4',
-    'rawAttackSpeed',
-  ]
-  return !rawStats.includes(statName)
+  return !RAW_STAT_NAMES.has(statName)
+}
+
+// Human-readable display names matching WynnBuilder's UI.
+const STAT_DISPLAY_NAMES: Record<string, string> = {
+  // Damage
+  spellDamage: 'Spell Damage',
+  rawSpellDamage: 'Spell Damage',
+  mainAttackDamage: 'Main Attack Damage',
+  rawMainAttackDamage: 'Main Attack Damage',
+  damageBonus: 'Damage',
+  rawDamage: 'Damage',
+  rainbowSpellDamage: 'Rainbow Spell Damage',
+  rainbowRawSpellDamage: 'Rainbow Spell Damage',
+  rainbowMainAttackDamage: 'Rainbow Main Attack Damage',
+  rainbowRawMainAttackDamage: 'Rainbow Main Attack Damage',
+  rainbowDamage: 'Rainbow Damage',
+  rainbowRawDamage: 'Rainbow Damage',
+  // Elemental damage
+  earthDamage: 'Earth Damage',
+  thunderDamage: 'Thunder Damage',
+  waterDamage: 'Water Damage',
+  fireDamage: 'Fire Damage',
+  airDamage: 'Air Damage',
+  // Elemental defence bonus (from IDs, % form)
+  earthDefence: 'Earth Defence',
+  thunderDefence: 'Thunder Defence',
+  waterDefence: 'Water Defence',
+  fireDefence: 'Fire Defence',
+  airDefence: 'Air Defence',
+  // Sustain
+  manaRegen: 'Mana Regen',
+  manaSteal: 'Mana Steal',
+  lifeSteal: 'Life Steal',
+  healthRegen: 'Health Regen',
+  rawHealthRegen: 'Health Regen',
+  healingBonus: 'Healing',
+  // Spell costs (negative = good)
+  spellCostPct1: '1st Spell Cost',
+  spellCostRaw1: '1st Spell Cost',
+  spellCostPct2: '2nd Spell Cost',
+  spellCostRaw2: '2nd Spell Cost',
+  spellCostPct3: '3rd Spell Cost',
+  spellCostRaw3: '3rd Spell Cost',
+  spellCostPct4: '4th Spell Cost',
+  spellCostRaw4: '4th Spell Cost',
+  // Movement
+  walkSpeed: 'Walk Speed',
+  sprint: 'Sprint',
+  sprintRegen: 'Sprint Regen',
+  jumpHeight: 'Jump Height',
+  // Misc combat
+  exploding: 'Exploding',
+  poison: 'Poison',
+  thorns: 'Thorns',
+  reflection: 'Reflection',
+  criticalDamageBonus: 'Critical Damage',
+  knockback: 'Knockback',
+  weakenEnemy: 'Weaken Enemy',
+  slowEnemy: 'Slow Enemy',
+  // Gather / economy
+  xpBonus: 'XP Bonus',
+  lootBonus: 'Loot Bonus',
+  lootQuality: 'Loot Quality',
+  soulPointRegen: 'Soul Point Regen',
+  emeraldStealing: 'Emerald Stealing',
 }
 
 export function getStatDisplayName(statName: string): string {
-  // Convert camelCase to human-readable
+  if (STAT_DISPLAY_NAMES[statName]) return STAT_DISPLAY_NAMES[statName]
+  // Fallback: strip 'raw' prefix, split camelCase
   const name = statName
     .replace(/^raw/, '')
     .replace(/([A-Z])/g, ' $1')
-    .replace(/Pct(\d)/, ' Cost %$1')
-    .replace(/Raw(\d)/, ' Cost $1')
     .trim()
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
