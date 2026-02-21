@@ -50,20 +50,37 @@ const CONNECTOR_ATLAS: Record<string, Record<string, [number, number]>> = {
 
 type NodeStatus = 'active' | 'available' | 'locked'
 
-// Shared image cache
+// Shared image cache with load-complete promise for reliable multi-consumer drawing
 const nodeAtlasImg = typeof window !== 'undefined' ? (() => { const i = new Image(); i.src = '/media/atree/icons.png'; return i })() : null
 const connAtlasImg = typeof window !== 'undefined' ? (() => { const i = new Image(); i.src = '/media/atree/connectors.png'; return i })() : null
 
-function drawAtlas(canvas: HTMLCanvasElement, img: HTMLImageElement | null, pos: [number, number], tileSize: number) {
-  if (!img || !img.complete) {
-    if (img) img.onload = () => drawAtlas(canvas, img, pos, tileSize)
-    return
+// Queues of pending draw calls per image (solves onload race condition)
+const pendingDraws = new Map<HTMLImageElement, Array<() => void>>()
+
+function onImgReady(img: HTMLImageElement, cb: () => void) {
+  if (img.complete && img.naturalWidth > 0) { cb(); return }
+  let queue = pendingDraws.get(img)
+  if (!queue) {
+    queue = []
+    pendingDraws.set(img, queue)
+    img.addEventListener('load', () => {
+      const q = pendingDraws.get(img)
+      if (q) { for (const fn of q) fn(); pendingDraws.delete(img) }
+    }, { once: true })
   }
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  ctx.clearRect(0, 0, tileSize, tileSize)
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(img, tileSize * pos[0], tileSize * pos[1], tileSize, tileSize, 0, 0, tileSize, tileSize)
+  queue.push(cb)
+}
+
+function drawAtlas(canvas: HTMLCanvasElement, img: HTMLImageElement | null, pos: [number, number], tileSize: number) {
+  if (!img) return
+  const draw = () => {
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    ctx.clearRect(0, 0, tileSize, tileSize)
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(img, tileSize * pos[0], tileSize * pos[1], tileSize, tileSize, 0, 0, tileSize, tileSize)
+  }
+  onImgReady(img, draw)
 }
 
 // B4: Node icon with 200% oversized canvas, centered via transform (same method as WynnBuilder)
