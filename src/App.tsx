@@ -6,17 +6,25 @@ import { LoginPage } from './components/auth/LoginPage'
 import { CraftingPage } from './components/crafter/CraftingPage'
 import { AtlasPage } from './components/atlas/AtlasPage'
 import { CustomPage } from './components/custom/CustomPage'
+import { ProfilePage } from './components/profile/ProfilePage'
+import { LootPoolPage } from './components/lootpool/LootPoolPage'
+import { GambitsPage } from './components/gambits/GambitsPage'
+import { LibraryPage } from './components/library/LibraryPage'
 
 function App() {
   return (
     <PageLayout>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/library" element={<LibraryPage />} />
         <Route path="/builder" element={<BuilderPage />} />
         <Route path="/builder/:buildHash" element={<BuilderPage />} />
         <Route path="/crafter" element={<CraftingPage />} />
         <Route path="/atlas" element={<AtlasPage />} />
         <Route path="/custom" element={<CustomPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/lootpool" element={<LootPoolPage />} />
+        <Route path="/gambits" element={<GambitsPage />} />
         <Route path="/login" element={<LoginPage />} />
       </Routes>
     </PageLayout>

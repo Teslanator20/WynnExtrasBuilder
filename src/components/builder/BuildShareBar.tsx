@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
+import { useFavoritesStore } from '../../store/favoritesStore'
 import {
   encodeWPBHash, decodeWPBHash,
   extractWynnBuilderHash, decodeWynnBuilderHash,
@@ -24,6 +25,11 @@ export function BuildShareBar() {
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle')
   // Track the last hash we pushed so we don't re-decode our own URL updates
   const autoSyncedHash = useRef<string | null>(null)
+
+  const hasBuild   = useFavoritesStore((s) => s.hasBuild)
+  const addBuild   = useFavoritesStore((s) => s.addBuild)
+  const removeBuild = useFavoritesStore((s) => s.removeBuild)
+  const allBuilds  = useFavoritesStore((s) => s.builds)
 
   const equipment = useBuildStore((s) => s.equipment)
   const powders = useBuildStore((s) => s.powders)
@@ -153,6 +159,16 @@ export function BuildShareBar() {
     return false
   }
 
+  const isSaved = hasBuild(buildHash)
+  function handleSave() {
+    if (isSaved) {
+      const found = allBuilds.find((b) => b.hash === buildHash)
+      if (found) removeBuild(found.id)
+    } else {
+      addBuild({ name: buildName, hash: buildHash, classType, level })
+    }
+  }
+
   async function handleCopy() {
     const shareUrl = `${window.location.origin}/builder/${buildHash}`
     try { await navigator.clipboard.writeText(shareUrl) } catch {
@@ -199,6 +215,18 @@ export function BuildShareBar() {
 
   return (
     <div className="flex items-center gap-2">
+      {/* Star / Save to Library */}
+      <button
+        onClick={handleSave}
+        title={isSaved ? 'Remove from Library' : 'Save to Library'}
+        className={`px-2.5 py-1.5 rounded-full text-sm transition-all cursor-pointer ${
+          isSaved
+            ? 'text-yellow-400 bg-yellow-400/10 border border-yellow-400/25 hover:bg-yellow-400/20'
+            : 'text-text-muted border border-border hover:text-yellow-400 hover:border-yellow-400/25 hover:bg-yellow-400/10'
+        }`}
+      >
+        {isSaved ? '★' : '☆'}
+      </button>
       <button
         onClick={handleCopy}
         className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${

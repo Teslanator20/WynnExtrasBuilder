@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { useDataStore } from '../../store/dataStore'
 import { useBuildStore } from '../../store/buildStore'
+import { useFavoritesStore } from '../../store/favoritesStore'
 import { useLoadData } from '../../data/useLoadData'
 import { GlassCard } from '../ui/GlassCard'
 import { DarkSelect } from '../ui/DarkSelect'
@@ -251,6 +252,8 @@ function CraftResultPanel({
   attackSpeed,
   onAddToBuild,
   onCopyCRHash,
+  onFavoriteRecipe,
+  isRecipeFavorited,
   minLevel,
   maxLevel,
   onMinLevelChange,
@@ -262,6 +265,8 @@ function CraftResultPanel({
   attackSpeed: AttackSpeedCraft
   onAddToBuild: (name: string) => void
   onCopyCRHash?: () => void
+  onFavoriteRecipe?: () => void
+  isRecipeFavorited?: boolean
   minLevel: number
   maxLevel: number
   onMinLevelChange: (v: number) => void
@@ -356,6 +361,19 @@ function CraftResultPanel({
                 }`}
               >
                 {copiedCR ? 'Copied!' : 'Copy CR'}
+              </button>
+            )}
+            {onFavoriteRecipe && (
+              <button
+                onClick={onFavoriteRecipe}
+                title={isRecipeFavorited ? 'Remove from Library' : 'Save recipe to Library'}
+                className={`px-2.5 py-1 rounded-full text-sm border transition-colors cursor-pointer shrink-0 ${
+                  isRecipeFavorited
+                    ? 'bg-yellow-400/10 border-yellow-400/25 text-yellow-400 hover:bg-yellow-400/20'
+                    : 'border-white/10 text-text-muted hover:text-yellow-400 hover:border-yellow-400/25 hover:bg-yellow-400/10'
+                }`}
+              >
+                {isRecipeFavorited ? '★' : '☆'}
               </button>
             )}
           </>
@@ -484,6 +502,8 @@ export function CraftingPage() {
   const { isLoading } = useLoadData()
   const recipes = useDataStore(s => s.recipes)
   const saveCraftedItem = useBuildStore(s => s.saveCraftedItem)
+  const toggleRecipe  = useFavoritesStore(s => s.toggleRecipe)
+  const hasRecipe     = useFavoritesStore(s => s.hasRecipe)
 
   const [selectedRecipe, setSelectedRecipe] = useState<CraftingRecipe | null>(null)
   const [slots, setSlots] = useState<CraftingSlot[]>(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
@@ -566,6 +586,17 @@ export function CraftingPage() {
       document.execCommand('copy')
       document.body.removeChild(input)
     }
+  }
+
+  const isRecipeFavorited = selectedRecipe ? hasRecipe(selectedRecipe.id) : false
+  function handleFavoriteRecipe() {
+    if (!selectedRecipe) return
+    toggleRecipe({
+      recipeId: selectedRecipe.id,
+      name: TYPE_LABELS[selectedRecipe.type] || selectedRecipe.type,
+      skill: SKILL_LABELS[selectedRecipe.skill] || selectedRecipe.skill,
+      type: selectedRecipe.type,
+    })
   }
 
   async function handleCopyCRHash(): Promise<void> {
@@ -726,6 +757,8 @@ export function CraftingPage() {
             attackSpeed={attackSpeed}
             onAddToBuild={handleAddToBuild}
             onCopyCRHash={selectedRecipe ? handleCopyCRHash : undefined}
+            onFavoriteRecipe={selectedRecipe ? handleFavoriteRecipe : undefined}
+            isRecipeFavorited={isRecipeFavorited}
             minLevel={craftMinLevel}
             maxLevel={craftMaxLevel}
             onMinLevelChange={setCraftMinLevel}

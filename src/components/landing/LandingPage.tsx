@@ -61,6 +61,33 @@ const TOOLS = [
     badge: 'Experimental',
     badgeColor: '#FF55FF',
   },
+  {
+    to: '/profile',
+    icon: '👤',
+    title: 'Player Profile',
+    description:
+      'View any player\'s stats across 7 tabs: raids, rankings, dungeons, professions, aspects, and more — powered by live Wynncraft data.',
+    badge: 'Live Data',
+    badgeColor: '#55FFFF',
+  },
+  {
+    to: '/lootpool',
+    icon: '🎲',
+    title: 'Loot Pool',
+    description:
+      'Check this week\'s raid aspect pools and lootrun item pools. Link your account to see personalized aspect scores and tier progress.',
+    badge: 'Weekly',
+    badgeColor: '#FFAA00',
+  },
+  {
+    to: '/gambits',
+    icon: '📋',
+    title: 'Daily Gambits',
+    description:
+      "See today's active gambits with descriptions and a countdown to the next daily reset at 19:00 CET.",
+    badge: 'Daily',
+    badgeColor: '#55FF55',
+  },
 ]
 
 export function LandingPage() {

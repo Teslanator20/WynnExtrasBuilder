@@ -2,6 +2,7 @@ import { useState, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { EquipmentSlot as EquipmentSlotType } from '../../store/buildStore'
 import { useBuildStore } from '../../store/buildStore'
+import { useFavoritesStore } from '../../store/favoritesStore'
 import { GlassCard } from '../ui/GlassCard'
 import { ItemSearch } from './ItemSearch'
 import { ItemTooltip } from './ItemTooltip'
@@ -22,6 +23,9 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
 
   const item = useBuildStore((s) => s.equipment[slot])
   const clearEquipment = useBuildStore((s) => s.clearEquipment)
+  const toggleFavItem = useFavoritesStore((s) => s.toggleItem)
+  const checkFav = useFavoritesStore((s) => s.hasItem)
+  const isFavItem = item ? checkFav(item.name) : false
   const powders = useBuildStore((s) => s.powders[slot])
   const skillPoints = useBuildStore((s) => s.skillPoints)
   const allEquipment = useBuildStore((s) => s.equipment)
@@ -167,6 +171,17 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                   )}
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); if (item) toggleFavItem(item) }}
+                className={`p-1 transition-colors duration-150 cursor-pointer shrink-0 text-sm leading-none ${
+                  isFavItem ? 'text-yellow-400' : 'text-text-muted hover:text-yellow-400'
+                }`}
+                aria-label={isFavItem ? 'Remove from Library' : 'Save to Library'}
+                title={isFavItem ? 'Remove from Library' : 'Save to Library'}
+              >
+                {isFavItem ? '★' : '☆'}
+              </button>
               <button
                 type="button"
                 onClick={handleClear}

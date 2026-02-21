@@ -1,14 +1,18 @@
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { useProfileStore } from "../../store/profileStore";
 
 type View = "login" | "register";
 
 export function LoginPage() {
   const [view, setView] = useState<View>("login");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const login = useProfileStore((s) => s.login);
 
   function showToast(message: string) {
     setToast(message);
@@ -17,7 +21,15 @@ export function LoginPage() {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    showToast("Coming soon!");
+    const name = username.trim();
+    if (!name) { showToast("Please enter a username"); return; }
+    if (!password) { showToast("Please enter a password"); return; }
+    if (view === "register" && password !== confirmPassword) {
+      showToast("Passwords don't match");
+      return;
+    }
+    login(name);
+    navigate("/builder");
   }
 
   function handleSocialClick(provider: string) {
@@ -26,7 +38,7 @@ export function LoginPage() {
 
   function toggleView() {
     setView(view === "login" ? "register" : "login");
-    setEmail("");
+    setUsername("");
     setPassword("");
     setConfirmPassword("");
   }
@@ -76,7 +88,7 @@ export function LoginPage() {
             </h1>
             <p className="text-sm text-text-muted mt-1.5">
               {view === "login"
-                ? "Sign in to your account to continue"
+                ? "Sign in to save your builds and favorites"
                 : "Get started with WynnPalace for free"}
             </p>
           </div>
@@ -119,17 +131,17 @@ export function LoginPage() {
               transition={{ duration: 0.25, ease: "easeOut" }}
               className="space-y-4"
             >
-              {/* Email */}
+              {/* Username */}
               <div>
-                <label htmlFor="email" className="block text-xs text-text-secondary mb-1.5">
-                  Email
+                <label htmlFor="username" className="block text-xs text-text-secondary mb-1.5">
+                  Username
                 </label>
                 <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  id="username"
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="YourUsername"
                   className={inputClasses}
                 />
               </div>
