@@ -1,0 +1,223 @@
+import { useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { GlassCard } from '../ui/GlassCard'
+import { Badge } from '../ui/Badge'
+import { ProgressBar } from '../ui/ProgressBar'
+import { fetchRaidPool } from '../../api/wynnExtrasApi'
+import { calculatePoolScore, calculateAspectScore, getTierInfo } from '../../calc/aspectScoring'
+import type { RaidType, RaidAspect, PlayerAspect } from '../../api/wynnExtrasApi'
+
+const RAIDS: { id: RaidType; label: string; short: string }[] = [
+  { id: 'NOTG', label: 'Nest of the Grootslangs', short: 'NOTG' },
+  { id: 'NOL', label: "Orphion's Nexus of Light", short: 'NOL' },
+  { id: 'TCC', label: 'The Canyon Colossus', short: 'TCC' },
+  { id: 'TNA', label: 'The Nameless Anomaly', short: 'TNA' },
+]
+
+const RARITY_ORDER = ['Mythic', 'Fabled', 'Legendary']
+const RARITY_COLORS: Record<string, string> = {
+  Mythic: '#AA00AA',
+  Fabled: '#FF5555',
+  Legendary: '#55FFFF',
+}
+
+type AspectFilter = 'all' | 'nonMaxed' | 'maxed'
+
+interface Props {
+  playerAspects: PlayerAspect[] | null
+}
+
+export function RaidPoolView({ playerAspects }: Props) {
+  const [activeRaid, setActiveRaid] = useState<RaidType>('NOTG')
+  const [aspects, setAspects] = useState<RaidAspect[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [filter, setFilter] = useState<AspectFilter>('all')
+
+  useEffect(() => {
+    setLoading(true)
+    setError(null)
+    fetchRaidPool(activeRaid)
+      .then(data => setAspects(data.aspects ?? []))
+      .catch(e => setError(e.message))
+      .finally(() => setLoading(false))
+  }, [activeRaid])
+
+  const playerMap = new Map(playerAspects?.map(a => [a.name, a.amount]) ?? [])
+
+  const sorted = [...aspects].sort(
+    (a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity)
+  )
+
+  const filtered = sorted.filter(aspect => {
+    if (filter === 'all' || !playerAspects) return true
+    const amount = playerMap.get(aspect.name) ?? 0
+    const info = getTierInfo(aspect.rarity, amount)
+    return filter === 'maxed' ? info.maxed : !info.maxed
+  })
+
+  const poolScore = playerAspects ? calculatePoolScore(aspects, playerAspects) : null
+  const activeRaidMeta = RAIDS.find(r => r.id === activeRaid)
+
+  return (
+    <div>
+      {/* Raid selector tabs */}
+      <div className="flex gap-1.5 mb-5 flex-wrap">
+        {RAIDS.map(r => (
+          <button
+            key={r.id}
+            onClick={() => setActiveRaid(r.id)}
+            className={[
+              'px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 cursor-pointer',
+              activeRaid === r.id
+                ? 'text-white'
+                : 'text-text-muted hover:text-text-secondary',
+            ].join(' ')}
+            style={activeRaid === r.id ? {
+              background: 'rgba(176,38,255,0.2)',
+              border: '1px solid rgba(176,38,255,0.5)',
+              boxShadow: '0 0 16px rgba(176,38,255,0.15)',
+            } : {
+              background: 'rgba(255,255,255,0.04)',
+              border: '1px solid rgba(255,255,255,0.08)',
+            }}
+          >
+            {r.short}
+          </button>
+        ))}
+      </div>
+
+      {/* Active raid label + pool score row */}
+      <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+        <div>
+          <p className="text-text-primary font-semibold text-sm">{activeRaidMeta?.label}</p>
+        </div>
+
+        {poolScore !== null ? (
+          <div
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg"
+            style={{ background: 'rgba(176,38,255,0.1)', border: '1px solid rgba(176,38,255,0.25)' }}
+          >
+            <span className="text-text-muted text-xs">Pool score</span>
+            <span className="text-white font-bold">{poolScore}</span>
+          </div>
+        ) : (
+          <span className="text-text-dim text-xs italic">Link a player to see score</span>
+        )}
+      </div>
+
+      {/* Filter chips — only when player linked */}
+      {playerAspects && (
+        <div className="flex gap-1.5 mb-4">
+          {(['all', 'nonMaxed', 'maxed'] as AspectFilter[]).map(f => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={[
+                'px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer',
+                filter === f
+                  ? 'text-white bg-white/15 border border-white/20'
+                  : 'text-text-muted border border-white/8 hover:border-white/15 hover:text-text-secondary',
+              ].join(' ')}
+            >
+              {f === 'all' ? 'All' : f === 'nonMaxed' ? 'Not Maxed' : 'Maxed'}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Loading */}
+      {loading && (
+        <div className="space-y-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="glass rounded-lg p-3.5 animate-pulse flex gap-3">
+              <div className="w-2 h-2 rounded-full bg-white/15 mt-1 shrink-0" />
+              <div className="flex-1 h-3 bg-white/10 rounded" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <GlassCard>
+          <p className="text-red-400 text-sm">{error}</p>
+        </GlassCard>
+      )}
+
+      {/* Aspects */}
+      {!loading && !error && (
+        <AnimatePresence mode="popLayout">
+          <div className="space-y-2">
+            {filtered.length === 0 && (
+              <p className="text-text-muted text-sm text-center py-6">No aspects match this filter.</p>
+            )}
+            {filtered.map((aspect, i) => {
+              const amount = playerMap.get(aspect.name) ?? 0
+              const info = playerAspects ? getTierInfo(aspect.rarity, amount) : null
+              const score = playerAspects ? calculateAspectScore(aspect.rarity, amount) : null
+              const color = RARITY_COLORS[aspect.rarity] ?? '#AAAAAA'
+              const rarityKey = aspect.rarity.toLowerCase() as 'mythic' | 'fabled' | 'legendary'
+
+              return (
+                <motion.div
+                  key={`${activeRaid}-${aspect.name}`}
+                  layout
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25, delay: i * 0.03 }}
+                  className="glass rounded-xl px-4 py-3"
+                  style={{
+                    borderLeft: `3px solid ${color}66`,
+                  }}
+                >
+                  <div className="flex items-center gap-3">
+                    {/* Name + badge */}
+                    <span className="text-text-primary text-sm font-medium flex-1 min-w-0 truncate">
+                      {aspect.name}
+                    </span>
+                    <Badge variant={rarityKey} size="sm">{aspect.rarity}</Badge>
+
+                    {/* Tier progress */}
+                    {info && (
+                      info.maxed ? (
+                        <span className="text-green-400 text-xs font-semibold shrink-0">✓ Max</span>
+                      ) : (
+                        <span className="text-text-muted text-xs shrink-0 tabular-nums">
+                          {amount}
+                          {info.tierEnd != null && `/${info.tierEnd}`}
+                        </span>
+                      )
+                    )}
+
+                    {/* Score contribution */}
+                    {score !== null && score > 0 && (
+                      <span
+                        className="text-xs font-bold shrink-0"
+                        style={{ color: '#B026FF' }}
+                      >
+                        +{score}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Progress bar for non-maxed with player data */}
+                  {info && !info.maxed && info.tierEnd != null && (
+                    <div className="mt-2">
+                      <ProgressBar
+                        value={amount - info.tierStart}
+                        max={info.tierEnd - info.tierStart}
+                        color={color}
+                        size="sm"
+                      />
+                    </div>
+                  )}
+                </motion.div>
+              )
+            })}
+          </div>
+        </AnimatePresence>
+      )}
+    </div>
+  )
+}

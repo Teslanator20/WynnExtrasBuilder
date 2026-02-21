@@ -3,6 +3,9 @@
 import { create } from 'zustand'
 import type { Item, ClassType, Element, SkillPoints, ItemType } from '../data/items'
 import type { TomeSlot } from '../data/tomes'
+import type { CraftedSourceData } from '../data/crafting'
+
+export type { CraftedSourceData }
 
 // Equipment slot names
 export type EquipmentSlot =
@@ -90,6 +93,10 @@ interface BuildState {
   removeSavedCraftedItem: (name: string) => void
   toggleFavoriteCraftedItem: (name: string) => void
 
+  // Per-slot crafted source data (for WB binary re-encoding)
+  craftedSources: Partial<Record<EquipmentSlot, CraftedSourceData>>
+  setCraftedSource: (slot: EquipmentSlot, data: CraftedSourceData | null) => void
+
   // Actions
   setLevel: (level: number) => void
   setClass: (classType: ClassType) => void
@@ -111,6 +118,7 @@ interface BuildState {
   // Active ability tree node IDs (shared with SpellDisplay for damage calc)
   activeAbilityNodes: number[]
   setActiveAbilityNodes: (ids: number[]) => void
+  renameCraftedInSlot: (slot: EquipmentSlot, newName: string) => void
   resetBuild: () => void
 }
 
@@ -176,16 +184,21 @@ export const useBuildStore = create<BuildState>((set) => ({
   isFavorited: false,
   savedCraftedItems: [],
   favoritedCraftedItemNames: [],
+  craftedSources: {},
   activeAbilityNodes: [],
 
   setLevel: (level) => set({ level: Math.max(1, Math.min(106, level)) }),
 
   setClass: (classType) => set({ classType, aspects: Array(5).fill(null), activeAbilityNodes: [] }),
 
-  setEquipment: (slot, item) => set((state) => ({
-    equipment: { ...state.equipment, [slot]: item },
-    powders: { ...state.powders, [slot]: [] }, // reset powders when changing item
-  })),
+  setEquipment: (slot, item) => set((state) => {
+    const { [slot]: _, ...rest } = state.craftedSources
+    return {
+      equipment: { ...state.equipment, [slot]: item },
+      powders: { ...state.powders, [slot]: [] }, // reset powders when changing item
+      craftedSources: rest, // clear crafted source when item changes
+    }
+  }),
 
   clearEquipment: (slot) => set((state) => ({
     equipment: { ...state.equipment, [slot]: null },
@@ -273,7 +286,25 @@ export const useBuildStore = create<BuildState>((set) => ({
     }
   }),
 
+  setCraftedSource: (slot, data) => set((state) => {
+    if (data === null) {
+      const { [slot]: _, ...rest } = state.craftedSources
+      return { craftedSources: rest }
+    }
+    return { craftedSources: { ...state.craftedSources, [slot]: data } }
+  }),
+
   setActiveAbilityNodes: (ids) => set({ activeAbilityNodes: ids }),
+
+  renameCraftedInSlot: (slot, newName) => set((state) => {
+    const item = state.equipment[slot]
+    if (!item || !item.isCrafted) return state
+    const renamed = { ...item, name: newName, displayName: newName }
+    return {
+      equipment: { ...state.equipment, [slot]: renamed },
+      savedCraftedItems: state.savedCraftedItems.map(i => i.name === item.name ? renamed : i),
+    }
+  }),
 
   resetBuild: () => set({
     level: 106,
@@ -286,6 +317,7 @@ export const useBuildStore = create<BuildState>((set) => ({
     aspects: Array(5).fill(null),
     buildName: 'My Build',
     isFavorited: false,
+    craftedSources: {},
     activeAbilityNodes: [],
   }),
 }))

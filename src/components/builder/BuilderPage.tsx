@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useLoadData } from '../../data/useLoadData'
 import { useBuildStore } from '../../store/buildStore'
@@ -23,6 +24,8 @@ const CLASSES: { type: ClassType; label: string }[] = [
   { type: 'shaman', label: 'Shaman' },
 ]
 
+type SecondaryTab = 'tomes' | 'aspects' | 'powders'
+
 export function BuilderPage() {
   const { isLoading, error } = useLoadData()
   const classType = useBuildStore((s) => s.classType)
@@ -32,6 +35,8 @@ export function BuilderPage() {
   const equipment = useBuildStore((s) => s.equipment)
   const buildName = useBuildStore((s) => s.buildName)
   const setBuildName = useBuildStore((s) => s.setBuildName)
+
+  const [activeTab, setActiveTab] = useState<SecondaryTab>('tomes')
 
   if (isLoading) {
     return (
@@ -55,29 +60,35 @@ export function BuilderPage() {
     )
   }
 
-  // Check which equipment slots have powder-capable items
   const slotsWithPowders = (['helmet', 'chestplate', 'leggings', 'boots', 'weapon'] as const)
     .filter(slot => equipment[slot] && equipment[slot]!.powderSlots > 0)
 
+  const equippedCount = Object.values(equipment).filter(Boolean).length
+
+  const TABS: { id: SecondaryTab; label: string; badge?: number }[] = [
+    { id: 'tomes', label: 'Tomes' },
+    { id: 'aspects', label: 'Aspects' },
+    { id: 'powders', label: 'Powders', badge: slotsWithPowders.length || undefined },
+  ]
+
   return (
     <div className="max-w-[1400px] mx-auto px-4 py-6">
-      {/* Header Bar */}
+      {/* Header Bar — single flex-wrap row */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: 'easeOut' }}
         className="mb-6"
       >
-      <GlassCard padding="sm">
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <GlassCard padding="sm">
+          <div className="flex flex-wrap items-center gap-3">
             {/* Class selector */}
-            <div className="flex items-center gap-1 rounded-full border border-border bg-surface p-0.5">
+            <div className="flex items-center gap-0.5 rounded-full border border-border bg-surface p-0.5 shrink-0">
               {CLASSES.map((cls) => (
                 <button
                   key={cls.type}
                   onClick={() => setClass(cls.type)}
-                  className={`px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 text-sm rounded-full transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
                     classType === cls.type
                       ? 'bg-glow-purple/20 text-text-primary font-medium border border-glow-purple/30'
                       : 'text-text-muted hover:text-text-primary hover:bg-surface-hover'
@@ -89,55 +100,50 @@ export function BuilderPage() {
               ))}
             </div>
 
-            <div className="flex items-center gap-4">
-              {/* Level input */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-text-muted uppercase tracking-wider">Level</span>
-                <div className="flex items-center rounded-lg border border-border bg-surface overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setLevel(Math.max(1, level - 1))}
-                    disabled={level <= 1}
-                    className="px-2 py-1.5 text-text-muted hover:text-text-primary hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm leading-none"
-                  >
-                    −
-                  </button>
-                  <input
-                    type="number"
-                    min={1}
-                    max={106}
-                    value={level}
-                    onChange={(e) => setLevel(parseInt(e.target.value) || 1)}
-                    className="w-10 bg-transparent text-sm text-text-primary text-center outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setLevel(Math.min(106, level + 1))}
-                    disabled={level >= 106}
-                    className="px-2 py-1.5 text-text-muted hover:text-text-primary hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm leading-none"
-                  >
-                    +
-                  </button>
-                </div>
+            {/* Level */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-xs text-text-muted">Lv</span>
+              <div className="flex items-center rounded-lg border border-border bg-surface overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setLevel(Math.max(1, level - 1))}
+                  disabled={level <= 1}
+                  className="px-2 py-1.5 text-text-muted hover:text-text-primary hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm leading-none"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  max={106}
+                  value={level}
+                  onChange={(e) => setLevel(parseInt(e.target.value) || 1)}
+                  className="w-10 bg-transparent text-sm text-text-primary text-center outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setLevel(Math.min(106, level + 1))}
+                  disabled={level >= 106}
+                  className="px-2 py-1.5 text-text-muted hover:text-text-primary hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm leading-none"
+                >
+                  +
+                </button>
               </div>
-
-              {/* Build share inline */}
-              <BuildShareBar />
             </div>
-          </div>
 
-          {/* Build name */}
-          <div className="flex items-center gap-2">
+            {/* Build name */}
             <input
               type="text"
               value={buildName}
               onChange={(e) => setBuildName(e.target.value)}
               placeholder="Build name..."
-              className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(176,38,255,0.3)] transition-all placeholder-text-muted"
+              className="flex-1 min-w-[120px] bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(176,38,255,0.3)] transition-all placeholder-text-muted"
             />
+
+            {/* Share / import */}
+            <BuildShareBar />
           </div>
-        </div>
-      </GlassCard>
+        </GlassCard>
       </motion.div>
 
       {/* Equipment — full width */}
@@ -147,37 +153,74 @@ export function BuilderPage() {
         transition={{ duration: 0.4, delay: 0.1, ease: 'easeOut' }}
         className="mb-5"
       >
-      <GlassCard padding="sm">
-        <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Equipment</h2>
-        <EquipmentGrid />
-      </GlassCard>
+        <GlassCard padding="sm">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-xs text-text-muted uppercase tracking-wider">Equipment</h2>
+            {equippedCount > 0 && (
+              <span className="text-[10px] text-text-dim tabular-nums">{equippedCount} / 9</span>
+            )}
+          </div>
+          <EquipmentGrid />
+        </GlassCard>
       </motion.div>
 
-      {/* Main Layout — below equipment */}
+      {/* Main Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left Column: Powders + Skills */}
+
+        {/* Left Column: Skills + tabbed secondary panel */}
         <motion.div
           className="lg:col-span-4 flex flex-col gap-5"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.18, ease: 'easeOut' }}
         >
-          {slotsWithPowders.length > 0 && (
-            <GlassCard padding="sm">
-              <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Powders</h2>
-              <div className="flex flex-col gap-2">
-                {slotsWithPowders.map(slot => (
-                  <PowderSelector key={slot} slot={slot} />
-                ))}
-              </div>
-            </GlassCard>
-          )}
-
           <GlassCard padding="sm">
             <SkillPointPanel />
           </GlassCard>
 
-          <TomePanel />
+          {/* Tabbed: Tomes | Aspects | Powders */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-1">
+              {TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-all duration-200 cursor-pointer border ${
+                    activeTab === tab.id
+                      ? 'bg-glow-purple/15 text-text-primary font-medium border-glow-purple/30'
+                      : 'text-text-muted border-transparent hover:text-text-secondary hover:bg-surface-hover'
+                  }`}
+                >
+                  {tab.label}
+                  {tab.badge !== undefined && (
+                    <span className="w-4 h-4 rounded-full bg-glow-purple/20 text-glow-purple text-[10px] flex items-center justify-center font-mono leading-none">
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {activeTab === 'tomes' && <TomePanel />}
+            {activeTab === 'aspects' && <AspectPanel />}
+            {activeTab === 'powders' && (
+              slotsWithPowders.length > 0 ? (
+                <GlassCard padding="sm">
+                  <div className="flex flex-col gap-2">
+                    {slotsWithPowders.map(slot => (
+                      <PowderSelector key={slot} slot={slot} />
+                    ))}
+                  </div>
+                </GlassCard>
+              ) : (
+                <GlassCard padding="sm">
+                  <p className="text-xs text-text-dim text-center py-6">
+                    Equip items with powder slots to add powders
+                  </p>
+                </GlassCard>
+              )
+            )}
+          </div>
         </motion.div>
 
         {/* Center Column: Stats */}
@@ -190,7 +233,7 @@ export function BuilderPage() {
           <StatDisplay />
         </motion.div>
 
-        {/* Right Column: Spells + Aspects + Sets */}
+        {/* Right Column: Damage + Sets */}
         <motion.div
           className="lg:col-span-4 flex flex-col gap-5"
           initial={{ opacity: 0, y: 14 }}
@@ -202,12 +245,11 @@ export function BuilderPage() {
             <SpellDisplay />
           </GlassCard>
 
-          <AspectPanel />
           <ItemSetBonuses />
         </motion.div>
       </div>
 
-      {/* Ability Tree - full width below */}
+      {/* Ability Tree — full width */}
       <motion.div
         className="mt-6"
         initial={{ opacity: 0, y: 12 }}

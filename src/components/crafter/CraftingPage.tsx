@@ -1,13 +1,16 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
+import { createPortal } from 'react-dom'
+import { useSearchParams } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { useDataStore } from '../../store/dataStore'
 import { useBuildStore } from '../../store/buildStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useLoadData } from '../../data/useLoadData'
 import { GlassCard } from '../ui/GlassCard'
 import { DarkSelect } from '../ui/DarkSelect'
-import { calculateCraft, craftedResultToItem, encodeCraftedId } from '../../calc/crafting'
+import { calculateCraft, craftedItemName } from '../../calc/crafting'
 import type { AttackSpeedCraft } from '../../calc/crafting'
-import { encodeCraftedWBHash } from '../../calc/encoding'
+import { encodeCraftedWBHash, decodeCraftedWBHash } from '../../calc/encoding'
 import { getStatDisplayName } from '../../calc/stats'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill, CraftingType } from '../../data/crafting'
 import { EQUIPPABLE_TYPES, SKILL_LABELS, TYPE_LABELS, INGRED_STAT_LABELS } from '../../data/crafting'
@@ -39,8 +42,10 @@ function IngredientSlotCard({
 }) {
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const dropdownRef = useRef<HTMLDivElement>(null)
   const searchIngredients = useDataStore(s => s.searchIngredients)
 
   const results = useMemo(() => {
@@ -48,7 +53,13 @@ function IngredientSlotCard({
     return searchIngredients(query, recipeSkill || undefined)
   }, [searching, query, searchIngredients, recipeSkill])
 
-  function openSearch() { setSearching(true) }
+  function openSearch() {
+    if (buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect()
+      setDropdownPos({ top: rect.bottom + 4, left: rect.left, width: Math.max(rect.width, 240) })
+    }
+    setSearching(true)
+  }
 
   useEffect(() => {
     if (searching) setTimeout(() => inputRef.current?.focus(), 50)
@@ -57,7 +68,11 @@ function IngredientSlotCard({
   useEffect(() => {
     if (!searching) return
     function handleClick(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      if (
+        !buttonRef.current?.contains(target) &&
+        !dropdownRef.current?.contains(target)
+      ) {
         setSearching(false)
         setQuery('')
       }
@@ -69,8 +84,9 @@ function IngredientSlotCard({
   const effColor = effectiveness >= 100 ? '#55FF55' : effectiveness >= 50 ? '#FFAA00' : '#FF5555'
 
   return (
-    <div ref={containerRef} className="relative">
+    <div>
       <button
+        ref={buttonRef}
         onClick={() => ingredient ? onClear(slotIdx) : openSearch()}
         className={`w-full text-left rounded-lg p-2 transition-all cursor-pointer min-h-[64px] ${
           ingredient
@@ -107,8 +123,18 @@ function IngredientSlotCard({
         )}
       </button>
 
-      {searching && (
-        <div className="absolute left-0 z-50 top-full mt-1 w-full" style={{ minWidth: '240px' }}>
+      {searching && dropdownPos && createPortal(
+        <div
+          ref={dropdownRef}
+          className="fixed z-[9999] rounded-lg overflow-hidden shadow-xl"
+          style={{
+            top: dropdownPos.top,
+            left: dropdownPos.left,
+            width: dropdownPos.width,
+            background: 'rgb(10,4,20)',
+            border: '1px solid rgba(255,255,255,0.12)',
+          }}
+        >
           <input
             ref={inputRef}
             type="text"
@@ -119,13 +145,10 @@ function IngredientSlotCard({
               else if (e.key === 'Enter' && results.length > 0) { onSelect(slotIdx, results[0]); setSearching(false); setQuery('') }
             }}
             placeholder="Search ingredients..."
-            className="w-full rounded-t-md text-xs text-white border border-white/20 placeholder-text-muted outline-none focus:border-glow-purple/60 px-2 py-1.5"
-            style={{ background: 'rgb(10,4,20)' }}
+            className="w-full text-xs text-white border-b border-white/12 placeholder-text-muted outline-none focus:border-glow-purple/60 px-2 py-1.5"
+            style={{ background: 'transparent' }}
           />
-          <div
-            className="rounded-b-lg overflow-y-auto"
-            style={{ background: 'rgb(10,4,20)', border: '1px solid rgba(255,255,255,0.12)', borderTop: 'none', maxHeight: '220px' }}
-          >
+          <div className="overflow-y-auto" style={{ maxHeight: '220px' }}>
             {results.length === 0 ? (
               <div className="px-3 py-2 text-xs text-text-muted">No ingredients found</div>
             ) : results.map(ing => (
@@ -151,7 +174,8 @@ function IngredientSlotCard({
               </button>
             ))}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
@@ -250,10 +274,12 @@ function CraftResultPanel({
   slots,
   materialTiers,
   attackSpeed,
-  onAddToBuild,
+  itemName,
+  onItemNameChange,
   onCopyCRHash,
   onFavoriteRecipe,
   isRecipeFavorited,
+  canFavorite,
   minLevel,
   maxLevel,
   onMinLevelChange,
@@ -263,17 +289,17 @@ function CraftResultPanel({
   slots: CraftingSlot[]
   materialTiers: [number, number]
   attackSpeed: AttackSpeedCraft
-  onAddToBuild: (name: string) => void
+  itemName: string
+  onItemNameChange: (v: string) => void
   onCopyCRHash?: () => void
   onFavoriteRecipe?: () => void
   isRecipeFavorited?: boolean
+  canFavorite?: boolean
   minLevel: number
   maxLevel: number
   onMinLevelChange: (v: number) => void
   onMaxLevelChange: (v: number) => void
 }) {
-  const [itemName, setItemName] = useState('Crafted Item')
-  const [copied, setCopied] = useState(false)
   const [copiedCR, setCopiedCR] = useState(false)
 
   const levelInputs = (
@@ -329,35 +355,25 @@ function CraftResultPanel({
     <GlassCard padding="sm" glow="subtle">
       <h3 className="text-sm font-medium text-text-secondary mb-3">Crafted Result</h3>
 
-      {/* Name + Copy ID */}
+      {/* Name + actions */}
       <div className="flex items-center gap-2 mb-2">
         <input
           type="text"
           value={itemName}
-          onChange={e => setItemName(e.target.value)}
+          onChange={e => onItemNameChange(e.target.value)}
           placeholder="Item name..."
           className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white outline-none focus:border-glow-purple/50"
         />
         {isEquippable && (
           <>
-            <button
-              onClick={() => { onAddToBuild(itemName); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
-                copied
-                  ? 'bg-green-500/20 border-green-500/40 text-green-400'
-                  : 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple hover:bg-glow-purple/30'
-              }`}
-            >
-              {copied ? 'Copied!' : 'Copy ID'}
-            </button>
             {onCopyCRHash && (
               <button
                 onClick={() => { onCopyCRHash(); setCopiedCR(true); setTimeout(() => setCopiedCR(false), 2000) }}
-                title="Copy WynnBuilder-compatible CR- hash for cross-site sharing"
+                title="Copy WynnBuilder-compatible CR- hash (paste into builder item search to equip)"
                 className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
                   copiedCR
                     ? 'bg-green-500/20 border-green-500/40 text-green-400'
-                    : 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20'
+                    : 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple hover:bg-glow-purple/30'
                 }`}
               >
                 {copiedCR ? 'Copied!' : 'Copy CR'}
@@ -365,15 +381,23 @@ function CraftResultPanel({
             )}
             {onFavoriteRecipe && (
               <button
-                onClick={onFavoriteRecipe}
-                title={isRecipeFavorited ? 'Remove from Library' : 'Save recipe to Library'}
-                className={`px-2.5 py-1 rounded-full text-sm border transition-colors cursor-pointer shrink-0 ${
-                  isRecipeFavorited
-                    ? 'bg-yellow-400/10 border-yellow-400/25 text-yellow-400 hover:bg-yellow-400/20'
-                    : 'border-white/10 text-text-muted hover:text-yellow-400 hover:border-yellow-400/25 hover:bg-yellow-400/10'
+                onClick={canFavorite ? onFavoriteRecipe : undefined}
+                title={
+                  !canFavorite
+                    ? 'Fill all 6 ingredient slots to save this craft'
+                    : isRecipeFavorited ? 'Remove from Library' : 'Save this exact craft to Library'
+                }
+                className={`px-2.5 py-1 rounded-full text-sm border transition-colors shrink-0 ${
+                  !canFavorite
+                    ? 'border-white/5 text-text-dim opacity-40 cursor-not-allowed'
+                    : isRecipeFavorited
+                      ? 'bg-yellow-400/10 border-yellow-400/25 text-yellow-400 hover:bg-yellow-400/20 cursor-pointer'
+                      : 'border-white/10 text-text-muted hover:text-yellow-400 hover:border-yellow-400/25 hover:bg-yellow-400/10 cursor-pointer'
                 }`}
               >
-                {isRecipeFavorited ? '★' : '☆'}
+                <svg width="13" height="13" viewBox="0 0 24 24" fill={isRecipeFavorited ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5">
+                  <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+                </svg>
               </button>
             )}
           </>
@@ -501,9 +525,14 @@ function CraftResultPanel({
 export function CraftingPage() {
   const { isLoading } = useLoadData()
   const recipes = useDataStore(s => s.recipes)
-  const saveCraftedItem = useBuildStore(s => s.saveCraftedItem)
-  const toggleRecipe  = useFavoritesStore(s => s.toggleRecipe)
-  const hasRecipe     = useFavoritesStore(s => s.hasRecipe)
+  const ingredients = useDataStore(s => s.ingredients)
+  const toggleRecipe    = useFavoritesStore(s => s.toggleRecipe)
+  const savedRecipes    = useFavoritesStore(s => s.recipes)
+
+  const builderWeapon   = useBuildStore(s => s.equipment.weapon)
+  const weaponPrefix    = builderWeapon?.displayName ?? builderWeapon?.name
+
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const [selectedRecipe, setSelectedRecipe] = useState<CraftingRecipe | null>(null)
   const [slots, setSlots] = useState<CraftingSlot[]>(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
@@ -512,11 +541,54 @@ export function CraftingPage() {
   const [materialTiers, setMaterialTiers] = useState<[number, number]>([1, 1])
   const [attackSpeed, setAttackSpeed] = useState<AttackSpeedCraft>('NORMAL')
 
+  const [itemName, setItemName] = useState('Crafted Item')
+  const [nameIsAuto, setNameIsAuto] = useState(true)
+
+  const [importCROpen, setImportCROpen] = useState(false)
+  const [importCRInput, setImportCRInput] = useState('')
+  const [importCRError, setImportCRError] = useState<string | null>(null)
+
+  // Auto-import from URL ?import=HASH (used by Library "Load" button)
+  useEffect(() => {
+    const importHash = searchParams.get('import')
+    if (!importHash || recipes.length === 0 || ingredients.length === 0) return
+    const srcData = decodeCraftedWBHash(importHash)
+    if (!srcData) return
+    const recipe = recipes.find(r => r.id === srcData.recipeId)
+    if (!recipe) return
+    const newSlots: CraftingSlot[] = srcData.ingredientIds.map(id => ({
+      ingredient: id === 4000 ? null : (ingredients.find(i => i.id === id) ?? null),
+    }))
+    setSelectedRecipe(recipe)
+    setSlots(newSlots)
+    setMaterialTiers(srcData.materialTiers)
+    setAttackSpeed(ATK_SPD_OPTIONS[srcData.attackSpeedIndex] ?? 'NORMAL')
+    // Restore saved name if this hash is in favorites
+    const savedName = savedRecipes.find(r => r.crHash === importHash)?.name
+    if (savedName) {
+      setItemName(savedName)
+      setNameIsAuto(false)
+    } else {
+      setItemName(craftedItemName(recipe, weaponPrefix))
+      setNameIsAuto(true)
+    }
+    setSearchParams({}, { replace: true })
+  }, [searchParams, recipes, ingredients]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // When the builder weapon changes and name is auto, keep it in sync
+  useEffect(() => {
+    if (nameIsAuto && selectedRecipe) {
+      setItemName(craftedItemName(selectedRecipe, weaponPrefix))
+    }
+  }, [weaponPrefix]) // eslint-disable-line react-hooks/exhaustive-deps
+
   function handleRecipeSelect(recipe: CraftingRecipe) {
     setSelectedRecipe(recipe)
     setSlots(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
     setMaterialTiers([1, 1])
     setAttackSpeed('NORMAL')
+    setItemName(craftedItemName(recipe, weaponPrefix))
+    setNameIsAuto(true)
   }
 
   function handleIngredientSelect(slotIdx: number, ing: CraftingIngredient) {
@@ -566,36 +638,50 @@ export function CraftingPage() {
     }
   }
 
-  async function handleAddToBuild(name: string): Promise<void> {
-    if (!selectedRecipe) return
-    const result = calculateCraft(selectedRecipe, slots, materialTiers, attackSpeed)
-    const item = craftedResultToItem(result, name || 'Crafted Item', buildCraftSourceData())
+  // Hash of the full craft — only defined when all 6 ingredient slots are filled
+  const currentCRHash = useMemo(() => {
+    if (!selectedRecipe) return null
+    if (slots.some(s => !s.ingredient)) return null
+    return encodeCraftedWBHash({
+      ingredientIds: slots.map(s => s.ingredient!.id),
+      recipeId: selectedRecipe.id,
+      materialTiers,
+      attackSpeedIndex: Math.max(0, ATK_SPD_OPTIONS.indexOf(attackSpeed)),
+    })
+  }, [selectedRecipe, slots, materialTiers, attackSpeed])
 
-    // Save to store so it's available in item search this session
-    saveCraftedItem(item)
-
-    // Encode to a portable ID string and copy to clipboard
-    const id = encodeCraftedId(item)
-    try {
-      await navigator.clipboard.writeText(id)
-    } catch {
-      const input = document.createElement('input')
-      input.value = id
-      document.body.appendChild(input)
-      input.select()
-      document.execCommand('copy')
-      document.body.removeChild(input)
-    }
+  function handleImportCR() {
+    const hash = importCRInput.trim()
+    if (!hash) return
+    setImportCRError(null)
+    const srcData = decodeCraftedWBHash(hash)
+    if (!srcData) { setImportCRError('Invalid CR hash'); return }
+    const recipe = recipes.find(r => r.id === srcData.recipeId)
+    if (!recipe) { setImportCRError('Recipe not found in database'); return }
+    const newSlots: CraftingSlot[] = srcData.ingredientIds.map(id => ({
+      ingredient: id === 4000 ? null : (ingredients.find(i => i.id === id) ?? null),
+    }))
+    setSelectedRecipe(recipe)
+    setSlots(newSlots)
+    setMaterialTiers(srcData.materialTiers)
+    setAttackSpeed(ATK_SPD_OPTIONS[srcData.attackSpeedIndex] ?? 'NORMAL')
+    setImportCRInput('')
+    setImportCROpen(false)
   }
 
-  const isRecipeFavorited = selectedRecipe ? hasRecipe(selectedRecipe.id) : false
+  // Star is filled only when current full craft (all 6 ingredients) matches a saved favorite
+  const isRecipeFavorited = currentCRHash
+    ? savedRecipes.some(r => r.crHash === currentCRHash)
+    : false
+
   function handleFavoriteRecipe() {
-    if (!selectedRecipe) return
+    if (!selectedRecipe || !currentCRHash) return
     toggleRecipe({
       recipeId: selectedRecipe.id,
-      name: TYPE_LABELS[selectedRecipe.type] || selectedRecipe.type,
-      skill: SKILL_LABELS[selectedRecipe.skill] || selectedRecipe.skill,
+      name: itemName.trim() || selectedRecipe.name,
+      skill: selectedRecipe.skill,
       type: selectedRecipe.type,
+      crHash: currentCRHash,
     })
   }
 
@@ -630,14 +716,65 @@ export function CraftingPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white mb-1">Crafting Simulator</h1>
-        <p className="text-sm text-text-muted">
-          Select a recipe, material tiers, and up to 6 ingredients to preview the crafted item's stats.
-        </p>
-      </div>
+      <motion.div
+        className="mb-6 flex items-start justify-between gap-4 flex-wrap"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: 'easeOut' }}
+      >
+        <div>
+          <h1 className="text-2xl font-bold text-white mb-1">Crafting Simulator</h1>
+          <p className="text-sm text-text-muted">
+            Select a recipe, material tiers, and up to 6 ingredients to preview the crafted item's stats.
+          </p>
+        </div>
+        {/* Import CR */}
+        <div className="flex items-center gap-2 shrink-0">
+          {importCROpen ? (
+            <>
+              <input
+                type="text"
+                value={importCRInput}
+                onChange={e => { setImportCRInput(e.target.value); setImportCRError(null) }}
+                onKeyDown={e => { if (e.key === 'Enter') handleImportCR(); if (e.key === 'Escape') { setImportCROpen(false); setImportCRError(null) } }}
+                placeholder="Paste CR- hash..."
+                autoFocus
+                className="w-52 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-muted"
+              />
+              <button
+                onClick={handleImportCR}
+                disabled={!importCRInput.trim()}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                Import
+              </button>
+              <button
+                onClick={() => { setImportCROpen(false); setImportCRError(null) }}
+                className="text-text-muted hover:text-text-primary transition-colors cursor-pointer px-1"
+              >
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                  <line x1="3" y1="3" x2="11" y2="11" /><line x1="11" y1="3" x2="3" y2="11" />
+                </svg>
+              </button>
+              {importCRError && <span className="text-red-400 text-xs">{importCRError}</span>}
+            </>
+          ) : (
+            <button
+              onClick={() => setImportCROpen(true)}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-glow-purple/30 transition-colors cursor-pointer"
+            >
+              Import CR
+            </button>
+          )}
+        </div>
+      </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <motion.div
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.12, ease: 'easeOut' }}
+      >
         {/* Recipe picker */}
         <div className="lg:col-span-4">
           <RecipePicker
@@ -755,17 +892,19 @@ export function CraftingPage() {
             slots={slots}
             materialTiers={materialTiers}
             attackSpeed={attackSpeed}
-            onAddToBuild={handleAddToBuild}
+            itemName={itemName}
+            onItemNameChange={(v) => { setItemName(v); setNameIsAuto(false) }}
             onCopyCRHash={selectedRecipe ? handleCopyCRHash : undefined}
             onFavoriteRecipe={selectedRecipe ? handleFavoriteRecipe : undefined}
             isRecipeFavorited={isRecipeFavorited}
+            canFavorite={!!currentCRHash}
             minLevel={craftMinLevel}
             maxLevel={craftMaxLevel}
             onMinLevelChange={setCraftMinLevel}
             onMaxLevelChange={setCraftMaxLevel}
           />
         </div>
-      </div>
+      </motion.div>
     </div>
   )
 }

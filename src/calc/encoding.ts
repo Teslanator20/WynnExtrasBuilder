@@ -5,6 +5,9 @@ import { getItemCategory } from '../data/items'
 import type { SkillPoints, ClassType, Element, Item, ItemType, AttackSpeed } from '../data/items'
 import type { PowderAssignment } from '../store/buildStore'
 import type { AbilityNode } from '../data/atree'
+import type { CraftedSourceData } from '../data/crafting'
+
+export type { CraftedSourceData }
 
 // ============================================================
 // Our own Base64 encoding (for WynnPalace share URLs)
@@ -214,14 +217,6 @@ const WB_POWDERABLE = new Set([0, 1, 2, 3, 8])
 function wbSlotToOurSlot(wbIndex: number): number {
   const map = [0, 1, 2, 3, 5, 6, 7, 8, 4] // WB index -> our index
   return map[wbIndex]
-}
-
-// Source data extracted from a WynnBuilder crafted item binary blob
-export interface CraftedSourceData {
-  ingredientIds: number[]          // 6 ingredient WB-DB IDs (4000 = empty)
-  recipeId: number                 // WB recipe DB ID
-  materialTiers: [number, number]  // 1-3 for each of 2 materials
-  attackSpeedIndex: number         // 0=SLOW 1=NORMAL 2=FAST (last 4 bits; use only for weapons)
 }
 
 export interface WBRawAspect {
@@ -588,18 +583,61 @@ class BitWriter {
 // WB:  helmet(0), chestplate(1), leggings(2), boots(3), ring1(4), ring2(5), bracelet(6), necklace(7), weapon(8)
 const OUR_TO_WB_SLOT = [0, 1, 2, 3, 8, 4, 5, 6, 7]
 
+// Write crafted item bits into BitWriter (102 bits, matches WB's crafted binary blob format)
+function writeCraftedBits(bw: BitWriter, src: CraftedSourceData): void {
+  bw.write(0, 1)  // legacy flag = BINARY
+  bw.write(1, 7)  // encoding version = 1
+  for (const id of src.ingredientIds) bw.write(id, 12)
+  bw.write(src.recipeId, 12)
+  bw.write(src.materialTiers[0] - 1, 3)
+  bw.write(src.materialTiers[1] - 1, 3)
+  bw.write(src.attackSpeedIndex, 4)
+}
+
+// Write powder list into BitWriter (WB binary powder encoding)
+function writePowderBits(bw: BitWriter, powderList: PowderAssignment[]): void {
+  if (powderList.length === 0) {
+    bw.write(0, 1) // hasPowders=0
+    return
+  }
+  bw.write(1, 1) // hasPowders=1
+  // First powder: 5 bits
+  const first = powderList[0]
+  const firstElem = ELEMENT_REVERSE.indexOf(first.element)
+  bw.write(firstElem * 6 + (first.tier - 1), 5)
+  // Additional powders: NO_REPEAT(1) + CHANGE_POWDER(1) + NEW_POWDER(0) + id(5)
+  for (let p = 1; p < powderList.length; p++) {
+    const powder = powderList[p]
+    const elem = ELEMENT_REVERSE.indexOf(powder.element)
+    bw.write(1, 1) // NO_REPEAT
+    bw.write(1, 1) // CHANGE_POWDER
+    bw.write(0, 1) // NEW_POWDER
+    bw.write(elem * 6 + (powder.tier - 1), 5)
+  }
+  // Terminate: NO_REPEAT(1) + CHANGE_POWDER(1) + NEW_ITEM(1)
+  bw.write(1, 1)
+  bw.write(1, 1)
+  bw.write(1, 1)
+}
+
 export function encodeWynnBuilderHash(data: {
   itemIds: (number | null)[]
+  craftedSources?: (CraftedSourceData | null)[]
   powders: PowderAssignment[][]
   skillPoints: SkillPoints
   level: number
+  tomeIds?: (number | null)[]
+  aspectIds?: (WBRawAspect | null)[]
+  atreeBits?: number[]
 }): string {
   // Remap from our slot order to WB slot order
   const wbItemIds: (number | null)[] = new Array(9).fill(null)
+  const wbCraftedSources: (CraftedSourceData | null)[] = new Array(9).fill(null)
   const wbPowders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
   for (let ourI = 0; ourI < 9; ourI++) {
     const wbI = OUR_TO_WB_SLOT[ourI]
     wbItemIds[wbI] = data.itemIds[ourI]
+    wbCraftedSources[wbI] = data.craftedSources?.[ourI] ?? null
     wbPowders[wbI] = data.powders[ourI] || []
   }
 
@@ -611,42 +649,34 @@ export function encodeWynnBuilderHash(data: {
 
   // Equipment: 9 slots in WB order
   for (let i = 0; i < 9; i++) {
-    const itemId = wbItemIds[i]
-    // 2-bit kind: 0=NORMAL
-    bw.write(0, 2)
-    // 13-bit item ID: 0=empty, else id+1
-    bw.write(itemId === null ? 0 : itemId + 1, 13)
+    const craftedSrc = wbCraftedSources[i]
+    if (craftedSrc) {
+      // kind=1: CRAFTED (102-bit binary blob)
+      bw.write(1, 2)
+      writeCraftedBits(bw, craftedSrc)
+    } else {
+      // kind=0: NORMAL item
+      bw.write(0, 2)
+      bw.write(wbItemIds[i] === null ? 0 : wbItemIds[i]! + 1, 13)
+    }
 
     // Powders only for powderable slots (armor + weapon)
     if (WB_POWDERABLE.has(i)) {
-      const powderList = wbPowders[i]
-      if (powderList.length === 0) {
-        bw.write(0, 1) // hasPowders=0
-      } else {
-        bw.write(1, 1) // hasPowders=1
-        // First powder: 5 bits
-        const first = powderList[0]
-        const firstElem = ELEMENT_REVERSE.indexOf(first.element)
-        bw.write(firstElem * 6 + (first.tier - 1), 5)
-        // Additional powders: NO_REPEAT(1) + CHANGE_POWDER(1) + NEW_POWDER(0) + id(5)
-        for (let p = 1; p < powderList.length; p++) {
-          const powder = powderList[p]
-          const elem = ELEMENT_REVERSE.indexOf(powder.element)
-          bw.write(1, 1) // NO_REPEAT
-          bw.write(1, 1) // CHANGE_POWDER
-          bw.write(0, 1) // NEW_POWDER
-          bw.write(elem * 6 + (powder.tier - 1), 5)
-        }
-        // Terminate: NO_REPEAT(1) + CHANGE_POWDER(1) + NEW_ITEM(1)
-        bw.write(1, 1)
-        bw.write(1, 1)
-        bw.write(1, 1)
-      }
+      writePowderBits(bw, wbPowders[i])
     }
   }
 
-  // Tomes: hasTomes=0 (skip)
-  bw.write(0, 1)
+  // Tomes: 1-bit hasTomes flag, then per slot: 1-bit used + 8-bit ID
+  const tomeIds = data.tomeIds
+  const hasTomes = tomeIds?.some(id => id !== null) ?? false
+  bw.write(hasTomes ? 1 : 0, 1)
+  if (hasTomes && tomeIds) {
+    for (let i = 0; i < 14; i++) {
+      const id = tomeIds[i] ?? null
+      bw.write(id !== null ? 1 : 0, 1)
+      if (id !== null) bw.write(id & 0xFF, 8)
+    }
+  }
 
   // Skill points: spFlag=0 (ASSIGNED)
   bw.write(0, 1)
@@ -666,7 +696,73 @@ export function encodeWynnBuilderHash(data: {
   bw.write(1, 1) // levelFlag=1
   bw.write(level, 7)
 
+  // Aspects: 1-bit hasAspects flag, then per slot: 1-bit used + 5-bit ID + 2-bit tier
+  const aspectIds = data.aspectIds
+  const hasAspects = aspectIds?.some(a => a !== null) ?? false
+  bw.write(hasAspects ? 1 : 0, 1)
+  if (hasAspects && aspectIds) {
+    for (let i = 0; i < 5; i++) {
+      const aspect = aspectIds[i] ?? null
+      bw.write(aspect !== null ? 1 : 0, 1)
+      if (aspect !== null) {
+        bw.write(aspect.id & 0x1F, 5)   // 5-bit ID
+        bw.write(aspect.tier & 0x3, 2)  // 2-bit tier
+      }
+    }
+  }
+
+  // Ability tree: write DFS-encoded bits directly
+  if (data.atreeBits && data.atreeBits.length > 0) {
+    for (const bit of data.atreeBits) {
+      bw.write(bit, 1)
+    }
+  }
+
   return bw.toBase64()
+}
+
+// Encode active ability tree node IDs as WB DFS bits.
+// Mirrors decodeWBAtreeBits in reverse: root is always active (not encoded),
+// each child gets 1 bit (1=active+recurse, 0=inactive+skip subtree).
+export function encodeWBAtreeBits(
+  activeNodeIds: number[],
+  classType: string,
+  atreeData: Record<string, AbilityNode[]>,
+): number[] {
+  const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
+  const nodes = atreeData[classKey]
+  if (!nodes || nodes.length === 0 || activeNodeIds.length === 0) return []
+
+  const activeSet = new Set(activeNodeIds)
+
+  // Build children map: parentId → child nodes
+  const childrenMap = new Map<number, AbilityNode[]>()
+  for (const node of nodes) {
+    if (!childrenMap.has(node.id)) childrenMap.set(node.id, [])
+    for (const parentId of node.parents) {
+      if (!childrenMap.has(parentId)) childrenMap.set(parentId, [])
+      childrenMap.get(parentId)!.push(node)
+    }
+  }
+
+  const root = nodes.find(n => n.parents.length === 0)
+  if (!root) return []
+
+  const bits: number[] = []
+
+  function traverse(nodeId: number, visited: Set<number>) {
+    for (const child of (childrenMap.get(nodeId) ?? [])) {
+      if (visited.has(child.id)) continue
+      visited.add(child.id)
+      const isActive = activeSet.has(child.id)
+      bits.push(isActive ? 1 : 0)
+      if (isActive) traverse(child.id, visited)
+      // inactive: don't recurse (skip subtree)
+    }
+  }
+
+  traverse(root.id, new Set([root.id]))
+  return bits
 }
 
 // Decode ability tree bits (from WynnBuilderImportResult.atreeBits) using DFS traversal.

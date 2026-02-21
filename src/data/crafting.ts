@@ -1,5 +1,13 @@
 // Wynncraft crafting types
 
+// Source data required to reconstruct a crafted item from WynnBuilder binary encoding
+export interface CraftedSourceData {
+  ingredientIds: number[]          // 6 ingredient WB-DB IDs (4000 = empty)
+  recipeId: number                 // WB recipe DB ID
+  materialTiers: [number, number]  // 1-3 for each of 2 materials
+  attackSpeedIndex: number         // 0=SLOW 1=NORMAL 2=FAST (last 4 bits; use only for weapons)
+}
+
 export type CraftingSkill =
   | 'ARMOURING'
   | 'TAILORING'

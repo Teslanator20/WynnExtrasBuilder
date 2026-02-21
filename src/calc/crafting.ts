@@ -1,9 +1,8 @@
 // Wynncraft crafting calculation engine
 // 1:1 port from WynnBuilder's craft.js (wynnbuilder.github.io/js/craft.js)
 
-import type { CraftingRecipe, CraftingIngredient } from '../data/crafting'
+import type { CraftingRecipe, CraftingIngredient, CraftedSourceData } from '../data/crafting'
 import type { Item, Identification, AttackSpeed } from '../data/items'
-import type { CraftedSourceData } from './encoding'
 
 export type AttackSpeedCraft = 'SLOW' | 'NORMAL' | 'FAST'
 export type CraftCategory = 'weapon' | 'armor' | 'accessory' | 'consumable'
@@ -421,6 +420,7 @@ export function reconstructCraftedItem(
   data: CraftedSourceData,
   recipes: CraftingRecipe[],
   ingredients: CraftingIngredient[],
+  namePrefix?: string,
 ): Item | null {
   const recipe = recipes.find(r => r.id === data.recipeId)
   if (!recipe) return null
@@ -432,8 +432,15 @@ export function reconstructCraftedItem(
 
   const attackSpeed = CRAFT_SPD_INDEX_TO_CRAFT_SPD[data.attackSpeedIndex] ?? 'NORMAL'
   const result = calculateCraft(recipe, slots, data.materialTiers, attackSpeed)
-  const name = recipe.name || 'Crafted Item'
-  return craftedResultToItem(result, name, data)
+  const prefix = namePrefix ?? slots.find(s => s.ingredient !== null)?.ingredient?.name
+  return craftedResultToItem(result, craftedItemName(recipe, prefix), data)
+}
+
+/** Standard crafted item name: "{FirstIngredient} {Type}" e.g. "Divzer Ring" */
+export function craftedItemName(recipe: CraftingRecipe, firstIngredientName?: string): string {
+  const prefix = firstIngredientName ?? 'Crafted'
+  const type = recipe.type.charAt(0) + recipe.type.slice(1).toLowerCase()
+  return `${prefix} ${type}`
 }
 
 const CRAFTED_PREFIX = 'crafted:'

@@ -76,7 +76,7 @@ export function SkillPointPanel() {
         <h2 className="text-xs text-text-muted uppercase tracking-wider">Skill Points</h2>
         <span className={`text-xs font-mono ${isOverBudget ? 'text-red-400' : 'text-text-secondary'}`}>
           {totalUsed}<span className="text-text-dim">/{maxSP}</span>
-          {isOverBudget && <span className="ml-1 text-[10px]">⚠</span>}
+          {isOverBudget && <span className="ml-1 text-[10px]">!</span>}
         </span>
       </div>
 
@@ -115,7 +115,7 @@ export function SkillPointPanel() {
                   </span>
                   {req > 0 && (
                     <span className={`text-[10px] font-medium ${!isMet ? 'text-red-400' : 'text-text-muted'}`}>
-                      {!isMet ? `⚠ need ${needMore} more` : `(req: ${req})`}
+                      {!isMet ? `need ${needMore} more` : `(req: ${req})`}
                     </span>
                   )}
                 </div>

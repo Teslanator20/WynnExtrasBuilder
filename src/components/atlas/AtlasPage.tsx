@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { motion } from 'framer-motion'
 import { useDataStore } from '../../store/dataStore'
 import { useLoadData } from '../../data/useLoadData'
 import { RARITY_COLORS } from '../../theme/colors'
@@ -238,13 +239,23 @@ export function AtlasPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      <div className="mb-6">
+      <motion.div
+        className="mb-6"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: 'easeOut' }}
+      >
         <h1 className="text-2xl font-bold text-white mb-1">Item Atlas</h1>
         <p className="text-sm text-text-muted">{filtered.length.toLocaleString()} items</p>
-      </div>
+      </motion.div>
 
       {/* Filters */}
-      <div className="glass-light rounded-xl p-4 mb-6 border border-white/[0.06]">
+      <motion.div
+        className="glass-light rounded-xl p-4 mb-6 border border-white/[0.06]"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.1, ease: 'easeOut' }}
+      >
         <div className="flex flex-wrap gap-3 items-end">
           <div className="flex-1 min-w-[180px]">
             <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Search</label>
@@ -389,10 +400,15 @@ export function AtlasPage() {
             Sort by HP{sortKey === 'health' && <span className="ml-1">{sortAsc ? '↑' : '↓'}</span>}
           </button>
         </div>
-      </div>
+      </motion.div>
 
       {/* Table */}
-      <div className="glass-light rounded-xl border border-white/[0.06] overflow-hidden">
+      <motion.div
+        className="glass-light rounded-xl border border-white/[0.06] overflow-hidden"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.2, ease: 'easeOut' }}
+      >
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -503,7 +519,7 @@ export function AtlasPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </motion.div>
 
       {/* Pagination */}
       {totalPages > 1 && (

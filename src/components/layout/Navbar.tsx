@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../../hooks/useTheme";
 import { useProfileStore } from "../../store/profileStore";
+import { SettingsModal } from "../settings/SettingsModal";
+import { useBuildStore } from "../../store/buildStore";
+import { useFavoritesStore } from "../../store/favoritesStore";
 
 const navLinks = [
   { to: "/builder", label: "Builder" },
@@ -19,6 +22,7 @@ export function Navbar() {
   const navigate = useNavigate();
   const { theme, toggle } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const username = useProfileStore((s) => s.username);
   const isLoggedIn = useProfileStore((s) => s.isLoggedIn);
   const logout = useProfileStore((s) => s.logout);
@@ -28,6 +32,20 @@ export function Navbar() {
 
   function isActive(to: string) {
     return location.pathname === to || location.pathname.startsWith(to + "/");
+  }
+
+  function handleBuilderClick(e: React.MouseEvent) {
+    // Only intercept if already on the builder (so we're starting a new build)
+    if (!isActive('/builder')) return
+    e.preventDefault()
+    const { equipment, buildName, classType, level, resetBuild } = useBuildStore.getState()
+    const hasItems = Object.values(equipment).some(Boolean)
+    if (hasItems) {
+      const hash = window.location.hash.slice(1)
+      if (hash) useFavoritesStore.getState().addRecentBuild({ hash, name: buildName, classType, level })
+    }
+    resetBuild()
+    navigate('/builder')
   }
 
   return (
@@ -64,6 +82,7 @@ export function Navbar() {
               <Link
                 key={link.to}
                 to={link.to}
+                onClick={link.to === '/builder' ? handleBuilderClick : undefined}
                 className={[
                   "px-3 py-1.5 text-sm rounded-full transition-all duration-200 no-underline whitespace-nowrap",
                   isActive(link.to)
@@ -102,9 +121,14 @@ export function Navbar() {
 
           {isLoggedIn && username ? (
             <div className="hidden sm:flex items-center gap-2">
-              <span className="text-sm font-medium text-text-primary bg-surface border border-border rounded-full px-4 py-2">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                title="Open settings"
+                className="text-sm font-medium text-text-primary bg-surface border border-border rounded-full px-4 py-2 hover:border-glow-purple/30 hover:bg-surface-hover transition-all cursor-pointer"
+              >
                 {username}
-              </span>
+              </button>
               <button
                 onClick={() => { logout(); navigate('/') }}
                 className="text-xs text-text-muted hover:text-text-primary bg-surface border border-border rounded-full px-3 py-2 transition-all hover:bg-surface-hover cursor-pointer"
@@ -127,6 +151,8 @@ export function Navbar() {
           )}
         </div>
       </nav>
+
+      <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {/* Mobile dropdown menu */}
       {menuOpen && (
@@ -152,7 +178,7 @@ export function Navbar() {
               <Link
                 key={link.to}
                 to={link.to}
-                onClick={() => setMenuOpen(false)}
+                onClick={(e) => { setMenuOpen(false); if (link.to === '/builder') handleBuilderClick(e) }}
                 className={[
                   "px-4 py-3 rounded-lg text-sm no-underline transition-colors",
                   isActive(link.to)

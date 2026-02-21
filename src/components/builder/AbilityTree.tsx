@@ -69,7 +69,15 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
   const containerRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => { setActiveIds(new Set()); setActiveAbilityNodes([]) }, [classType, setActiveAbilityNodes])
+  // On class change: initialize from whatever the store has.
+  // When triggered by an import, setClass + setActiveAbilityNodes fire in the same
+  // batch, so the store already has the imported nodes by the time this effect runs.
+  // When triggered by the user changing class manually, the store has [] (reset by setClass).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const stored = useBuildStore.getState().activeAbilityNodes
+    setActiveIds(new Set(stored))
+  }, [classType])
 
   // Sync active node IDs to store whenever they change (for SpellDisplay damage calc)
   useEffect(() => {

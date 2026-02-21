@@ -11,5 +11,17 @@ export default defineConfig({
   },
   server: {
     port: 5957,
+    proxy: {
+      '/wynnextras': {
+        target: 'https://wynnextras.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/wynnextras/, ''),
+      },
+      '/wynncraft': {
+        target: 'https://api.wynncraft.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/wynncraft/, ''),
+      },
+    },
   },
 })

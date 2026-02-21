@@ -1,16 +1,26 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { createPortal } from 'react-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
+import type { RecentBuild } from '../../store/favoritesStore'
 import {
-  encodeWPBHash, decodeWPBHash,
-  extractWynnBuilderHash, decodeWynnBuilderHash,
+  encodeWynnBuilderHash, encodeWBAtreeBits,
+  decodeWPBHash, extractWynnBuilderHash, decodeWynnBuilderHash,
   decodeWBAtreeBits,
 } from '../../calc/encoding'
 import type { WPBDecodeResult } from '../../calc/encoding'
 import { reconstructCraftedItem } from '../../calc/crafting'
 import type { EquipmentSlot } from '../../store/buildStore'
+
+function timeAgo(ts: number): string {
+  const d = Date.now() - ts
+  if (d < 60_000) return 'just now'
+  if (d < 3_600_000) return `${Math.floor(d / 60_000)}m ago`
+  if (d < 86_400_000) return `${Math.floor(d / 3_600_000)}h ago`
+  return `${Math.floor(d / 86_400_000)}d ago`
+}
 
 const OUR_SLOTS: EquipmentSlot[] = [
   'helmet', 'chestplate', 'leggings', 'boots',
@@ -25,20 +35,31 @@ const TOME_SLOT_KEYS = [
 ] as const
 
 export function BuildShareBar() {
-  const { buildHash: urlBuildHash } = useParams<{ buildHash: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
+  // Hash-based URL: /builder#HASH  (same style as WynnBuilder's /builder/#HASH)
+  const urlBuildHash = location.hash.slice(1)
   const [copied, setCopied] = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [showReset, setShowReset] = useState(false)
+  const [showRecent, setShowRecent] = useState(false)
   const [importUrl, setImportUrl] = useState('')
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle')
   // Track the last hash we pushed so we don't re-decode our own URL updates
   const autoSyncedHash = useRef<string | null>(null)
+  // Refs + positions for portal-rendered dropdowns (escape backdrop-filter stacking context)
+  const resetBtnRef = useRef<HTMLButtonElement>(null)
+  const importBtnRef = useRef<HTMLButtonElement>(null)
+  const recentBtnRef = useRef<HTMLButtonElement>(null)
+  const [resetRect, setResetRect] = useState<DOMRect | null>(null)
+  const [importRect, setImportRect] = useState<DOMRect | null>(null)
+  const [recentRect, setRecentRect] = useState<DOMRect | null>(null)
 
   const hasBuild   = useFavoritesStore((s) => s.hasBuild)
   const addBuild   = useFavoritesStore((s) => s.addBuild)
   const removeBuild = useFavoritesStore((s) => s.removeBuild)
   const allBuilds  = useFavoritesStore((s) => s.builds)
+  const recentBuilds = useFavoritesStore((s) => s.recentBuilds)
 
   const equipment = useBuildStore((s) => s.equipment)
   const powders = useBuildStore((s) => s.powders)
@@ -49,6 +70,7 @@ export function BuildShareBar() {
   const aspects = useBuildStore((s) => s.aspects)
   const tomes = useBuildStore((s) => s.tomes)
   const activeAbilityNodes = useBuildStore((s) => s.activeAbilityNodes)
+  const craftedSources = useBuildStore((s) => s.craftedSources)
   const setEquipment = useBuildStore((s) => s.setEquipment)
   const setPowders = useBuildStore((s) => s.setPowders)
   const setSkillPoints = useBuildStore((s) => s.setSkillPoints)
@@ -58,31 +80,66 @@ export function BuildShareBar() {
   const setAspects = useBuildStore((s) => s.setAspects)
   const setActiveAbilityNodes = useBuildStore((s) => s.setActiveAbilityNodes)
   const saveCraftedItem = useBuildStore((s) => s.saveCraftedItem)
+  const setCraftedSource = useBuildStore((s) => s.setCraftedSource)
   const resetBuild = useBuildStore((s) => s.resetBuild)
   const getItemById = useDataStore((s) => s.getItemById)
   const isLoaded = useDataStore((s) => s.isLoaded)
   const atreeData = useDataStore((s) => s.atreeData)
+  const allTomes = useDataStore((s) => s.tomes)
+  const allAspects = useDataStore((s) => s.aspects)
   const setTome = useBuildStore((s) => s.setTome)
 
-  // Encode in WPB1 format (supports crafted items + build name + aspects + tomes + ability tree)
+  // Encode in WynnBuilder binary format (cross-compatible with wynnbuilder.github.io)
   const buildHash = useMemo(() => {
-    const items = EQUIPMENT_SLOTS.map(slot => equipment[slot])
-    const powderArrays = EQUIPMENT_SLOTS.map(slot => powders[slot])
-    const tomeArray = TOME_SLOT_KEYS.map(slot => tomes[slot])
-    return encodeWPBHash({
-      buildName, classType, level, items, powders: powderArrays,
-      skillPoints, aspects, tomes: tomeArray, activeAbilityNodes,
+    const itemIds = EQUIPMENT_SLOTS.map(slot => {
+      const item = equipment[slot]
+      if (!item || item.isCrafted) return null
+      return item.id ?? null
     })
-  }, [equipment, powders, skillPoints, level, buildName, classType, aspects, tomes, activeAbilityNodes])
+    const craftedSourceArray = EQUIPMENT_SLOTS.map(slot => craftedSources[slot] ?? null)
+    const powderArrays = EQUIPMENT_SLOTS.map(slot => powders[slot])
+
+    // Resolve tome names → WB numeric IDs
+    const tomeNameToId = new Map(allTomes.map(t => [t.name, t.id]))
+    const tomeIds = TOME_SLOT_KEYS.map(slot => {
+      const name = tomes[slot]
+      if (!name) return null
+      return tomeNameToId.get(name) ?? null
+    })
+
+    // Resolve aspect names → WB numeric IDs (class-scoped)
+    const classAspects = allAspects.filter(a => a.class === classType)
+    const aspectNameToId = new Map(classAspects.map(a => [a.name, a.id]))
+    const aspectIds = aspects.slice(0, 5).map(name => {
+      if (!name) return null
+      const id = aspectNameToId.get(name)
+      if (id === undefined) return null
+      return { id, tier: 0 }
+    })
+
+    // Encode active ability tree nodes as WB DFS bits
+    const atreeBits = encodeWBAtreeBits(activeAbilityNodes, classType, atreeData)
+
+    return encodeWynnBuilderHash({
+      itemIds,
+      craftedSources: craftedSourceArray,
+      powders: powderArrays,
+      skillPoints,
+      level,
+      tomeIds,
+      aspectIds,
+      atreeBits,
+    })
+  }, [equipment, powders, skillPoints, level, classType, aspects, tomes, activeAbilityNodes, craftedSources, allTomes, allAspects, atreeData])
 
   // Auto-sync URL with current build — replaces history entry so refresh works
   useEffect(() => {
     if (!isLoaded) return
     autoSyncedHash.current = buildHash
-    navigate(`/builder/${buildHash}`, { replace: true })
+    navigate(`/builder#${buildHash}`, { replace: true })
   }, [buildHash, isLoaded, navigate])
 
-  // Load from URL path param on startup — skip hashes we pushed ourselves
+  // Load from URL hash on startup — skip hashes we pushed ourselves
   useEffect(() => {
     if (!isLoaded || !urlBuildHash) return
     if (urlBuildHash === autoSyncedHash.current) return
@@ -93,16 +150,7 @@ export function BuildShareBar() {
     }
 
     const result = decodeWynnBuilderHash(urlBuildHash)
-    if (result) { applyWBResult(result); return }
-
-    // Legacy fragment hash fallback
-    const fragmentHash = window.location.hash.slice(1)
-    if (fragmentHash.startsWith('WPB1:')) {
-      const wpbResult = decodeWPBHash(fragmentHash)
-      if (wpbResult) { applyWPBResult(wpbResult); return }
-    }
-    const legacyResult = decodeWynnBuilderHash(fragmentHash)
-    if (legacyResult) applyWBResult(legacyResult)
+    if (result) applyWBResult(result)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, urlBuildHash])
 
@@ -142,11 +190,21 @@ export function BuildShareBar() {
 
   function applyWBResult(result: import('../../calc/encoding').WynnBuilderImportResult) {
     let detectedClass = classType
+    const { recipes, ingredients } = useDataStore.getState()
+
+    // Pre-resolve weapon name to use as prefix for other crafted items
+    let weaponName: string | undefined
     const weaponId = result.itemIds[4]
-    if (weaponId !== null) {
+    const weaponCraftedSrc = result.craftedSourceData?.[4]
+    if (weaponCraftedSrc) {
+      const weaponItem = reconstructCraftedItem(weaponCraftedSrc, recipes, ingredients)
+      weaponName = weaponItem?.displayName ?? weaponItem?.name
+    } else if (weaponId !== null) {
       const weaponItem = getItemById(weaponId)
       if (weaponItem?.classReq) detectedClass = weaponItem.classReq
+      weaponName = weaponItem?.displayName ?? weaponItem?.name
     }
+
     setClass(detectedClass)
     setLevel(result.level)
     setSkillPoints(result.skillPoints)
@@ -156,11 +214,14 @@ export function BuildShareBar() {
       const craftedSrc = result.craftedSourceData?.[i]
       const itemId = result.itemIds[i]
       if (craftedSrc) {
-        const { recipes, ingredients } = useDataStore.getState()
-        const item = reconstructCraftedItem(craftedSrc, recipes, ingredients)
+        // Non-weapon crafteds use the weapon name as prefix; weapon uses ingredient fallback
+        const prefix = i !== 4 ? weaponName : undefined
+        const item = reconstructCraftedItem(craftedSrc, recipes, ingredients, prefix)
         if (item) {
           saveCraftedItem(item)
           setEquipment(slot, item)
+          // Store source data so we can re-encode back to WB format
+          setCraftedSource(slot, craftedSrc)
           if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i] as { element: import('../../data/items').Element; tier: number }[])
         }
       } else if (itemId !== null) {
@@ -174,17 +235,17 @@ export function BuildShareBar() {
 
     // Aspects — map WynnBuilder aspect IDs to our aspect names
     if (result.aspectIds?.some(a => a !== null)) {
-      const { aspects: allAspects } = useDataStore.getState()
-      const classAspects = allAspects.filter(a => a.class === detectedClass)
-      const idToName = new Map(classAspects.map(a => [a.id, a.name]))
+      const { aspects: allAspectsData } = useDataStore.getState()
+      const classAspectsData = allAspectsData.filter(a => a.class === detectedClass)
+      const idToName = new Map(classAspectsData.map(a => [a.id, a.name]))
       const aspectNames = result.aspectIds.map(entry => entry ? (idToName.get(entry.id) ?? null) : null)
       setAspects(aspectNames)
     }
 
     // Tomes — map WynnBuilder tome IDs to our tome names
     if (result.tomeIds?.some(t => t !== null)) {
-      const { tomes: allTomes } = useDataStore.getState()
-      const idToTome = new Map(allTomes.map(t => [t.id, t.name]))
+      const { tomes: allTomesData } = useDataStore.getState()
+      const idToTome = new Map(allTomesData.map(t => [t.id, t.name]))
       for (let i = 0; i < TOME_SLOT_KEYS.length; i++) {
         const tomeId = result.tomeIds[i]
         const tomeName = tomeId !== null ? (idToTome.get(tomeId) ?? null) : null
@@ -225,7 +286,7 @@ export function BuildShareBar() {
   }
 
   async function handleCopy() {
-    const shareUrl = `${window.location.origin}/builder/${buildHash}`
+    const shareUrl = `${window.location.origin}/builder#${buildHash}`
     try { await navigator.clipboard.writeText(shareUrl) } catch {
       const input = document.createElement('input')
       input.value = shareUrl
@@ -236,6 +297,24 @@ export function BuildShareBar() {
     }
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
+  }
+
+  function handleResetToggle() {
+    if (!showReset && resetBtnRef.current) {
+      setResetRect(resetBtnRef.current.getBoundingClientRect())
+    }
+    setShowReset(v => !v)
+    setShowImport(false)
+    setShowRecent(false)
+  }
+
+  function handleRecentToggle() {
+    if (!showRecent && recentBtnRef.current) {
+      setRecentRect(recentBtnRef.current.getBoundingClientRect())
+    }
+    setShowRecent(v => !v)
+    setShowImport(false)
+    setShowReset(false)
   }
 
   // Click Import → try clipboard first; fall back to input panel
@@ -252,8 +331,12 @@ export function BuildShareBar() {
     } catch {
       // Clipboard permission denied or unavailable — fall through
     }
+    if (!showImport && importBtnRef.current) {
+      setImportRect(importBtnRef.current.getBoundingClientRect())
+    }
     setShowImport((v) => !v)
     setShowReset(false)
+    setShowRecent(false)
   }
 
   function handleImportSubmit() {
@@ -281,19 +364,32 @@ export function BuildShareBar() {
             : 'text-text-muted border border-border hover:text-yellow-400 hover:border-yellow-400/25 hover:bg-yellow-400/10'
         }`}
       >
-        {isSaved ? '★' : '☆'}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5">
+          <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+        </svg>
       </button>
 
       {/* Reset button with confirm */}
-      <div className="relative">
-        <button
-          onClick={() => { setShowReset((v) => !v); setShowImport(false) }}
-          className="px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-red-400 hover:border-red-400/25 hover:bg-red-400/10 transition-all cursor-pointer"
-        >
-          Reset
-        </button>
-        {showReset && (
-          <div className="absolute right-0 top-full mt-2 z-50 glass-strong rounded-xl p-3 w-52 border border-border">
+      <button
+        ref={resetBtnRef}
+        onClick={handleResetToggle}
+        className="px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-red-400 hover:border-red-400/25 hover:bg-red-400/10 transition-all cursor-pointer"
+      >
+        Reset
+      </button>
+      {showReset && resetRect && createPortal(
+        <>
+          {/* Backdrop to close on outside click */}
+          <div className="fixed inset-0 z-[9998]" onClick={() => setShowReset(false)} />
+          <div
+            className="glass-strong rounded-xl p-3 w-52 border border-border"
+            style={{
+              position: 'fixed',
+              top: resetRect.bottom + 8,
+              right: window.innerWidth - resetRect.right,
+              zIndex: 9999,
+            }}
+          >
             <div className="text-xs font-medium text-text-primary mb-1">Reset build?</div>
             <div className="text-xs text-text-muted mb-3">All gear, skills, tomes, and aspects will be cleared.</div>
             <div className="flex gap-2">
@@ -311,8 +407,9 @@ export function BuildShareBar() {
               </button>
             </div>
           </div>
-        )}
-      </div>
+        </>,
+        document.body
+      )}
 
       <button
         onClick={handleCopy}
@@ -325,30 +422,91 @@ export function BuildShareBar() {
         {copied ? 'Copied!' : 'Share'}
       </button>
 
-      <div className="relative">
-        <button
-          onClick={handleImportClick}
-          className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-            importStatus === 'success'
-              ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-              : importStatus === 'error'
-              ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-              : 'bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-          }`}
-        >
-          {importStatus === 'success' ? 'Imported!' : importStatus === 'error' ? 'Invalid' : 'Import'}
-        </button>
+      <button
+        ref={recentBtnRef}
+        onClick={handleRecentToggle}
+        className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+          showRecent
+            ? 'bg-surface-hover text-text-primary border border-border'
+            : 'bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+        }`}
+      >
+        Recent
+      </button>
+      {showRecent && recentRect && createPortal(
+        <>
+          <div className="fixed inset-0 z-[9998]" onClick={() => setShowRecent(false)} />
+          <div
+            className="glass-strong rounded-xl border border-border overflow-hidden"
+            style={{
+              position: 'fixed',
+              top: recentRect.bottom + 8,
+              right: window.innerWidth - recentRect.right,
+              zIndex: 9999,
+              width: 280,
+            }}
+          >
+            <div className="px-3 pt-3 pb-2 text-xs font-medium text-text-muted border-b border-border/50">
+              Recently Viewed
+            </div>
+            {recentBuilds.length === 0 ? (
+              <div className="px-3 py-4 text-xs text-text-dim text-center">No recent builds yet.</div>
+            ) : (
+              <div className="overflow-y-auto" style={{ maxHeight: 320 }}>
+                {recentBuilds.map((b: RecentBuild) => (
+                  <button
+                    key={b.hash}
+                    onClick={() => { navigate(`/builder#${b.hash}`); setShowRecent(false) }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-hover transition-colors cursor-pointer border-b border-border/30 last:border-0"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm text-text-primary truncate">{b.name}</div>
+                      <div className="text-[10px] text-text-muted capitalize mt-0.5">
+                        {b.classType} · Lv.{b.level} · {timeAgo(b.viewedAt)}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </>,
+        document.body
+      )}
 
-        {showImport && (
-          <div className="absolute right-0 top-full mt-2 z-50 glass-strong rounded-xl p-3 w-80 border border-border">
-            <div className="text-xs text-text-muted mb-2">Paste WynnBuilder URL, hash, or WPB1 link</div>
+      <button
+        ref={importBtnRef}
+        onClick={handleImportClick}
+        className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+          importStatus === 'success'
+            ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+            : importStatus === 'error'
+            ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+            : 'bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+        }`}
+      >
+        {importStatus === 'success' ? 'Imported!' : importStatus === 'error' ? 'Invalid' : 'Import'}
+      </button>
+      {showImport && importRect && createPortal(
+        <>
+          <div className="fixed inset-0 z-[9998]" onClick={() => setShowImport(false)} />
+          <div
+            className="glass-strong rounded-xl p-3 w-80 border border-border"
+            style={{
+              position: 'fixed',
+              top: importRect.bottom + 8,
+              right: window.innerWidth - importRect.right,
+              zIndex: 9999,
+            }}
+          >
+            <div className="text-xs text-text-muted mb-2">Paste WynnBuilder URL or hash</div>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={importUrl}
                 onChange={(e) => { setImportUrl(e.target.value); setImportStatus('idle') }}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleImportSubmit(); if (e.key === 'Escape') setShowImport(false) }}
-                placeholder="wynnbuilder.github.io/builder/#... or WPB1:..."
+                placeholder="wynnbuilder.github.io/builder/#..."
                 className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary placeholder-text-muted font-mono outline-none focus:border-glow-purple/50 transition-colors"
                 autoFocus
               />
@@ -364,8 +522,9 @@ export function BuildShareBar() {
               </button>
             </div>
           </div>
-        )}
-      </div>
+        </>,
+        document.body
+      )}
     </div>
   )
 }

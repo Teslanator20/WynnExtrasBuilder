@@ -59,10 +59,45 @@ const EmptyFolderIcon = () => (
 
 type Tab = 'builds' | 'items' | 'recipes'
 
+const PencilIcon = () => (
+  <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+  </svg>
+)
+
+const WrenchIcon = () => (
+  <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+  </svg>
+)
+
+// Shared inline rename input
+function RenameInput({ value, onChange, onCommit, onCancel, color }: {
+  value: string; onChange: (v: string) => void
+  onCommit: () => void; onCancel: () => void; color?: string
+}) {
+  return (
+    <input
+      autoFocus
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      onBlur={onCommit}
+      onKeyDown={e => { if (e.key === 'Enter') onCommit(); else if (e.key === 'Escape') onCancel() }}
+      onClick={e => e.stopPropagation()}
+      className="text-sm font-semibold w-full bg-transparent border-b border-glow-purple/60 outline-none pb-px"
+      style={color ? { color } : undefined}
+    />
+  )
+}
+
 export function LibraryPage() {
   const [tab, setTab] = useState<Tab>('builds')
   const [query, setQuery] = useState('')
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  // Single rename state shared across all tabs (keyed by a unique id string)
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState('')
   const navigate = useNavigate()
 
   const builds   = useFavoritesStore((s) => s.builds)
@@ -71,6 +106,20 @@ export function LibraryPage() {
   const removeBuild  = useFavoritesStore((s) => s.removeBuild)
   const removeItem   = useFavoritesStore((s) => s.removeItem)
   const toggleRecipe = useFavoritesStore((s) => s.toggleRecipe)
+  const renameItem   = useFavoritesStore((s) => s.renameItem)
+  const renameBuild  = useFavoritesStore((s) => s.renameBuild)
+  const renameRecipe = useFavoritesStore((s) => s.renameRecipe)
+
+  function startRename(id: string, currentName: string) {
+    setRenameValue(currentName)
+    setRenamingId(id)
+  }
+
+  function commitRename(action: (name: string) => void) {
+    const trimmed = renameValue.trim()
+    if (trimmed) action(trimmed)
+    setRenamingId(null)
+  }
 
   const q = query.toLowerCase()
   const filteredBuilds  = builds.filter((b) => b.name.toLowerCase().includes(q))
@@ -86,7 +135,7 @@ export function LibraryPage() {
   ]
 
   async function handleShare(hash: string, id: string) {
-    const url = `${window.location.origin}/builder/${hash}`
+    const url = `${window.location.origin}/builder#${hash}`
     try { await navigator.clipboard.writeText(url) } catch {
       const inp = document.createElement('input')
       inp.value = url
@@ -170,6 +219,7 @@ export function LibraryPage() {
           {filteredBuilds.map((build, i) => {
             const cc = CLASS_COLORS[build.classType]
             const copied = copiedId === build.id
+            const isRenaming = renamingId === build.id
             return (
               <motion.div
                 key={build.id}
@@ -179,7 +229,6 @@ export function LibraryPage() {
               >
               <GlassCard padding="sm" hoverable>
                 <div className="flex items-center gap-4">
-                  {/* Class icon */}
                   <div
                     className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
                     style={{ background: `${cc}18`, color: cc, border: `1px solid ${cc}33` }}
@@ -187,14 +236,23 @@ export function LibraryPage() {
                     <ClassIcon classType={build.classType} size={18} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-text-primary truncate">{build.name}</div>
+                    {isRenaming ? (
+                      <RenameInput
+                        value={renameValue}
+                        onChange={setRenameValue}
+                        onCommit={() => commitRename((name) => renameBuild(build.id, name))}
+                        onCancel={() => setRenamingId(null)}
+                      />
+                    ) : (
+                      <div className="text-sm font-semibold text-text-primary truncate">{build.name}</div>
+                    )}
                     <div className="text-xs text-text-muted mt-0.5">
                       Lv.&nbsp;{build.level} · {build.classType.charAt(0).toUpperCase() + build.classType.slice(1)} · {timeAgo(build.savedAt)}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
-                      onClick={() => navigate(`/builder/${build.hash}`)}
+                      onClick={() => navigate(`/builder#${build.hash}`)}
                       className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer"
                     >
                       Load
@@ -208,24 +266,18 @@ export function LibraryPage() {
                       }`}
                       title="Copy share link"
                     >
-                      {copied ? (
-                        <>
-                          <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                            <polyline points="20 6 9 17 4 12"/>
-                          </svg>
-                          Copied
-                        </>
-                      ) : (
-                        <>
-                          <ShareIcon />
-                          Share
-                        </>
-                      )}
+                      {copied ? (<><svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Copied</>) : (<><ShareIcon />Share</>)}
+                    </button>
+                    <button
+                      onClick={() => startRename(build.id, build.name)}
+                      className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                      title="Rename"
+                    >
+                      <PencilIcon />
                     </button>
                     <button
                       onClick={() => removeBuild(build.id)}
                       className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
-                      aria-label="Remove"
                     >
                       <TrashIcon />
                     </button>
@@ -252,6 +304,7 @@ export function LibraryPage() {
           )}
           {filteredItems.map((item, i) => {
             const color = (RARITY_COLORS as Record<string, string>)[item.rarity] ?? '#FFFFFF'
+            const isRenaming = renamingId === item.name
             return (
               <motion.div
                 key={item.name}
@@ -262,20 +315,47 @@ export function LibraryPage() {
               <GlassCard padding="sm">
                 <div className="flex items-center gap-3" style={{ borderLeft: `3px solid ${color}`, paddingLeft: '10px' }}>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium truncate" style={{ color }}>
-                      {item.displayName ?? item.name}
-                    </div>
+                    {isRenaming ? (
+                      <RenameInput
+                        value={renameValue}
+                        onChange={setRenameValue}
+                        onCommit={() => commitRename((name) => renameItem(item.name, name))}
+                        onCancel={() => setRenamingId(null)}
+                        color={color}
+                      />
+                    ) : (
+                      <div className="text-sm font-medium truncate" style={{ color }}>
+                        {item.displayName ?? item.name}
+                      </div>
+                    )}
                     <div className="text-xs text-text-muted capitalize mt-0.5">
                       {item.type.replace(/_/g, ' ')} · Lv.&nbsp;{item.level} · {timeAgo(item.savedAt)}
                     </div>
                   </div>
-                  <button
-                    onClick={() => removeItem(item.name)}
-                    className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10 shrink-0"
-                    aria-label="Remove"
-                  >
-                    <TrashIcon />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {item.crHash && (
+                      <button
+                        onClick={() => navigate(`/crafter?import=${encodeURIComponent(item.crHash!)}`)}
+                        className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                        title="Show recipe"
+                      >
+                        <WrenchIcon />
+                      </button>
+                    )}
+                    <button
+                      onClick={() => startRename(item.name, item.displayName ?? item.name)}
+                      className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                      title="Rename"
+                    >
+                      <PencilIcon />
+                    </button>
+                    <button
+                      onClick={() => removeItem(item.name)}
+                      className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
+                    >
+                      <TrashIcon />
+                    </button>
+                  </div>
                 </div>
               </GlassCard>
               </motion.div>
@@ -290,43 +370,73 @@ export function LibraryPage() {
           {filteredRecipes.length === 0 && (
             <EmptyState
               empty={recipes.length === 0}
-              emptyMsg="No saved recipes yet. Click the star in the crafter to save a recipe."
+              emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter."
               filteredMsg="No recipes match your filter."
             />
           )}
-          {filteredRecipes.map((recipe, i) => (
-            <motion.div
-              key={recipe.recipeId}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
-            >
-            <GlassCard padding="sm" hoverable>
-              <div className="flex items-center gap-4">
-                {/* Crafting tool icon */}
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
-                  <CraftingIcon />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-semibold text-text-primary">
-                    {recipe.name}
-                    <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-surface-hover text-text-muted font-normal">
-                      {SKILL_LABELS[recipe.skill] ?? recipe.skill}
-                    </span>
+          {filteredRecipes.map((recipe, i) => {
+            const key = recipe.crHash ?? String(recipe.recipeId)
+            const isRenaming = renamingId === key
+            return (
+              <motion.div
+                key={key}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
+              >
+              <GlassCard padding="sm" hoverable>
+                <div className="flex items-center gap-4">
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
+                    <CraftingIcon />
                   </div>
-                  <div className="text-xs text-text-muted mt-0.5">{timeAgo(recipe.savedAt)}</div>
+                  <div className="flex-1 min-w-0">
+                    {isRenaming ? (
+                      <RenameInput
+                        value={renameValue}
+                        onChange={setRenameValue}
+                        onCommit={() => commitRename((name) => renameRecipe(recipe.crHash, name))}
+                        onCancel={() => setRenamingId(null)}
+                      />
+                    ) : (
+                      <div className="text-sm font-semibold text-text-primary truncate">
+                        {recipe.name}
+                        {recipe.skill && (
+                          <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-surface-hover text-text-muted font-normal">
+                            {SKILL_LABELS[recipe.skill] ?? recipe.skill}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <div className="text-xs text-text-muted mt-0.5">{timeAgo(recipe.savedAt)}</div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {recipe.crHash && (
+                      <button
+                        onClick={() => navigate(`/crafter?import=${encodeURIComponent(recipe.crHash)}`)}
+                        className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer"
+                      >
+                        Load
+                      </button>
+                    )}
+                    <button
+                      onClick={() => startRename(key, recipe.name)}
+                      className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                      title="Rename"
+                    >
+                      <PencilIcon />
+                    </button>
+                    <button
+                      onClick={() => toggleRecipe(recipe)}
+                      className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
+                    >
+                      <TrashIcon />
+                    </button>
+                  </div>
                 </div>
-                <button
-                  onClick={() => toggleRecipe(recipe)}
-                  className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10 shrink-0"
-                  aria-label="Remove"
-                >
-                  <TrashIcon />
-                </button>
-              </div>
-            </GlassCard>
-            </motion.div>
-          ))}
+              </GlassCard>
+              </motion.div>
+            )
+          })}
         </div>
       )}
     </div>

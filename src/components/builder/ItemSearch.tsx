@@ -235,7 +235,7 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
                         {reqText && <><span className="text-text-dim opacity-50">|</span><span className={equippable ? 'text-text-muted' : 'text-red-400'}>{reqText}</span></>}
                       </div>
                     </div>
-                    {!equippable && <span className="text-red-400 text-[10px] shrink-0">⚠</span>}
+                    {!equippable && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-red-400 shrink-0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>}
                   </button>
                   <button
                     type="button"
@@ -244,7 +244,9 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
                     title={isFav ? 'Unfavorite' : 'Favorite'}
                     style={{ color: isFav ? '#FFAA00' : 'rgba(255,255,255,0.2)' }}
                   >
-                    {isFav ? '★' : '☆'}
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill={isFav ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5">
+                      <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+                    </svg>
                   </button>
                 </div>
               )
@@ -293,7 +295,7 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
                   </div>
                 </div>
                 {!equippable && (
-                  <span className="text-red-400 text-[10px] shrink-0">⚠</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-red-400 shrink-0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 )}
               </button>
             )

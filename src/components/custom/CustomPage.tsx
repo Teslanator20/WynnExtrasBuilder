@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useBuildStore } from '../../store/buildStore'
 import { GlassCard } from '../ui/GlassCard'
@@ -244,12 +245,22 @@ export function CustomPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
-      <div className="mb-6">
+      <motion.div
+        className="mb-6"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: 'easeOut' }}
+      >
         <h1 className="text-2xl font-bold text-white mb-1">Custom Item Creator</h1>
         <p className="text-sm text-text-muted">Build theorycrafting items with custom stats</p>
-      </div>
+      </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <motion.div
+        className="grid grid-cols-1 lg:grid-cols-2 gap-5"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.12, ease: 'easeOut' }}
+      >
         {/* Left column */}
         <div className="flex flex-col gap-5">
 
@@ -571,7 +582,7 @@ export function CustomPage() {
             </div>
           </GlassCard>
         </div>
-      </div>
+      </motion.div>
     </div>
   )
 }
