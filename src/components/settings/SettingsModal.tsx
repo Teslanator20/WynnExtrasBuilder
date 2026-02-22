@@ -17,9 +17,7 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
       aria-checked={value}
       role="switch"
       className={`relative w-10 h-6 rounded-full transition-colors duration-200 cursor-pointer shrink-0 border ${
-        value
-          ? 'bg-glow-purple/50 border-glow-purple/50'
-          : 'bg-white/10 border-white/15'
+        value ? 'bg-glow-purple/50 border-glow-purple/50' : 'bg-white/10 border-white/15'
       }`}
     >
       <span
@@ -31,16 +29,8 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
   )
 }
 
-function SettingRow({
-  label,
-  description,
-  value,
-  onChange,
-}: {
-  label: string
-  description: string
-  value: boolean
-  onChange: (v: boolean) => void
+function SettingRow({ label, description, value, onChange }: {
+  label: string; description: string; value: boolean; onChange: (v: boolean) => void
 }) {
   return (
     <div className="flex items-center justify-between gap-4 py-3 border-b border-border last:border-0">
@@ -56,9 +46,10 @@ function SettingRow({
 export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const navigate = useNavigate()
   const username = useProfileStore((s) => s.username)
+  const avatarUrl = useProfileStore((s) => s.avatarUrl)
   const logout = useProfileStore((s) => s.logout)
   const minecraftUsername = useProfileStore((s) => s.minecraftUsername)
-  const setMinecraftUsername = useProfileStore((s) => s.setMinecraftUsername)
+  const syncMinecraftUsername = useProfileStore((s) => s.syncMinecraftUsername)
   const libraryPublic = useProfileStore((s) => s.libraryPublic)
   const setLibraryPublic = useProfileStore((s) => s.setLibraryPublic)
   const shareAspects = useProfileStore((s) => s.shareAspects)
@@ -75,7 +66,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     setLinkError(null)
     try {
       const player = await fetchPlayer(name)
-      setMinecraftUsername(player.username)
+      await syncMinecraftUsername(player.username)
       setMcInput('')
     } catch (e) {
       setLinkError(e instanceof Error ? e.message : 'Player not found')
@@ -94,25 +85,32 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     <Modal isOpen={isOpen} onClose={onClose} title="Settings" size="md">
       <div className="flex flex-col gap-6">
 
-        {/* Account */}
         <section>
           <h3 className="text-[10px] text-text-muted uppercase tracking-wider mb-3">Account</h3>
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-sm font-semibold text-text-primary">{username}</div>
-              <div className="text-xs text-text-muted mt-0.5">WynnExtras account</div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={username ?? 'avatar'} className="w-9 h-9 rounded-full object-cover shrink-0 border border-border" />
+              ) : (
+                <div className="w-9 h-9 rounded-full bg-surface border border-border flex items-center justify-center shrink-0 text-text-muted text-sm font-bold">
+                  {username?.[0]?.toUpperCase() ?? '?'}
+                </div>
+              )}
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-text-primary truncate">{username}</div>
+                <div className="text-xs text-text-muted mt-0.5">Google account</div>
+              </div>
             </div>
             <button
               type="button"
               onClick={handleLogout}
-              className="text-xs text-text-muted hover:text-red-400 bg-surface border border-border hover:border-red-400/30 rounded-full px-3 py-1.5 transition-all cursor-pointer"
+              className="text-xs text-text-muted hover:text-red-400 bg-surface border border-border hover:border-red-400/30 rounded-full px-3 py-1.5 transition-all cursor-pointer shrink-0"
             >
               Log out
             </button>
           </div>
         </section>
 
-        {/* Minecraft Account */}
         <section>
           <h3 className="text-[10px] text-text-muted uppercase tracking-wider mb-3">Minecraft Account</h3>
           {minecraftUsername ? (
@@ -121,11 +119,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <div className="text-sm font-semibold text-text-primary">{minecraftUsername}</div>
                 <div className="text-xs text-text-muted mt-0.5">Linked Minecraft account</div>
               </div>
-              <button
-                type="button"
-                onClick={() => setMinecraftUsername(null)}
-                className="text-xs text-text-muted hover:text-red-400 transition-colors cursor-pointer"
-              >
+              <button type="button" onClick={() => syncMinecraftUsername(null)} className="text-xs text-text-muted hover:text-red-400 transition-colors cursor-pointer">
                 Unlink
               </button>
             </div>
@@ -152,29 +146,16 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   {linking ? 'Linking…' : 'Link'}
                 </button>
               </div>
-              {linkError && (
-                <p className="text-red-400 text-xs mt-2">{linkError}</p>
-              )}
+              {linkError && <p className="text-red-400 text-xs mt-2">{linkError}</p>}
             </div>
           )}
         </section>
 
-        {/* Privacy */}
         <section>
           <h3 className="text-[10px] text-text-muted uppercase tracking-wider mb-1">Privacy</h3>
           <div>
-            <SettingRow
-              label="Public Library"
-              description="Allow other players to browse your saved builds"
-              value={libraryPublic}
-              onChange={setLibraryPublic}
-            />
-            <SettingRow
-              label="Share Aspects"
-              description="Show your equipped aspects on your public profile"
-              value={shareAspects}
-              onChange={setShareAspects}
-            />
+            <SettingRow label="Public Library" description="Allow other players to browse your saved builds" value={libraryPublic} onChange={setLibraryPublic} />
+            <SettingRow label="Share Aspects" description="Show your equipped aspects on your public profile" value={shareAspects} onChange={setShareAspects} />
           </div>
         </section>
 

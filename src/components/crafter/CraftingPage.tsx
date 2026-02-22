@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { useDataStore } from '../../store/dataStore'
 import { useBuildStore } from '../../store/buildStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
+import { useProfileStore } from '../../store/profileStore'
 import { useLoadData } from '../../data/useLoadData'
 import { GlassCard } from '../ui/GlassCard'
 import { DarkSelect } from '../ui/DarkSelect'
@@ -528,6 +529,7 @@ export function CraftingPage() {
   const ingredients = useDataStore(s => s.ingredients)
   const toggleRecipe    = useFavoritesStore(s => s.toggleRecipe)
   const savedRecipes    = useFavoritesStore(s => s.recipes)
+  const userId          = useProfileStore(s => s.userId)
 
   const builderWeapon   = useBuildStore(s => s.equipment.weapon)
   const weaponPrefix    = builderWeapon?.displayName ?? builderWeapon?.name
@@ -682,7 +684,7 @@ export function CraftingPage() {
       skill: selectedRecipe.skill,
       type: selectedRecipe.type,
       crHash: currentCRHash,
-    })
+    }, userId)
   }
 
   async function handleCopyCRHash(): Promise<void> {

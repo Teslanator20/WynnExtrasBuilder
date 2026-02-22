@@ -5,6 +5,7 @@ import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import type { RecentBuild } from '../../store/favoritesStore'
+import { useProfileStore } from '../../store/profileStore'
 import {
   encodeWynnBuilderHash, encodeWBAtreeBits,
   decodeWPBHash, extractWynnBuilderHash, decodeWynnBuilderHash,
@@ -64,6 +65,7 @@ export function BuildShareBar() {
   const removeBuild = useFavoritesStore((s) => s.removeBuild)
   const allBuilds  = useFavoritesStore((s) => s.builds)
   const recentBuilds = useFavoritesStore((s) => s.recentBuilds)
+  const userId = useProfileStore((s) => s.userId)
 
   const equipment = useBuildStore((s) => s.equipment)
   const powders = useBuildStore((s) => s.powders)
@@ -307,9 +309,9 @@ export function BuildShareBar() {
   function handleSave() {
     if (isSaved) {
       const found = allBuilds.find((b) => b.hash === buildHash)
-      if (found) removeBuild(found.id)
+      if (found) removeBuild(found.id, userId)
     } else {
-      addBuild({ name: buildName, hash: buildHash, classType, level })
+      addBuild({ name: buildName, hash: buildHash, classType, level }, userId)
     }
   }
 

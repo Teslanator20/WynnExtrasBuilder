@@ -1,35 +1,114 @@
-// Persistent store for user profile / login state (client-side, localStorage)
-
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { Session } from '@supabase/supabase-js'
+import { supabase, fetchProfile, upsertProfile } from '../lib/supabase'
+import { useFavoritesStore } from './favoritesStore'
 
 interface ProfileState {
+  userId: string | null
   username: string | null
+  avatarUrl: string | null
   isLoggedIn: boolean
   minecraftUsername: string | null
   libraryPublic: boolean
   shareAspects: boolean
-  login: (username: string) => void
+
+  setFromSession: (session: Session) => Promise<void>
   logout: () => void
-  setMinecraftUsername: (username: string | null) => void
+  syncMinecraftUsername: (mc: string | null) => Promise<void>
   setLibraryPublic: (v: boolean) => void
   setShareAspects: (v: boolean) => void
 }
 
 export const useProfileStore = create<ProfileState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
+      userId: null,
       username: null,
+      avatarUrl: null,
       isLoggedIn: false,
       minecraftUsername: null,
       libraryPublic: false,
-      shareAspects: false,
-      login: (username) => set({ username: username.trim() || null, isLoggedIn: true }),
-      logout: () => set({ username: null, isLoggedIn: false, minecraftUsername: null }),
-      setMinecraftUsername: (username) => set({ minecraftUsername: username }),
-      setLibraryPublic: (v) => set({ libraryPublic: v }),
-      setShareAspects: (v) => set({ shareAspects: v }),
+      shareAspects: true,
+
+      setFromSession: async (session) => {
+        const user = session.user
+        const meta = user.user_metadata ?? {}
+        set({
+          userId: user.id,
+          username: (meta.full_name as string | undefined) ?? (meta.name as string | undefined) ?? null,
+          avatarUrl: (meta.avatar_url as string | undefined) ?? null,
+          isLoggedIn: true,
+        })
+
+        let profile = await fetchProfile(user.id)
+        if (!profile) {
+          await upsertProfile(user.id, {
+            display_name: (meta.full_name as string | undefined) ?? null,
+            library_public: false,
+            share_aspects: true,
+          })
+          profile = await fetchProfile(user.id)
+        }
+        if (profile) {
+          set({
+            minecraftUsername: profile.minecraft_username,
+            libraryPublic: profile.library_public,
+            shareAspects: profile.share_aspects,
+          })
+        }
+
+        await useFavoritesStore.getState().syncFromSupabase(user.id)
+      },
+
+      logout: () => {
+        supabase.auth.signOut()
+        set({
+          userId: null,
+          username: null,
+          avatarUrl: null,
+          isLoggedIn: false,
+          minecraftUsername: null,
+          libraryPublic: false,
+          shareAspects: true,
+        })
+      },
+
+      syncMinecraftUsername: async (mc) => {
+        set({ minecraftUsername: mc })
+        const { userId } = get()
+        if (userId) await upsertProfile(userId, { minecraft_username: mc })
+      },
+
+      setLibraryPublic: (v) => {
+        set({ libraryPublic: v })
+        const { userId } = get()
+        if (userId) upsertProfile(userId, { library_public: v })
+      },
+
+      setShareAspects: (v) => {
+        set({ shareAspects: v })
+        const { userId } = get()
+        if (userId) upsertProfile(userId, { share_aspects: v })
+      },
     }),
     { name: 'wynnextras-profile' },
   ),
 )
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session) {
+    useProfileStore.getState().setFromSession(session)
+  }
+  if (event === 'SIGNED_OUT') {
+    useProfileStore.setState({
+      userId: null,
+      username: null,
+      avatarUrl: null,
+      isLoggedIn: false,
+      minecraftUsername: null,
+      libraryPublic: false,
+      shareAspects: true,
+    })
+  }
+})

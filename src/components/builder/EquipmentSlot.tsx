@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import type { EquipmentSlot as EquipmentSlotType } from '../../store/buildStore'
 import { useBuildStore } from '../../store/buildStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
+import { useProfileStore } from '../../store/profileStore'
 import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
 import { ItemSearch } from './ItemSearch'
@@ -48,6 +49,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
   const toggleRecipe = useFavoritesStore((s) => s.toggleRecipe)
   const favItems = useFavoritesStore((s) => s.items)
   const favRecipes = useFavoritesStore((s) => s.recipes)
+  const userId = useProfileStore((s) => s.userId)
 
   const crHashEncoded = isCrafted && craftedSource ? encodeCraftedWBHash(craftedSource) : undefined
   const isFavItem = item
@@ -65,9 +67,9 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
         skill: recipe?.skill ?? '',
         type: recipe?.type ?? item.type.toUpperCase(),
         crHash: crHashEncoded,
-      })
+      }, userId)
     } else {
-      toggleFavItem(item)
+      toggleFavItem(item, undefined, userId)
     }
   }
 

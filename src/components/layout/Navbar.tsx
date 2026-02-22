@@ -24,8 +24,8 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const username = useProfileStore((s) => s.username);
+  const avatarUrl = useProfileStore((s) => s.avatarUrl);
   const isLoggedIn = useProfileStore((s) => s.isLoggedIn);
-  const logout = useProfileStore((s) => s.logout);
 
   // Close menu when route changes
   useEffect(() => { setMenuOpen(false) }, [location.pathname]);
@@ -35,7 +35,6 @@ export function Navbar() {
   }
 
   function handleBuilderClick(e: React.MouseEvent) {
-    // Only intercept if already on the builder (so we're starting a new build)
     if (!isActive('/builder')) return
     e.preventDefault()
     const { equipment, buildName, classType, level, resetBuild } = useBuildStore.getState()
@@ -50,34 +49,27 @@ export function Navbar() {
 
   return (
     <>
-      <nav
-        className="navbar-root fixed top-0 left-0 right-0 z-40 border-b border-border h-16 px-4 flex items-center gap-4"
-      >
-        {/* Left: Logo — navigates on desktop, toggles menu on mobile */}
+      <nav className="navbar-root fixed top-0 left-0 right-0 z-40 border-b border-border h-16 px-4 flex items-center gap-4">
+        {/* Logo */}
         <Link
           to="/"
           className="flex items-center gap-2 no-underline shrink-0"
           onClick={(e) => {
-            if (window.innerWidth < 768) {
-              e.preventDefault();
-              setMenuOpen((v) => !v);
-            }
+            if (window.innerWidth < 768) { e.preventDefault(); setMenuOpen((v) => !v); }
           }}
         >
           <span className="w-2.5 h-2.5 rounded-full bg-glow-purple shadow-[0_0_8px_rgba(176,38,255,0.6)]" />
           <span className="text-lg font-bold text-text-primary">WynnExtras</span>
-          {/* Chevron (mobile only) */}
           <svg
             className="md:hidden w-3 h-3 text-text-muted transition-transform duration-200"
             style={{ transform: menuOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
-            viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-            strokeLinecap="round" strokeLinejoin="round"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
           >
             <polyline points="6 9 12 15 18 9" />
           </svg>
         </Link>
 
-        {/* Center: Nav pill (desktop only) — flex-1 so it fills available space and we center within */}
+        {/* Nav pill */}
         <div className="hidden md:flex flex-1 justify-center min-w-0">
           <div className="flex items-center rounded-full border border-border bg-surface p-1">
             {navLinks.map((link) => (
@@ -87,9 +79,7 @@ export function Navbar() {
                 onClick={link.to === '/builder' ? handleBuilderClick : undefined}
                 className={[
                   "px-3 py-1.5 text-sm rounded-full transition-all duration-200 no-underline whitespace-nowrap",
-                  isActive(link.to)
-                    ? "bg-surface-hover text-text-primary"
-                    : "text-text-muted hover:text-text-primary",
+                  isActive(link.to) ? "bg-surface-hover text-text-primary" : "text-text-muted hover:text-text-primary",
                 ].join(" ")}
               >
                 {link.label}
@@ -98,7 +88,7 @@ export function Navbar() {
           </div>
         </div>
 
-        {/* Right: Theme toggle + Profile/Login */}
+        {/* Right */}
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
@@ -127,15 +117,16 @@ export function Navbar() {
                 type="button"
                 onClick={() => setSettingsOpen(true)}
                 title="Open settings"
-                className="text-sm font-medium text-text-primary bg-surface border border-border rounded-full px-4 py-2 hover:border-glow-purple/30 hover:bg-surface-hover transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 text-sm font-medium text-text-primary bg-surface border border-border rounded-full pl-2 pr-4 py-1.5 hover:border-glow-purple/30 hover:bg-surface-hover transition-all cursor-pointer"
               >
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={username} className="w-6 h-6 rounded-full object-cover" />
+                ) : (
+                  <span className="w-6 h-6 rounded-full bg-glow-purple/20 flex items-center justify-center text-xs font-bold text-glow-purple">
+                    {username[0].toUpperCase()}
+                  </span>
+                )}
                 {username}
-              </button>
-              <button
-                onClick={() => { logout(); navigate('/') }}
-                className="text-xs text-text-muted hover:text-text-primary bg-surface border border-border rounded-full px-3 py-2 transition-all hover:bg-surface-hover cursor-pointer"
-              >
-                Log out
               </button>
             </div>
           ) : (
@@ -156,24 +147,11 @@ export function Navbar() {
 
       <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
-      {/* Mobile dropdown menu */}
+      {/* Mobile dropdown */}
       {menuOpen && (
-        <div
-          className="fixed top-16 left-0 right-0 z-30 md:hidden border-b border-border"
-          style={{ background: '#1a1025' }}
-        >
+        <div className="fixed top-16 left-0 right-0 z-30 md:hidden border-b border-border" style={{ background: '#1a1025' }}>
           <div className="px-4 py-3 flex flex-col gap-1">
-            {/* Home link in mobile menu */}
-            <Link
-              to="/"
-              onClick={() => setMenuOpen(false)}
-              className={[
-                "px-4 py-3 rounded-lg text-sm no-underline transition-colors",
-                location.pathname === "/"
-                  ? "bg-surface-hover text-text-primary"
-                  : "text-text-muted hover:text-text-primary hover:bg-surface",
-              ].join(" ")}
-            >
+            <Link to="/" onClick={() => setMenuOpen(false)} className={["px-4 py-3 rounded-lg text-sm no-underline transition-colors", location.pathname === "/" ? "bg-surface-hover text-text-primary" : "text-text-muted hover:text-text-primary hover:bg-surface"].join(" ")}>
               Home
             </Link>
             {navLinks.map((link) => (
@@ -181,22 +159,17 @@ export function Navbar() {
                 key={link.to}
                 to={link.to}
                 onClick={(e) => { setMenuOpen(false); if (link.to === '/builder') handleBuilderClick(e) }}
-                className={[
-                  "px-4 py-3 rounded-lg text-sm no-underline transition-colors",
-                  isActive(link.to)
-                    ? "bg-surface-hover text-text-primary"
-                    : "text-text-muted hover:text-text-primary hover:bg-surface",
-                ].join(" ")}
+                className={["px-4 py-3 rounded-lg text-sm no-underline transition-colors", isActive(link.to) ? "bg-surface-hover text-text-primary" : "text-text-muted hover:text-text-primary hover:bg-surface"].join(" ")}
               >
                 {link.label}
               </Link>
             ))}
             {isLoggedIn && username ? (
               <button
-                onClick={() => { logout(); setMenuOpen(false); navigate('/') }}
-                className="px-4 py-3 rounded-lg text-sm text-text-muted hover:text-red-400 hover:bg-surface transition-colors text-left cursor-pointer sm:hidden"
+                onClick={() => { setSettingsOpen(true); setMenuOpen(false) }}
+                className="px-4 py-3 rounded-lg text-sm text-text-muted hover:text-text-primary hover:bg-surface transition-colors text-left cursor-pointer sm:hidden"
               >
-                Log out ({username})
+                Settings ({username})
               </button>
             ) : (
               <Link

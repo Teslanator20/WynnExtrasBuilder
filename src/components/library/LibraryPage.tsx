@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useFavoritesStore } from '../../store/favoritesStore'
+import { useProfileStore } from '../../store/profileStore'
 import { GlassCard } from '../ui/GlassCard'
 import { ClassIcon } from '../ui/ClassIcon'
 import { RARITY_COLORS } from '../../theme/colors'
@@ -109,6 +110,7 @@ export function LibraryPage() {
   const renameItem   = useFavoritesStore((s) => s.renameItem)
   const renameBuild  = useFavoritesStore((s) => s.renameBuild)
   const renameRecipe = useFavoritesStore((s) => s.renameRecipe)
+  const userId = useProfileStore((s) => s.userId)
 
   function startRename(id: string, currentName: string) {
     setRenameValue(currentName)
@@ -240,7 +242,7 @@ export function LibraryPage() {
                       <RenameInput
                         value={renameValue}
                         onChange={setRenameValue}
-                        onCommit={() => commitRename((name) => renameBuild(build.id, name))}
+                        onCommit={() => commitRename((name) => renameBuild(build.id, name, userId))}
                         onCancel={() => setRenamingId(null)}
                       />
                     ) : (
@@ -319,7 +321,7 @@ export function LibraryPage() {
                       <RenameInput
                         value={renameValue}
                         onChange={setRenameValue}
-                        onCommit={() => commitRename((name) => renameItem(item.name, name))}
+                        onCommit={() => commitRename((name) => renameItem(item.name, name, userId))}
                         onCancel={() => setRenamingId(null)}
                         color={color}
                       />
@@ -394,7 +396,7 @@ export function LibraryPage() {
                       <RenameInput
                         value={renameValue}
                         onChange={setRenameValue}
-                        onCommit={() => commitRename((name) => renameRecipe(recipe.crHash, name))}
+                        onCommit={() => commitRename((name) => renameRecipe(recipe.crHash, name, userId))}
                         onCancel={() => setRenamingId(null)}
                       />
                     ) : (
