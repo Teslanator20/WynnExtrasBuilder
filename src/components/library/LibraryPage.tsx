@@ -416,7 +416,6 @@ export function LibraryPage() {
                   onClick={() => toggleSelect(build.id)}
                   style={isSelected ? { background: 'rgba(124,92,255,0.06)' } : undefined}
                 >
-                  <Checkbox checked={isSelected} />
                   <div
                     className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
                     style={{ background: `${cc}18`, color: cc, border: `1px solid ${cc}33` }}
@@ -507,7 +506,6 @@ export function LibraryPage() {
                   style={{ borderLeft: `3px solid ${color}`, paddingLeft: '10px', ...(isSelected ? { background: 'rgba(124,92,255,0.06)' } : {}) }}
                   onClick={() => toggleSelect(item.name)}
                 >
-                  <Checkbox checked={isSelected} />
                   <div className="flex-1 min-w-0">
                     {isRenaming ? (
                       <RenameInput
@@ -585,7 +583,6 @@ export function LibraryPage() {
                   onClick={() => toggleSelect(key)}
                   style={isSelected ? { background: 'rgba(124,92,255,0.06)' } : undefined}
                 >
-                  <Checkbox checked={isSelected} />
                   <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
                     <CraftingIcon />
                   </div>
