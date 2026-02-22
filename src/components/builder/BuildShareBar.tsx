@@ -4,7 +4,6 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
-import type { RecentBuild } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import {
   encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash,
@@ -14,14 +13,6 @@ import {
 import type { WPBDecodeResult } from '../../calc/encoding'
 import { reconstructCraftedItem } from '../../calc/crafting'
 import type { EquipmentSlot } from '../../store/buildStore'
-
-function timeAgo(ts: number): string {
-  const d = Date.now() - ts
-  if (d < 60_000) return 'just now'
-  if (d < 3_600_000) return `${Math.floor(d / 60_000)}m ago`
-  if (d < 86_400_000) return `${Math.floor(d / 3_600_000)}h ago`
-  return `${Math.floor(d / 86_400_000)}d ago`
-}
 
 const OUR_SLOTS: EquipmentSlot[] = [
   'helmet', 'chestplate', 'leggings', 'boots',
@@ -43,7 +34,7 @@ export function BuildShareBar() {
   const [copied, setCopied] = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [showReset, setShowReset] = useState(false)
-  const [showRecent, setShowRecent] = useState(false)
+  const [exportedWB, setExportedWB] = useState(false)
   const [importUrl, setImportUrl] = useState('')
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle')
   // Track the last hash we pushed so we don't re-decode our own URL updates
@@ -55,16 +46,13 @@ export function BuildShareBar() {
   // Refs + positions for portal-rendered dropdowns (escape backdrop-filter stacking context)
   const resetBtnRef = useRef<HTMLButtonElement>(null)
   const importBtnRef = useRef<HTMLButtonElement>(null)
-  const recentBtnRef = useRef<HTMLButtonElement>(null)
   const [resetRect, setResetRect] = useState<DOMRect | null>(null)
   const [importRect, setImportRect] = useState<DOMRect | null>(null)
-  const [recentRect, setRecentRect] = useState<DOMRect | null>(null)
 
   const hasBuild   = useFavoritesStore((s) => s.hasBuild)
   const addBuild   = useFavoritesStore((s) => s.addBuild)
   const removeBuild = useFavoritesStore((s) => s.removeBuild)
   const allBuilds  = useFavoritesStore((s) => s.builds)
-  const recentBuilds = useFavoritesStore((s) => s.recentBuilds)
   const userId = useProfileStore((s) => s.userId)
 
   const equipment = useBuildStore((s) => s.equipment)
@@ -350,16 +338,20 @@ export function BuildShareBar() {
     }
     setShowReset(v => !v)
     setShowImport(false)
-    setShowRecent(false)
   }
 
-  function handleRecentToggle() {
-    if (!showRecent && recentBtnRef.current) {
-      setRecentRect(recentBtnRef.current.getBoundingClientRect())
+  async function handleExportWB() {
+    const wbUrl = `https://wynnbuilder.github.io/builder/#${buildHash}`
+    try { await navigator.clipboard.writeText(wbUrl) } catch {
+      const inp = document.createElement('input')
+      inp.value = wbUrl
+      document.body.appendChild(inp)
+      inp.select()
+      document.execCommand('copy')
+      document.body.removeChild(inp)
     }
-    setShowRecent(v => !v)
-    setShowImport(false)
-    setShowReset(false)
+    setExportedWB(true)
+    setTimeout(() => setExportedWB(false), 2000)
   }
 
   // Click Import → try clipboard first; fall back to input panel
@@ -381,7 +373,6 @@ export function BuildShareBar() {
     }
     setShowImport((v) => !v)
     setShowReset(false)
-    setShowRecent(false)
   }
 
   function handleImportSubmit() {
@@ -468,56 +459,16 @@ export function BuildShareBar() {
       </button>
 
       <button
-        ref={recentBtnRef}
-        onClick={handleRecentToggle}
+        onClick={handleExportWB}
         className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-          showRecent
-            ? 'bg-surface-hover text-text-primary border border-border'
+          exportedWB
+            ? 'bg-green-500/20 text-green-400 border border-green-500/30'
             : 'bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'
         }`}
+        title="Copy WynnBuilder-compatible link"
       >
-        Recent
+        {exportedWB ? 'Copied!' : 'WynnBuilder'}
       </button>
-      {showRecent && recentRect && createPortal(
-        <>
-          <div className="fixed inset-0 z-[9998]" onClick={() => setShowRecent(false)} />
-          <div
-            className="glass-strong rounded-xl border border-border overflow-hidden"
-            style={{
-              position: 'fixed',
-              top: recentRect.bottom + 8,
-              right: window.innerWidth - recentRect.right,
-              zIndex: 9999,
-              width: 280,
-            }}
-          >
-            <div className="px-3 pt-3 pb-2 text-xs font-medium text-text-muted border-b border-border/50">
-              Recently Viewed
-            </div>
-            {recentBuilds.length === 0 ? (
-              <div className="px-3 py-4 text-xs text-text-dim text-center">No recent builds yet.</div>
-            ) : (
-              <div className="overflow-y-auto" style={{ maxHeight: 320 }}>
-                {recentBuilds.map((b: RecentBuild) => (
-                  <button
-                    key={b.hash}
-                    onClick={() => { navigate(`/builder/#${b.hash}`); setShowRecent(false) }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-hover transition-colors cursor-pointer border-b border-border/30 last:border-0"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm text-text-primary truncate">{b.name}</div>
-                      <div className="text-[10px] text-text-muted capitalize mt-0.5">
-                        {b.classType} · Lv.{b.level} · {timeAgo(b.viewedAt)}
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </>,
-        document.body
-      )}
 
       <button
         ref={importBtnRef}
