@@ -200,9 +200,9 @@ export function SkillPointPanel() {
                       {stats.skillBonuses[skill.key] > 0 ? '+' : ''}{stats.skillBonuses[skill.key]} items
                     </span>
                   )}
-                  {guildTomeSP[skill.key] > 0 && (
+                  {totalTomeSP[skill.key] > 0 && (
                     <span className="ml-1" style={{ color: '#FFAA00' }}>
-                      +{guildTomeSP[skill.key]} guild
+                      +{totalTomeSP[skill.key]} tomes
                     </span>
                   )}
                   <span className="ml-1">= {effective} effective</span>

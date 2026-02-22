@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
-import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost } from '../../calc/stats'
+import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost, getTomeSkillBonuses } from '../../calc/stats'
 import { applyAtreeEffects } from '../../calc/atreeEffects'
 import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
@@ -117,7 +117,9 @@ export function StatDisplay() {
   const level = useBuildStore((s) => s.level)
   const skillPoints = useBuildStore((s) => s.skillPoints)
   const guildTomeSP = useBuildStore((s) => s.guildTomeSkillPoints)
+  const tomes = useBuildStore((s) => s.tomes)
   const sets = useDataStore((s) => s.sets) || []
+  const allTomes = useDataStore((s) => s.tomes)
 
   const classType = useBuildStore((s) => s.classType)
   const activeAbilityNodeIds = useBuildStore((s) => s.activeAbilityNodes)
@@ -136,14 +138,22 @@ export function StatDisplay() {
     [equipment, powders, level, weaponType, sets]
   )
 
-  // Compute effective skill points (manual + item bonuses + guild tomes)
+  // Compute effective skill points (manual + item bonuses + all tome bonuses)
+  const tomeBonusSP = useMemo(() => getTomeSkillBonuses(tomes, allTomes), [tomes, allTomes])
+  const totalTomeSP = useMemo(() => ({
+    strength: guildTomeSP.strength + tomeBonusSP.strength,
+    dexterity: guildTomeSP.dexterity + tomeBonusSP.dexterity,
+    intelligence: guildTomeSP.intelligence + tomeBonusSP.intelligence,
+    defense: guildTomeSP.defense + tomeBonusSP.defense,
+    agility: guildTomeSP.agility + tomeBonusSP.agility,
+  }), [guildTomeSP, tomeBonusSP])
   const effectiveSP = useMemo(() => ({
-    strength: skillPoints.strength + baseStats.skillBonuses.strength + guildTomeSP.strength,
-    dexterity: skillPoints.dexterity + baseStats.skillBonuses.dexterity + guildTomeSP.dexterity,
-    intelligence: skillPoints.intelligence + baseStats.skillBonuses.intelligence + guildTomeSP.intelligence,
-    defense: skillPoints.defense + baseStats.skillBonuses.defense + guildTomeSP.defense,
-    agility: skillPoints.agility + baseStats.skillBonuses.agility + guildTomeSP.agility,
-  }), [skillPoints, baseStats.skillBonuses, guildTomeSP])
+    strength: skillPoints.strength + baseStats.skillBonuses.strength + totalTomeSP.strength,
+    dexterity: skillPoints.dexterity + baseStats.skillBonuses.dexterity + totalTomeSP.dexterity,
+    intelligence: skillPoints.intelligence + baseStats.skillBonuses.intelligence + totalTomeSP.intelligence,
+    defense: skillPoints.defense + baseStats.skillBonuses.defense + totalTomeSP.defense,
+    agility: skillPoints.agility + baseStats.skillBonuses.agility + totalTomeSP.agility,
+  }), [skillPoints, baseStats.skillBonuses, totalTomeSP])
 
   // Resolve active ability nodes and compute defMult/damMult/extraIDs from atree
   const atreeResults = useMemo(() => {

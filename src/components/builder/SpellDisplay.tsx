@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useBuildStore } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
-import { mergeEquipmentStats, applyRadianceBoost } from '../../calc/stats'
+import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses } from '../../calc/stats'
 import {
   calculateMeleeDamage,
   calculateSpellDamage,
@@ -182,14 +182,24 @@ export function SpellDisplay() {
   )
 
   const guildTomeSP = useBuildStore((s) => s.guildTomeSkillPoints)
+  const tomes = useBuildStore((s) => s.tomes)
+  const allTomes = useDataStore((s) => s.tomes)
+  const tomeBonusSP = useMemo(() => getTomeSkillBonuses(tomes, allTomes), [tomes, allTomes])
+  const totalTomeSP = useMemo(() => ({
+    strength: guildTomeSP.strength + tomeBonusSP.strength,
+    dexterity: guildTomeSP.dexterity + tomeBonusSP.dexterity,
+    intelligence: guildTomeSP.intelligence + tomeBonusSP.intelligence,
+    defense: guildTomeSP.defense + tomeBonusSP.defense,
+    agility: guildTomeSP.agility + tomeBonusSP.agility,
+  }), [guildTomeSP, tomeBonusSP])
 
   const effectiveSP: SkillPoints = useMemo(() => ({
-    strength: skillPoints.strength + baseStats.skillBonuses.strength + guildTomeSP.strength,
-    dexterity: skillPoints.dexterity + baseStats.skillBonuses.dexterity + guildTomeSP.dexterity,
-    intelligence: skillPoints.intelligence + baseStats.skillBonuses.intelligence + guildTomeSP.intelligence,
-    defense: skillPoints.defense + baseStats.skillBonuses.defense + guildTomeSP.defense,
-    agility: skillPoints.agility + baseStats.skillBonuses.agility + guildTomeSP.agility,
-  }), [skillPoints, baseStats.skillBonuses, guildTomeSP])
+    strength: skillPoints.strength + baseStats.skillBonuses.strength + totalTomeSP.strength,
+    dexterity: skillPoints.dexterity + baseStats.skillBonuses.dexterity + totalTomeSP.dexterity,
+    intelligence: skillPoints.intelligence + baseStats.skillBonuses.intelligence + totalTomeSP.intelligence,
+    defense: skillPoints.defense + baseStats.skillBonuses.defense + totalTomeSP.defense,
+    agility: skillPoints.agility + baseStats.skillBonuses.agility + totalTomeSP.agility,
+  }), [skillPoints, baseStats.skillBonuses, totalTomeSP])
 
   const activeNodes = useMemo(() => {
     const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
