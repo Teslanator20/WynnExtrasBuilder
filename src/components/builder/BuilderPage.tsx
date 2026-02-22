@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { useLoadData } from '../../data/useLoadData'
 import { useBuildStore } from '../../store/buildStore'
+import { useDataStore } from '../../store/dataStore'
 import { EquipmentGrid } from './EquipmentGrid'
 import { SkillPointPanel } from './SkillPointPanel'
 import { StatDisplay } from './StatDisplay'
@@ -37,6 +38,33 @@ export function BuilderPage() {
   const equipment = useBuildStore((s) => s.equipment)
   const buildName = useBuildStore((s) => s.buildName)
   const setBuildName = useBuildStore((s) => s.setBuildName)
+  const customBuildName = useBuildStore((s) => s.customBuildName)
+  const setCustomBuildName = useBuildStore((s) => s.setCustomBuildName)
+  const activeAbilityNodes = useBuildStore((s) => s.activeAbilityNodes)
+  const atreeData = useDataStore((s) => s.atreeData)
+
+  // Auto-generated name: "{weapon} - {topArchetype}" (or just weapon / archetype / "Unnamed Build")
+  const autoName = useMemo(() => {
+    const weaponItem = equipment['weapon']
+    const weaponName = weaponItem ? (weaponItem.displayName ?? weaponItem.name) : null
+    const nodes: import('../../data/atree').AbilityNode[] = (atreeData as Record<string, import('../../data/atree').AbilityNode[]>)[classType] ?? []
+    const nodeById = new Map(nodes.map(n => [n.id, n]))
+    const counts: Record<string, number> = {}
+    for (const id of activeAbilityNodes) {
+      const node = nodeById.get(id)
+      if (node?.archetype) counts[node.archetype] = (counts[node.archetype] ?? 0) + 1
+    }
+    const topArchetype = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+    if (weaponName && topArchetype) return `${weaponName} - ${topArchetype}`
+    if (weaponName) return weaponName
+    if (topArchetype) return `${topArchetype} Build`
+    return 'Unnamed Build'
+  }, [equipment, activeAbilityNodes, classType, atreeData])
+
+  // Keep the name input in sync with the auto-name whenever user hasn't set a custom name
+  useEffect(() => {
+    if (customBuildName === null) setBuildName(autoName)
+  }, [autoName, customBuildName, setBuildName])
 
   const [activeTab, setActiveTab] = useState<SecondaryTab>('tomes')
 
@@ -138,7 +166,12 @@ export function BuilderPage() {
             <input
               type="text"
               value={buildName}
-              onChange={(e) => setBuildName(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value
+                setBuildName(val)
+                // Empty → revert to auto-naming; any text → lock as custom
+                setCustomBuildName(val || null)
+              }}
               placeholder="Build name..."
               className="flex-1 min-w-[120px] bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(176,38,255,0.3)] transition-all placeholder-text-muted"
             />
