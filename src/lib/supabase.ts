@@ -40,7 +40,7 @@ export async function fetchBuilds(userId: string): Promise<FavoritedBuild[]> {
     .eq('user_id', userId)
     .order('saved_at', { ascending: false })
   if (!data) return []
-  return data.map((r) => ({
+  return data.map((r: Record<string, any>) => ({
     id: r.id,
     name: r.name,
     hash: r.hash,
@@ -78,7 +78,7 @@ export async function fetchItems(userId: string): Promise<FavoritedItem[]> {
     .eq('user_id', userId)
     .order('saved_at', { ascending: false })
   if (!data) return []
-  return data.map((r) => ({
+  return data.map((r: Record<string, any>) => ({
     name: r.name,
     displayName: r.display_name ?? undefined,
     rarity: r.rarity,
@@ -120,7 +120,7 @@ export async function fetchRecipes(userId: string): Promise<FavoritedRecipe[]> {
     .eq('user_id', userId)
     .order('saved_at', { ascending: false })
   if (!data) return []
-  return data.map((r) => ({
+  return data.map((r: Record<string, any>) => ({
     recipeId: r.recipe_id,
     name: r.name,
     skill: r.skill,
