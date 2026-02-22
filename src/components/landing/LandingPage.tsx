@@ -8,8 +8,8 @@ import { GlowOrb } from './GlowOrb'
 import { fetchRaidPool } from '../../api/wynnExtrasApi'
 import type { RaidType, RaidAspect } from '../../api/wynnExtrasApi'
 
-const DARK_VIDEO_URL = '/hero.mp4'
-const LIGHT_VIDEO_URL = '/light_hero.mp4'
+const DARK_VIDEO_URL = 'https://res.cloudinary.com/diogd9uvq/video/upload/v1771800372/hero_dpbo16.mp4'
+const LIGHT_VIDEO_URL = 'https://res.cloudinary.com/diogd9uvq/video/upload/v1771800386/light_hero_nrax8i.mp4'
 
 const BOTTOM_STEPS = [
   {
