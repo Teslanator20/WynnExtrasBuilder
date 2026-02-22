@@ -33,9 +33,10 @@ export function optimizeSkillPoints(
 
   if (items.length === 0) return zeroSP()
 
-  // Step 1: Sum ALL item bonuses unconditionally
+  // Step 1: Sum ALL item bonuses unconditionally (skip crafted — their bonuses don't help meet reqs)
   const allBonuses = zeroSP()
   for (const item of items) {
+    if (item.isCrafted) continue
     for (const skill of SKILLS) {
       allBonuses[skill] += num(item.skillBonuses[skill])
     }
@@ -95,11 +96,15 @@ export function optimizeSkillPoints(
   const scale = maxPoints / total
   const result = zeroSP()
   let remaining = maxPoints
-  for (let i = 0; i < SKILLS.length - 1; i++) {
-    result[SKILLS[i]] = Math.floor(manualSP[SKILLS[i]] * scale)
-    remaining -= result[SKILLS[i]]
+  // Only distribute among skills that actually have requirements
+  const activeSkills = SKILLS.filter(s => manualSP[s] > 0)
+  for (let i = 0; i < activeSkills.length - 1; i++) {
+    result[activeSkills[i]] = Math.floor(manualSP[activeSkills[i]] * scale)
+    remaining -= result[activeSkills[i]]
   }
-  result[SKILLS[SKILLS.length - 1]] = Math.max(0, remaining)
+  if (activeSkills.length > 0) {
+    result[activeSkills[activeSkills.length - 1]] = Math.max(0, remaining)
+  }
   return result
 }
 
@@ -112,11 +117,11 @@ export function validateSkillPoints(
   const slots = Object.keys(equipment) as EquipmentSlot[]
   const unmet: { item: string; skill: string; required: number; current: number }[] = []
 
-  // All bonuses apply unconditionally
+  // All bonuses apply unconditionally (skip crafted — their bonuses don't help meet reqs)
   const totalBonuses = zeroSP()
   for (const slot of slots) {
     const item = equipment[slot]
-    if (!item) continue
+    if (!item || item.isCrafted) continue
     for (const skill of SKILLS) {
       totalBonuses[skill] += num(item.skillBonuses[skill])
     }

@@ -395,7 +395,16 @@ export function craftedResultToItem(result: CraftedItemResult, name: string, cra
       defense: result.skillReqs.def || undefined,
       agility: result.skillReqs.agi || undefined,
     },
-    skillBonuses: {},
+    skillBonuses: (() => {
+      const get = (n: string) => { const id = result.identifications.find(i => i.name === n); return id ? id.max : undefined }
+      return {
+        strength: get('rawStrength'),
+        dexterity: get('rawDexterity'),
+        intelligence: get('rawIntelligence'),
+        defense: get('rawDefence'),
+        agility: get('rawAgility'),
+      }
+    })(),
     health: result.category === 'armor' ? result.hpLow : undefined,
     damage: isWeapon ? {
       neutral: { min: result.nDam.min, max: result.nDam.max },

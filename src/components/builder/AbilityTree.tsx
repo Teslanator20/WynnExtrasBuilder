@@ -294,12 +294,13 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
   const setAtreeToggle = useBuildStore((s) => s.setAtreeToggle)
   const atreeSliders = useBuildStore((s) => s.atreeSliders)
   const setAtreeSlider = useBuildStore((s) => s.setAtreeSlider)
-  const [activeIds, setActiveIds] = useState<Set<number>>(new Set())
+  const [activeIds, setActiveIds] = useState<Set<number>>(() => new Set(storeActiveNodes))
   const [hoveredNode, setHoveredNode] = useState<AbilityNode | null>(null)
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const treeScrollRef = useRef<HTMLDivElement>(null)
   const isLocalUpdate = useRef(false)
+  const isFirstRender = useRef(true)
 
   // Sync store → local
   useEffect(() => {
@@ -307,8 +308,9 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
     setActiveIds(new Set(storeActiveNodes))
   }, [storeActiveNodes])
 
-  // Sync local → store
+  // Sync local → store (skip first render to avoid clearing decoded tree state)
   useEffect(() => {
+    if (isFirstRender.current) { isFirstRender.current = false; return }
     isLocalUpdate.current = true
     setActiveAbilityNodes([...activeIds])
   }, [activeIds, setActiveAbilityNodes])

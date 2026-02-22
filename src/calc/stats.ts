@@ -465,6 +465,8 @@ const RAW_STAT_NAMES = new Set([
   'manaRegen', 'manaSteal', 'lifeSteal', 'rawHealthRegen',
   'spellCostRaw1', 'spellCostRaw2', 'spellCostRaw3', 'spellCostRaw4',
   'jumpHeight', 'poison', 'healthBonus',
+  'rawStrength', 'rawDexterity', 'rawIntelligence', 'rawDefence', 'rawAgility',
+  'rawNeutralDamage',
 ])
 
 // Returns true if the stat value should be shown with a % suffix.
@@ -502,6 +504,13 @@ const STAT_DISPLAY_NAMES: Record<string, string> = {
   // Health bonus
   healthBonus: 'Health Bonus',
   hpBonus: 'Health Bonus',
+  // Raw skill bonuses (crafted items)
+  rawStrength: 'Strength',
+  rawDexterity: 'Dexterity',
+  rawIntelligence: 'Intelligence',
+  rawDefence: 'Defence',
+  rawAgility: 'Agility',
+  rawNeutralDamage: 'Neutral Damage',
   // Sustain
   manaRegen: 'Mana Regen',
   manaSteal: 'Mana Steal',
