@@ -157,12 +157,14 @@ export function StatDisplay() {
   }, [classType, activeAbilityNodeIds, atreeData, baseStats.identifications, atreeToggles, atreeSliders, radianceEnabled, divineHonorEnabled])
 
   // Full stats with EHP computed using effective skill points and atree defMult
+  // Radiance/Divine Honor applied inside mergeEquipmentStats (affects HPR, defense calcs too)
   const stats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, atreeResults.defMult, sets),
-    [equipment, powders, level, effectiveSP, weaponType, atreeResults.defMult, sets]
+    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, atreeResults.defMult, sets, radianceEnabled, divineHonorEnabled),
+    [equipment, powders, level, effectiveSP, weaponType, atreeResults.defMult, sets, radianceEnabled, divineHonorEnabled]
   )
 
   // Merge atree extra identifications into equipment stats (needed for powder special damage)
+  // Radiance already applied inside mergeEquipmentStats, so stats.identifications is boosted
   const mergedIdentifications = useMemo(() => {
     const merged = { ...stats.identifications }
     for (const [key, val] of Object.entries(atreeResults.extraIdentifications || {})) {

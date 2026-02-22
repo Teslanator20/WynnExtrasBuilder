@@ -64,7 +64,7 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
 
   function canEquip(item: Item): boolean {
     return Object.entries(item.skillReqs).every(
-      ([skill, req]) => !req || effectiveSP[skill as keyof SkillPoints] >= req
+      ([skill, req]) => !req || req < 0 || effectiveSP[skill as keyof SkillPoints] >= req
     )
   }
 

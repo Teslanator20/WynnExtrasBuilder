@@ -1,6 +1,7 @@
 import { useMemo, useCallback } from 'react'
 import { useBuildStore, getTotalSkillReqs } from '../../store/buildStore'
-import { getTotalAssignedPoints, getMaxSkillPoints, mergeEquipmentStats } from '../../calc/stats'
+import { useDataStore } from '../../store/dataStore'
+import { getTotalAssignedPoints, getMaxSkillPoints, mergeEquipmentStats, getTomeSkillBonuses } from '../../calc/stats'
 import { optimizeSkillPoints } from '../../calc/skillpoints'
 import { PillButton } from '../ui/PillButton'
 import type { SkillPoints } from '../../data/items'
@@ -29,6 +30,8 @@ export function SkillPointPanel() {
   const powders = useBuildStore((s) => s.powders)
   const level = useBuildStore((s) => s.level)
   const guildTomeSP = useBuildStore((s) => s.guildTomeSkillPoints)
+  const tomes = useBuildStore((s) => s.tomes)
+  const allTomes = useDataStore((s) => s.tomes)
 
   const totalUsed = getTotalAssignedPoints(skillPoints)
   const maxSP = getMaxSkillPoints(level)
@@ -38,27 +41,35 @@ export function SkillPointPanel() {
     return getTotalSkillReqs(useBuildStore.getState())
   }, [equipment])
 
-  // Effective SP = manual + item skill bonuses
+  // Effective SP = manual + item skill bonuses + guild tomes + weapon/armor tome bonuses
   const stats = useMemo(
     () => mergeEquipmentStats(equipment, powders, level),
     [equipment, powders, level]
   )
+  const tomeBonusSP = useMemo(() => getTomeSkillBonuses(tomes, allTomes), [tomes, allTomes])
+  const totalTomeSP = useMemo<SkillPoints>(() => ({
+    strength: guildTomeSP.strength + tomeBonusSP.strength,
+    dexterity: guildTomeSP.dexterity + tomeBonusSP.dexterity,
+    intelligence: guildTomeSP.intelligence + tomeBonusSP.intelligence,
+    defense: guildTomeSP.defense + tomeBonusSP.defense,
+    agility: guildTomeSP.agility + tomeBonusSP.agility,
+  }), [guildTomeSP, tomeBonusSP])
   const effectiveSP = useMemo<SkillPoints>(() => ({
-    strength: skillPoints.strength + stats.skillBonuses.strength + guildTomeSP.strength,
-    dexterity: skillPoints.dexterity + stats.skillBonuses.dexterity + guildTomeSP.dexterity,
-    intelligence: skillPoints.intelligence + stats.skillBonuses.intelligence + guildTomeSP.intelligence,
-    defense: skillPoints.defense + stats.skillBonuses.defense + guildTomeSP.defense,
-    agility: skillPoints.agility + stats.skillBonuses.agility + guildTomeSP.agility,
-  }), [skillPoints, stats.skillBonuses, guildTomeSP])
+    strength: skillPoints.strength + stats.skillBonuses.strength + totalTomeSP.strength,
+    dexterity: skillPoints.dexterity + stats.skillBonuses.dexterity + totalTomeSP.dexterity,
+    intelligence: skillPoints.intelligence + stats.skillBonuses.intelligence + totalTomeSP.intelligence,
+    defense: skillPoints.defense + stats.skillBonuses.defense + totalTomeSP.defense,
+    agility: skillPoints.agility + stats.skillBonuses.agility + totalTomeSP.agility,
+  }), [skillPoints, stats.skillBonuses, totalTomeSP])
 
-  // Minimum manual SP the optimizer thinks is needed (guild-tome-aware)
+  // Minimum manual SP the optimizer thinks is needed (tome-aware)
   const idealSP = useMemo(
-    () => optimizeSkillPoints(equipment, maxSP, guildTomeSP),
-    [equipment, maxSP, guildTomeSP]
+    () => optimizeSkillPoints(equipment, maxSP, totalTomeSP),
+    [equipment, maxSP, totalTomeSP]
   )
 
   function handleAutoAssign() {
-    const result = optimizeSkillPoints(equipment, maxSP, guildTomeSP)
+    const result = optimizeSkillPoints(equipment, maxSP, totalTomeSP)
     setSkillPoints(result)
   }
 
@@ -90,7 +101,7 @@ export function SkillPointPanel() {
           const isMet = !req || value >= needed
           const barColor = isMet ? skill.color : '#FF5555'
           const needMore = !isMet ? needed - value : 0
-          const hasBonus = stats.skillBonuses[skill.key] !== 0 || guildTomeSP[skill.key] !== 0
+          const hasBonus = stats.skillBonuses[skill.key] !== 0 || totalTomeSP[skill.key] !== 0
 
           return (
             <div

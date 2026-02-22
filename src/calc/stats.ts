@@ -6,6 +6,8 @@ import { POWDER_DATA, POWDER_PREV_ELEMENT } from '../data/powders'
 import { skillPointsToPercentage } from './damage'
 import type { ItemSet } from '../data/sets'
 import { getActiveSetBonuses } from '../data/sets'
+import type { ParsedTome } from '../data/parser'
+import type { TomeSlot } from '../data/tomes'
 
 // Element order for iteration
 const ELEMENTS: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
@@ -96,29 +98,45 @@ export function getBaseHealth(level: number): number {
 }
 
 // Radiance/Divine Honor affected stat names (WynnBuilder builder_graph.js lines 904-923)
+// Uses OUR human-readable identification names (from parser.ts + RAW_STAT_TO_ID passthrough)
 const RADIANCE_AFFECTED = new Set([
-  'fDef', 'wDef', 'aDef', 'tDef', 'eDef',
-  'hprPct', 'mr', 'sdPct', 'mdPct', 'ls', 'ms',
-  'ref', 'thorns', 'expd', 'spd', 'atkTier', 'poison', 'hpBonus', 'spRegen', 'eSteal',
-  'hprRaw', 'sdRaw', 'mdRaw',
-  'fDamPct', 'wDamPct', 'aDamPct', 'tDamPct', 'eDamPct',
-  'fDefPct', 'wDefPct', 'aDefPct', 'tDefPct', 'eDefPct',
-  'spPct1', 'spRaw1', 'spPct2', 'spRaw2', 'spPct3', 'spRaw3', 'spPct4', 'spRaw4',
-  'rSdRaw', 'sprint', 'sprintReg', 'jh',
+  // Core damage %
+  'healthRegen', 'manaRegen', 'spellDamage', 'mainAttackDamage', 'lifeSteal', 'manaSteal',
+  'reflection', 'thorns', 'exploding', 'walkSpeed', 'rawAttackSpeed', 'poison', 'healthBonus', 'soulPointRegen', 'emeraldStealing',
+  'rawHealthRegen', 'rawSpellDamage', 'rawMainAttackDamage',
+  // Element-specific damage % (human-readable names from parser)
+  'fireDamage', 'waterDamage', 'airDamage', 'thunderDamage', 'earthDamage',
+  // Element-specific defence % (human-readable names from parser)
+  'fireDefence', 'waterDefence', 'airDefence', 'thunderDefence', 'earthDefence',
+  // Spell costs (human-readable names from parser)
+  'spellCostPct1', 'spellCostRaw1', 'spellCostPct2', 'spellCostRaw2',
+  'spellCostPct3', 'spellCostRaw3', 'spellCostPct4', 'spellCostRaw4',
+  // Rainbow (human-readable from parser/RAW_STAT_TO_ID)
+  'rainbowRawSpellDamage', 'sprint', 'sprintRegen', 'jumpHeight',
+  // Element-specific Md/Sd/DamRaw (WB raw names, pass through RAW_STAT_TO_ID untranslated)
   'eMdPct', 'eMdRaw', 'eSdPct', 'eSdRaw', 'eDamRaw',
   'tMdPct', 'tMdRaw', 'tSdPct', 'tSdRaw', 'tDamRaw',
   'wMdPct', 'wMdRaw', 'wSdPct', 'wSdRaw', 'wDamRaw',
   'fMdPct', 'fMdRaw', 'fSdPct', 'fSdRaw', 'fDamRaw',
   'aMdPct', 'aMdRaw', 'aSdPct', 'aSdRaw', 'aDamRaw',
   'nMdPct', 'nMdRaw', 'nSdPct', 'nSdRaw', 'nDamPct', 'nDamRaw',
-  'damPct', 'damRaw',
-  'rMdPct', 'rMdRaw', 'rSdPct', 'rDamPct', 'rDamRaw',
-  'critDamPct',
-  'healPct', 'kb', 'weakenEnemy', 'slowEnemy', 'rDefPct',
+  // Global damage (human-readable)
+  'damageBonus', 'rawDamage',
+  // Rainbow % and raw (human-readable from RAW_STAT_TO_ID)
+  'rainbowMainAttackDamage', 'rainbowRawMainAttackDamage', 'rainbowSpellDamage', 'rainbowDamage', 'rainbowRawDamage',
+  // Crit, heal, misc (human-readable)
+  'criticalDamageBonus',
+  'healingBonus', 'knockback', 'weakenEnemy', 'slowEnemy', 'rDefPct',
 ])
 
-// WynnBuilder reversed IDs: negative values are beneficial
-const REVERSED_IDS = new Set(['spPct1', 'spRaw1', 'spPct2', 'spRaw2', 'spPct3', 'spRaw3', 'spPct4', 'spRaw4'])
+// WynnBuilder reversed IDs: negative values are beneficial (human-readable names)
+const REVERSED_IDS = new Set([
+  'spellCostPct1', 'spellCostRaw1', 'spellCostPct2', 'spellCostRaw2',
+  'spellCostPct3', 'spellCostRaw3', 'spellCostPct4', 'spellCostRaw4',
+])
+
+// Raw defense field names on MergedStats (also boosted by radiance in WynnBuilder)
+const RADIANCE_RAW_DEF_FIELDS = ['earthDefense', 'thunderDefense', 'waterDefense', 'fireDefense', 'airDefense'] as const
 
 /**
  * Apply Radiance (+20%) and/or Divine Honor (+10%) boosts to stat identifications.
@@ -168,6 +186,8 @@ export function mergeEquipmentStats(
   weaponType?: string,                    // 'spear', 'bow', 'wand', 'dagger', 'relik'
   defMultMap?: Record<string, number>,    // from ability tree defMult entries
   sets?: ItemSet[],                       // item set definitions for set bonus calculation
+  radianceEnabled?: boolean,              // Radiance major ID (+20% boost)
+  divineHonorEnabled?: boolean,           // Divine Honor (+10% boost)
 ): MergedStats {
   const stats: MergedStats = {
     health: getBaseHealth(level),
@@ -223,9 +243,9 @@ export function mergeEquipmentStats(
       }
     }
 
-    // Merge identifications (use base value for calculations; base is the original unrolled value)
+    // Merge identifications using max-rolled values (WynnBuilder uses maxRolls for all calculations)
     for (const id of item.identifications) {
-      stats.identifications[id.name] = (stats.identifications[id.name] || 0) + (id.base ?? id.max)
+      stats.identifications[id.name] = (stats.identifications[id.name] || 0) + id.max
     }
 
     // Add powder defense bonuses (armor only)
@@ -270,6 +290,21 @@ export function mergeEquipmentStats(
       for (const [stat, value] of Object.entries(bonuses)) {
         stats.identifications[stat] = (stats.identifications[stat] || 0) + value
         stats.setBonuses[stat] = (stats.setBonuses[stat] || 0) + value
+      }
+    }
+  }
+
+  // Apply Radiance/Divine Honor boosts to identifications (WynnBuilder: applied before EHP/HPR)
+  if (radianceEnabled || divineHonorEnabled) {
+    applyRadianceBoost(stats.identifications, radianceEnabled ?? false, divineHonorEnabled ?? false)
+    // Also boost raw defense values (stored on MergedStats, not identifications)
+    let boost = 1
+    if (radianceEnabled) boost += 0.2
+    if (divineHonorEnabled) boost += 0.1
+    for (const field of RADIANCE_RAW_DEF_FIELDS) {
+      const val = stats[field] as number
+      if (val > 0) {
+        (stats[field] as number) = Math.floor(val * boost)
       }
     }
   }
@@ -390,6 +425,31 @@ export function getMaxSkillPoints(level: number): number {
   if (level < 1) return 0
   if (level >= 101) return 200
   return (level - 1) * 2
+}
+
+/**
+ * Compute total skill point bonuses from equipped weapon/armor tomes.
+ * Tome stats use raw WB keys: str, dex, int, def, agi.
+ */
+export function getTomeSkillBonuses(
+  tomes: Record<TomeSlot, string | null>,
+  allTomes: ParsedTome[],
+): SkillPoints {
+  const sp: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
+  const tomeByName = new Map(allTomes.map(t => [t.name, t]))
+
+  for (const tomeName of Object.values(tomes)) {
+    if (!tomeName) continue
+    const tome = tomeByName.get(tomeName)
+    if (!tome) continue
+    sp.strength += tome.stats.str || 0
+    sp.dexterity += tome.stats.dex || 0
+    sp.intelligence += tome.stats.int || 0
+    sp.defense += tome.stats.def || 0
+    sp.agility += tome.stats.agi || 0
+  }
+
+  return sp
 }
 
 // Element to defense stat key mapping

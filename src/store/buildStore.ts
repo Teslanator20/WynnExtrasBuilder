@@ -81,6 +81,7 @@ interface BuildState {
 
   // Aspects (up to 5 per class, stored as aspect names or null)
   aspects: (string | null)[]
+  aspectTiers: number[] // parallel to aspects, 0-3
 
   // Build metadata
   buildName: string
@@ -113,6 +114,7 @@ interface BuildState {
   setGuildTomeSkillPoint: (skill: keyof SkillPoints, value: number) => void
   setAspect: (index: number, name: string | null) => void
   setAspects: (aspects: (string | null)[]) => void
+  setAspectTiers: (tiers: number[]) => void
   setBuildName: (name: string) => void
   setFavorited: (fav: boolean) => void
   // Active ability tree node IDs (shared with SpellDisplay for damage calc)
@@ -192,6 +194,7 @@ export const useBuildStore = create<BuildState>((set) => ({
   tomes: emptyTomes(),
   guildTomeSkillPoints: emptySkillPoints(),
   aspects: Array(5).fill(null),
+  aspectTiers: Array(5).fill(0),
   buildName: 'My Build',
   isFavorited: false,
   savedCraftedItems: [],
@@ -205,7 +208,7 @@ export const useBuildStore = create<BuildState>((set) => ({
 
   setLevel: (level) => set({ level: Math.max(1, Math.min(106, level)) }),
 
-  setClass: (classType) => set({ classType, aspects: Array(5).fill(null), activeAbilityNodes: [], atreeToggles: {}, atreeSliders: {} }),
+  setClass: (classType) => set({ classType, aspects: Array(5).fill(null), aspectTiers: Array(5).fill(0), activeAbilityNodes: [], atreeToggles: {}, atreeSliders: {} }),
 
   setEquipment: (slot, item) => set((state) => {
     const { [slot]: _, ...rest } = state.craftedSources
@@ -275,6 +278,8 @@ export const useBuildStore = create<BuildState>((set) => ({
 
   setAspects: (aspects) => set({ aspects }),
 
+  setAspectTiers: (tiers) => set({ aspectTiers: tiers }),
+
   setBuildName: (name) => set({ buildName: name }),
 
   setFavorited: (fav) => set({ isFavorited: fav }),
@@ -342,6 +347,7 @@ export const useBuildStore = create<BuildState>((set) => ({
     tomes: emptyTomes(),
     guildTomeSkillPoints: emptySkillPoints(),
     aspects: Array(5).fill(null),
+    aspectTiers: Array(5).fill(0),
     buildName: 'My Build',
     isFavorited: false,
     craftedSources: {},

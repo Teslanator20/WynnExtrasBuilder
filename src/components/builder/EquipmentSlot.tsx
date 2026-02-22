@@ -112,7 +112,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
   const reqsMet = useMemo(() => {
     if (!item) return true
     return Object.entries(item.skillReqs).every(
-      ([skill, req]) => !req || effectiveSP[skill as keyof SkillPoints] >= req
+      ([skill, req]) => !req || req < 0 || effectiveSP[skill as keyof SkillPoints] >= req
     )
   }, [item, effectiveSP])
 

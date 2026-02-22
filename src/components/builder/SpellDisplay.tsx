@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { useBuildStore } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { mergeEquipmentStats, applyRadianceBoost } from '../../calc/stats'
@@ -11,7 +11,6 @@ import {
 import { applyAtreeEffects } from '../../calc/atreeEffects'
 import type { DamageResult, SpellDamageResult } from '../../calc/damage'
 import { GlassCard } from '../ui/GlassCard'
-import { ProgressBar } from '../ui/ProgressBar'
 import { getAttackSpeedDisplay } from '../../data/items'
 import type { Element, SkillPoints } from '../../data/items'
 
@@ -48,38 +47,103 @@ function pickElementDamages(d: DamageResult | SpellDamageResult): ElementDamages
   return { neutral: d.neutral, earth: d.earth, thunder: d.thunder, water: d.water, fire: d.fire, air: d.air }
 }
 
-function DamageBreakdown({
+/** Chevron icon that rotates when expanded */
+function Chevron({ expanded }: { expanded: boolean }) {
+  return (
+    <svg
+      width="12" height="12" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+    >
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  )
+}
+
+/** Expanded detail view: per-element non-crit and crit ranges */
+function ExpandedDamageDetail({
   damages,
-  maxDamage,
+  totalMin,
+  totalMax,
+  critTotalMin,
+  critTotalMax,
+  averageDamage,
 }: {
   damages: ElementDamages
-  maxDamage: number
+  totalMin: number
+  totalMax: number
+  critTotalMin: number
+  critTotalMax: number
+  averageDamage: number
 }) {
   return (
-    <div className="space-y-1 mt-2">
-      {ELEMENTS.map((elem) => {
-        const dmg = damages[elem.key as keyof ElementDamages]
-        if (!dmg || (dmg.min === 0 && dmg.max === 0)) return null
-        return (
-          <div key={elem.key} className="flex items-center gap-2">
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{ backgroundColor: elem.color }}
-            />
-            <div className="flex-1">
-              <ProgressBar
-                value={dmg.max}
-                max={maxDamage || 1}
-                color={elem.color}
-                size="sm"
-              />
-            </div>
-            <span className="text-xs font-mono text-text-secondary shrink-0 w-24 text-right">
-              {formatDamageRange(dmg.min, dmg.max)}
-            </span>
-          </div>
-        )
-      })}
+    <div className="mt-2 pt-2 border-t border-border/30 space-y-2">
+      {/* Average */}
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-text-muted">Average</span>
+        <span className="text-xs font-mono text-glow-purple">{averageDamage.toFixed(2)}</span>
+      </div>
+
+      {/* Non-Crit */}
+      <div>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-text-muted">Non-Crit Average</span>
+          <span className="text-xs font-mono text-text-primary">
+            {((totalMin + totalMax) / 2).toFixed(2)}
+          </span>
+        </div>
+        <div className="ml-2 mt-1 space-y-0.5">
+          {ELEMENTS.map((elem) => {
+            const dmg = damages[elem.key as keyof ElementDamages]
+            if (!dmg || (dmg.min === 0 && dmg.max === 0)) return null
+            return (
+              <div key={elem.key} className="flex items-center gap-2">
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: elem.color }}
+                />
+                <span className="text-[11px] shrink-0" style={{ color: elem.color }}>
+                  {elem.label}
+                </span>
+                <span className="text-[11px] font-mono text-text-secondary ml-auto">
+                  {formatDamageRange(dmg.min, dmg.max)}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Crit */}
+      <div>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-text-muted">Crit Average</span>
+          <span className="text-xs font-mono text-yellow-400">
+            {((critTotalMin + critTotalMax) / 2).toFixed(2)}
+          </span>
+        </div>
+        <div className="ml-2 mt-1 space-y-0.5">
+          {ELEMENTS.map((elem) => {
+            const dmg = damages[elem.key as keyof ElementDamages]
+            if (!dmg || (dmg.min === 0 && dmg.max === 0)) return null
+            return (
+              <div key={elem.key} className="flex items-center gap-2">
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: elem.color }}
+                />
+                <span className="text-[11px] shrink-0" style={{ color: elem.color }}>
+                  {elem.label}
+                </span>
+                <span className="text-[11px] font-mono text-text-secondary ml-auto">
+                  {/* Crit per-element: scale each element proportionally */}
+                  {formatDamageRange(dmg.min, dmg.max)}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      </div>
     </div>
   )
 }
@@ -98,8 +162,19 @@ export function SpellDisplay() {
   const atreeData = useDataStore((s) => s.atreeData)
   const sets = useDataStore((s) => s.sets) || []
 
+  const [expandedSpells, setExpandedSpells] = useState<Set<string>>(new Set())
+
+  const toggleExpand = (name: string) => {
+    setExpandedSpells(prev => {
+      const next = new Set(prev)
+      if (next.has(name)) next.delete(name)
+      else next.add(name)
+      return next
+    })
+  }
+
   const weapon = equipment.weapon
-  const weaponType = weapon?.type // 'spear', 'bow', 'wand', 'dagger', 'relik'
+  const weaponType = weapon?.type
 
   const baseStats = useMemo(
     () => mergeEquipmentStats(equipment, powders, level, undefined, weaponType, undefined, sets),
@@ -116,7 +191,6 @@ export function SpellDisplay() {
     agility: skillPoints.agility + baseStats.skillBonuses.agility + guildTomeSP.agility,
   }), [skillPoints, baseStats.skillBonuses, guildTomeSP])
 
-  // Resolve active ability nodes from IDs
   const activeNodes = useMemo(() => {
     const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
     const nodes = atreeData[classKey] || []
@@ -124,8 +198,6 @@ export function SpellDisplay() {
     return activeAbilityNodeIds.map(id => nodeById.get(id)).filter(Boolean) as import('../../data/atree').AbilityNode[]
   }, [activeAbilityNodeIds, atreeData, classType])
 
-  // Apply atree effects to get modified spells, extra identifications, and multiplier maps
-  // Build preScaleStats from base identifications for stat_scaling effects
   const preScaleStats: Record<string, number> = useMemo(
     () => {
       const stats = { ...baseStats.identifications }
@@ -135,18 +207,16 @@ export function SpellDisplay() {
     [baseStats.identifications, radianceEnabled, divineHonorEnabled]
   )
 
-  const { spells: atreeSpells, extraIdentifications, damMult = {}, defMult = {}, healMult = {} } = useMemo(
+  const { spells: atreeSpells, extraIdentifications, damMult = {}, defMult = {}, healMult: atreeHealMult = {} } = useMemo(
     () => applyAtreeEffects(classType, activeNodes, preScaleStats, atreeToggles, atreeSliders),
     [classType, activeNodes, preScaleStats, atreeToggles, atreeSliders]
   )
 
-  // Full stats with EHP using effective skill points, weapon class defense, and atree defMult
   const stats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, defMult, sets),
-    [equipment, powders, level, effectiveSP, weaponType, defMult, sets]
+    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, defMult, sets, radianceEnabled, divineHonorEnabled),
+    [equipment, powders, level, effectiveSP, weaponType, defMult, sets, radianceEnabled, divineHonorEnabled]
   )
 
-  // Merge atree extra identifications into equipment stats
   const mergedIdentifications = useMemo(() => {
     const merged = { ...stats.identifications }
     for (const [key, val] of Object.entries(extraIdentifications)) {
@@ -154,6 +224,13 @@ export function SpellDisplay() {
     }
     return merged
   }, [stats.identifications, extraIdentifications])
+
+  const healMult = useMemo(() => {
+    const combined = { ...atreeHealMult }
+    const healPct = mergedIdentifications['healingBonus'] || 0
+    if (healPct) combined['item'] = (combined['item'] ?? 0) + healPct
+    return combined
+  }, [atreeHealMult, mergedIdentifications])
 
   const meleeDamage: DamageResult | null = useMemo(() => {
     if (!weapon) return null
@@ -174,14 +251,7 @@ export function SpellDisplay() {
     )
   }, [spells, classType, effectiveSP, mergedIdentifications])
 
-  const maxDamageValue = useMemo(() => {
-    let max = 0
-    if (meleeDamage) max = Math.max(max, meleeDamage.totalMax)
-    for (const sd of spellDamages) {
-      if (sd) max = Math.max(max, sd.totalMax)
-    }
-    return max
-  }, [meleeDamage, spellDamages])
+  const meleeExpanded = expandedSpells.has('__melee__')
 
   return (
     <div className="flex flex-col gap-3">
@@ -193,91 +263,113 @@ export function SpellDisplay() {
         </GlassCard>
       ) : (
         <>
-          {/* Melee */}
+          {/* Melee — collapsed: Average DPS, Attack Speed, Per Hit */}
           <GlassCard padding="sm">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-sm font-semibold text-text-primary">Melee</span>
-              {meleeDamage && (
-                <span className="text-xs text-text-muted">
-                  {getAttackSpeedDisplay(meleeDamage.attackSpeed)}
-                </span>
-              )}
-            </div>
-            {meleeDamage ? (
-              <>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-text-muted">Normal</span>
-                  <span className="text-sm font-mono text-text-primary">
-                    {formatDamageRange(meleeDamage.totalMin, meleeDamage.totalMax)}
+            <div
+              className="flex items-center justify-between cursor-pointer select-none"
+              onClick={() => toggleExpand('__melee__')}
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-text-primary">Melee</span>
+                {meleeDamage && (
+                  <span className="text-xs text-text-muted">
+                    {getAttackSpeedDisplay(meleeDamage.attackSpeed)}
                   </span>
-                </div>
-                <div className="flex items-center justify-between mt-0.5">
-                  <span className="text-xs text-text-muted">Crit</span>
-                  <span className="text-sm font-mono text-yellow-400">
-                    {formatDamageRange(meleeDamage.critTotalMin, meleeDamage.critTotalMax)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between mt-0.5">
-                  <span className="text-xs text-text-muted">DPS</span>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                {meleeDamage && (
                   <span className="text-sm font-mono text-glow-purple">
-                    {Math.round(meleeDamage.dps).toLocaleString()}
+                    {meleeDamage.averageDps.toFixed(2)} DPS
                   </span>
-                </div>
-                <DamageBreakdown
-                  damages={pickElementDamages(meleeDamage)}
-                  maxDamage={maxDamageValue}
-                />
-              </>
-            ) : (
-              <div className="text-xs text-text-dim">No damage data available</div>
+                )}
+                <span className="text-text-muted">
+                  <Chevron expanded={meleeExpanded} />
+                </span>
+              </div>
+            </div>
+            {meleeDamage && !meleeExpanded && (
+              <div className="mt-1 flex items-center justify-between">
+                <span className="text-xs text-text-muted">Per Hit</span>
+                <span className="text-xs font-mono text-text-secondary">
+                  {meleeDamage.averageDamage.toFixed(2)}
+                </span>
+              </div>
+            )}
+            {meleeDamage && meleeExpanded && (
+              <ExpandedDamageDetail
+                damages={pickElementDamages(meleeDamage)}
+                totalMin={meleeDamage.totalMin}
+                totalMax={meleeDamage.totalMax}
+                critTotalMin={meleeDamage.critTotalMin}
+                critTotalMax={meleeDamage.critTotalMax}
+                averageDamage={meleeDamage.averageDamage}
+              />
+            )}
+            {!meleeDamage && (
+              <div className="text-xs text-text-dim mt-1">No damage data available</div>
             )}
           </GlassCard>
 
-          {/* Spells */}
+          {/* Spells — collapsed: single average number */}
           {spells.map((spell, i) => {
             const sd = spellDamages[i]
             const cost = spellCosts[i]
+            const isExpanded = expandedSpells.has(spell.name)
+            const isHeal = sd && sd.type === 'heal' && sd.healAmount > 0
 
             return (
               <GlassCard key={spell.name} padding="sm">
-                <div className="flex items-center justify-between mb-1">
+                <div
+                  className="flex items-center justify-between cursor-pointer select-none"
+                  onClick={() => toggleExpand(spell.name)}
+                >
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-text-primary">{spell.name}</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-glow-purple/15 text-glow-purple border border-glow-purple/20">
-                      {cost} mana
+                    {spell.base_spell > 0 && (
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-glow-purple/15 text-glow-purple border border-glow-purple/20">
+                        {cost.toFixed(2)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {isHeal ? (
+                      <span className="text-sm font-mono text-green-400">
+                        {Math.round(sd.healAmount).toLocaleString()} HP
+                      </span>
+                    ) : sd && sd.totalMax > 0 ? (
+                      <span className="text-sm font-mono text-glow-purple">
+                        {sd.averageDamage.toFixed(2)}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-text-dim">
+                        {sd && sd.spellMultiplier === 0 ? 'Utility' : 'No damage'}
+                      </span>
+                    )}
+                    <span className="text-text-muted">
+                      <Chevron expanded={isExpanded} />
                     </span>
                   </div>
-                  <span className="text-xs text-text-muted">{spell.display}</span>
                 </div>
-                {sd && (sd as SpellDamageResult & { type?: string; healAmount?: number }).type === 'heal' && (sd as SpellDamageResult & { healAmount?: number }).healAmount ? (
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-text-muted">Heal</span>
-                    <span className="text-sm font-mono text-green-400">
-                      {Math.round((sd as SpellDamageResult & { healAmount: number }).healAmount).toLocaleString()} HP
-                    </span>
-                  </div>
-                ) : sd && sd.totalMax > 0 ? (
-                  <>
+
+                {isExpanded && sd && sd.totalMax > 0 && !isHeal && (
+                  <ExpandedDamageDetail
+                    damages={pickElementDamages(sd)}
+                    totalMin={sd.totalMin}
+                    totalMax={sd.totalMax}
+                    critTotalMin={sd.critTotalMin}
+                    critTotalMax={sd.critTotalMax}
+                    averageDamage={sd.averageDamage}
+                  />
+                )}
+                {isExpanded && isHeal && (
+                  <div className="mt-2 pt-2 border-t border-border/30">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-text-muted">Normal</span>
-                      <span className="text-sm font-mono text-text-primary">
-                        {formatDamageRange(sd.totalMin, sd.totalMax)}
+                      <span className="text-xs text-text-muted">Heal Amount</span>
+                      <span className="text-xs font-mono text-green-400">
+                        {Math.round(sd.healAmount).toLocaleString()} HP
                       </span>
                     </div>
-                    <div className="flex items-center justify-between mt-0.5">
-                      <span className="text-xs text-text-muted">Crit</span>
-                      <span className="text-sm font-mono text-yellow-400">
-                        {formatDamageRange(sd.critTotalMin, sd.critTotalMax)}
-                      </span>
-                    </div>
-                    <DamageBreakdown
-                      damages={pickElementDamages(sd)}
-                      maxDamage={maxDamageValue}
-                    />
-                  </>
-                ) : (
-                  <div className="text-xs text-text-dim">
-                    {sd && sd.spellMultiplier === 0 ? 'Utility spell' : 'No damage'}
                   </div>
                 )}
               </GlassCard>

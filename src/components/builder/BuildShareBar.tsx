@@ -68,6 +68,7 @@ export function BuildShareBar() {
   const level = useBuildStore((s) => s.level)
   const buildName = useBuildStore((s) => s.buildName)
   const aspects = useBuildStore((s) => s.aspects)
+  const aspectTiers = useBuildStore((s) => s.aspectTiers)
   const tomes = useBuildStore((s) => s.tomes)
   const activeAbilityNodes = useBuildStore((s) => s.activeAbilityNodes)
   const craftedSources = useBuildStore((s) => s.craftedSources)
@@ -78,6 +79,7 @@ export function BuildShareBar() {
   const setClass = useBuildStore((s) => s.setClass)
   const setBuildName = useBuildStore((s) => s.setBuildName)
   const setAspects = useBuildStore((s) => s.setAspects)
+  const setAspectTiers = useBuildStore((s) => s.setAspectTiers)
   const setActiveAbilityNodes = useBuildStore((s) => s.setActiveAbilityNodes)
   const saveCraftedItem = useBuildStore((s) => s.saveCraftedItem)
   const setCraftedSource = useBuildStore((s) => s.setCraftedSource)
@@ -110,11 +112,11 @@ export function BuildShareBar() {
     // Resolve aspect names → WB numeric IDs (class-scoped)
     const classAspects = allAspects.filter(a => a.class === classType)
     const aspectNameToId = new Map(classAspects.map(a => [a.name, a.id]))
-    const aspectIds = aspects.slice(0, 5).map(name => {
+    const aspectIds = aspects.slice(0, 5).map((name, i) => {
       if (!name) return null
       const id = aspectNameToId.get(name)
       if (id === undefined) return null
-      return { id, tier: 0 }
+      return { id, tier: aspectTiers[i] || 0 }
     })
 
     // Encode active ability tree nodes as WB DFS bits
@@ -130,7 +132,7 @@ export function BuildShareBar() {
       aspectIds,
       atreeBits,
     })
-  }, [equipment, powders, skillPoints, level, classType, aspects, tomes, activeAbilityNodes, craftedSources, allTomes, allAspects, atreeData])
+  }, [equipment, powders, skillPoints, level, classType, aspects, aspectTiers, tomes, activeAbilityNodes, craftedSources, allTomes, allAspects, atreeData])
 
   // Auto-sync URL with current build — replaces history entry so refresh works
   useEffect(() => {
@@ -233,13 +235,15 @@ export function BuildShareBar() {
       }
     }
 
-    // Aspects — map WynnBuilder aspect IDs to our aspect names
+    // Aspects — map WynnBuilder aspect IDs to our aspect names + tiers
     if (result.aspectIds?.some(a => a !== null)) {
       const { aspects: allAspectsData } = useDataStore.getState()
       const classAspectsData = allAspectsData.filter(a => a.class === detectedClass)
       const idToName = new Map(classAspectsData.map(a => [a.id, a.name]))
       const aspectNames = result.aspectIds.map(entry => entry ? (idToName.get(entry.id) ?? null) : null)
+      const tiers = result.aspectIds.map(entry => entry ? entry.tier : 0)
       setAspects(aspectNames)
+      setAspectTiers(tiers)
     }
 
     // Tomes — map WynnBuilder tome IDs to our tome names

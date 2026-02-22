@@ -59,6 +59,10 @@ const ELEMENT_ORDER: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
 // Element char codes used in WynnBuilder IDs: n=neutral, e=earth, t=thunder, w=water, f=fire, a=air
 const ELEM_CHARS = ['n', 'e', 't', 'w', 'f', 'a']
 
+// Human-readable element damage pct names (matching parser.ts and RAW_STAT_TO_ID)
+// Index matches ELEM_CHARS: [neutral(unused), earth, thunder, water, fire, air]
+const ELEM_DAM_PCT_NAMES = ['', 'earthDamage', 'thunderDamage', 'waterDamage', 'fireDamage', 'airDamage']
+
 // Class defense multipliers from WynnBuilder's classDefenseMultipliers
 export const CLASS_DEFENSE_MULT: Record<string, number> = {
   relik: 0.60,
@@ -100,9 +104,12 @@ export interface DamageResult {
   critTotalMin: number
   critTotalMax: number
   critTotalAvg: number
+  // Crit-weighted average: (1-critChance)*(normMin+normMax)/2 + critChance*(critMin+critMax)/2
+  averageDamage: number
   // DPS
   dps: number
   critDps: number
+  averageDps: number
   attackSpeed: AttackSpeed
   attackSpeedMultiplier: number
 }
@@ -144,6 +151,8 @@ export interface SpellDamageResult {
   critTotalMin: number
   critTotalMax: number
   critTotalAvg: number
+  // Crit-weighted average: (1-critChance)*(normMin+normMax)/2 + critChance*(critMin+critMax)/2
+  averageDamage: number
   healAmount: number
 }
 
@@ -255,7 +264,12 @@ export function calculateMeleeDamage(
 ): DamageResult | null {
   if (!weapon.damage || !weapon.attackSpeed) return null
 
-  const atkSpeed = weapon.attackSpeed
+  // Adjust attack speed by atkTier from identifications (WynnBuilder: adjAtkSpd = baseIdx + atkTier)
+  const atkTier = identifications['rawAttackSpeed'] || 0
+  const baseAtkSpeed = weapon.attackSpeed
+  const baseIdx = ATTACK_SPEED_ORDER.indexOf(baseAtkSpeed)
+  const adjIdx = Math.max(0, Math.min(6, baseIdx + atkTier))
+  const atkSpeed = ATTACK_SPEED_ORDER[adjIdx]
   const speedMultiplier = ATTACK_SPEED_MULTIPLIER[atkSpeed]
 
   // 1. Get base weapon damages [neutral, earth, thunder, water, fire, air]
@@ -274,19 +288,12 @@ export function calculateMeleeDamage(
   // 3. (Attack speed NOT applied to per-hit damages — WynnBuilder melee uses use_atkspd: false)
   // DPS is computed at the end as perHitAvg * speedMultiplier.
 
-  // 4. Additive damage bonuses (DamAddMin/DamAddMax per element)
+  // 4. Additive damage bonuses (DamAddMin/DamAddMax per element only — no global)
   for (let i = 0; i < 6; i++) {
     if (present[i]) {
       const ec = ELEM_CHARS[i]
       damages[i][0] += identifications[`${ec}DamAddMin`] || 0
       damages[i][1] += identifications[`${ec}DamAddMax`] || 0
-    }
-  }
-  // Global additive damage
-  for (let i = 0; i < 6; i++) {
-    if (present[i]) {
-      damages[i][0] += identifications['damAddMin'] || 0
-      damages[i][1] += identifications['damAddMax'] || 0
     }
   }
 
@@ -314,7 +321,7 @@ export function calculateMeleeDamage(
     if (i > 0) {
       const ec = ELEM_CHARS[i]
       elemDmgPct = (identifications[`${ec}MdPct`] || 0) / 100
-        + (identifications[`${ec}DamPct`] || 0) / 100
+        + (identifications[ELEM_DAM_PCT_NAMES[i]] || 0) / 100
     } else {
       // Neutral-specific melee and damage %
       elemDmgPct = (identifications['nMdPct'] || 0) / 100
@@ -324,8 +331,8 @@ export function calculateMeleeDamage(
     // Rainbow damage (applies only to elemental, not neutral)
     let rainbowPct = 0
     if (i > 0) {
-      rainbowPct = (identifications['rMdPct'] || 0) / 100
-        + (identifications['rDamPct'] || 0) / 100
+      rainbowPct = (identifications['rainbowMainAttackDamage'] || 0) / 100
+        + (identifications['rainbowDamage'] || 0) / 100
     }
 
     const damageBoost = 1 + skill_boost[i] + staticBoost + elemDmgPct + rainbowPct
@@ -386,7 +393,7 @@ export function calculateMeleeDamage(
       let key = k
       if (key.includes(':')) {
         const partRef = key.slice(key.indexOf(':') + 1)
-        if (meleePartFilter && partRef !== meleePartFilter) continue
+        if (partRef !== meleePartFilter) continue
         key = key.slice(0, key.indexOf(':'))
       }
       if (key.includes(';')) {
@@ -439,6 +446,11 @@ export function calculateMeleeDamage(
   const normAvg = (normMin + normMax) / 2
   const critAvg = (critMin + critMax) / 2
 
+  // Crit-weighted average
+  const critChance = skillPointsToPercentage(skillPoints.dexterity)
+  const avgDmg = (1 - critChance) * normAvg + critChance * critAvg
+  const avgDps = avgDmg * speedMultiplier
+
   return {
     neutral: damagesResult.neutral,
     earth: damagesResult.earth,
@@ -452,8 +464,10 @@ export function calculateMeleeDamage(
     critTotalMin: Math.round(critMin),
     critTotalMax: Math.round(critMax),
     critTotalAvg: Math.round(critAvg),
+    averageDamage: avgDmg,
     dps: Math.round(normAvg * speedMultiplier),
     critDps: Math.round(critAvg * speedMultiplier),
+    averageDps: avgDps,
     attackSpeed: atkSpeed,
     attackSpeedMultiplier: speedMultiplier,
   }
@@ -508,7 +522,8 @@ export function calculateSpellCost(
   const spPctFinal = (identifications[`spPct${spellIndex}Final`] || 0) / 100
   const finalCost = cost * (1 + spPctFinal)
 
-  return Math.max(1, Math.round(finalCost))
+  // WynnBuilder returns unrounded float, displayed with .toFixed(2)
+  return Math.max(1, finalCost)
 }
 
 // Spell definitions per class - base spells from WynnBuilder's atree default_spells
@@ -789,6 +804,7 @@ function evaluateDamagePart(
   }
 
   // Attack speed (only if spell.use_atkspd !== false)
+  // WynnBuilder: spells use the weapon's BASE attack speed — no atkTier adjustment
   if (spell.use_atkspd !== false) {
     const speedMultiplier = ATTACK_SPEED_MULTIPLIER[weapon.attackSpeed || 'normal']
     for (let i = 0; i < 6; i++) {
@@ -797,18 +813,12 @@ function evaluateDamagePart(
     }
   }
 
-  // Additive damage bonuses
+  // Additive damage bonuses (per-element only — no global damAddMin/damAddMax)
   for (let i = 0; i < 6; i++) {
     if (present[i]) {
       const ec = ELEM_CHARS[i]
       damages[i][0] += identifications[`${ec}DamAddMin`] || 0
       damages[i][1] += identifications[`${ec}DamAddMax`] || 0
-    }
-  }
-  for (let i = 0; i < 6; i++) {
-    if (present[i]) {
-      damages[i][0] += identifications['damAddMin'] || 0
-      damages[i][1] += identifications['damAddMax'] || 0
     }
   }
 
@@ -827,6 +837,7 @@ function evaluateDamagePart(
   const damPctId = (identifications['damageBonus'] || 0) / 100
   const staticBoost = typePct + damPctId
 
+  const rainbowSpecificPctKey = useSpellDamage ? 'rainbowSpellDamage' : 'rainbowMainAttackDamage'
   let preTotalMin = 0, preTotalMax = 0
   const saveProp: [number, number][] = []
   for (let i = 0; i < 6; i++) {
@@ -839,7 +850,7 @@ function evaluateDamagePart(
     if (i > 0) {
       const ec = ELEM_CHARS[i]
       elemDmgPct = (identifications[`${ec}${specificPrefix}Pct`] || 0) / 100
-        + (identifications[`${ec}DamPct`] || 0) / 100
+        + (identifications[ELEM_DAM_PCT_NAMES[i]] || 0) / 100
     } else {
       elemDmgPct = (identifications[`n${specificPrefix}Pct`] || 0) / 100
         + (identifications['nDamPct'] || 0) / 100
@@ -848,8 +859,8 @@ function evaluateDamagePart(
     // Rainbow damage (applies only to elemental, not neutral)
     let rainbowPct = 0
     if (i > 0) {
-      rainbowPct = (identifications[`r${specificPrefix}Pct`] || 0) / 100
-        + (identifications['rDamPct'] || 0) / 100
+      rainbowPct = (identifications[rainbowSpecificPctKey] || 0) / 100
+        + (identifications['rainbowDamage'] || 0) / 100
     }
 
     const damageBoost = 1 + skill_boost[i] + staticBoost + elemDmgPct + rainbowPct
@@ -907,10 +918,12 @@ function evaluateDamagePart(
       if (ignoredMults && ignoredMults.includes(k)) continue
 
       // Part-specific damMult: keys with ':' only apply to matching part
+      // WynnBuilder: when partFilter is undefined, ALL ':' keys are skipped
+      // (undefined !== anything → always true)
       let key = k
       if (key.includes(':')) {
         const partRef = key.slice(key.indexOf(':') + 1)
-        if (partFilter && partRef !== partFilter) continue
+        if (partRef !== partFilter) continue
         key = key.slice(0, key.indexOf(':'))
       }
       if (key.includes(';')) {
@@ -1157,6 +1170,7 @@ export function calculateSpellDamage(
       air: zero.air,
       totalMin: 0, totalMax: 0, totalAvg: 0,
       critTotalMin: 0, critTotalMax: 0, critTotalAvg: 0,
+      averageDamage: 0,
       healAmount: 0,
     }
   }
@@ -1172,6 +1186,11 @@ export function calculateSpellDamage(
   }
   totalConvert /= 100
 
+  const normAvg = (displayResult.totalMin + displayResult.totalMax) / 2
+  const critAvg = (displayResult.critTotalMin + displayResult.critTotalMax) / 2
+  const critChance = skillPointsToPercentage(skillPoints.dexterity)
+  const avgDmg = (1 - critChance) * normAvg + critChance * critAvg
+
   return {
     spellName: spell.name,
     spellMultiplier: totalConvert,
@@ -1184,10 +1203,11 @@ export function calculateSpellDamage(
     air: displayResult.air,
     totalMin: displayResult.totalMin,
     totalMax: displayResult.totalMax,
-    totalAvg: Math.round((displayResult.totalMin + displayResult.totalMax) / 2),
+    totalAvg: Math.round(normAvg),
     critTotalMin: displayResult.critTotalMin,
     critTotalMax: displayResult.critTotalMax,
-    critTotalAvg: Math.round((displayResult.critTotalMin + displayResult.critTotalMax) / 2),
+    critTotalAvg: Math.round(critAvg),
+    averageDamage: avgDmg,
     healAmount: displayResult.type === 'heal' ? displayResult.healAmount : 0,
   }
 }

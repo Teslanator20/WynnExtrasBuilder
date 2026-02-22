@@ -160,14 +160,45 @@ function inferPartType(p: { type?: string; multipliers?: unknown; hits?: unknown
 /**
  * Build a lookup of ability node id -> properties for resolving atree_translate references.
  * WynnBuilder uses string references like "999.range" to look up property values.
+ *
+ * Critical: WynnBuilder merges properties from nodes with `base_abil` into the
+ * base ability's properties (additive). For example, if Arrow Storm (id 7) has
+ * arrows_per_stream: 8 and Nimble String (base_abil: 7) has arrows_per_stream: 6,
+ * the merged value at node 7 becomes 14.
  */
 function buildPropertyMap(nodes: AbilityNode[]): Map<number, Record<string, unknown>> {
   const map = new Map<number, Record<string, unknown>>()
+
+  // Pass 1: Initialize base abilities (nodes without base_abil, or base_abil targets)
   for (const node of nodes) {
     if (node.properties && Object.keys(node.properties).length > 0) {
-      map.set(node.id, node.properties)
+      if (node.base_abil === undefined) {
+        // Base ability: clone properties so we can mutate them
+        map.set(node.id, { ...node.properties })
+      }
     }
   }
+
+  // Pass 2: Merge child nodes (those with base_abil) into their base ability's properties
+  for (const node of nodes) {
+    if (node.base_abil === undefined) continue
+    if (!node.properties || Object.keys(node.properties).length === 0) continue
+
+    let baseProps = map.get(node.base_abil)
+    if (!baseProps) {
+      baseProps = {}
+      map.set(node.base_abil, baseProps)
+    }
+
+    for (const [propName, value] of Object.entries(node.properties)) {
+      if (propName in baseProps && typeof baseProps[propName] === 'number' && typeof value === 'number') {
+        baseProps[propName] = (baseProps[propName] as number) + value
+      } else {
+        baseProps[propName] = value
+      }
+    }
+  }
+
   return map
 }
 
@@ -378,17 +409,9 @@ function processReplaceSpell(
   }
 
   if (existing) {
-    // Replace existing parts with new parts, merging by name where possible
-    for (const newPart of newParts) {
-      const idx = existing.parts.findIndex(ep => ep.name === newPart.name)
-      if (idx >= 0) {
-        // Overwrite existing part
-        existing.parts[idx] = newPart
-      } else {
-        // Add new part
-        existing.parts.push(newPart)
-      }
-    }
+    // WynnBuilder: replace_spell replaces the entire parts array when parts are provided
+    // (via `for (const key in effect) { ret_spell[key] = structuredClone(effect[key]); }`)
+    existing.parts = newParts
   } else {
     // Create new spell entry
     const eff = effect as Record<string, unknown>
@@ -412,7 +435,7 @@ function processReplaceSpell(
 function processAddSpellProp(
   spells: Map<number, MutableSpell>,
   effect: AbilityNodeEffect,
-  extraIdentifications: Record<string, number>,
+  _extraIdentifications: Record<string, number>,
   propMap: Map<number, Record<string, unknown>>,
 ): void {
   const bs = effect.base_spell
@@ -422,10 +445,9 @@ function processAddSpellProp(
   const behavior = (typeof effect.behavior === 'string' ? effect.behavior : 'merge') as 'merge' | 'modify' | 'overwrite'
   const targetPart = effect.target_part as string | undefined
 
-  // Cost adjustments are always additive, stored as spellCostPct
-  if (typeof effect.cost === 'number' && effect.cost !== 0) {
-    const key = `spellCostPct${bs}`
-    extraIdentifications[key] = (extraIdentifications[key] ?? 0) + effect.cost
+  // Cost adjustments add directly to the spell's base cost (WynnBuilder atree.js line 976)
+  if (typeof effect.cost === 'number' && effect.cost !== 0 && spell) {
+    spell.manaCost += effect.cost
   }
 
   // Display name change
@@ -837,19 +859,22 @@ export function applyAtreeEffects(
   const defMult: Record<string, number> = {}
   const healMult: Record<string, number> = {}
 
-  // Pass 1: Spell effects (order matters - replace before add before convert)
+  // Pass 1a: ALL replace_spell effects first (WynnBuilder processes these in a separate loop)
   for (const node of activeNodes) {
     for (const effect of node.effects) {
-      switch (effect.type) {
-        case 'replace_spell':
-          processReplaceSpell(spells, effect, propMap)
-          break
-        case 'add_spell_prop':
-          processAddSpellProp(spells, effect, extraIdentifications, propMap)
-          break
-        case 'convert_spell_conv':
-          processConvertSpellConv(spells, effect)
-          break
+      if (effect.type === 'replace_spell') {
+        processReplaceSpell(spells, effect, propMap)
+      }
+    }
+  }
+
+  // Pass 1b: add_spell_prop and convert_spell_conv (after all replace_spells are done)
+  for (const node of activeNodes) {
+    for (const effect of node.effects) {
+      if (effect.type === 'add_spell_prop') {
+        processAddSpellProp(spells, effect, extraIdentifications, propMap)
+      } else if (effect.type === 'convert_spell_conv') {
+        processConvertSpellConv(spells, effect)
       }
     }
   }
