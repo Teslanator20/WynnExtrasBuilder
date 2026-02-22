@@ -573,7 +573,7 @@ export function LandingPage() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="text-6xl md:text-8xl lg:text-[100px] font-bold tracking-tight text-white leading-[1.05] max-w-5xl"
           >
-            Engineer Your
+            The Architecture
             <br />
             <span
               className="text-transparent bg-clip-text"
@@ -582,7 +582,7 @@ export function LandingPage() {
                   'linear-gradient(to right, #7c5cff, #5caeff)',
               }}
             >
-              Competitive Advantage
+              of Winning.
             </span>
           </motion.h1>
 
