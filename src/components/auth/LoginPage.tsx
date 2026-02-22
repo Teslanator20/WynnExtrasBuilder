@@ -83,7 +83,7 @@ export function LoginPage() {
           <div className="text-center mb-8">
             <div className="flex items-center justify-center gap-2 mb-3">
               <span className="w-2.5 h-2.5 rounded-full bg-glow-purple shadow-[0_0_8px_rgba(176,38,255,0.6)]" />
-              <span className="text-lg font-bold text-text-primary">WynnPalace</span>
+              <span className="text-lg font-bold text-text-primary">WynnExtras</span>
             </div>
             <h1 className="text-2xl font-bold text-text-primary">
               {view === "login" ? "Welcome back" : "Create your account"}
@@ -91,7 +91,7 @@ export function LoginPage() {
             <p className="text-sm text-text-muted mt-1.5">
               {view === "login"
                 ? "Sign in to save your builds and favorites"
-                : "Get started with WynnPalace for free"}
+                : "Get started with WynnExtras for free"}
             </p>
           </div>
 

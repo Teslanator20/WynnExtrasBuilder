@@ -10,7 +10,7 @@ import type { CraftedSourceData } from '../data/crafting'
 export type { CraftedSourceData }
 
 // ============================================================
-// Our own Base64 encoding (for WynnPalace share URLs)
+// Our own Base64 encoding (for WynnExtras share URLs)
 // ============================================================
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'

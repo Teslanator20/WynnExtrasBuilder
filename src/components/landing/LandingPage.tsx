@@ -1,98 +1,504 @@
-import { useRef } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useScroll, useTransform } from 'framer-motion'
+import { FeatureSection } from './FeatureSection'
+import { AnimatedBackground } from './AnimatedBackground'
+import { GlowOrb } from './GlowOrb'
+import { fetchRaidPool } from '../../api/wynnExtrasApi'
+import type { RaidType, RaidAspect } from '../../api/wynnExtrasApi'
 
 const VIDEO_URL =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260207_050933_33e2620d-09cd-43a2-80ef-4cdbb42f4194.mp4'
 
 const BOTTOM_STEPS = [
   {
-    title: 'Open the Builder',
-    desc: 'Start crafting your build instantly — no account needed.',
+    title: 'Open the Build Engine',
+    desc: 'Configure 9 equipment slots with real-time damage and EHP calculations.',
   },
   {
-    title: 'Import WynnBuilder Builds',
+    title: 'Import Any Build',
     desc: 'Paste any WynnBuilder URL to instantly load community builds.',
   },
   {
-    title: 'Configure Equipment & Skills',
+    title: 'Optimize Skill Points',
     desc: 'Slot 9 pieces and auto-assign skill points with one click.',
   },
   {
-    title: 'Share & Cross-Export',
+    title: 'Export & Share',
     desc: 'Generate a shareable URL or export crafted items as CR-hashes.',
   },
 ]
 
-const TOOLS = [
+function BuilderMockup() {
+  return (
+    <img
+      src="/screenshot-builder.png"
+      alt="WynnExtras Builder"
+      style={{ width: '100%', display: 'block', objectFit: 'cover', objectPosition: 'top left' }}
+    />
+  )
+}
+
+function CrafterMockup() {
+  return (
+    <img
+      src="/screenshot-crafter.png"
+      alt="WynnExtras Crafter"
+      style={{ width: '100%', display: 'block', objectFit: 'cover', objectPosition: 'top left' }}
+    />
+  )
+}
+
+function AtlasMockup() {
+  const items = [
+    { name: 'Convergence', level: 104, rarity: 'Mythic', type: 'Spear', color: '#AA00AA' },
+    { name: 'Labyrinth', level: 104, rarity: 'Mythic', type: 'Bow', color: '#AA00AA' },
+    { name: 'Blunt Force', level: 105, rarity: 'Fabled', type: 'Spear', color: '#FF5555' },
+    { name: 'Breakthrough', level: 105, rarity: 'Fabled', type: 'Bracelet', color: '#FF5555' },
+    { name: 'Adherence', level: 105, rarity: 'Legendary', type: 'Chestplate', color: '#55FFFF' },
+  ]
+  return (
+    <div style={{ padding: '28px 24px', minHeight: 320 }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+        <div style={{ flex: 1, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '8px 12px', color: 'rgba(255,255,255,0.4)', fontSize: 12 }}>
+          Search items...
+        </div>
+        <div style={{ background: 'rgba(124,92,255,0.15)', border: '1px solid rgba(124,92,255,0.3)', borderRadius: 8, padding: '8px 12px', color: '#7c5cff', fontSize: 12 }}>
+          Filter
+        </div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {items.map((item, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'rgba(255,255,255,0.03)', borderRadius: 8, padding: '10px 12px', borderLeft: `3px solid ${item.color}` }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ color: item.color, fontSize: 12, fontWeight: 600 }}>{item.name}</div>
+              <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 10, marginTop: 1 }}>Lv {item.level} · {item.type} · {item.rarity}</div>
+            </div>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const RAID_COLORS: Record<string, string> = {
+  NOTG: '#AA00AA',
+  NOL: '#55FFFF',
+  TNA: '#FF5555',
+  TCC: '#FFAA00',
+}
+
+const PROFILE_RAIDS = [
+  { short: 'NOTG', count: 842 },
+  { short: 'NOL',  count: 614 },
+  { short: 'TNA',  count: 519 },
+  { short: 'TCC',  count: 731 },
+]
+
+function ProfileMockup() {
+  const tabs = ['Overview', 'Raids', 'Dungeons', 'Skills', 'Aspects']
+
+  return (
+    <div style={{ minHeight: 320 }}>
+      {/* Tabs */}
+      <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        {tabs.map((tab, i) => (
+          <div key={tab} style={{
+            padding: '12px 16px',
+            fontSize: 11,
+            color: i === 0 ? '#7c5cff' : 'rgba(255,255,255,0.35)',
+            borderBottom: i === 0 ? '2px solid #7c5cff' : 'none',
+          }}>
+            {tab}
+          </div>
+        ))}
+      </div>
+
+      <div style={{ padding: '20px 24px' }}>
+        {/* Player header */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
+          <img
+            src="/teslanator.png"
+            alt="Teslanator"
+            width={44}
+            height={44}
+            style={{ borderRadius: 6, imageRendering: 'pixelated', flexShrink: 0, background: 'rgba(255,255,255,0.05)' }}
+          />
+          <div>
+            <div style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>Teslanator</div>
+            <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11 }}>2,840h playtime</div>
+          </div>
+        </div>
+
+        {/* Raid counts */}
+        <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10 }}>
+          Raid Completions
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+          {PROFILE_RAIDS.map(({ short, count }) => {
+            const color = RAID_COLORS[short]
+            return (
+              <div key={short} style={{ background: `${color}0d`, border: `1px solid ${color}28`, borderRadius: 10, padding: '10px 8px', textAlign: 'center' }}>
+                <div style={{ color, fontSize: 16, fontWeight: 700 }}>{count}</div>
+                <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 10, marginTop: 3 }}>{short}</div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const RAID_TABS: { id: RaidType; label: string }[] = [
+  { id: 'NOTG', label: 'NOTG' },
+  { id: 'NOL', label: 'NOL' },
+  { id: 'TCC', label: 'TCC' },
+  { id: 'TNA', label: 'TNA' },
+]
+const RARITY_COLORS: Record<string, string> = {
+  Mythic: '#AA00AA',
+  Fabled: '#FF5555',
+  Legendary: '#55FFFF',
+}
+const RARITY_ORDER = ['Mythic', 'Fabled', 'Legendary']
+
+function LootPoolMockup() {
+  const [activeRaid, setActiveRaid] = useState<RaidType>('NOTG')
+  const [aspects, setAspects] = useState<RaidAspect[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+
+  useEffect(() => {
+    setLoading(true)
+    setError(false)
+    fetchRaidPool(activeRaid)
+      .then(data => {
+        const sorted = [...(data.aspects ?? [])].sort(
+          (a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity)
+        )
+        setAspects(sorted)
+      })
+      .catch(() => setError(true))
+      .finally(() => setLoading(false))
+  }, [activeRaid])
+
+  return (
+    <div style={{ padding: '24px', minHeight: 360 }}>
+      {/* Raid tabs */}
+      <div style={{ display: 'flex', gap: 6, marginBottom: 16 }}>
+        {RAID_TABS.map(r => (
+          <button
+            key={r.id}
+            onClick={() => setActiveRaid(r.id)}
+            style={{
+              padding: '5px 12px',
+              borderRadius: 8,
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: 'pointer',
+              border: 'none',
+              transition: 'all 0.15s',
+              ...(activeRaid === r.id
+                ? { background: 'rgba(176,38,255,0.2)', color: '#fff', outline: '1px solid rgba(176,38,255,0.5)' }
+                : { background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.4)' }),
+            }}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Aspect list */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 280, overflowY: 'auto' }}>
+        {loading && Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} style={{ height: 36, background: 'rgba(255,255,255,0.04)', borderRadius: 8, animation: 'pulse 1.5s ease-in-out infinite' }} />
+        ))}
+
+        {error && (
+          <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12, textAlign: 'center', padding: '24px 0' }}>
+            Could not load pool data
+          </div>
+        )}
+
+        {!loading && !error && aspects.map((asp) => {
+          const color = RARITY_COLORS[asp.rarity] ?? '#AAAAAA'
+          return (
+            <div
+              key={asp.name}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                background: 'rgba(255,255,255,0.03)',
+                borderRadius: 8,
+                padding: '8px 10px',
+                borderLeft: `3px solid ${color}55`,
+              }}
+            >
+              <span style={{ flex: 1, color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {asp.name}
+              </span>
+              <span style={{ color, fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', flexShrink: 0 }}>
+                {asp.rarity}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+const CLASS_COLORS: Record<string, string> = {
+  Warrior: '#FF5555',
+  Archer: '#55FF55',
+  Mage: '#55AAFF',
+  Assassin: '#FF55FF',
+  Shaman: '#FFAA00',
+}
+
+function LibraryMockup() {
+  const builds = [
+    { name: 'Divzer Crafted', class: 'Archer', level: 106, ago: '2h ago' },
+    { name: 'Tank Warrior', class: 'Warrior', level: 106, ago: '1d ago' },
+    { name: 'Burst Mage', class: 'Mage', level: 103, ago: '3d ago' },
+    { name: 'Zapper Build', class: 'Assassin', level: 100, ago: '5d ago' },
+  ]
+  const tabs = ['Builds', 'Items', 'Recipes']
+
+  return (
+    <div style={{ minHeight: 320 }}>
+      {/* Tab bar */}
+      <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        {tabs.map((tab, i) => (
+          <div key={tab} style={{
+            padding: '11px 18px',
+            fontSize: 12,
+            fontWeight: i === 0 ? 600 : 400,
+            color: i === 0 ? '#fff' : 'rgba(255,255,255,0.35)',
+            borderBottom: i === 0 ? '2px solid #7c5cff' : 'none',
+          }}>
+            {tab}
+          </div>
+        ))}
+      </div>
+
+      {/* Search bar */}
+      <div style={{ padding: '12px 16px 8px' }}>
+        <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, padding: '7px 12px', color: 'rgba(255,255,255,0.3)', fontSize: 12 }}>
+          Filter builds…
+        </div>
+      </div>
+
+      {/* Build list */}
+      <div style={{ padding: '4px 16px 16px', display: 'flex', flexDirection: 'column', gap: 7 }}>
+        {builds.map((b) => {
+          const color = CLASS_COLORS[b.class]
+          return (
+            <div key={b.name} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 10, padding: '9px 12px' }}>
+              <div style={{ width: 30, height: 30, borderRadius: 7, background: `${color}18`, border: `1px solid ${color}33`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <span style={{ color, fontSize: 10, fontWeight: 700 }}>{b.class[0]}</span>
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ color: '#fff', fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</div>
+                <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10, marginTop: 2 }}>Lv. {b.level} · {b.class} · {b.ago}</div>
+              </div>
+              <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
+                <div style={{ background: 'rgba(124,92,255,0.15)', border: '1px solid rgba(124,92,255,0.3)', color: '#a78bfa', fontSize: 10, fontWeight: 600, borderRadius: 6, padding: '4px 9px' }}>Load</div>
+                <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.4)', fontSize: 10, borderRadius: 6, padding: '4px 9px' }}>Share</div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+const FEATURE_SECTIONS = [
   {
-    to: '/builder',
-    icon: '⚔',
-    title: 'Character Builder',
-    description:
-      'Full 9-slot equipment builder with real-time damage, EHP, and skill point calculations. Import from WynnBuilder or share with a URL.',
-    badge: 'Core Tool',
-    badgeColor: '#B026FF',
+    label: 'Core Engine',
+    title: 'Every Variable. Optimized.',
+    subtitle:
+      'The flagship build engine computes real-time damage output, effective HP, spell costs, and skill allocation across 9 equipment slots. Plan your build in the browser — then import it directly into WynnExtras in-game.',
+    ctaText: 'Open Builder',
+    ctaLink: '/builder',
+    reverse: false,
+    mockup: <BuilderMockup />,
   },
   {
-    to: '/crafter',
-    icon: '🔨',
-    title: 'Crafting Simulator',
-    description:
-      'Simulate crafted items across all 8 professions. Pick ingredients, material tiers, and export with WynnBuilder-compatible CR-hashes.',
-    badge: 'New',
-    badgeColor: '#55FF55',
+    label: 'Precision Crafting',
+    title: 'Simulate Before You Craft.',
+    subtitle:
+      'Model crafted items across all 8 professions before committing a single material. Select ingredients, set tiers, and export WynnBuilder-compatible CR-hashes — fully compatible with WynnExtras\'s in-game crafting helper.',
+    ctaText: 'Open Crafter',
+    ctaLink: '/crafter',
+    reverse: true,
+    dimBg: true,
+    mockup: <CrafterMockup />,
   },
   {
-    to: '/atlas',
-    icon: '📦',
-    title: 'Item Atlas',
-    description:
-      'Browse and filter the complete Wynncraft item database. Search by stat, rarity, level range, or class requirement.',
-    badge: '4 000+ Items',
-    badgeColor: '#FFAA00',
+    label: 'Data Intelligence',
+    title: 'Dissect 4,000+ Items.',
+    subtitle:
+      'Filter the complete Wynncraft item database with precision-level control — by stat threshold, rarity, class, or level range. Equip any item directly into your active build and watch the numbers update in real time.',
+    ctaText: 'Open Atlas',
+    ctaLink: '/atlas',
+    reverse: false,
+    mockup: <AtlasMockup />,
   },
   {
-    to: '/custom',
-    icon: '✦',
-    title: 'Custom Items',
-    description:
-      'Create theoretical items with hand-picked stats for pure theorycrafting. Use them directly inside the Character Builder.',
-    badge: 'Experimental',
-    badgeColor: '#FF55FF',
+    label: 'Live Sync',
+    title: 'Full Player Intelligence.',
+    subtitle:
+      'Pull live player performance data across 7 analysis tabs — raids, rankings, dungeons, professions, and aspects — synchronized in real time from Wynncraft\'s official API. Everything WynnExtras\'s /pv command shows, and then some.',
+    ctaText: 'View Profile',
+    ctaLink: '/profile',
+    reverse: true,
+    dimBg: true,
+    mockup: <ProfileMockup />,
   },
   {
-    to: '/profile',
-    icon: '👤',
-    title: 'Player Profile',
-    description:
-      'View any player\'s stats across 7 tabs: raids, rankings, dungeons, professions, aspects, and more — powered by live Wynncraft data.',
-    badge: 'Live Data',
-    badgeColor: '#55FFFF',
+    label: 'Performance Tracking',
+    title: 'Track Every Weekly Lootpool.',
+    subtitle:
+      'Monitor this week\'s raid aspect pools, loot run item pools, and daily gambit status from one interface. Link your account for personalized aspect scoring and tier progress — synced with WynnExtras\'s raid tracker.',
+    ctaText: 'View Systems',
+    ctaLink: '/lootpool',
+    reverse: false,
+    mockup: <LootPoolMockup />,
   },
   {
-    to: '/lootpool',
-    icon: '🎲',
-    title: 'Loot Pool',
-    description:
-      'Check this week\'s raid aspect pools and lootrun item pools. Link your account to see personalized aspect scores and tier progress.',
-    badge: 'Weekly',
-    badgeColor: '#FFAA00',
-  },
-  {
-    to: '/gambits',
-    icon: '📋',
-    title: 'Daily Gambits',
-    description:
-      "See today's active gambits with descriptions and a countdown to the next daily reset at 19:00 CET.",
-    badge: 'Daily',
-    badgeColor: '#55FF55',
+    label: 'Build Library',
+    title: 'Save Every Build That Matters.',
+    subtitle:
+      'Star any build, item, or crafting recipe to save it permanently. Load builds back into the builder in one click, share them via URL, or pick up a crafted item right where you left off.',
+    ctaText: 'Open Library',
+    ctaLink: '/library',
+    reverse: true,
+    dimBg: true,
+    mockup: <LibraryMockup />,
   },
 ]
 
+function FinalCTA() {
+  return (
+    <section
+      style={{
+        position: 'relative',
+        zIndex: 1,
+        padding: '160px 32px',
+        textAlign: 'center',
+        overflow: 'hidden',
+      }}
+    >
+      {/* Radial glow */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(124,92,255,0.18) 0%, transparent 70%)',
+          pointerEvents: 'none',
+        }}
+      />
+      <div style={{ position: 'relative', zIndex: 1, maxWidth: 800, margin: '0 auto' }}>
+        <motion.h2
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-80px' }}
+          transition={{ duration: 0.65 }}
+          className="text-white font-bold"
+          style={{ fontSize: 'clamp(2.5rem, 6vw, 4.5rem)', lineHeight: 1.1, marginBottom: 24 }}
+        >
+          Your Competitive Edge
+          <br />
+          <span
+            style={{
+              backgroundImage: 'linear-gradient(135deg, #7c5cff, #5caeff)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
+            }}
+          >
+            Starts Here.
+          </span>
+        </motion.h2>
+
+        <motion.p
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-80px' }}
+          transition={{ duration: 0.55, delay: 0.15 }}
+          style={{ color: 'rgba(255,255,255,0.5)', fontSize: '1.1rem', lineHeight: 1.7, marginBottom: 48 }}
+        >
+          The WynnExtras web platform and the WynnExtras mod form a complete performance system — engineered for players who optimize, not just play.
+        </motion.p>
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-80px' }}
+          transition={{ duration: 0.5, delay: 0.25 }}
+          style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}
+        >
+          <motion.div whileHover={{ y: -3 }} transition={{ duration: 0.2 }}>
+            <a
+              href="https://modrinth.com/mod/wynnextras"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                border: '1px solid rgba(255,255,255,0.2)',
+                color: '#fff',
+                fontWeight: 600,
+                fontSize: '0.9rem',
+                borderRadius: 9999,
+                padding: '13px 28px',
+                textDecoration: 'none',
+                background: 'rgba(255,255,255,0.05)',
+                backdropFilter: 'blur(8px)',
+              }}
+            >
+              Download WynnExtras
+            </a>
+          </motion.div>
+
+          <motion.div
+            whileHover={{ y: -3, boxShadow: '0 0 36px rgba(124,92,255,0.35)' }}
+            transition={{ duration: 0.2 }}
+          >
+            <Link
+              to="/builder"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                background: 'linear-gradient(135deg, #7c5cff, #5caeff)',
+                color: '#fff',
+                fontWeight: 600,
+                fontSize: '0.9rem',
+                borderRadius: 9999,
+                padding: '13px 28px',
+                textDecoration: 'none',
+              }}
+            >
+              Open Platform
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </Link>
+          </motion.div>
+        </motion.div>
+      </div>
+    </section>
+  )
+}
+
 export function LandingPage() {
   const heroRef = useRef<HTMLDivElement>(null)
-  const toolsRef = useRef<HTMLDivElement>(null)
+  const featuresRef = useRef<HTMLDivElement>(null)
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -103,8 +509,8 @@ export function LandingPage() {
   const heroContentY = useTransform(scrollYProgress, [0, 1], ['0%', '-12%'])
   const heroOpacity = useTransform(scrollYProgress, [0, 0.55], [1, 0])
 
-  function scrollToTools() {
-    toolsRef.current?.scrollIntoView({ behavior: 'smooth' })
+  function scrollToFeatures() {
+    featuresRef.current?.scrollIntoView({ behavior: 'smooth' })
   }
 
   return (
@@ -138,15 +544,27 @@ export function LandingPage() {
           className="relative z-10 flex flex-col items-center justify-center min-h-screen text-center px-6 pt-16 pb-52"
           style={{ y: heroContentY, opacity: heroOpacity }}
         >
-          {/* Glassmorphic pill tag */}
+          {/* Download WynnExtras button */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/10 backdrop-blur-md text-white text-xs font-medium mb-8"
+            whileHover={{ scale: 1.04 }}
+            className="mb-8"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-            Real-Time Build Calculator
+            <a
+              href="https://modrinth.com/mod/wynnextras"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/10 backdrop-blur-md text-white text-xs font-medium no-underline transition-all duration-200 hover:bg-white/15 hover:border-white/30"
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.8 }}>
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Download WynnExtras
+            </a>
           </motion.div>
 
           {/* Headline */}
@@ -156,16 +574,16 @@ export function LandingPage() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="text-6xl md:text-8xl lg:text-[100px] font-bold tracking-tight text-white leading-[1.05] max-w-5xl"
           >
-            Build the Perfect
+            Engineer Your
             <br />
             <span
               className="text-transparent bg-clip-text"
               style={{
                 backgroundImage:
-                  'linear-gradient(to right, #c084fc, #f0abfc, #a78bfa)',
+                  'linear-gradient(to right, #7c5cff, #5caeff)',
               }}
             >
-              Wynncraft Character
+              Competitive Advantage
             </span>
           </motion.h1>
 
@@ -176,8 +594,7 @@ export function LandingPage() {
             transition={{ duration: 0.55, delay: 0.2 }}
             className="text-lg md:text-xl text-white/65 max-w-xl mt-6 leading-relaxed"
           >
-            Precise damage calculations, skill point optimization, and seamless
-            build sharing — all completely free.
+            The performance companion for WynnExtras. Precision build calculations, live data intelligence, and seamless mod integration — engineered for serious play.
           </motion.p>
 
           {/* CTA */}
@@ -185,14 +602,14 @@ export function LandingPage() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.3 }}
-            onClick={scrollToTools}
+            onClick={scrollToFeatures}
             className="mt-10 inline-flex items-center gap-2.5 bg-white text-black font-semibold text-base px-8 py-3.5 rounded-full transition-all duration-200 hover:scale-105 cursor-pointer select-none"
             style={{
               boxShadow: '0 0 0 0 rgba(255,255,255,0)',
             }}
             whileHover={{ boxShadow: '0 0 40px 4px rgba(255,255,255,0.25)' }}
           >
-            Start Exploring
+            Explore the Platform
             <svg
               width="16"
               height="16"
@@ -238,101 +655,30 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ── Tools Section — forum-style cards ── */}
-      <section ref={toolsRef} className="min-h-screen bg-black py-24 px-4">
-        <div className="max-w-3xl mx-auto">
-          {/* Section header */}
-          <motion.div
-            className="text-center mb-12"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-60px' }}
-            transition={{ duration: 0.55 }}
-          >
-            <h2 className="text-3xl md:text-4xl font-bold text-white">
-              Choose a Tool
-            </h2>
-            <p className="text-white/45 mt-3 text-sm">
-              Everything you need to master Wynncraft
-            </p>
-          </motion.div>
+      {/* ── Feature Sections ── */}
+      <div ref={featuresRef} style={{ background: '#0c0c12', position: 'relative' }}>
+        <AnimatedBackground />
 
-          {/* Forum-style tool cards */}
-          <div className="flex flex-col gap-2.5">
-            {TOOLS.map((tool, i) => (
-              <motion.div
-                key={tool.to}
-                initial={{ opacity: 0, x: -20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: i * 0.07 }}
-              >
-                <Link
-                  to={tool.to}
-                  className="flex items-center gap-4 p-4 md:p-5 rounded-xl border border-white/8 no-underline group transition-all duration-200 cursor-pointer"
-                  style={{ background: 'rgba(255,255,255,0.04)' }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'rgba(255,255,255,0.08)'
-                    e.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)'
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'rgba(255,255,255,0.04)'
-                    e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'
-                  }}
-                >
-                  {/* Icon */}
-                  <div
-                    className="w-10 h-10 rounded-lg flex items-center justify-center text-xl shrink-0"
-                    style={{ background: 'rgba(255,255,255,0.08)' }}
-                  >
-                    {tool.icon}
-                  </div>
-
-                  {/* Text */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-white font-semibold text-sm">
-                        {tool.title}
-                      </span>
-                      <span
-                        className="text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0"
-                        style={{
-                          color: tool.badgeColor,
-                          background: tool.badgeColor + '1a',
-                          border: `1px solid ${tool.badgeColor}44`,
-                        }}
-                      >
-                        {tool.badge}
-                      </span>
-                    </div>
-                    <p className="text-white/45 text-xs leading-relaxed">
-                      {tool.description}
-                    </p>
-                  </div>
-
-                  {/* Chevron */}
-                  <svg
-                    className="shrink-0 transition-all duration-200 group-hover:translate-x-1"
-                    style={{ color: 'rgba(255,255,255,0.25)' }}
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    onMouseEnter={(e) => (e.currentTarget.style.color = 'rgba(255,255,255,0.7)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(255,255,255,0.25)')}
-                  >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </Link>
-              </motion.div>
-            ))}
+        {FEATURE_SECTIONS.map((section, i) => (
+          <div key={section.label} style={{ position: 'relative' }}>
+            {i === 0 && <GlowOrb x="80%" y="10%" size={700} color="rgba(124,92,255,0.12)" />}
+            {i === 2 && <GlowOrb x="-10%" y="30%" size={600} color="rgba(92,174,255,0.10)" />}
+            {i === 4 && <GlowOrb x="70%" y="20%" size={600} color="rgba(124,92,255,0.10)" />}
+            <FeatureSection
+              label={section.label}
+              title={section.title}
+              subtitle={section.subtitle}
+              ctaText={section.ctaText}
+              ctaLink={section.ctaLink}
+              reverse={section.reverse}
+              dimBg={section.dimBg}
+              mockup={section.mockup}
+            />
           </div>
-        </div>
-      </section>
+        ))}
+
+        <FinalCTA />
+      </div>
     </div>
   )
 }

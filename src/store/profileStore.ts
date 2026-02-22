@@ -30,6 +30,6 @@ export const useProfileStore = create<ProfileState>()(
       setLibraryPublic: (v) => set({ libraryPublic: v }),
       setShareAspects: (v) => set({ shareAspects: v }),
     }),
-    { name: 'wynnpalace-profile' },
+    { name: 'wynnextras-profile' },
   ),
 )

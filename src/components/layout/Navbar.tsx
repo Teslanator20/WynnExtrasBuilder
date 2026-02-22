@@ -66,7 +66,7 @@ export function Navbar() {
           }}
         >
           <span className="w-2.5 h-2.5 rounded-full bg-glow-purple shadow-[0_0_8px_rgba(176,38,255,0.6)]" />
-          <span className="text-lg font-bold text-text-primary">WynnPalace</span>
+          <span className="text-lg font-bold text-text-primary">WynnExtras</span>
           {/* Chevron (mobile only) */}
           <svg
             className="md:hidden w-3 h-3 text-text-muted transition-transform duration-200"

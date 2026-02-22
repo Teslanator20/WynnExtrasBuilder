@@ -100,7 +100,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           <div className="flex items-center justify-between">
             <div>
               <div className="text-sm font-semibold text-text-primary">{username}</div>
-              <div className="text-xs text-text-muted mt-0.5">WynnPalace account</div>
+              <div className="text-xs text-text-muted mt-0.5">WynnExtras account</div>
             </div>
             <button
               type="button"

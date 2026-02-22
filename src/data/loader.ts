@@ -2,7 +2,7 @@
 
 import { openDB, type IDBPDatabase } from 'idb'
 
-const DB_NAME = 'wynnpalace'
+const DB_NAME = 'wynnextras'
 const DB_VERSION = 1
 const STORE_NAME = 'data'
 const CACHE_DURATION = 1 * 60 * 60 * 1000 // 1 hour (shorter for dev)

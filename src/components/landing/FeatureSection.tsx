@@ -1,0 +1,154 @@
+import { motion } from 'framer-motion'
+import { Link } from 'react-router-dom'
+
+interface FeatureSectionProps {
+  label: string
+  title: string
+  subtitle: string
+  ctaText: string
+  ctaLink: string
+  reverse?: boolean
+  accentColor?: string
+  mockup: React.ReactNode
+  dimBg?: boolean
+}
+
+export function FeatureSection({
+  label,
+  title,
+  subtitle,
+  ctaText,
+  ctaLink,
+  reverse = false,
+  accentColor = '#7c5cff',
+  mockup,
+  dimBg = false,
+}: FeatureSectionProps) {
+  return (
+    <section
+      style={{
+        position: 'relative',
+        zIndex: 1,
+        background: dimBg ? 'rgba(255,255,255,0.015)' : 'transparent',
+      }}
+    >
+      <div
+        className="max-w-7xl mx-auto px-8 py-36"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, 1fr)',
+          gap: '6rem',
+          alignItems: 'center',
+        }}
+      >
+        {/* Text column */}
+        <div
+          style={{
+            order: reverse ? 2 : 1,
+          }}
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 0.55 }}
+            style={{
+              fontSize: 11,
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              color: accentColor,
+              border: `1px solid ${accentColor}33`,
+              borderRadius: 9999,
+              padding: '4px 12px',
+              display: 'inline-block',
+              marginBottom: 20,
+            }}
+          >
+            {label}
+          </motion.div>
+
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 0.55, delay: 0.1 }}
+            className="text-white font-bold leading-tight"
+            style={{ fontSize: 'clamp(2rem, 3.5vw, 3rem)', marginBottom: 20 }}
+          >
+            {title}
+          </motion.h2>
+
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 0.55, delay: 0.2 }}
+            className="text-white/55 leading-relaxed"
+            style={{ fontSize: '1.05rem', marginBottom: 36 }}
+          >
+            {subtitle}
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 0.55, delay: 0.3 }}
+          >
+            <motion.div
+              whileHover={{ y: -3, boxShadow: '0 0 36px rgba(124,92,255,0.35)' }}
+              transition={{ duration: 0.2 }}
+              style={{ display: 'inline-block' }}
+            >
+              <Link
+                to={ctaLink}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  background: 'linear-gradient(135deg, #7c5cff, #5caeff)',
+                  color: '#fff',
+                  fontWeight: 600,
+                  fontSize: '0.9rem',
+                  borderRadius: 9999,
+                  padding: '12px 28px',
+                  textDecoration: 'none',
+                }}
+              >
+                {ctaText}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </Link>
+            </motion.div>
+          </motion.div>
+        </div>
+
+        {/* Mockup column */}
+        <div
+          style={{
+            order: reverse ? 1 : 2,
+          }}
+        >
+          <motion.div
+            initial={{ opacity: 0, rotate: 2, y: 24 }}
+            whileInView={{ opacity: 1, rotate: 2, y: 0 }}
+            whileHover={{ rotate: 0, y: -8, scale: 1.015 }}
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 0.75, ease: [0.25, 0.1, 0.25, 1] }}
+            style={{
+              background: 'rgba(255,255,255,0.03)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              borderRadius: 16,
+              overflow: 'hidden',
+              boxShadow: '0 0 60px rgba(124,92,255,0.12)',
+              transformOrigin: 'center',
+            }}
+          >
+            {mockup}
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  )
+}

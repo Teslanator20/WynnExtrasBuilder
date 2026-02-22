@@ -144,6 +144,6 @@ export const useFavoritesStore = create<FavoritesState>()(
           builds: s.builds.map((b) => b.id === id ? { ...b, name: newName } : b),
         })),
     }),
-    { name: 'wynnpalace-favorites' },
+    { name: 'wynnextras-favorites' },
   ),
 )

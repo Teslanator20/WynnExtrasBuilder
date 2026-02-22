@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-const KEY = 'wynnpalace_linked_player'
+const KEY = 'wynnextras_linked_player'
 
 export function getLinkedPlayer(): string | null {
   return localStorage.getItem(KEY)
