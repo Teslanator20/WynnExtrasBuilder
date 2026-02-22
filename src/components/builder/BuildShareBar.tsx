@@ -7,7 +7,7 @@ import { useFavoritesStore } from '../../store/favoritesStore'
 import type { RecentBuild } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import {
-  encodeWynnBuilderHash, encodeWBAtreeBits,
+  encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash,
   decodeWPBHash, extractWynnBuilderHash, decodeWynnBuilderHash,
   decodeWBAtreeBits,
 } from '../../calc/encoding'
@@ -319,7 +319,19 @@ export function BuildShareBar() {
   }
 
   async function handleCopy() {
-    const shareUrl = `${window.location.origin}/builder/#${buildHash}`
+    // Encode as WPB1 (our format) so the name travels with the URL
+    const namedHash = encodeWPBHash({
+      buildName,
+      classType,
+      level,
+      items: OUR_SLOTS.map(slot => equipment[slot]),
+      powders: OUR_SLOTS.map(slot => powders[slot]),
+      skillPoints,
+      aspects,
+      tomes: TOME_SLOT_KEYS.map(slot => tomes[slot]),
+      activeAbilityNodes,
+    })
+    const shareUrl = `${window.location.origin}/builder/#${namedHash}`
     try { await navigator.clipboard.writeText(shareUrl) } catch {
       const input = document.createElement('input')
       input.value = shareUrl
