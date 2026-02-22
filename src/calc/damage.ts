@@ -491,7 +491,8 @@ export function calculateSpellCost(
   cost *= (1 + spPct)
 
   // Apply spPctNFinal from ability tree (final multiplicative modifier)
-  const spPctFinal = (identifications[`spPctFinal${spellIndex}`] || 0) / 100
+  // Key format matches WynnBuilder: spPct{N}Final (e.g. spPct1Final)
+  const spPctFinal = (identifications[`spPct${spellIndex}Final`] || 0) / 100
   const finalCost = cost * (1 + spPctFinal)
 
   return Math.max(1, Math.round(finalCost))
@@ -744,6 +745,12 @@ function evaluateDamagePart(
   const damages: [number, number][] = powderedDamages.map(d => [d[0] * neutralConvert, d[1] * neutralConvert])
   const present = [...powderPresent]
 
+  // WynnBuilder: when neutral conversion is 0, reset all present flags
+  // (prevents additive damage being applied to weapon-only elements)
+  if (neutralConvert === 0) {
+    for (let i = 0; i < 6; i++) present[i] = false
+  }
+
   for (let i = 1; i <= 5; i++) {
     if (conversions[i] > 0) {
       const convFrac = conversions[i] / 100
@@ -983,10 +990,26 @@ export function calculateSpellDamage(
   const powderedDamages = powderResult.damages
   const powderPresent = powderResult.present
 
-  // Evaluate each part independently, storing results by name
+  // Build part lookup by name (matching WynnBuilder's spell_result_map)
+  const partByName = new Map<string, SpellPart>()
+  for (const part of spell.parts) {
+    partByName.set(part.name, part)
+  }
+
+  // Recursive part evaluator matching WynnBuilder's eval_part function.
+  // This is critical because add_spell_prop pushes new damage parts AFTER
+  // Total Damage in the parts array. WynnBuilder handles this by evaluating
+  // subparts on-demand via recursive calls.
   const partResults = new Map<string, PartResult>()
 
-  for (const part of spell.parts) {
+  function evalPart(partName: string): PartResult | null {
+    // Already evaluated? Return cached result
+    const cached = partResults.get(partName)
+    if (cached) return cached
+
+    const part = partByName.get(partName)
+    if (!part) return null
+
     const partType = part.type || 'damage'
 
     if (partType === 'damage' && part.multipliers) {
@@ -1006,13 +1029,13 @@ export function calculateSpellDamage(
         useStr,
         partFilterId,
       )
-      partResults.set(part.name, result)
+      partResults.set(partName, result)
+      return result
     } else if (partType === 'heal') {
       // Heal part: healAmount = power * totalHP * healMult
       let healMultiplier = 1
       if (healMult) {
         for (const [k, v] of Object.entries(healMult)) {
-          // Part-specific: key contains ':' with 'spell_id.part_name'
           if (k.includes(':')) {
             const partFilter = k.split(':')[1]
             if (partFilter !== `${spell.base_spell}.${part.name}`) continue
@@ -1029,26 +1052,23 @@ export function calculateSpellDamage(
         totalMin: 0, totalMax: 0, critTotalMin: 0, critTotalMax: 0,
         healAmount,
       }
-      partResults.set(part.name, result)
+      partResults.set(partName, result)
+      return result
     } else if (partType === 'total' && part.hits) {
-      // Total part: sum up already-computed subparts * hit counts
+      // Total part: recursively evaluate subparts * hit counts
       let aggTotalMin = 0, aggTotalMax = 0
       let aggCritMin = 0, aggCritMax = 0
       let aggHeal = 0
       const aggDamages: Record<string, { min: number; max: number }> = {
-        neutral: { min: 0, max: 0 },
-        earth: { min: 0, max: 0 },
-        thunder: { min: 0, max: 0 },
-        water: { min: 0, max: 0 },
-        fire: { min: 0, max: 0 },
-        air: { min: 0, max: 0 },
+        neutral: { min: 0, max: 0 }, earth: { min: 0, max: 0 }, thunder: { min: 0, max: 0 },
+        water: { min: 0, max: 0 }, fire: { min: 0, max: 0 }, air: { min: 0, max: 0 },
       }
 
       let hasAnyDamage = false
       let hasAnyHeal = false
 
       for (const [subpartName, hitCount] of Object.entries(part.hits)) {
-        const subResult = partResults.get(subpartName)
+        const subResult = evalPart(subpartName) // RECURSIVE: evaluate on-demand
         if (!subResult) continue
 
         if (subResult.type === 'damage') {
@@ -1069,9 +1089,9 @@ export function calculateSpellDamage(
         }
       }
 
-      // Determine result type: if only heals, it's heal; otherwise damage
+      let result: PartResult
       if (hasAnyHeal && !hasAnyDamage) {
-        const result: PartHealResult = {
+        result = {
           type: 'heal',
           neutral: aggDamages.neutral, earth: aggDamages.earth, thunder: aggDamages.thunder,
           water: aggDamages.water, fire: aggDamages.fire, air: aggDamages.air,
@@ -1079,9 +1099,8 @@ export function calculateSpellDamage(
           critTotalMin: aggCritMin, critTotalMax: aggCritMax,
           healAmount: aggHeal,
         }
-        partResults.set(part.name, result)
       } else {
-        const result: PartDamageResult = {
+        result = {
           type: 'damage',
           neutral: aggDamages.neutral, earth: aggDamages.earth, thunder: aggDamages.thunder,
           water: aggDamages.water, fire: aggDamages.fire, air: aggDamages.air,
@@ -1089,9 +1108,17 @@ export function calculateSpellDamage(
           critTotalMin: aggCritMin, critTotalMax: aggCritMax,
           healAmount: 0 as const,
         }
-        partResults.set(part.name, result)
       }
+      partResults.set(partName, result)
+      return result
     }
+
+    return null
+  }
+
+  // Evaluate all parts (recursive calls handle dependency order)
+  for (const part of spell.parts) {
+    evalPart(part.name)
   }
 
   // Find the display part's result

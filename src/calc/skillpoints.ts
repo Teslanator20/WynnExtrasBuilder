@@ -66,6 +66,14 @@ export function optimizeSkillPoints(
     manualSP[skill] = Math.max(0, Math.min(100, Math.ceil(manualSP[skill])))
   }
 
+  // Step 3.5: Safety — never assign points to skills with no requirement
+  for (const skill of SKILLS) {
+    if (manualSP[skill] > 0) {
+      const hasReq = items.some(item => num(item.skillReqs[skill]) > 0)
+      if (!hasReq) manualSP[skill] = 0
+    }
+  }
+
   // Step 4: Verify — ensure all requirements are actually met, fix any shortfalls
   for (const item of items) {
     for (const skill of SKILLS) {

@@ -279,9 +279,8 @@ function mutableToSpellDef(spell: MutableSpell): SpellDefinition {
   const parts: SpellPart[] = []
 
   for (const p of spell.parts) {
-    if (!p.display) continue
-
     const part: SpellPart = { name: p.name, type: p.type }
+    if (!p.display) part.display = false // preserve flag; hidden parts still needed for calculation
 
     if (p.type === 'damage') {
       part.multipliers = [...p.multipliers] as [number, number, number, number, number, number]
