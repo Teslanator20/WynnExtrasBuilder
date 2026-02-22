@@ -66,8 +66,8 @@ export function SkillPointPanel() {
     const rect = e.currentTarget.getBoundingClientRect()
     const x = e.clientX - rect.left
     const pct = x / rect.width
-    const newVal = Math.round(pct * 150)
-    setSkillPoint(skill, Math.max(0, Math.min(150, newVal)))
+    const newVal = Math.round(pct * 100)
+    setSkillPoint(skill, Math.max(0, Math.min(100, newVal)))
   }, [setSkillPoint])
 
   return (
@@ -131,20 +131,20 @@ export function SkillPointPanel() {
                   <input
                     type="number"
                     min={0}
-                    max={150}
+                    max={100}
                     value={value}
                     onChange={(e) => {
                       const v = parseInt(e.target.value)
                       if (!isNaN(v)) {
-                        setSkillPoint(skill.key, Math.max(0, Math.min(150, v)))
+                        setSkillPoint(skill.key, Math.max(0, Math.min(100, v)))
                       }
                     }}
                     className="w-12 text-center text-xs font-mono text-text-primary bg-surface border border-border rounded px-1 py-0.5 outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <button
                     type="button"
-                    onClick={() => setSkillPoint(skill.key, Math.min(150, value + 1))}
-                    disabled={value >= 150 || totalUsed >= maxSP}
+                    onClick={() => setSkillPoint(skill.key, Math.min(100, value + 1))}
+                    disabled={value >= 100 || totalUsed >= maxSP}
                     className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     +
@@ -160,17 +160,17 @@ export function SkillPointPanel() {
                 <div
                   className="h-full rounded-full transition-[width,background-color] duration-150"
                   style={{
-                    width: `${(value / 150) * 100}%`,
+                    width: `${(value / 100) * 100}%`,
                     backgroundColor: barColor,
                     boxShadow: `0 0 8px ${barColor}66`,
                   }}
                 />
                 {/* Requirement threshold marker */}
-                {req > 0 && req <= 150 && (
+                {req > 0 && req <= 100 && (
                   <div
                     className="absolute top-0 bottom-0 w-0.5 rounded-full pointer-events-none"
                     style={{
-                      left: `${(req / 150) * 100}%`,
+                      left: `${(req / 100) * 100}%`,
                       backgroundColor: isMet ? `${skill.color}90` : '#FF555590',
                     }}
                   />

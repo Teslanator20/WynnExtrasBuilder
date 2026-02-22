@@ -10,59 +10,15 @@ function zeroSP(): SkillPoints {
 }
 
 /**
- * Compute the accumulated bonuses from items that can be equipped
- * given the current manual SP + already-accumulated bonuses.
- * Iterates until no new items become equippable.
- */
-function accumulateBonuses(
-  items: Item[],
-  manualSP: SkillPoints,
-  startBonuses: SkillPoints,
-  guildTomeSP: SkillPoints,
-): SkillPoints {
-  const bonuses = { ...startBonuses }
-  const equipped = new Set<Item>()
-  // Pre-seed: items with no requirements always contribute bonuses
-  for (const item of items) {
-    const hasReqs = Object.values(item.skillReqs).some(v => v && v > 0)
-    if (!hasReqs) {
-      for (const [skill, val] of Object.entries(item.skillBonuses)) {
-        if (val) bonuses[skill as keyof SkillPoints] += val
-      }
-      equipped.add(item)
-    }
-  }
-
-  let changed = true
-  while (changed) {
-    changed = false
-    for (const item of items) {
-      if (equipped.has(item)) continue
-      const canEquip = Object.entries(item.skillReqs).every(([skill, req]) => {
-        if (!req) return true
-        const key = skill as keyof SkillPoints
-        return manualSP[key] + bonuses[key] + guildTomeSP[key] >= req
-      })
-      if (canEquip) {
-        for (const [skill, val] of Object.entries(item.skillBonuses)) {
-          if (val) bonuses[skill as keyof SkillPoints] += val
-        }
-        equipped.add(item)
-        changed = true
-      }
-    }
-  }
-  return bonuses
-}
-
-/**
- * Compute the minimum manual skill points needed to satisfy all item requirements,
- * accounting for item-provided skill bonuses (equip-order aware).
+ * Compute the minimum manual skill points needed to satisfy all item requirements.
  *
- * Mirrors WynnBuilder's approach:
- * - Items with no requirements are always equipped first
- * - Iteratively assigns the minimum extra points to unlock the cheapest remaining item
- * - Always returns a result (never null); clamps to maxPoints if over budget
+ * Algorithm (matches WynnBuilder's fix_should_pop logic):
+ * 1. Sum ALL item bonuses unconditionally (all items always provide their SP bonuses)
+ * 2. For each item with requirements, check: can the requirement be met
+ *    WITHOUT that item's own bonus on that skill? (An item can't use its own
+ *    bonus to meet its own requirement — you need to meet the req to equip it)
+ * 3. The manual assignment for each skill = max gap across all items
+ * 4. Cap per-skill at 100 (Wynncraft limit, matches WynnBuilder's check_under_100)
  */
 export function optimizeSkillPoints(
   equipment: Record<EquipmentSlot, Item | null>,
@@ -74,73 +30,52 @@ export function optimizeSkillPoints(
 
   if (items.length === 0) return zeroSP()
 
-  const manualSP = zeroSP()
-
-  // Collect items that have skill requirements
-  const reqItems = items.filter(item => Object.values(item.skillReqs).some(v => v && v > 0))
-
-  // Iterative equip-order algorithm
-  const remaining = new Set(reqItems)
-  const MAX_ITER = reqItems.length * 3 + 10
-
-  for (let iter = 0; iter < MAX_ITER && remaining.size > 0; iter++) {
-    // Phase 1: accumulate bonuses from all currently-equippable items
-    const bonuses = accumulateBonuses(items, manualSP, zeroSP(), guildTomeSP)
-
-    // Remove items that are now equippable from remaining
-    for (const item of remaining) {
-      const canEquip = Object.entries(item.skillReqs).every(([skill, req]) => {
-        if (!req) return true
-        const key = skill as keyof SkillPoints
-        return manualSP[key] + bonuses[key] + guildTomeSP[key] >= req
-      })
-      if (canEquip) remaining.delete(item)
-    }
-
-    if (remaining.size === 0) break
-
-    // Phase 2: find the item that needs the fewest extra manual points to unlock
-    let bestCost = Infinity
-    let bestExtra = zeroSP()
-
-    for (const item of remaining) {
-      const extra = zeroSP()
-      let cost = 0
-      for (const [skill, req] of Object.entries(item.skillReqs)) {
-        if (!req) continue
-        const key = skill as keyof SkillPoints
-        const gap = req - manualSP[key] - bonuses[key] - guildTomeSP[key]
-        if (gap > 0) {
-          extra[key] = gap
-          cost += gap
-        }
-      }
-      if (cost < bestCost) {
-        bestCost = cost
-        bestExtra = extra
-      }
-    }
-
-    if (bestCost === Infinity || bestCost === 0) break // stuck or already done
-
-    // Assign the minimum extra points to unlock the cheapest item
+  // Step 1: Sum ALL item bonuses unconditionally
+  const allBonuses = zeroSP()
+  for (const item of items) {
     for (const skill of SKILLS) {
-      manualSP[skill] += bestExtra[skill]
+      allBonuses[skill] += item.skillBonuses[skill] ?? 0
     }
   }
 
-  // Clamp to maxPoints budget (best-effort if over)
+  // Step 2: For each item, compute the manual SP needed per skill
+  // An item's own bonus doesn't count toward its own requirement
+  const manualSP = zeroSP()
+
+  for (const item of items) {
+    for (const skill of SKILLS) {
+      const req = item.skillReqs[skill]
+      if (!req || req <= 0) continue
+
+      // Bonuses from all OTHER items (exclude this item's own bonus)
+      const ownBonus = item.skillBonuses[skill] ?? 0
+      const otherBonuses = allBonuses[skill] - ownBonus
+
+      // Gap = requirement - other bonuses - guild tome
+      const gap = req - otherBonuses - guildTomeSP[skill]
+      if (gap > manualSP[skill]) {
+        manualSP[skill] = gap
+      }
+    }
+  }
+
+  // Step 3: Clamp each skill to [0, 100]
+  for (const skill of SKILLS) {
+    manualSP[skill] = Math.max(0, Math.min(100, manualSP[skill]))
+  }
+
+  // Step 4: If over total budget, scale down proportionally
   const total = SKILLS.reduce((sum, s) => sum + manualSP[s], 0)
   if (total <= maxPoints) return manualSP
 
   const scale = maxPoints / total
   const result = zeroSP()
-  let remaining2 = maxPoints
+  let remaining = maxPoints
   for (let i = 0; i < SKILLS.length - 1; i++) {
     result[SKILLS[i]] = Math.floor(manualSP[SKILLS[i]] * scale)
-    remaining2 -= result[SKILLS[i]]
+    remaining -= result[SKILLS[i]]
   }
-  result[SKILLS[SKILLS.length - 1]] = Math.max(0, remaining2)
+  result[SKILLS[SKILLS.length - 1]] = Math.max(0, remaining)
   return result
 }
 
@@ -148,41 +83,44 @@ export function optimizeSkillPoints(
 export function validateSkillPoints(
   equipment: Record<EquipmentSlot, Item | null>,
   manualPoints: SkillPoints,
+  guildTomeSP: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 },
 ): { valid: boolean; unmet: { item: string; skill: string; required: number; current: number }[] } {
   const slots = Object.keys(equipment) as EquipmentSlot[]
   const unmet: { item: string; skill: string; required: number; current: number }[] = []
 
-  // Calculate effective skill points (manual + all bonuses)
+  // All bonuses apply unconditionally
   const totalBonuses = zeroSP()
   for (const slot of slots) {
     const item = equipment[slot]
     if (!item) continue
-    for (const [skill, val] of Object.entries(item.skillBonuses)) {
-      if (val) {
-        totalBonuses[skill as keyof SkillPoints] += val
-      }
+    for (const skill of SKILLS) {
+      totalBonuses[skill] += item.skillBonuses[skill] ?? 0
     }
   }
 
   const effective: SkillPoints = {
-    strength: manualPoints.strength + totalBonuses.strength,
-    dexterity: manualPoints.dexterity + totalBonuses.dexterity,
-    intelligence: manualPoints.intelligence + totalBonuses.intelligence,
-    defense: manualPoints.defense + totalBonuses.defense,
-    agility: manualPoints.agility + totalBonuses.agility,
+    strength: manualPoints.strength + totalBonuses.strength + guildTomeSP.strength,
+    dexterity: manualPoints.dexterity + totalBonuses.dexterity + guildTomeSP.dexterity,
+    intelligence: manualPoints.intelligence + totalBonuses.intelligence + guildTomeSP.intelligence,
+    defense: manualPoints.defense + totalBonuses.defense + guildTomeSP.defense,
+    agility: manualPoints.agility + totalBonuses.agility + guildTomeSP.agility,
   }
 
-  // Check each item
+  // Check each item — use effective SP minus item's own bonus (self-boost check)
   for (const slot of slots) {
     const item = equipment[slot]
     if (!item) continue
-    for (const [skill, req] of Object.entries(item.skillReqs)) {
-      if (req && effective[skill as keyof SkillPoints] < req) {
+    for (const skill of SKILLS) {
+      const req = item.skillReqs[skill]
+      if (!req || req <= 0) continue
+      const ownBonus = item.skillBonuses[skill] ?? 0
+      const effectiveWithoutSelf = effective[skill] - ownBonus
+      if (effectiveWithoutSelf < req) {
         unmet.push({
           item: item.name,
           skill,
           required: req,
-          current: effective[skill as keyof SkillPoints],
+          current: effectiveWithoutSelf,
         })
       }
     }

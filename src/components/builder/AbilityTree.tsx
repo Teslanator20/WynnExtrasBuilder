@@ -397,6 +397,12 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
     return Array.from(archs).sort()
   }, [nodes])
 
+  // Archetype filter for right panel
+  const [archFilter, setArchFilter] = useState<string | null>(null)
+
+  // Tier sort priority: red (node_3) first, then purple (node_2), yellow (node_1), white (node_0), class nodes last
+  const TIER_ORDER: Record<string, number> = { node_3: 0, node_2: 1, node_1: 2, node_0: 3, node_archer: 4, node_warrior: 4, node_mage: 4, node_assassin: 4, node_shaman: 4, node_4: 5 }
+
   // Active abilities for right panel (B3)
   const activeAbilities = useMemo(() => {
     const abilities: AbilityNode[] = []
@@ -404,9 +410,20 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
       const node = nodeById.get(id)
       if (node) abilities.push(node)
     }
-    // Sort by row, then col
-    return abilities.sort((a, b) => a.display.row - b.display.row || a.display.col - b.display.col)
+    // Sort by tier (red first), then by row
+    return abilities.sort((a, b) => {
+      const ta = TIER_ORDER[a.display.icon || 'node_0'] ?? 3
+      const tb = TIER_ORDER[b.display.icon || 'node_0'] ?? 3
+      if (ta !== tb) return ta - tb
+      return a.display.row - b.display.row || a.display.col - b.display.col
+    })
   }, [activeIds, nodeById])
+
+  // Filtered abilities based on archetype selection
+  const filteredAbilities = useMemo(() => {
+    if (!archFilter) return activeAbilities
+    return activeAbilities.filter(n => n.archetype === archFilter)
+  }, [activeAbilities, archFilter])
 
   // B5: Tooltip requirement checks
   const tooltipReqs = useMemo(() => {
@@ -573,21 +590,33 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
           <div className="flex flex-wrap gap-1.5 mb-3 pb-2 border-b border-white/[0.06]">
             {classArchetypes.map((arch) => {
               const count = archetypeCounts[arch] || 0
+              const isSelected = archFilter === arch
               return (
-                <div key={arch} className="flex items-center gap-1.5 text-[10px] px-2 py-1 rounded bg-white/[0.03]">
+                <button
+                  key={arch}
+                  type="button"
+                  onClick={() => setArchFilter(isSelected ? null : arch)}
+                  className="flex items-center gap-1.5 text-[10px] px-2 py-1 rounded cursor-pointer transition-all"
+                  style={{
+                    background: isSelected ? `${ARCHETYPE_COLORS[arch] || '#AAA'}20` : 'rgba(255,255,255,0.03)',
+                    border: isSelected ? `1px solid ${ARCHETYPE_COLORS[arch] || '#AAA'}60` : '1px solid transparent',
+                  }}
+                >
                   <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: ARCHETYPE_COLORS[arch] || '#AAA' }} />
                   <span style={{ color: ARCHETYPE_COLORS[arch] || '#AAA' }}>{arch}</span>
                   <span className="text-text-muted">{count}</span>
-                </div>
+                </button>
               )
             })}
           </div>
         )}
 
         <div className="flex flex-col gap-1 max-h-[80vh] overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
-          {activeAbilities.length === 0 ? (
-            <p className="text-xs text-text-dim py-4 text-center">Click nodes in the tree to activate abilities</p>
-          ) : activeAbilities.map((node) => {
+          {filteredAbilities.length === 0 ? (
+            <p className="text-xs text-text-dim py-4 text-center">
+              {activeAbilities.length === 0 ? 'Click nodes in the tree to activate abilities' : 'No abilities match this filter'}
+            </p>
+          ) : filteredAbilities.map((node) => {
             const icon = node.display.icon || 'node_0'
             const tierColor = NODE_TIER_COLORS[icon] || '#FFFFFF'
             return (
@@ -595,6 +624,9 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
                 key={node.id}
                 className="flex items-start gap-2 px-2 py-1.5 rounded hover:bg-white/[0.04] cursor-pointer transition-colors"
                 onClick={() => toggleNode(node)}
+                onMouseEnter={(e) => handleNodeMouseEnter(node, e)}
+                onMouseMove={handleNodeMouseMove}
+                onMouseLeave={handleMouseLeave}
               >
                 <div className="shrink-0 mt-0.5">
                   <canvas

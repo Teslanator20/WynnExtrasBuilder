@@ -232,7 +232,7 @@ export const useBuildStore = create<BuildState>((set) => ({
   setSkillPoint: (skill, value) => set((state) => ({
     skillPoints: {
       ...state.skillPoints,
-      [skill]: Math.max(0, Math.min(150, value)),
+      [skill]: Math.max(0, Math.min(100, value)),
     },
   })),
 
