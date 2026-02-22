@@ -97,7 +97,7 @@ export function BuilderPage() {
                       : 'text-text-muted hover:text-text-primary hover:bg-surface-hover'
                   }`}
                 >
-                  <ClassIcon classType={cls.type} size={22} />
+                  <ClassIcon classType={cls.type} size={33} />
                   <span className="hidden sm:inline">{cls.label}</span>
                 </button>
               ))}

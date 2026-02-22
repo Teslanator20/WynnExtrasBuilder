@@ -86,6 +86,7 @@ interface BuildState {
 
   // Build metadata
   buildName: string
+  customBuildName: string | null  // null = use auto-generated name
   isFavorited: boolean
 
   // Saved crafted items (persists across builds in this session)
@@ -118,6 +119,7 @@ interface BuildState {
   setAspectTier: (index: number, tier: number) => void
   setAspectTiers: (tiers: number[]) => void
   setBuildName: (name: string) => void
+  setCustomBuildName: (name: string | null) => void
   setFavorited: (fav: boolean) => void
   // Active ability tree node IDs (shared with SpellDisplay for damage calc)
   activeAbilityNodes: number[]
@@ -212,6 +214,7 @@ export const useBuildStore = create<BuildState>()(
   aspects: Array(5).fill(null),
   aspectTiers: Array(5).fill(0),
   buildName: 'My Build',
+  customBuildName: null,
   isFavorited: false,
   savedCraftedItems: [],
   favoritedCraftedItemNames: [],
@@ -309,6 +312,8 @@ export const useBuildStore = create<BuildState>()(
 
   setBuildName: (name) => set({ buildName: name }),
 
+  setCustomBuildName: (name) => set({ customBuildName: name }),
+
   setFavorited: (fav) => set({ isFavorited: fav }),
 
   saveCraftedItem: (item) => set((state) => {
@@ -382,6 +387,7 @@ export const useBuildStore = create<BuildState>()(
     aspects: Array(5).fill(null),
     aspectTiers: Array(5).fill(0),
     buildName: 'My Build',
+    customBuildName: null,
     isFavorited: false,
     craftedSources: {},
     radianceEnabled: false,
@@ -403,6 +409,7 @@ export const useBuildStore = create<BuildState>()(
       level: state.level,
       classType: state.classType,
       buildName: state.buildName,
+      customBuildName: state.customBuildName,
       isFavorited: state.isFavorited,
       equipment: state.equipment,
       powders: state.powders,

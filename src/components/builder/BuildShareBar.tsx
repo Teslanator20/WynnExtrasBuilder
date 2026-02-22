@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
@@ -72,7 +72,8 @@ export function BuildShareBar() {
   const skillPoints = useBuildStore((s) => s.skillPoints)
   const classType = useBuildStore((s) => s.classType)
   const level = useBuildStore((s) => s.level)
-  const buildName = useBuildStore((s) => s.buildName)
+  const customBuildName = useBuildStore((s) => s.customBuildName)
+  const setCustomBuildName = useBuildStore((s) => s.setCustomBuildName)
   const aspects = useBuildStore((s) => s.aspects)
   const aspectTiers = useBuildStore((s) => s.aspectTiers)
   const tomes = useBuildStore((s) => s.tomes)
@@ -84,6 +85,7 @@ export function BuildShareBar() {
   const setLevel = useBuildStore((s) => s.setLevel)
   const setClass = useBuildStore((s) => s.setClass)
   const setBuildName = useBuildStore((s) => s.setBuildName)
+  const setCustomBuildNameOnLoad = useBuildStore((s) => s.setCustomBuildName)
   const setAspects = useBuildStore((s) => s.setAspects)
   const setAspectTiers = useBuildStore((s) => s.setAspectTiers)
   const setActiveAbilityNodes = useBuildStore((s) => s.setActiveAbilityNodes)
@@ -184,6 +186,7 @@ export function BuildShareBar() {
 
   function applyWPBResult(result: WPBDecodeResult) {
     setBuildName(result.buildName)
+    setCustomBuildNameOnLoad(null)  // reset to auto-naming on load
     setClass(result.classType)
     setLevel(result.level)
     setSkillPoints(result.skillPoints)
@@ -217,6 +220,7 @@ export function BuildShareBar() {
   }
 
   function applyWBResult(result: import('../../calc/encoding').WynnBuilderImportResult) {
+    setCustomBuildNameOnLoad(null)  // reset to auto-naming on load
     let detectedClass = classType
     const { recipes, ingredients } = useDataStore.getState()
 
@@ -305,13 +309,53 @@ export function BuildShareBar() {
     return false
   }
 
+  // Reactively computed auto-name: "{weapon} - {topArchetype}" or fallbacks
+  const autoName = useMemo(() => {
+    const weaponItem = equipment['weapon']
+    const weaponName = weaponItem ? (weaponItem.displayName ?? weaponItem.name) : null
+
+    const nodes: import('../../data/atree').AbilityNode[] = (atreeData as Record<string, import('../../data/atree').AbilityNode[]>)[classType] ?? []
+    const nodeById = new Map(nodes.map(n => [n.id, n]))
+    const counts: Record<string, number> = {}
+    for (const id of activeAbilityNodes) {
+      const node = nodeById.get(id)
+      if (node?.archetype) counts[node.archetype] = (counts[node.archetype] ?? 0) + 1
+    }
+    const topArchetype = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+
+    if (weaponName && topArchetype) return `${weaponName} - ${topArchetype}`
+    if (weaponName) return weaponName
+    if (topArchetype) return `${topArchetype} Build`
+    return 'Unnamed Build'
+  }, [equipment, activeAbilityNodes, classType, atreeData])
+
+  // The name shown and used when saving
+  const displayName = customBuildName ?? autoName
+
+  const [editingName, setEditingName] = useState(false)
+  const [nameInput, setNameInput] = useState('')
+  const nameInputRef = useRef<HTMLInputElement>(null)
+
+  const startEditName = useCallback(() => {
+    setNameInput(displayName)
+    setEditingName(true)
+    setTimeout(() => nameInputRef.current?.select(), 0)
+  }, [displayName])
+
+  function commitNameEdit() {
+    const trimmed = nameInput.trim()
+    // Empty → reset to auto-naming
+    setCustomBuildName(trimmed || null)
+    setEditingName(false)
+  }
+
   const isSaved = hasBuild(buildHash)
   function handleSave() {
     if (isSaved) {
       const found = allBuilds.find((b) => b.hash === buildHash)
       if (found) removeBuild(found.id, userId)
     } else {
-      addBuild({ name: buildName, hash: buildHash, classType, level }, userId)
+      addBuild({ name: displayName, hash: buildHash, classType, level }, userId)
     }
   }
 
@@ -384,6 +428,28 @@ export function BuildShareBar() {
 
   return (
     <div className="flex items-center gap-2">
+      {/* Build name — click to rename, clear to revert to auto */}
+      {editingName ? (
+        <input
+          ref={nameInputRef}
+          value={nameInput}
+          onChange={e => setNameInput(e.target.value)}
+          onBlur={commitNameEdit}
+          onKeyDown={e => { if (e.key === 'Enter') commitNameEdit(); if (e.key === 'Escape') setEditingName(false) }}
+          className="px-2 py-1 rounded-lg text-xs font-medium bg-surface border border-glow-purple/50 text-text-primary outline-none w-44"
+          placeholder="clear to auto-name…"
+          autoFocus
+        />
+      ) : (
+        <button
+          onClick={startEditName}
+          title="Click to rename (clear to auto-name)"
+          className="px-2.5 py-1 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary border border-transparent hover:border-border hover:bg-surface transition-all cursor-pointer max-w-[11rem] truncate"
+        >
+          {displayName}
+        </button>
+      )}
+
       {/* Star / Save to Library */}
       <button
         onClick={handleSave}

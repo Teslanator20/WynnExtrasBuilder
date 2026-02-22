@@ -107,27 +107,6 @@ function RenameInput({ value, onChange, onCommit, onCancel, color }: {
   )
 }
 
-function CheckIcon() {
-  return (
-    <svg width="11" height="11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-      <polyline points="20 6 9 17 4 12"/>
-    </svg>
-  )
-}
-
-function Checkbox({ checked }: { checked: boolean }) {
-  return (
-    <div
-      className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all ${
-        checked
-          ? 'bg-glow-purple border-glow-purple text-white'
-          : 'border-border bg-surface'
-      }`}
-    >
-      {checked && <CheckIcon />}
-    </div>
-  )
-}
 
 export function LibraryPage() {
   const [tab, setTab] = useState<Tab>('builds')
@@ -287,13 +266,13 @@ export function LibraryPage() {
             onClick={() => { setImportError(null); fileInputRef.current?.click() }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
           >
-            <UploadIcon /> Import Library
+            <DownloadIcon /> Import Library
           </button>
           <button
             onClick={() => exportBuilds()}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
           >
-            <DownloadIcon /> Export Library
+            <UploadIcon /> Export Library
           </button>
         </div>
       </motion.div>
@@ -368,7 +347,7 @@ export function LibraryPage() {
                   onClick={() => exportBuilds(selectedIds)}
                   className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
                 >
-                  <DownloadIcon /> Export
+                  <UploadIcon /> Export
                 </button>
               )}
               <button
@@ -416,10 +395,10 @@ export function LibraryPage() {
                   onClick={() => toggleSelect(build.id)}
                 >
                   <div
-                    className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                    className="w-12 h-12 rounded-lg flex items-center justify-center shrink-0"
                     style={{ background: `${cc}18`, color: cc, border: `1px solid ${cc}33` }}
                   >
-                    <ClassIcon classType={build.classType} size={28} />
+                    <ClassIcon classType={build.classType} size={42} />
                   </div>
                   <div className="flex-1 min-w-0">
                     {isRenaming ? (

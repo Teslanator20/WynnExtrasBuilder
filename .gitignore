@@ -23,3 +23,12 @@ dist-ssr
 *.sln
 *.sw?
 .env.local
+
+# Large media files (served from CDN)
+public/hero.mp4
+public/light_hero.mp4
+
+# Claude Code internal files
+.claude/launch.json
+.claude/worktrees/
+debug_atree.mjs
