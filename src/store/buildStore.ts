@@ -118,6 +118,18 @@ interface BuildState {
   // Active ability tree node IDs (shared with SpellDisplay for damage calc)
   activeAbilityNodes: number[]
   setActiveAbilityNodes: (ids: number[]) => void
+  // Radiance/Divine Honor boosts
+  radianceEnabled: boolean
+  divineHonorEnabled: boolean
+  setRadiance: (enabled: boolean) => void
+  setDivineHonor: (enabled: boolean) => void
+
+  // Ability tree toggle states (keyed by toggle name string)
+  atreeToggles: Record<string, boolean>
+  setAtreeToggle: (toggleName: string, active: boolean) => void
+  // Ability tree slider values (keyed by slider name string)
+  atreeSliders: Record<string, number>
+  setAtreeSlider: (sliderName: string, value: number) => void
   renameCraftedInSlot: (slot: EquipmentSlot, newName: string) => void
   resetBuild: () => void
 }
@@ -186,10 +198,14 @@ export const useBuildStore = create<BuildState>((set) => ({
   favoritedCraftedItemNames: [],
   craftedSources: {},
   activeAbilityNodes: [],
+  radianceEnabled: false,
+  divineHonorEnabled: false,
+  atreeToggles: {},
+  atreeSliders: {},
 
   setLevel: (level) => set({ level: Math.max(1, Math.min(106, level)) }),
 
-  setClass: (classType) => set({ classType, aspects: Array(5).fill(null), activeAbilityNodes: [] }),
+  setClass: (classType) => set({ classType, aspects: Array(5).fill(null), activeAbilityNodes: [], atreeToggles: {}, atreeSliders: {} }),
 
   setEquipment: (slot, item) => set((state) => {
     const { [slot]: _, ...rest } = state.craftedSources
@@ -296,6 +312,17 @@ export const useBuildStore = create<BuildState>((set) => ({
 
   setActiveAbilityNodes: (ids) => set({ activeAbilityNodes: ids }),
 
+  setRadiance: (enabled) => set({ radianceEnabled: enabled }),
+  setDivineHonor: (enabled) => set({ divineHonorEnabled: enabled }),
+
+  setAtreeToggle: (toggleName, active) => set((state) => ({
+    atreeToggles: { ...state.atreeToggles, [toggleName]: active },
+  })),
+
+  setAtreeSlider: (sliderName, value) => set((state) => ({
+    atreeSliders: { ...state.atreeSliders, [sliderName]: value },
+  })),
+
   renameCraftedInSlot: (slot, newName) => set((state) => {
     const item = state.equipment[slot]
     if (!item || !item.isCrafted) return state
@@ -318,7 +345,11 @@ export const useBuildStore = create<BuildState>((set) => ({
     buildName: 'My Build',
     isFavorited: false,
     craftedSources: {},
+    radianceEnabled: false,
+    divineHonorEnabled: false,
     activeAbilityNodes: [],
+    atreeToggles: {},
+    atreeSliders: {},
   }),
 }))
 

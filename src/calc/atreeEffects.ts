@@ -19,6 +19,7 @@ interface MutableSpellPart {
   hits: Record<string, number>
   use_str: boolean
   display: boolean
+  ignored_mults?: string[] // damMult keys to skip during this part's damage calculation
 }
 
 /** Internal mutable spell, mirrors SpellDefinition but with richer parts */
@@ -285,6 +286,7 @@ function mutableToSpellDef(spell: MutableSpell): SpellDefinition {
     if (p.type === 'damage') {
       part.multipliers = [...p.multipliers] as [number, number, number, number, number, number]
       part.use_str = p.use_str
+      if (p.ignored_mults) part.ignored_mults = [...p.ignored_mults]
     } else if (p.type === 'heal') {
       part.power = p.power
     } else if (p.type === 'total') {
@@ -472,6 +474,9 @@ function processAddSpellProp(
     return
   }
 
+  // Extract ignored_mults from effect (WynnBuilder copies these to parts)
+  const effectIgnoredMults = (effect as Record<string, unknown>).ignored_mults as string[] | undefined
+
   for (const part of matchingParts) {
     if (behavior === 'overwrite') {
       // Set values directly
@@ -492,6 +497,15 @@ function processAddSpellProp(
         for (const [key, val] of Object.entries(hits)) {
           part.hits[key] = (part.hits[key] ?? 0) + val
         }
+      }
+    }
+
+    // Copy ignored_mults from effect to part (WynnBuilder atree.js lines 1013-1015)
+    if (effectIgnoredMults) {
+      if (part.ignored_mults) {
+        part.ignored_mults.push(...effectIgnoredMults)
+      } else {
+        part.ignored_mults = [...effectIgnoredMults]
       }
     }
   }
@@ -539,7 +553,8 @@ function processConvertSpellConv(
 /**
  * Process a raw_stat effect.
  * Each bonus with type 'stat' is merged into identifications/damMult/defMult/healMult.
- * Skip 'toggle' effects (no UI support) and 'prop' type.
+ * Bonuses with type 'prop' write to ability node properties (used by stat_scaling inputs).
+ * Toggle effects only apply when their named toggle is active.
  */
 function processRawStat(
   effect: AbilityNodeEffect,
@@ -547,25 +562,50 @@ function processRawStat(
   damMult: Record<string, number>,
   defMult: Record<string, number>,
   healMult: Record<string, number>,
+  propMap: Map<number, Record<string, unknown>>,
+  nodeId: number,
+  toggleState?: Record<string, boolean>,
 ): void {
-  // Skip toggle effects (require UI toggle state we don't have)
-  if (effect.toggle !== undefined) return
+  // Toggle effects only apply when their named toggle is ON (WynnBuilder atree.js lines 739-744)
+  if (effect.toggle !== undefined) {
+    const toggleName = typeof effect.toggle === 'string' ? effect.toggle : `toggle_${nodeId}`
+    if (!toggleState || !toggleState[toggleName]) return
+  }
 
-  const bonuses = effect.bonuses as Array<{ type: string; name: string; value: number }> | undefined
+  const bonuses = effect.bonuses as Array<{ type: string; name: string; value: number; abil?: number; mult?: boolean }> | undefined
   if (!bonuses || !Array.isArray(bonuses)) return
 
   for (const bonus of bonuses) {
-    if (bonus.type !== 'stat') continue
     if (typeof bonus.name !== 'string' || typeof bonus.value !== 'number') continue
 
-    mergeStatValue(identifications, damMult, defMult, healMult, bonus.name, bonus.value)
+    if (bonus.type === 'stat') {
+      mergeStatValue(identifications, damMult, defMult, healMult, bonus.name, bonus.value)
+    } else if (bonus.type === 'prop') {
+      // Write to target ability's properties (WynnBuilder atree.js lines 723-730)
+      // bonus.abil specifies which ability node owns the property
+      const targetAbil = bonus.abil ?? nodeId
+      let props = propMap.get(targetAbil)
+      if (!props) {
+        props = {}
+        propMap.set(targetAbil, props)
+      }
+      if (bonus.mult) {
+        // Multiplicative: multiply existing value
+        const existing = typeof props[bonus.name] === 'number' ? props[bonus.name] as number : 1
+        props[bonus.name] = existing * bonus.value
+      } else {
+        // Additive: add to existing value
+        const existing = typeof props[bonus.name] === 'number' ? props[bonus.name] as number : 0
+        props[bonus.name] = existing + bonus.value
+      }
+    }
   }
 }
 
 /**
  * Process a stat_scaling effect (non-slider variant only).
- * Reads stat values from preScaleStats, multiplies by scaling factors,
- * and outputs to a target stat.
+ * Reads stat values from preScaleStats or prop values from propMap,
+ * multiplies by scaling factors, and outputs to a target stat or prop.
  */
 function processStatScaling(
   effect: AbilityNodeEffect,
@@ -574,54 +614,183 @@ function processStatScaling(
   damMult: Record<string, number>,
   defMult: Record<string, number>,
   healMult: Record<string, number>,
+  propMap: Map<number, Record<string, unknown>>,
+  nodeId: number,
+  sliderValues?: Record<string, number>,
 ): void {
-  // Skip slider-based stat_scaling (requires UI slider state)
-  if (effect.slider === true || effect.slider_name !== undefined) return
+  const isSlider = effect.slider === true || effect.slider_name !== undefined
 
-  const inputs = effect.inputs as Array<{ type: string; name: string }> | undefined
-  const scaling = effect.scaling as number[] | undefined
-  const output = effect.output as { type: string; name: string } | undefined
-
-  if (!inputs || !scaling || !output) return
-  if (!Array.isArray(inputs) || !Array.isArray(scaling)) return
-
+  // Slider effects use slider value * scaling[0]; non-slider uses inputs * scaling
   let total = 0
+  const scaling = effect.scaling as number[] | undefined
+  const output = effect.output as { type: string; name: string } | Array<{ type: string; name: string }> | undefined
 
-  for (let i = 0; i < inputs.length && i < scaling.length; i++) {
-    const input = inputs[i]
-    const scale = scaling[i]
+  if (!scaling || !output) return
 
-    if (!input || typeof scale !== 'number') continue
+  if (isSlider) {
+    // Slider stat_scaling: total = sliderValue * scaling[0]
+    const sliderName = (typeof effect.slider_name === 'string' ? effect.slider_name : `slider_${nodeId}`) as string
+    const sliderVal = sliderValues?.[sliderName] ?? (typeof effect.slider_default === 'number' ? effect.slider_default : 0)
+    const scale = Array.isArray(scaling) && scaling.length > 0 ? scaling[0] : 0
 
-    if (input.type === 'stat') {
-      // Look up the stat value: first try the raw name in preScaleStats,
-      // then try the mapped identification name
-      const rawName = input.name
-      const mappedName = RAW_STAT_TO_ID[rawName] ?? rawName
-      const statVal = preScaleStats[rawName] ?? preScaleStats[mappedName] ?? 0
-      total += statVal * scale
+    if (effect.multiplicative) {
+      // Exponential: ((100+scale)/100)^sliderVal - 1) * 100
+      total = (Math.pow((100 + scale) / 100, sliderVal) - 1) * 100
+    } else {
+      total = sliderVal * scale
+    }
+  } else {
+    // Non-slider: sum inputs[i] * scaling[i]
+    const inputs = effect.inputs as Array<{ type: string; name: string }> | undefined
+    if (!inputs || !Array.isArray(inputs) || !Array.isArray(scaling)) return
+
+    for (let i = 0; i < inputs.length && i < scaling.length; i++) {
+      const input = inputs[i]
+      const scale = scaling[i]
+
+      if (!input || typeof scale !== 'number') continue
+
+      if (input.type === 'stat') {
+        const rawName = input.name
+        const mappedName = RAW_STAT_TO_ID[rawName] ?? rawName
+        const statVal = preScaleStats[rawName] ?? preScaleStats[mappedName] ?? 0
+        total += statVal * scale
+      } else if (input.type === 'prop') {
+        const abilInput = input as { type: string; name: string; abil?: number }
+        if (abilInput.abil !== undefined) {
+          const abilProps = propMap.get(abilInput.abil)
+          if (abilProps && typeof abilProps[input.name] === 'number') {
+            total += (abilProps[input.name] as number) * scale
+          }
+        } else {
+          let propVal = 0
+          for (const props of propMap.values()) {
+            if (input.name in props && typeof props[input.name] === 'number') {
+              propVal += props[input.name] as number
+            }
+          }
+          total += propVal * scale
+        }
+      }
     }
   }
 
+  // WynnBuilder defaults: non-slider → positive=true, round=true; slider → both false
+  const shouldPositive = isSlider
+    ? (effect.positive === true)
+    : (effect.positive !== false) // default true for non-slider
+  const shouldRound = isSlider
+    ? (effect.round === true)
+    : (effect.round !== false) // default true for non-slider
+
   // Apply positive clamping
-  if (effect.positive === true && total < 0) {
+  if (shouldPositive && total < 0) {
     total = 0
   }
 
   // Apply rounding
-  if (effect.round === true) {
+  if (shouldRound) {
     total = Math.floor(round_near(total))
   }
 
-  // Apply max clamp
-  if (typeof effect.max === 'number' && total > effect.max) {
-    total = effect.max
+  // Apply max clamp (WynnBuilder: positive max caps upward, negative max caps downward)
+  if (typeof effect.max === 'number') {
+    if (effect.max > 0 && total > effect.max) total = effect.max
+    if (effect.max < 0 && total < effect.max) total = effect.max
   }
 
-  // Output the result
-  if (output.type === 'stat' && typeof output.name === 'string') {
-    mergeStatValue(identifications, damMult, defMult, healMult, output.name, total)
+  // Output: can be a single object or an array (WynnBuilder atree.js lines 795-802)
+  const outputs = Array.isArray(output) ? output : [output]
+  for (const out of outputs) {
+    if (out.type === 'stat' && typeof out.name === 'string') {
+      mergeStatValue(identifications, damMult, defMult, healMult, out.name, total)
+    } else if (out.type === 'prop' && typeof out.name === 'string') {
+      // Write to target ability's properties (WynnBuilder atree.js)
+      const outAbil = (out as { type: string; name: string; abil?: number }).abil ?? nodeId
+      let props = propMap.get(outAbil)
+      if (!props) {
+        props = {}
+        propMap.set(outAbil, props)
+      }
+      const existing = typeof props[out.name] === 'number' ? props[out.name] as number : 0
+      props[out.name] = existing + total
+    }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Toggle discovery
+// ---------------------------------------------------------------------------
+
+/**
+ * Collect all toggle names from active ability nodes.
+ * Returns a map of toggle name → node display_name for UI rendering.
+ */
+export function getAtreeToggles(activeNodes: AbilityNode[]): Map<string, string> {
+  const toggles = new Map<string, string>()
+  for (const node of activeNodes) {
+    for (const effect of node.effects) {
+      if (effect.type === 'raw_stat' && effect.toggle !== undefined) {
+        const toggleName = typeof effect.toggle === 'string' ? effect.toggle : `toggle_${node.id}`
+        if (!toggles.has(toggleName)) {
+          toggles.set(toggleName, node.display_name || toggleName)
+        }
+      }
+    }
+  }
+  return toggles
+}
+
+// ---------------------------------------------------------------------------
+// Slider discovery
+// ---------------------------------------------------------------------------
+
+export interface SliderInfo {
+  name: string
+  max: number
+  step: number
+  defaultVal: number
+}
+
+/**
+ * Collect all sliders from active ability nodes.
+ * Same-named sliders merge their max values (additive).
+ * Returns a map of slider name → SliderInfo.
+ */
+export function getAtreeSliders(activeNodes: AbilityNode[]): Map<string, SliderInfo> {
+  const sliders = new Map<string, SliderInfo>()
+  for (const node of activeNodes) {
+    for (const effect of node.effects) {
+      if (effect.type !== 'stat_scaling') continue
+      if (effect.slider !== true && effect.slider_name === undefined) continue
+
+      const sliderName = (typeof effect.slider_name === 'string' ? effect.slider_name : `slider_${node.id}`) as string
+      const sliderMax = typeof effect.slider_max === 'number' ? effect.slider_max : 0
+      const sliderStep = typeof effect.slider_step === 'number' ? effect.slider_step : 1
+      const sliderDefault = typeof effect.slider_default === 'number' ? effect.slider_default : 0
+      const behavior = (effect.behavior as string) || 'merge'
+
+      const existing = sliders.get(sliderName)
+      if (existing) {
+        if (behavior === 'overwrite') {
+          if (typeof effect.slider_max === 'number') existing.max = sliderMax
+          if (typeof effect.slider_default === 'number') existing.defaultVal = sliderDefault
+        } else {
+          // merge: additive
+          existing.max += sliderMax
+          existing.defaultVal += sliderDefault
+        }
+      } else if (behavior === 'merge') {
+        sliders.set(sliderName, {
+          name: sliderName,
+          max: sliderMax,
+          step: sliderStep,
+          defaultVal: sliderDefault,
+        })
+      }
+    }
+  }
+  return sliders
 }
 
 // ---------------------------------------------------------------------------
@@ -642,6 +811,8 @@ export function applyAtreeEffects(
   classType: string,
   activeNodes: AbilityNode[],
   preScaleStats?: Record<string, number>,
+  toggleState?: Record<string, boolean>,
+  sliderValues?: Record<string, number>,
 ): {
   spells: SpellDefinition[]
   extraIdentifications: Record<string, number>
@@ -688,7 +859,7 @@ export function applyAtreeEffects(
     for (const effect of node.effects) {
       switch (effect.type) {
         case 'raw_stat':
-          processRawStat(effect, extraIdentifications, damMult, defMult, healMult)
+          processRawStat(effect, extraIdentifications, damMult, defMult, healMult, propMap, node.id, toggleState)
           break
         case 'stat_scaling':
           processStatScaling(
@@ -698,6 +869,9 @@ export function applyAtreeEffects(
             damMult,
             defMult,
             healMult,
+            propMap,
+            node.id,
+            sliderValues,
           )
           break
       }

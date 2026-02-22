@@ -3,7 +3,7 @@
 
 import type { Item, SkillPoints, AttackSpeed, Element, DamageRange } from '../data/items'
 import type { PowderAssignment } from '../store/buildStore'
-import { POWDER_DATA } from '../data/powders'
+import { POWDER_DATA, getPowderSpecialForElement } from '../data/powders'
 
 // Attack speed multipliers - exact WynnBuilder values from build_utils.js
 const ATTACK_SPEED_MULTIPLIER: Record<AttackSpeed, number> = {
@@ -14,6 +14,18 @@ const ATTACK_SPEED_MULTIPLIER: Record<AttackSpeed, number> = {
   fast: 2.5,
   very_fast: 3.1,
   super_fast: 4.3,
+}
+
+// Ordered attack speed tiers (index 0-6) for atkTier adjustment
+const ATTACK_SPEED_ORDER: AttackSpeed[] = [
+  'super_slow', 'very_slow', 'slow', 'normal', 'fast', 'very_fast', 'super_fast',
+]
+
+/** Get the baseDamageMultiplier for a given attack speed + atkTier offset. */
+export function getAdjustedAttackSpeedMultiplier(baseSpeed: AttackSpeed, atkTier: number): number {
+  const baseIdx = ATTACK_SPEED_ORDER.indexOf(baseSpeed)
+  const adjIdx = Math.max(0, Math.min(6, baseIdx + atkTier))
+  return ATTACK_SPEED_MULTIPLIER[ATTACK_SPEED_ORDER[adjIdx]]
 }
 
 // Exact WynnBuilder skillPointsToPercentage from build_utils.js
@@ -103,6 +115,7 @@ export interface SpellPart {
   hits?: Record<string, number> // for total aggregation (subpart_name -> hit_count)
   use_str?: boolean // default true; false = no strength boost or crit
   display?: boolean // default true; false = hidden part
+  ignored_mults?: string[] // damMult keys to skip for this part (from atree add_spell_prop)
 }
 
 export interface SpellDefinition {
@@ -722,6 +735,7 @@ function evaluateDamagePart(
   damMult: Record<string, number> | undefined,
   useStr: boolean,
   partFilter?: string,
+  ignoredMults?: string[],
 ): PartDamageResult {
   // Compute total weapon damage for elemental conversions
   let weaponMin = 0, weaponMax = 0
@@ -884,11 +898,14 @@ function evaluateDamagePart(
     damages[i][1] += maxBoost * totalConvert
   }
 
-  // Multiplicative damage (damMult) with part-specific filtering
+  // Multiplicative damage (damMult) with part-specific filtering and ignored_mults
   let damage_mult = 1
   const ele_damage_mult = [1, 1, 1, 1, 1, 1]
   if (damMult) {
     for (const [k, v] of Object.entries(damMult)) {
+      // WynnBuilder: skip keys listed in ignored_mults (from atree add_spell_prop)
+      if (ignoredMults && ignoredMults.includes(k)) continue
+
       // Part-specific damMult: keys with ':' only apply to matching part
       let key = k
       if (key.includes(':')) {
@@ -1028,6 +1045,7 @@ export function calculateSpellDamage(
         damMult,
         useStr,
         partFilterId,
+        part.ignored_mults,
       )
       partResults.set(partName, result)
       return result
@@ -1172,4 +1190,109 @@ export function calculateSpellDamage(
     critTotalAvg: Math.round((displayResult.critTotalMin + displayResult.critTotalMax) / 2),
     healAmount: displayResult.type === 'heal' ? displayResult.healAmount : 0,
   }
+}
+
+// ---------------------------------------------------------------------------
+// Powder Special Instant Damage
+// ---------------------------------------------------------------------------
+
+export interface PowderSpecialDamageResult {
+  average: number
+  critAverage: number
+  nonCritAverage: number
+}
+
+/**
+ * Calculate powder special instant damage (Quake, Chain Lightning, Courage).
+ * WynnBuilder formula from display.js:1363-1448:
+ *   1. Creates conversion array with special's Damage% at element position
+ *   2. Runs through calculateSpellDamage(stats, weapon, conversions, false, true, "0.Powder Special")
+ *   3. For Courage (fire), divides out self-applied damage boost
+ *   4. Computes crit-weighted average from dexterity
+ */
+export function calculatePowderSpecialDamage(
+  weapon: Item,
+  skillPoints: SkillPoints,
+  identifications: Record<string, number>,
+  powders: PowderAssignment[],
+  element: Element,
+  powerIndex: number,
+  damMult?: Record<string, number>,
+  ingredPowders?: number[],
+): PowderSpecialDamageResult | null {
+  if (!weapon.damage) return null
+
+  const specialData = getPowderSpecialForElement(element)
+  if (!specialData) return null
+
+  // Only instant-damage specials have a "Damage" effect (Quake, Chain Lightning, Courage)
+  const damageEffect = specialData.weaponEffects.find(e => e.label === 'Damage')
+  if (!damageEffect) return null
+
+  const damagePercent = damageEffect.values[powerIndex]
+
+  // Build conversion array: [neutral, earth, thunder, water, fire, air]
+  const conversions: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0]
+  const elemIdx = ELEMENT_TO_IDX[element] + 1 // +1 because index 0 is neutral
+  conversions[elemIdx] = damagePercent
+
+  // Get powdered weapon damages
+  const baseDamages: [number, number][] = [
+    [weapon.damage.neutral?.min ?? 0, weapon.damage.neutral?.max ?? 0],
+    [weapon.damage.earth?.min ?? 0, weapon.damage.earth?.max ?? 0],
+    [weapon.damage.thunder?.min ?? 0, weapon.damage.thunder?.max ?? 0],
+    [weapon.damage.water?.min ?? 0, weapon.damage.water?.max ?? 0],
+    [weapon.damage.fire?.min ?? 0, weapon.damage.fire?.max ?? 0],
+    [weapon.damage.air?.min ?? 0, weapon.damage.air?.max ?? 0],
+  ]
+  const powderResult = applyWeaponPowders(baseDamages, powders, ingredPowders)
+
+  // Pseudo-spell: no attack speed, spell scaling, base_spell=0
+  const pseudoSpell: SpellDefinition = {
+    name: 'Powder Special',
+    base_spell: 0,
+    manaCost: 0,
+    display: 'Powder Special',
+    use_atkspd: false,
+    scaling: 'spell',
+    parts: [],
+  }
+
+  const result = evaluateDamagePart(
+    conversions,
+    weapon,
+    powderResult.damages.map(d => [d[0], d[1]] as [number, number]),
+    [...powderResult.present],
+    skillPoints,
+    identifications,
+    pseudoSpell,
+    damMult,
+    true,
+    '0.Powder Special',
+  )
+
+  let normMin = result.totalMin
+  let normMax = result.totalMax
+  let critMin = result.critTotalMin
+  let critMax = result.critTotalMax
+
+  // WynnBuilder: if special has "Damage Boost" (Courage), divide out self-application
+  // because the boost was already included in damMult but shouldn't apply to itself
+  const damageBoostEffect = specialData.weaponEffects.find(e => e.label === 'Damage Boost')
+  if (damageBoostEffect) {
+    const boostDivisor = 1 + damageBoostEffect.values[powerIndex] / 100
+    normMin /= boostDivisor
+    normMax /= boostDivisor
+    critMin /= boostDivisor
+    critMax /= boostDivisor
+  }
+
+  const nonCritAverage = (normMin + normMax) / 2
+  const critAverage = (critMin + critMax) / 2
+
+  // Crit chance from dexterity
+  const critChance = skillPointsToPercentage(skillPoints.dexterity)
+  const average = (1 - critChance) * nonCritAverage + critChance * critAverage
+
+  return { average, critAverage, nonCritAverage }
 }

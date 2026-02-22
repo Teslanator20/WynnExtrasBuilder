@@ -18,6 +18,21 @@ export interface PowderTier {
   specialMax?: number
 }
 
+export interface PowderSpecialEffect {
+  label: string
+  values: number[] // 5 values, one per power level (0-4)
+  suffix?: string // e.g. '%', 'sec', 'blocks'
+}
+
+export interface PowderSpecialFull {
+  weaponName: string
+  weaponEffects: PowderSpecialEffect[]
+  armorName: string
+  armorEffects: PowderSpecialEffect[]
+  armorDescription?: string // flavor text for armor special trigger
+  cap: number // max damage cap
+}
+
 export interface PowderSpecial {
   name: string
   element: Element
@@ -99,6 +114,108 @@ export const POWDER_SPECIALS_ARMOR: PowderSpecial[] = [
 
 // Legacy export (weapon specials for backwards compat)
 export const POWDER_SPECIALS = POWDER_SPECIALS_WEAPON
+
+// Full WynnBuilder powder special data with numeric effects per power level (0-4)
+// Indexed by element order: [earth, thunder, water, fire, air]
+export const POWDER_SPECIAL_DATA: PowderSpecialFull[] = [
+  { // Earth
+    weaponName: 'Quake',
+    weaponEffects: [
+      { label: 'Radius', values: [4.5, 5, 5.5, 6, 6.5], suffix: ' blocks' },
+      { label: 'Damage', values: [240, 280, 320, 360, 400], suffix: '%' },
+    ],
+    armorName: 'Rage',
+    armorEffects: [
+      { label: 'Damage', values: [0.2, 0.4, 0.6, 0.8, 1.0], suffix: '%' },
+    ],
+    armorDescription: '% \u2764 Missing below 75%',
+    cap: 240,
+  },
+  { // Thunder
+    weaponName: 'Chain Lightning',
+    weaponEffects: [
+      { label: 'Chains', values: [5, 6, 7, 8, 9] },
+      { label: 'Damage', values: [200, 225, 250, 275, 300], suffix: '%' },
+    ],
+    armorName: 'Kill Streak',
+    armorEffects: [
+      { label: 'Damage', values: [3, 4.5, 6, 7.5, 9], suffix: '%' },
+      { label: 'Duration', values: [5, 5, 5, 5, 5], suffix: ' sec' },
+    ],
+    armorDescription: 'Mob Killed',
+    cap: 150,
+  },
+  { // Water
+    weaponName: 'Curse',
+    weaponEffects: [
+      { label: 'Duration', values: [4, 4, 4, 4, 4], suffix: ' sec' },
+      { label: 'Damage Boost', values: [10, 12.5, 15, 17.5, 20], suffix: '%' },
+    ],
+    armorName: 'Concentration',
+    armorEffects: [
+      { label: 'Damage', values: [0.05, 0.1, 0.15, 0.2, 0.25] },
+      { label: 'Duration', values: [1, 1, 1, 1, 1], suffix: ' sec' },
+    ],
+    armorDescription: 'Mana Used',
+    cap: 100,
+  },
+  { // Fire
+    weaponName: 'Courage',
+    weaponEffects: [
+      { label: 'Duration', values: [4, 4, 4, 4, 4], suffix: ' sec' },
+      { label: 'Damage', values: [60, 70, 80, 90, 100], suffix: '%' },
+      { label: 'Damage Boost', values: [10, 12.5, 15, 17.5, 20], suffix: '%' },
+    ],
+    armorName: 'Endurance',
+    armorEffects: [
+      { label: 'Damage', values: [2, 3, 4, 5, 6], suffix: '%' },
+      { label: 'Duration', values: [8, 8, 8, 8, 8], suffix: ' sec' },
+    ],
+    armorDescription: 'Hit Taken',
+    cap: 100,
+  },
+  { // Air
+    weaponName: 'Wind Prison',
+    weaponEffects: [
+      { label: 'Duration', values: [3, 3.5, 4, 4.5, 5], suffix: ' sec' },
+      { label: 'Damage Boost', values: [100, 125, 150, 175, 200], suffix: '%' },
+      { label: 'Knockback', values: [8, 12, 16, 20, 24], suffix: ' blocks' },
+    ],
+    armorName: 'Dodge',
+    armorEffects: [
+      { label: 'Damage', values: [2, 3, 4, 5, 6], suffix: '%' },
+      { label: 'Duration', values: [2, 3, 4, 5, 6], suffix: ' sec' },
+    ],
+    armorDescription: 'Near Mobs',
+    cap: 100,
+  },
+]
+
+// Element to POWDER_SPECIAL_DATA index mapping
+const ELEM_TO_SPECIAL_IDX: Record<Element, number> = {
+  earth: 0, thunder: 1, water: 2, fire: 3, air: 4,
+}
+
+/**
+ * Calculate the powder special power index from two powder tiers.
+ * WynnBuilder formula: power_index = (tier1-1) + (tier2-1) - 6
+ * Both powders must be tier 4+ (power >= 3).
+ * Returns 0-4 (power level index) or -1 if invalid.
+ */
+export function getPowderSpecialPowerIndex(tier1: number, tier2: number): number {
+  const p1 = tier1 - 1
+  const p2 = tier2 - 1
+  if (p1 < 3 || p2 < 3) return -1 // Both must be T4+
+  return Math.min(4, Math.max(0, p1 + p2 - 6))
+}
+
+/**
+ * Get the full powder special data for a given element and power index.
+ */
+export function getPowderSpecialForElement(element: Element): PowderSpecialFull | undefined {
+  const idx = ELEM_TO_SPECIAL_IDX[element]
+  return POWDER_SPECIAL_DATA[idx]
+}
 
 export function getPowder(element: Element, tier: number): PowderTier | undefined {
   return POWDER_DATA[element]?.find(p => p.tier === tier)

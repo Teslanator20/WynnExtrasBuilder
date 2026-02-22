@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useBuildStore } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
-import { mergeEquipmentStats } from '../../calc/stats'
+import { mergeEquipmentStats, applyRadianceBoost } from '../../calc/stats'
 import {
   calculateMeleeDamage,
   calculateSpellDamage,
@@ -91,6 +91,10 @@ export function SpellDisplay() {
   const powders = useBuildStore((s) => s.powders)
   const level = useBuildStore((s) => s.level)
   const activeAbilityNodeIds = useBuildStore((s) => s.activeAbilityNodes)
+  const atreeToggles = useBuildStore((s) => s.atreeToggles)
+  const atreeSliders = useBuildStore((s) => s.atreeSliders)
+  const radianceEnabled = useBuildStore((s) => s.radianceEnabled)
+  const divineHonorEnabled = useBuildStore((s) => s.divineHonorEnabled)
   const atreeData = useDataStore((s) => s.atreeData)
   const sets = useDataStore((s) => s.sets) || []
 
@@ -123,13 +127,17 @@ export function SpellDisplay() {
   // Apply atree effects to get modified spells, extra identifications, and multiplier maps
   // Build preScaleStats from base identifications for stat_scaling effects
   const preScaleStats: Record<string, number> = useMemo(
-    () => ({ ...baseStats.identifications }),
-    [baseStats.identifications]
+    () => {
+      const stats = { ...baseStats.identifications }
+      applyRadianceBoost(stats, radianceEnabled, divineHonorEnabled)
+      return stats
+    },
+    [baseStats.identifications, radianceEnabled, divineHonorEnabled]
   )
 
   const { spells: atreeSpells, extraIdentifications, damMult = {}, defMult = {}, healMult = {} } = useMemo(
-    () => applyAtreeEffects(classType, activeNodes, preScaleStats),
-    [classType, activeNodes, preScaleStats]
+    () => applyAtreeEffects(classType, activeNodes, preScaleStats, atreeToggles, atreeSliders),
+    [classType, activeNodes, preScaleStats, atreeToggles, atreeSliders]
   )
 
   // Full stats with EHP using effective skill points, weapon class defense, and atree defMult

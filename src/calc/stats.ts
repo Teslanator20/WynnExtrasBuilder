@@ -95,6 +95,64 @@ export function getBaseHealth(level: number): number {
   return 5 * clamped + 5
 }
 
+// Radiance/Divine Honor affected stat names (WynnBuilder builder_graph.js lines 904-923)
+const RADIANCE_AFFECTED = new Set([
+  'fDef', 'wDef', 'aDef', 'tDef', 'eDef',
+  'hprPct', 'mr', 'sdPct', 'mdPct', 'ls', 'ms',
+  'ref', 'thorns', 'expd', 'spd', 'atkTier', 'poison', 'hpBonus', 'spRegen', 'eSteal',
+  'hprRaw', 'sdRaw', 'mdRaw',
+  'fDamPct', 'wDamPct', 'aDamPct', 'tDamPct', 'eDamPct',
+  'fDefPct', 'wDefPct', 'aDefPct', 'tDefPct', 'eDefPct',
+  'spPct1', 'spRaw1', 'spPct2', 'spRaw2', 'spPct3', 'spRaw3', 'spPct4', 'spRaw4',
+  'rSdRaw', 'sprint', 'sprintReg', 'jh',
+  'eMdPct', 'eMdRaw', 'eSdPct', 'eSdRaw', 'eDamRaw',
+  'tMdPct', 'tMdRaw', 'tSdPct', 'tSdRaw', 'tDamRaw',
+  'wMdPct', 'wMdRaw', 'wSdPct', 'wSdRaw', 'wDamRaw',
+  'fMdPct', 'fMdRaw', 'fSdPct', 'fSdRaw', 'fDamRaw',
+  'aMdPct', 'aMdRaw', 'aSdPct', 'aSdRaw', 'aDamRaw',
+  'nMdPct', 'nMdRaw', 'nSdPct', 'nSdRaw', 'nDamPct', 'nDamRaw',
+  'damPct', 'damRaw',
+  'rMdPct', 'rMdRaw', 'rSdPct', 'rDamPct', 'rDamRaw',
+  'critDamPct',
+  'healPct', 'kb', 'weakenEnemy', 'slowEnemy', 'rDefPct',
+])
+
+// WynnBuilder reversed IDs: negative values are beneficial
+const REVERSED_IDS = new Set(['spPct1', 'spRaw1', 'spPct2', 'spRaw2', 'spPct3', 'spRaw3', 'spPct4', 'spRaw4'])
+
+/**
+ * Apply Radiance (+20%) and/or Divine Honor (+10%) boosts to stat identifications.
+ * Modifies values in-place. Only boosts positive values (or negative for reversed IDs).
+ * WynnBuilder: builder_graph.js lines 929-967
+ */
+export function applyRadianceBoost(
+  identifications: Record<string, number>,
+  radiance: boolean,
+  divineHonor: boolean,
+): void {
+  let boost = 1
+  if (radiance) boost += 0.2
+  if (divineHonor) boost += 0.1
+  if (boost === 1) return
+
+  for (const stat of RADIANCE_AFFECTED) {
+    const val = identifications[stat]
+    if (val === undefined || val === 0) continue
+
+    if (REVERSED_IDS.has(stat)) {
+      // Reversed: boost negative values (cost reduction)
+      if (val < 0) {
+        identifications[stat] = Math.floor(val * boost)
+      }
+    } else {
+      // Normal: boost positive values
+      if (val > 0) {
+        identifications[stat] = Math.floor(val * boost)
+      }
+    }
+  }
+}
+
 // Class defense values from WynnBuilder: classDefenseMultipliers
 // defMult = (2 - classDef), so shaman gets 1.40x EHP, archer 1.30x, mage 1.20x, warrior/assassin 1.0x
 const CLASS_DEFENSE_VALUES: Record<string, number> = {
@@ -177,15 +235,17 @@ export function mergeEquipmentStats(
       if (!powderData) continue
 
       // Armor powders add defense to this element and subtract from previous element in ETWFA cycle
+      // WynnBuilder: crafted armor/accessory powder slots apply at 2× defense (craft.js:202-213)
       if (item.category === 'armor') {
+        const defMul = item.isCrafted ? 2 : 1
         const defKey = `${powder.element}Defense` as keyof MergedStats
         const prevElem = POWDER_PREV_ELEMENT[powder.element]
         const prevDefKey = `${prevElem}Defense` as keyof MergedStats
         if (typeof stats[defKey] === 'number') {
-          (stats[defKey] as number) += powderData.defense
+          (stats[defKey] as number) += powderData.defense * defMul
         }
         if (typeof stats[prevDefKey] === 'number') {
-          (stats[prevDefKey] as number) -= powderData.defMinus
+          (stats[prevDefKey] as number) -= powderData.defMinus * defMul
         }
       }
     }
@@ -325,9 +385,11 @@ export function getTotalAssignedPoints(skillPoints: SkillPoints): number {
   return Object.values(skillPoints).reduce((sum, v) => sum + v, 0)
 }
 
-// Max assignable skill points
+// Max assignable skill points — exact WynnBuilder formula from build_utils.js:31-39
 export function getMaxSkillPoints(level: number): number {
-  return Math.min(200, level + 94) // at level 106 = 200
+  if (level < 1) return 0
+  if (level >= 101) return 200
+  return (level - 1) * 2
 }
 
 // Element to defense stat key mapping

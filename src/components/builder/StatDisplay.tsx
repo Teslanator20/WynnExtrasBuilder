@@ -1,13 +1,14 @@
 import { useMemo } from 'react'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
-import { mergeEquipmentStats, getStatDisplayName } from '../../calc/stats'
+import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost } from '../../calc/stats'
 import { applyAtreeEffects } from '../../calc/atreeEffects'
 import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
 import type { Element } from '../../data/items'
 import type { AbilityNode } from '../../data/atree'
-import { POWDER_DATA, POWDER_SPECIALS_WEAPON, POWDER_SPECIALS_ARMOR } from '../../data/powders'
+import { getPowderSpecialPowerIndex, getPowderSpecialForElement } from '../../data/powders'
+import { getAdjustedAttackSpeedMultiplier, calculatePowderSpecialDamage } from '../../calc/damage'
 
 interface DefenseStat {
   element: Element
@@ -27,11 +28,15 @@ const DEFENSE_STATS: DefenseStat[] = [
 interface ActiveSpecial {
   element: Element
   slot: EquipmentSlot
-  specialMin: number
-  specialMax: number
+  powerIndex: number // 0-4: index into powder special effects arrays
   isWeapon: boolean
 }
 
+/**
+ * Find active powder specials.
+ * WynnBuilder: requires 2+ powders of same element, both tier 4+.
+ * Power index = (tier1-1) + (tier2-1) - 6 (uses two highest tiers).
+ */
 function getActiveSpecials(powders: Record<EquipmentSlot, PowderAssignment[]>): ActiveSpecial[] {
   const actives: ActiveSpecial[] = []
   for (const slot of EQUIPMENT_SLOTS) {
@@ -43,14 +48,14 @@ function getActiveSpecials(powders: Record<EquipmentSlot, PowderAssignment[]>): 
     }
     for (const [element, ps] of Object.entries(byElement) as [Element, PowderAssignment[]][]) {
       if (ps.length < 2) continue
-      // Use the lowest tier among the triggering pair for damage values
-      const minTier = Math.min(...ps.map(p => p.tier))
-      const powderData = POWDER_DATA[element]?.find(d => d.tier === minTier)
+      // Sort descending by tier, take top 2
+      const sorted = ps.map(p => p.tier).sort((a, b) => b - a)
+      const powerIdx = getPowderSpecialPowerIndex(sorted[0], sorted[1])
+      if (powerIdx < 0) continue // Both must be T4+
       actives.push({
         element,
         slot,
-        specialMin: powderData?.specialMin ?? 0,
-        specialMax: powderData?.specialMax ?? 0,
+        powerIndex: powerIdx,
         isWeapon: slot === 'weapon',
       })
     }
@@ -116,6 +121,10 @@ export function StatDisplay() {
 
   const classType = useBuildStore((s) => s.classType)
   const activeAbilityNodeIds = useBuildStore((s) => s.activeAbilityNodes)
+  const atreeToggles = useBuildStore((s) => s.atreeToggles)
+  const atreeSliders = useBuildStore((s) => s.atreeSliders)
+  const radianceEnabled = useBuildStore((s) => s.radianceEnabled)
+  const divineHonorEnabled = useBuildStore((s) => s.divineHonorEnabled)
   const atreeData = useDataStore((s) => s.atreeData)
 
   const weapon = equipment.weapon
@@ -136,24 +145,49 @@ export function StatDisplay() {
     agility: skillPoints.agility + baseStats.skillBonuses.agility + guildTomeSP.agility,
   }), [skillPoints, baseStats.skillBonuses, guildTomeSP])
 
-  // Resolve active ability nodes and compute defMult from atree
-  const atreeDefMult = useMemo(() => {
+  // Resolve active ability nodes and compute defMult/damMult/extraIDs from atree
+  const atreeResults = useMemo(() => {
     const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
     const nodes = atreeData[classKey] || []
     const nodeById = new Map(nodes.map((n: AbilityNode) => [n.id, n]))
     const activeNodes = activeAbilityNodeIds.map(id => nodeById.get(id)).filter(Boolean) as AbilityNode[]
     const preScaleStats: Record<string, number> = { ...baseStats.identifications }
-    const { defMult } = applyAtreeEffects(classType, activeNodes, preScaleStats)
-    return defMult
-  }, [classType, activeAbilityNodeIds, atreeData, baseStats.identifications])
+    applyRadianceBoost(preScaleStats, radianceEnabled, divineHonorEnabled)
+    return applyAtreeEffects(classType, activeNodes, preScaleStats, atreeToggles, atreeSliders)
+  }, [classType, activeAbilityNodeIds, atreeData, baseStats.identifications, atreeToggles, atreeSliders, radianceEnabled, divineHonorEnabled])
 
   // Full stats with EHP computed using effective skill points and atree defMult
   const stats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, atreeDefMult, sets),
-    [equipment, powders, level, effectiveSP, weaponType, atreeDefMult, sets]
+    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, atreeResults.defMult, sets),
+    [equipment, powders, level, effectiveSP, weaponType, atreeResults.defMult, sets]
   )
 
+  // Merge atree extra identifications into equipment stats (needed for powder special damage)
+  const mergedIdentifications = useMemo(() => {
+    const merged = { ...stats.identifications }
+    for (const [key, val] of Object.entries(atreeResults.extraIdentifications || {})) {
+      merged[key] = (merged[key] || 0) + val
+    }
+    return merged
+  }, [stats.identifications, atreeResults.extraIdentifications])
+
   const activeSpecials = useMemo(() => getActiveSpecials(powders), [powders])
+
+  // Compute powder special instant damage for weapon specials (Quake, Chain Lightning, Courage)
+  const weaponSpecialDamages = useMemo(() => {
+    if (!weapon) return new Map<number, ReturnType<typeof calculatePowderSpecialDamage>>()
+    const results = new Map<number, ReturnType<typeof calculatePowderSpecialDamage>>()
+    for (let i = 0; i < activeSpecials.length; i++) {
+      const s = activeSpecials[i]
+      if (!s.isWeapon) continue
+      const dmg = calculatePowderSpecialDamage(
+        weapon, effectiveSP, mergedIdentifications, powders.weapon,
+        s.element, s.powerIndex, atreeResults.damMult,
+      )
+      if (dmg) results.set(i, dmg)
+    }
+    return results
+  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, activeSpecials, atreeResults.damMult])
 
   const minEhp = useMemo(() => {
     const ehps = [stats.ehpEarth, stats.ehpThunder, stats.ehpWater, stats.ehpFire, stats.ehpAir]
@@ -195,8 +229,39 @@ export function StatDisplay() {
       })
   }, [equipment])
 
+  const setRadiance = useBuildStore((s) => s.setRadiance)
+  const setDivineHonor = useBuildStore((s) => s.setDivineHonor)
+
   return (
     <div className="flex flex-col gap-3">
+      {/* Radiance / Divine Honor toggles */}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setRadiance(!radianceEnabled)}
+          className="flex-1 text-[10px] px-2 py-1 rounded cursor-pointer transition-all text-center"
+          style={{
+            background: radianceEnabled ? 'rgba(255,200,80,0.15)' : 'rgba(255,255,255,0.03)',
+            border: radianceEnabled ? '1px solid rgba(255,200,80,0.4)' : '1px solid rgba(255,255,255,0.08)',
+            color: radianceEnabled ? '#FFCC55' : '#666',
+          }}
+        >
+          Radiance +20%
+        </button>
+        <button
+          type="button"
+          onClick={() => setDivineHonor(!divineHonorEnabled)}
+          className="flex-1 text-[10px] px-2 py-1 rounded cursor-pointer transition-all text-center"
+          style={{
+            background: divineHonorEnabled ? 'rgba(180,140,255,0.15)' : 'rgba(255,255,255,0.03)',
+            border: divineHonorEnabled ? '1px solid rgba(180,140,255,0.4)' : '1px solid rgba(255,255,255,0.08)',
+            color: divineHonorEnabled ? '#B88CFF' : '#666',
+          }}
+        >
+          Divine Honor +10%
+        </button>
+      </div>
+
       {/* Health + EHP */}
       <GlassCard padding="sm">
         <div className="flex items-center justify-between">
@@ -277,24 +342,51 @@ export function StatDisplay() {
       {activeSpecials.length > 0 && (
         <GlassCard padding="sm">
           <div className="text-xs text-text-muted uppercase tracking-wider mb-2">Powder Specials</div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             {activeSpecials.map((s, i) => {
-              const special = (s.isWeapon ? POWDER_SPECIALS_WEAPON : POWDER_SPECIALS_ARMOR).find(p => p.element === s.element)
+              const specialData = getPowderSpecialForElement(s.element)
+              if (!specialData) return null
               const color = ELEMENT_COLORS[s.element]
-              const hasRange = s.specialMin > 0 || s.specialMax > 0
+              const name = s.isWeapon ? specialData.weaponName : specialData.armorName
+              const effects = s.isWeapon ? specialData.weaponEffects : specialData.armorEffects
+              const pi = s.powerIndex
               return (
                 <div key={i} className="flex items-start gap-2">
                   <span className="w-[3px] self-stretch rounded-full shrink-0 mt-0.5" style={{ backgroundColor: color }} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium" style={{ color }}>{special?.name ?? s.element}</span>
-                      {hasRange && (
-                        <span className="text-[10px] font-mono text-text-muted shrink-0">
-                          {s.specialMin}-{s.specialMax}
+                    <span className="text-xs font-medium" style={{ color }}>{name}</span>
+                    {effects.map((eff) => (
+                      <div key={eff.label} className="flex items-center justify-between">
+                        <span className="text-[10px] text-text-dim">{eff.label}</span>
+                        <span className="text-[10px] font-mono text-text-secondary">
+                          {eff.values[pi]}{eff.suffix || ''}
                         </span>
-                      )}
-                    </div>
-                    <span className="text-[10px] text-text-dim block truncate">{special?.description}</span>
+                      </div>
+                    ))}
+                    {/* Instant damage for weapon specials (Quake, Chain Lightning, Courage) */}
+                    {(() => {
+                      const dmg = weaponSpecialDamages.get(i)
+                      if (!dmg) return null
+                      return (
+                        <div className="mt-1 pt-1 border-t border-white/5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] text-text-dim">Average</span>
+                            <span className="text-[10px] font-mono text-yellow-300">{dmg.average.toFixed(0)}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] text-text-dim">Non-Crit Avg</span>
+                            <span className="text-[10px] font-mono text-text-secondary">{dmg.nonCritAverage.toFixed(0)}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] text-text-dim">Crit Average</span>
+                            <span className="text-[10px] font-mono text-yellow-400">{dmg.critAverage.toFixed(0)}</span>
+                          </div>
+                        </div>
+                      )
+                    })()}
+                    {!s.isWeapon && specialData.armorDescription && (
+                      <span className="text-[10px] text-text-dim block">{specialData.armorDescription}</span>
+                    )}
                   </div>
                 </div>
               )
@@ -319,30 +411,63 @@ export function StatDisplay() {
               const suffix = isRaw ? '' : '%'
               const hasRange = min !== max
 
+              // Compute derived stats for life steal and mana steal
+              const derivedLines: { label: string; value: string }[] = []
+              if (name === 'lifeSteal' && max !== 0 && weapon) {
+                const atkTier = stats.identifications?.rawAttackSpeed ?? 0
+                const speedMult = getAdjustedAttackSpeedMultiplier(weapon.attackSpeed || 'normal', atkTier)
+                // Effective LS = EHP/HP * ls (WynnBuilder: defenseStats[1][0]/defenseStats[0] * ls)
+                const effectiveLS = stats.health > 0 ? Math.round(stats.ehp / stats.health * max) : 0
+                derivedLines.push({ label: '\u279C Effective LS', value: `${effectiveLS}/3s` })
+                // Life per hit = ls / 3 / baseDamageMultiplier[adjAtkSpd]
+                const lifePerHit = Math.round(max / 3.0 / speedMult)
+                derivedLines.push({ label: '\u279C Life per hit', value: `${lifePerHit}` })
+              }
+              if (name === 'manaSteal' && max !== 0 && weapon) {
+                const atkTier = stats.identifications?.rawAttackSpeed ?? 0
+                const speedMult = getAdjustedAttackSpeedMultiplier(weapon.attackSpeed || 'normal', atkTier)
+                // Mana per hit = ms / 3 / baseDamageMultiplier[adjAtkSpd]
+                const manaPerHit = Math.round(max / 3.0 / speedMult * 10) / 10
+                derivedLines.push({ label: '\u279C Mana per hit', value: `${manaPerHit}` })
+              }
+
               return (
-                <div key={name} className="flex items-center justify-between py-0.5">
-                  <span className="text-xs text-text-secondary truncate mr-2">
-                    {displayName}
-                  </span>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {hasRange && (
-                      <span
-                        className="text-[10px] font-mono"
-                        style={{ color: 'var(--color-text-dim)' }}
-                      >
-                        {min > 0 ? '+' : ''}{min}{suffix}
-                      </span>
-                    )}
-                    {hasRange && (
-                      <span className="text-[10px] text-text-dim">~</span>
-                    )}
-                    <span
-                      className="text-xs font-mono font-semibold"
-                      style={{ color: isGood ? '#55FF55' : '#FF5555' }}
-                    >
-                      {max > 0 ? '+' : ''}{max}{suffix}
+                <div key={name}>
+                  <div className="flex items-center justify-between py-0.5">
+                    <span className="text-xs text-text-secondary truncate mr-2">
+                      {displayName}
                     </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {hasRange && (
+                        <span
+                          className="text-[10px] font-mono"
+                          style={{ color: 'var(--color-text-dim)' }}
+                        >
+                          {min > 0 ? '+' : ''}{min}{suffix}
+                        </span>
+                      )}
+                      {hasRange && (
+                        <span className="text-[10px] text-text-dim">~</span>
+                      )}
+                      <span
+                        className="text-xs font-mono font-semibold"
+                        style={{ color: isGood ? '#55FF55' : '#FF5555' }}
+                      >
+                        {max > 0 ? '+' : ''}{max}{suffix}
+                      </span>
+                    </div>
                   </div>
+                  {derivedLines.map((d) => (
+                    <div key={d.label} className="flex items-center justify-between py-0.5 pl-2">
+                      <span className="text-[10px] text-text-dim truncate mr-2">{d.label}</span>
+                      <span
+                        className="text-[10px] font-mono font-semibold"
+                        style={{ color: isGood ? '#55FF55' : '#FF5555' }}
+                      >
+                        {d.value}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               )
             })}
