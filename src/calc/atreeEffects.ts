@@ -27,6 +27,8 @@ interface MutableSpell {
   base_spell: number
   display: string
   manaCost: number
+  use_atkspd?: boolean
+  scaling?: 'melee' | 'spell'
   parts: MutableSpellPart[]
 }
 
@@ -133,9 +135,25 @@ function makeDefaultPart(name: string, type: 'damage' | 'heal' | 'total' = 'dama
     multipliers: [0, 0, 0, 0, 0, 0],
     power: 0,
     hits: {},
-    use_str: false,
+    use_str: true, // WynnBuilder default is true
     display: true,
   }
+}
+
+/**
+ * Infer part type from data fields (matching WynnBuilder behavior).
+ * WynnBuilder determines type by which key is present:
+ *   multipliers → damage, power → heal, hits → total
+ * An explicit `type` field takes priority.
+ */
+function inferPartType(p: { type?: string; multipliers?: unknown; hits?: unknown; power?: unknown }): 'damage' | 'heal' | 'total' {
+  if (p.type === 'heal') return 'heal'
+  if (p.type === 'total') return 'total'
+  if (p.type === 'damage') return 'damage'
+  // Infer from fields
+  if (p.hits && !p.multipliers) return 'total'
+  if (typeof p.power === 'number' && !p.multipliers) return 'heal'
+  return 'damage'
 }
 
 /**
@@ -239,6 +257,8 @@ function spellDefToMutable(def: SpellDefinition): MutableSpell {
     base_spell: def.base_spell,
     display: def.display,
     manaCost: def.manaCost,
+    use_atkspd: def.use_atkspd,
+    scaling: def.scaling,
     parts: def.parts.map(p => ({
       name: p.name,
       type: (p.type || 'damage') as 'damage' | 'heal' | 'total',
@@ -280,6 +300,8 @@ function mutableToSpellDef(spell: MutableSpell): SpellDefinition {
     base_spell: spell.base_spell,
     display: spell.display,
     manaCost: spell.manaCost,
+    use_atkspd: spell.use_atkspd,
+    scaling: spell.scaling,
     parts,
   }
 }
@@ -303,10 +325,12 @@ function processReplaceSpell(
   const existing = spells.get(bs)
 
   if (existing) {
-    // Merge: overwrite name/display/cost if provided
+    // Merge: overwrite name/display/cost/scaling if provided
     if (effect.name && typeof effect.name === 'string') existing.name = effect.name
     if (effect.display && typeof effect.display === 'string') existing.display = effect.display
     if (typeof effect.cost === 'number') existing.manaCost = effect.cost
+    if (typeof (effect as Record<string, unknown>).use_atkspd === 'boolean') existing.use_atkspd = (effect as Record<string, unknown>).use_atkspd as boolean
+    if (typeof (effect as Record<string, unknown>).scaling === 'string') existing.scaling = (effect as Record<string, unknown>).scaling as 'melee' | 'spell'
   }
 
   // Build new parts from the effect
@@ -314,11 +338,14 @@ function processReplaceSpell(
   if (!effectParts || !Array.isArray(effectParts)) {
     // No parts to replace - if spell doesn't exist yet, create an empty one
     if (!existing) {
+      const eff = effect as Record<string, unknown>
       spells.set(bs, {
         name: (typeof effect.name === 'string' ? effect.name : '') || `Spell ${bs}`,
         base_spell: bs,
         display: (typeof effect.display === 'string' ? effect.display : '') || 'Total Damage',
         manaCost: typeof effect.cost === 'number' ? effect.cost : 0,
+        use_atkspd: typeof eff.use_atkspd === 'boolean' ? eff.use_atkspd : undefined,
+        scaling: typeof eff.scaling === 'string' ? eff.scaling as 'melee' | 'spell' : undefined,
         parts: [],
       })
     }
@@ -327,7 +354,7 @@ function processReplaceSpell(
 
   const newParts: MutableSpellPart[] = []
   for (const p of effectParts) {
-    const partType = (p.type === 'heal' || p.type === 'total') ? p.type : 'damage'
+    const partType = inferPartType(p as { type?: string; multipliers?: unknown; hits?: unknown; power?: unknown })
     const part = makeDefaultPart(p.name, partType)
 
     if (p.multipliers) {
@@ -341,6 +368,9 @@ function processReplaceSpell(
     }
     if (p.use_str !== undefined) {
       part.use_str = !!p.use_str
+    }
+    if ((p as Record<string, unknown>).display === false) {
+      part.display = false
     }
 
     newParts.push(part)
@@ -360,11 +390,14 @@ function processReplaceSpell(
     }
   } else {
     // Create new spell entry
+    const eff = effect as Record<string, unknown>
     spells.set(bs, {
       name: (typeof effect.name === 'string' ? effect.name : '') || `Spell ${bs}`,
       base_spell: bs,
       display: (typeof effect.display === 'string' ? effect.display : '') || 'Total Damage',
       manaCost: typeof effect.cost === 'number' ? effect.cost : 0,
+      use_atkspd: typeof eff.use_atkspd === 'boolean' ? eff.use_atkspd : undefined,
+      scaling: typeof eff.scaling === 'string' ? eff.scaling as 'melee' | 'spell' : undefined,
       parts: newParts,
     })
   }
@@ -428,8 +461,9 @@ function processAddSpellProp(
 
   if (matchingParts.length === 0) {
     if (behavior === 'merge') {
-      // Create a new part
-      const newPart = makeDefaultPart(targetPart)
+      // Create a new part — infer type from fields
+      const inferredType = hits && !mults ? 'total' : power !== undefined && !mults ? 'heal' : 'damage'
+      const newPart = makeDefaultPart(targetPart, inferredType)
       if (mults) newPart.multipliers = [...mults] as [number, number, number, number, number, number]
       if (power !== undefined) newPart.power = power
       if (hits) newPart.hits = { ...hits }

@@ -462,11 +462,18 @@ export function calculateSpellCost(
   classType: string,
   skillPoints: SkillPoints,
   identifications: Record<string, number>,
+  baseCostOverride?: number,
 ): number {
-  const baseCosts = BASE_SPELL_COSTS[classType]
-  if (!baseCosts) return 0
-  const baseCost = baseCosts[spellIndex - 1]
-  if (baseCost === undefined) return 0
+  // Use atree-provided base cost if available, otherwise fall back to hardcoded table
+  let baseCost: number
+  if (baseCostOverride !== undefined && baseCostOverride > 0) {
+    baseCost = baseCostOverride
+  } else {
+    const baseCosts = BASE_SPELL_COSTS[classType]
+    if (!baseCosts) return 0
+    baseCost = baseCosts[spellIndex - 1]
+    if (baseCost === undefined) return 0
+  }
 
   // Intelligence-based cost reduction
   // WynnBuilder formula: intel scales spell cost with factor 0.5/skpToPct(150)
@@ -492,56 +499,116 @@ export function calculateSpellCost(
 
 // Spell definitions per class - base spells from WynnBuilder's atree default_spells
 // These are the base spells before ability tree modifications
+// Spell definitions per class — base spells from WynnBuilder's atree default_spells.
+// Each spell has a damage part and a 'Total Damage' total part (matching WynnBuilder structure).
+// These are the fallback before ability tree modifications replace them.
 export const CLASS_SPELLS: Record<string, SpellDefinition[]> = {
   warrior: [
-    { name: 'Bash', base_spell: 1, manaCost: 0, display: 'Total Damage',
-      parts: [{ name: 'Bash', type: 'damage', multipliers: [130, 0, 0, 0, 0, 0] }] },
-    { name: 'Charge', base_spell: 2, manaCost: 2, display: 'Total Damage',
-      parts: [{ name: 'Charge', type: 'damage', multipliers: [150, 0, 0, 0, 0, 0] }] },
-    { name: 'Uppercut', base_spell: 3, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Uppercut', type: 'damage', multipliers: [300, 0, 0, 0, 0, 0] }] },
-    { name: 'War Scream', base_spell: 4, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'War Scream', type: 'damage', multipliers: [50, 0, 0, 0, 0, 0] }] },
+    { name: 'Bash', base_spell: 1, manaCost: 6, display: 'Total Damage',
+      parts: [
+        { name: 'Bash', type: 'damage', multipliers: [130, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Bash': 1 } },
+      ] },
+    { name: 'Charge', base_spell: 2, manaCost: 4, display: 'Total Damage',
+      parts: [
+        { name: 'Charge', type: 'damage', multipliers: [150, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Charge': 1 } },
+      ] },
+    { name: 'Uppercut', base_spell: 3, manaCost: 9, display: 'Total Damage',
+      parts: [
+        { name: 'Uppercut', type: 'damage', multipliers: [300, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Uppercut': 1 } },
+      ] },
+    { name: 'War Scream', base_spell: 4, manaCost: 6, display: 'Total Damage',
+      parts: [
+        { name: 'War Scream', type: 'damage', multipliers: [50, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'War Scream': 1 } },
+      ] },
   ],
   archer: [
-    { name: 'Arrow Storm', base_spell: 1, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Arrow Storm', type: 'damage', multipliers: [400, 0, 0, 0, 0, 0] }] },
+    { name: 'Arrow Storm', base_spell: 1, manaCost: 6, display: 'Total Damage',
+      parts: [
+        { name: 'Arrow Storm', type: 'damage', multipliers: [400, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Arrow Storm': 1 } },
+      ] },
     { name: 'Escape', base_spell: 2, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Escape', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] }] },
-    { name: 'Arrow Bomb', base_spell: 3, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Arrow Bomb', type: 'damage', multipliers: [160, 0, 0, 0, 20, 0] }] },
-    { name: 'Arrow Shield', base_spell: 4, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Arrow Shield', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] }] },
+      parts: [
+        { name: 'Escape', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Escape': 1 } },
+      ] },
+    { name: 'Arrow Bomb', base_spell: 3, manaCost: 8, display: 'Total Damage',
+      parts: [
+        { name: 'Arrow Bomb', type: 'damage', multipliers: [160, 0, 0, 0, 20, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Arrow Bomb': 1 } },
+      ] },
+    { name: 'Arrow Shield', base_spell: 4, manaCost: 8, display: 'Total Damage',
+      parts: [
+        { name: 'Arrow Shield', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Arrow Shield': 1 } },
+      ] },
   ],
   mage: [
-    { name: 'Heal', base_spell: 1, manaCost: 4, display: 'Total Heal',
-      parts: [{ name: 'Heal', type: 'damage', multipliers: [0, 0, 0, 0, 0, 0] }] },
+    { name: 'Heal', base_spell: 1, manaCost: 8, display: 'Total Heal',
+      parts: [
+        { name: 'Heal', type: 'heal', power: 0.12 },
+        { name: 'Total Heal', type: 'total', hits: { 'Heal': 1 } },
+      ] },
     { name: 'Teleport', base_spell: 2, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Teleport', type: 'damage', multipliers: [150, 0, 0, 0, 0, 0] }] },
-    { name: 'Meteor', base_spell: 3, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Meteor', type: 'damage', multipliers: [500, 0, 0, 0, 0, 0] }] },
-    { name: 'Ice Snake', base_spell: 4, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Ice Snake', type: 'damage', multipliers: [70, 0, 0, 30, 0, 0] }] },
+      parts: [
+        { name: 'Teleport', type: 'damage', multipliers: [150, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Teleport': 1 } },
+      ] },
+    { name: 'Meteor', base_spell: 3, manaCost: 8, display: 'Total Damage',
+      parts: [
+        { name: 'Meteor', type: 'damage', multipliers: [500, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Meteor': 1 } },
+      ] },
+    { name: 'Ice Snake', base_spell: 4, manaCost: 4, display: 'Total Damage',
+      parts: [
+        { name: 'Ice Snake', type: 'damage', multipliers: [70, 0, 0, 30, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Ice Snake': 1 } },
+      ] },
   ],
   assassin: [
-    { name: 'Spin Attack', base_spell: 1, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Spin Attack', type: 'damage', multipliers: [150, 0, 0, 0, 0, 0] }] },
-    { name: 'Vanish', base_spell: 2, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Vanish', type: 'damage', multipliers: [0, 0, 0, 0, 0, 0] }] },
-    { name: 'Multihit', base_spell: 3, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Multihit', type: 'damage', multipliers: [300, 0, 0, 0, 0, 0] }] },
-    { name: 'Smoke Bomb', base_spell: 4, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Smoke Bomb', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] }] },
+    { name: 'Spin Attack', base_spell: 1, manaCost: 6, display: 'Total Damage',
+      parts: [
+        { name: 'Spin Attack', type: 'damage', multipliers: [150, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Spin Attack': 1 } },
+      ] },
+    { name: 'Vanish', base_spell: 2, manaCost: 2, display: '',
+      parts: [] },
+    { name: 'Multihit', base_spell: 3, manaCost: 8, display: 'Total Damage',
+      parts: [
+        { name: 'Multihit', type: 'damage', multipliers: [300, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Multihit': 1 } },
+      ] },
+    { name: 'Smoke Bomb', base_spell: 4, manaCost: 8, display: 'Total Damage',
+      parts: [
+        { name: 'Smoke Bomb', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Smoke Bomb': 1 } },
+      ] },
   ],
   shaman: [
     { name: 'Totem', base_spell: 1, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Totem', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] }] },
+      parts: [
+        { name: 'Totem', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Totem': 1 } },
+      ] },
     { name: 'Haul', base_spell: 2, manaCost: 3, display: 'Total Damage',
-      parts: [{ name: 'Haul', type: 'damage', multipliers: [150, 0, 0, 0, 0, 0] }] },
+      parts: [
+        { name: 'Haul', type: 'damage', multipliers: [150, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Haul': 1 } },
+      ] },
     { name: 'Aura', base_spell: 3, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Aura', type: 'damage', multipliers: [200, 0, 0, 0, 0, 0] }] },
+      parts: [
+        { name: 'Aura', type: 'damage', multipliers: [200, 0, 0, 0, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Aura': 1 } },
+      ] },
     { name: 'Uproot', base_spell: 4, manaCost: 4, display: 'Total Damage',
-      parts: [{ name: 'Uproot', type: 'damage', multipliers: [50, 0, 0, 100, 0, 0] }] },
+      parts: [
+        { name: 'Uproot', type: 'damage', multipliers: [50, 0, 0, 100, 0, 0] },
+        { name: 'Total Damage', type: 'total', hits: { 'Uproot': 1 } },
+      ] },
   ],
 }
 

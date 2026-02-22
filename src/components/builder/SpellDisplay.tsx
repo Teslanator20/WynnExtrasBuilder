@@ -162,7 +162,7 @@ export function SpellDisplay() {
 
   const spellCosts = useMemo(() => {
     return spells.map((spell) =>
-      calculateSpellCost(spell.base_spell, classType, effectiveSP, mergedIdentifications)
+      calculateSpellCost(spell.base_spell, classType, effectiveSP, mergedIdentifications, spell.manaCost || undefined)
     )
   }, [spells, classType, effectiveSP, mergedIdentifications])
 
