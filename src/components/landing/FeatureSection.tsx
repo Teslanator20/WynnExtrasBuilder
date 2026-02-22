@@ -38,11 +38,11 @@ export function FeatureSection({
       }}
     >
       <div
-        className="max-w-7xl mx-auto px-8 py-36"
+        className="max-w-[1600px] mx-auto px-8 py-36"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(2, 1fr)',
-          gap: '6rem',
+          gridTemplateColumns: reverse ? '1.5fr 1fr' : '1fr 1.5fr',
+          gap: 'clamp(3rem, 5vw, 8rem)',
           alignItems: 'center',
         }}
       >
