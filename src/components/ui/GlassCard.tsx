@@ -1,9 +1,11 @@
 import { type ReactNode } from "react";
+import type React from "react";
 import { motion } from "framer-motion";
 
 interface GlassCardProps {
   children: ReactNode;
   className?: string;
+  style?: React.CSSProperties;
   glow?: "none" | "subtle" | "medium" | "strong";
   hoverable?: boolean;
   padding?: "sm" | "md" | "lg";
@@ -26,6 +28,7 @@ const glowMap = {
 export function GlassCard({
   children,
   className = "",
+  style,
   glow = "none",
   hoverable = false,
   padding = "md",
@@ -39,6 +42,7 @@ export function GlassCard({
         className={baseClasses}
         style={{
           boxShadow: glow !== "none" ? glowMap[glow] : "none",
+          ...style,
         }}
         whileHover={{
           scale: 1.01,
@@ -57,6 +61,7 @@ export function GlassCard({
       className={baseClasses}
       style={{
         boxShadow: glow !== "none" ? glowMap[glow] : undefined,
+        ...style,
       }}
     >
       {children}

@@ -410,11 +410,10 @@ export function LibraryPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
               >
-              <GlassCard padding="sm" hoverable>
+              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
                 <div
-                  className={`flex items-center gap-4 cursor-pointer rounded-lg transition-colors ${isSelected ? 'ring-1 ring-glow-purple/40' : ''}`}
+                  className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors"
                   onClick={() => toggleSelect(build.id)}
-                  style={isSelected ? { background: 'rgba(124,92,255,0.06)' } : undefined}
                 >
                   <div
                     className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
@@ -500,10 +499,10 @@ export function LibraryPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.24 + i * 0.05, ease: 'easeOut' }}
               >
-              <GlassCard padding="sm">
+              <GlassCard padding="sm" style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
                 <div
-                  className={`flex items-center gap-3 cursor-pointer rounded-lg transition-colors ${isSelected ? 'ring-1 ring-glow-purple/40' : ''}`}
-                  style={{ borderLeft: `3px solid ${color}`, paddingLeft: '10px', ...(isSelected ? { background: 'rgba(124,92,255,0.06)' } : {}) }}
+                  className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors"
+                  style={{ borderLeft: `3px solid ${color}`, paddingLeft: '10px' }}
                   onClick={() => toggleSelect(item.name)}
                 >
                   <div className="flex-1 min-w-0">
@@ -577,11 +576,10 @@ export function LibraryPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
               >
-              <GlassCard padding="sm" hoverable>
+              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
                 <div
-                  className={`flex items-center gap-4 cursor-pointer rounded-lg transition-colors ${isSelected ? 'ring-1 ring-glow-purple/40' : ''}`}
+                  className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors"
                   onClick={() => toggleSelect(key)}
-                  style={isSelected ? { background: 'rgba(124,92,255,0.06)' } : undefined}
                 >
                   <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
                     <CraftingIcon />
