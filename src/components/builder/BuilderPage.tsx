@@ -47,7 +47,8 @@ export function BuilderPage() {
   const autoName = useMemo(() => {
     const weaponItem = equipment['weapon']
     const weaponName = weaponItem ? (weaponItem.displayName ?? weaponItem.name) : null
-    const nodes: import('../../data/atree').AbilityNode[] = (atreeData as Record<string, import('../../data/atree').AbilityNode[]>)[classType] ?? []
+    const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
+    const nodes: import('../../data/atree').AbilityNode[] = (atreeData as Record<string, import('../../data/atree').AbilityNode[]>)[classKey] ?? []
     const nodeById = new Map(nodes.map(n => [n.id, n]))
     const counts: Record<string, number> = {}
     for (const id of activeAbilityNodes) {
