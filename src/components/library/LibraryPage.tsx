@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { GlassCard } from '../ui/GlassCard'
@@ -58,6 +58,22 @@ const EmptyFolderIcon = () => (
   </svg>
 )
 
+const DownloadIcon = () => (
+  <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+    <polyline points="7 10 12 15 17 10"/>
+    <line x1="12" y1="15" x2="12" y2="3"/>
+  </svg>
+)
+
+const UploadIcon = () => (
+  <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+    <polyline points="17 8 12 3 7 8"/>
+    <line x1="12" y1="3" x2="12" y2="15"/>
+  </svg>
+)
+
 type Tab = 'builds' | 'items' | 'recipes'
 
 const PencilIcon = () => (
@@ -73,7 +89,6 @@ const WrenchIcon = () => (
   </svg>
 )
 
-// Shared inline rename input
 function RenameInput({ value, onChange, onCommit, onCancel, color }: {
   value: string; onChange: (v: string) => void
   onCommit: () => void; onCancel: () => void; color?: string
@@ -92,13 +107,37 @@ function RenameInput({ value, onChange, onCommit, onCancel, color }: {
   )
 }
 
+function CheckIcon() {
+  return (
+    <svg width="11" height="11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+  )
+}
+
+function Checkbox({ checked }: { checked: boolean }) {
+  return (
+    <div
+      className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all ${
+        checked
+          ? 'bg-glow-purple border-glow-purple text-white'
+          : 'border-border bg-surface'
+      }`}
+    >
+      {checked && <CheckIcon />}
+    </div>
+  )
+}
+
 export function LibraryPage() {
   const [tab, setTab] = useState<Tab>('builds')
   const [query, setQuery] = useState('')
   const [copiedId, setCopiedId] = useState<string | null>(null)
-  // Single rename state shared across all tabs (keyed by a unique id string)
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [importError, setImportError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
 
   const builds   = useFavoritesStore((s) => s.builds)
@@ -110,6 +149,7 @@ export function LibraryPage() {
   const renameItem   = useFavoritesStore((s) => s.renameItem)
   const renameBuild  = useFavoritesStore((s) => s.renameBuild)
   const renameRecipe = useFavoritesStore((s) => s.renameRecipe)
+  const addBuild     = useFavoritesStore((s) => s.addBuild)
   const userId = useProfileStore((s) => s.userId)
 
   function startRename(id: string, currentName: string) {
@@ -121,6 +161,81 @@ export function LibraryPage() {
     const trimmed = renameValue.trim()
     if (trimmed) action(trimmed)
     setRenamingId(null)
+  }
+
+  function toggleSelect(id: string) {
+    setSelectedIds(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set())
+  }
+
+  function switchTab(t: Tab) {
+    setTab(t)
+    setQuery('')
+    setSelectedIds(new Set())
+  }
+
+  // ── Export library (all or selected) ──
+  function exportBuilds(ids?: Set<string>) {
+    const toExport = ids
+      ? builds.filter(b => ids.has(b.id))
+      : builds
+    const blob = new Blob([JSON.stringify({ version: 1, builds: toExport }, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `wynnpalace-builds-${Date.now()}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    clearSelection()
+  }
+
+  // ── Import library ──
+  function handleImportFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target?.result as string)
+        if (!data?.builds || !Array.isArray(data.builds)) {
+          setImportError('Invalid file format.')
+          return
+        }
+        let imported = 0
+        for (const b of data.builds) {
+          if (b.hash && b.name && b.classType) {
+            addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 106 }, userId)
+            imported++
+          }
+        }
+        setImportError(imported > 0 ? null : 'No valid builds found in file.')
+      } catch {
+        setImportError('Failed to parse file.')
+      }
+    }
+    reader.readAsText(file)
+    e.target.value = ''
+  }
+
+  // ── Delete selected ──
+  function deleteSelected() {
+    if (tab === 'builds') {
+      selectedIds.forEach(id => removeBuild(id))
+    } else if (tab === 'items') {
+      selectedIds.forEach(name => removeItem(name))
+    } else if (tab === 'recipes') {
+      const toDelete = recipes.filter(r => selectedIds.has(r.crHash ?? String(r.recipeId)))
+      toDelete.forEach(r => toggleRecipe(r))
+    }
+    clearSelection()
   }
 
   const q = query.toLowerCase()
@@ -150,18 +265,44 @@ export function LibraryPage() {
     setTimeout(() => setCopiedId(null), 2000)
   }
 
+  const selCount = selectedIds.size
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       {/* Header */}
       <motion.div
-        className="mb-6"
+        className="mb-6 flex items-start justify-between gap-4"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: 'easeOut' }}
       >
-        <h1 className="text-2xl font-bold text-text-primary mb-1">Library</h1>
-        <p className="text-sm text-text-muted">Your saved builds, items, and crafting recipes</p>
+        <div>
+          <h1 className="text-2xl font-bold text-text-primary mb-1">Library</h1>
+          <p className="text-sm text-text-muted">Your saved builds, items, and crafting recipes</p>
+        </div>
+        {/* Import / Export Library */}
+        <div className="flex items-center gap-2 shrink-0">
+          <input ref={fileInputRef} type="file" accept=".json" className="hidden" onChange={handleImportFile} />
+          <button
+            onClick={() => { setImportError(null); fileInputRef.current?.click() }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+          >
+            <UploadIcon /> Import Library
+          </button>
+          <button
+            onClick={() => exportBuilds()}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+          >
+            <DownloadIcon /> Export Library
+          </button>
+        </div>
       </motion.div>
+
+      {importError && (
+        <div className="mb-4 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
+          {importError}
+        </div>
+      )}
 
       {/* Tabs */}
       <motion.div
@@ -173,7 +314,7 @@ export function LibraryPage() {
         {tabs.map(({ key, label, count }) => (
           <button
             key={key}
-            onClick={() => { setTab(key); setQuery('') }}
+            onClick={() => switchTab(key)}
             className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-medium transition-all cursor-pointer ${
               tab === key
                 ? 'bg-glow-purple/20 text-glow-purple'
@@ -190,22 +331,61 @@ export function LibraryPage() {
         ))}
       </motion.div>
 
-      {/* Filter */}
+      {/* Filter + Selection bar */}
       <motion.div
-        className="relative mb-5"
+        className="mb-5 space-y-2"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.18, ease: 'easeOut' }}
       >
-        <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-        </svg>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={`Filter ${tab}…`}
-          className="w-full bg-surface border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
-        />
+        <div className="relative">
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={`Filter ${tab}…`}
+            className="w-full bg-surface border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
+          />
+        </div>
+
+        {/* Selection action bar */}
+        <AnimatePresence>
+          {selCount > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18 }}
+              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-glow-purple/10 border border-glow-purple/20"
+            >
+              <span className="text-xs text-glow-purple font-medium flex-1">
+                {selCount} selected
+              </span>
+              {tab === 'builds' && (
+                <button
+                  onClick={() => exportBuilds(selectedIds)}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+                >
+                  <DownloadIcon /> Export
+                </button>
+              )}
+              <button
+                onClick={deleteSelected}
+                className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
+              >
+                <TrashIcon /> Delete
+              </button>
+              <button
+                onClick={clearSelection}
+                className="px-3 py-1 rounded-full text-xs font-medium text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+              >
+                Clear
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.div>
 
       {/* ── Builds ── */}
@@ -222,6 +402,7 @@ export function LibraryPage() {
             const cc = CLASS_COLORS[build.classType]
             const copied = copiedId === build.id
             const isRenaming = renamingId === build.id
+            const isSelected = selectedIds.has(build.id)
             return (
               <motion.div
                 key={build.id}
@@ -230,7 +411,12 @@ export function LibraryPage() {
                 transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
               >
               <GlassCard padding="sm" hoverable>
-                <div className="flex items-center gap-4">
+                <div
+                  className={`flex items-center gap-4 cursor-pointer rounded-lg transition-colors ${isSelected ? 'ring-1 ring-glow-purple/40' : ''}`}
+                  onClick={() => toggleSelect(build.id)}
+                  style={isSelected ? { background: 'rgba(124,92,255,0.06)' } : undefined}
+                >
+                  <Checkbox checked={isSelected} />
                   <div
                     className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
                     style={{ background: `${cc}18`, color: cc, border: `1px solid ${cc}33` }}
@@ -252,7 +438,7 @@ export function LibraryPage() {
                       Lv.&nbsp;{build.level} · {build.classType.charAt(0).toUpperCase() + build.classType.slice(1)} · {timeAgo(build.savedAt)}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
                     <button
                       onClick={() => navigate(`/builder#${build.hash}`)}
                       className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer"
@@ -307,6 +493,7 @@ export function LibraryPage() {
           {filteredItems.map((item, i) => {
             const color = (RARITY_COLORS as Record<string, string>)[item.rarity] ?? '#FFFFFF'
             const isRenaming = renamingId === item.name
+            const isSelected = selectedIds.has(item.name)
             return (
               <motion.div
                 key={item.name}
@@ -315,7 +502,12 @@ export function LibraryPage() {
                 transition={{ duration: 0.35, delay: 0.24 + i * 0.05, ease: 'easeOut' }}
               >
               <GlassCard padding="sm">
-                <div className="flex items-center gap-3" style={{ borderLeft: `3px solid ${color}`, paddingLeft: '10px' }}>
+                <div
+                  className={`flex items-center gap-3 cursor-pointer rounded-lg transition-colors ${isSelected ? 'ring-1 ring-glow-purple/40' : ''}`}
+                  style={{ borderLeft: `3px solid ${color}`, paddingLeft: '10px', ...(isSelected ? { background: 'rgba(124,92,255,0.06)' } : {}) }}
+                  onClick={() => toggleSelect(item.name)}
+                >
+                  <Checkbox checked={isSelected} />
                   <div className="flex-1 min-w-0">
                     {isRenaming ? (
                       <RenameInput
@@ -334,7 +526,7 @@ export function LibraryPage() {
                       {item.type.replace(/_/g, ' ')} · Lv.&nbsp;{item.level} · {timeAgo(item.savedAt)}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
                     {item.crHash && (
                       <button
                         onClick={() => navigate(`/crafter?import=${encodeURIComponent(item.crHash!)}`)}
@@ -379,6 +571,7 @@ export function LibraryPage() {
           {filteredRecipes.map((recipe, i) => {
             const key = recipe.crHash ?? String(recipe.recipeId)
             const isRenaming = renamingId === key
+            const isSelected = selectedIds.has(key)
             return (
               <motion.div
                 key={key}
@@ -387,7 +580,12 @@ export function LibraryPage() {
                 transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
               >
               <GlassCard padding="sm" hoverable>
-                <div className="flex items-center gap-4">
+                <div
+                  className={`flex items-center gap-4 cursor-pointer rounded-lg transition-colors ${isSelected ? 'ring-1 ring-glow-purple/40' : ''}`}
+                  onClick={() => toggleSelect(key)}
+                  style={isSelected ? { background: 'rgba(124,92,255,0.06)' } : undefined}
+                >
+                  <Checkbox checked={isSelected} />
                   <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
                     <CraftingIcon />
                   </div>
@@ -411,7 +609,7 @@ export function LibraryPage() {
                     )}
                     <div className="text-xs text-text-muted mt-0.5">{timeAgo(recipe.savedAt)}</div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
                     {recipe.crHash && (
                       <button
                         onClick={() => navigate(`/crafter?import=${encodeURIComponent(recipe.crHash)}`)}
