@@ -188,6 +188,7 @@ export function mergeEquipmentStats(
   sets?: ItemSet[],                       // item set definitions for set bonus calculation
   radianceEnabled?: boolean,              // Radiance major ID (+20% boost)
   divineHonorEnabled?: boolean,           // Divine Honor (+10% boost)
+  extraIds?: Record<string, number>,      // extra identification bonuses (tomes, buffs)
 ): MergedStats {
   const stats: MergedStats = {
     health: getBaseHealth(level),
@@ -291,6 +292,13 @@ export function mergeEquipmentStats(
         stats.identifications[stat] = (stats.identifications[stat] || 0) + value
         stats.setBonuses[stat] = (stats.setBonuses[stat] || 0) + value
       }
+    }
+  }
+
+  // Merge extra identifications (tomes, party buffs) before Radiance and before EHP
+  if (extraIds) {
+    for (const [key, val] of Object.entries(extraIds)) {
+      stats.identifications[key] = (stats.identifications[key] || 0) + val
     }
   }
 
@@ -441,6 +449,7 @@ const TOME_STAT_TO_ID: Record<string, string> = {
   eDefPct: 'earthDefence', tDefPct: 'thunderDefence',
   wDefPct: 'waterDefence', fDefPct: 'fireDefence', aDefPct: 'airDefence',
   hp: 'healthBonus',
+  hpBonus: 'healthBonus',
   xpb: 'xpBonus', lb: 'lootBonus', lq: 'lootQuality',
   spRegen: 'soulPointRegen', eSteal: 'emeraldStealing',
   critDamPct: 'criticalDamageBonus',
@@ -451,10 +460,17 @@ const TOME_STAT_TO_ID: Record<string, string> = {
   spPct4: 'spellCostPct4', spRaw4: 'spellCostRaw4',
 }
 
+// Multipliers: weapon tome slots equip 2 tomes, armor tome slots equip 4 tomes
+const TOME_SLOT_MULTIPLIER: Partial<Record<TomeSlot, number>> = {
+  weapon_tome_1: 2,
+  armor_tome_1: 4,
+}
+
 /**
  * Compute total identification stat bonuses from all equipped tomes.
  * WynnBuilder merges tome stats into pre_scale_agg_node (before Radiance).
  * Skill point keys are excluded (use getTomeSkillBonuses for those).
+ * Weapon tome counts as 2, armor tome counts as 4.
  */
 export function getTomeIdentifications(
   tomes: Record<TomeSlot, string | null>,
@@ -462,14 +478,15 @@ export function getTomeIdentifications(
 ): Record<string, number> {
   const ids: Record<string, number> = {}
   const tomeByName = new Map(allTomes.map(t => [t.name, t]))
-  for (const tomeName of Object.values(tomes)) {
+  for (const [slot, tomeName] of Object.entries(tomes) as [TomeSlot, string | null][]) {
     if (!tomeName) continue
     const tome = tomeByName.get(tomeName)
     if (!tome) continue
+    const mult = TOME_SLOT_MULTIPLIER[slot] ?? 1
     for (const [rawKey, idName] of Object.entries(TOME_STAT_TO_ID)) {
       const val = tome.stats[rawKey]
       if (typeof val === 'number' && val !== 0) {
-        ids[idName] = (ids[idName] || 0) + val
+        ids[idName] = (ids[idName] || 0) + val * mult
       }
     }
   }
@@ -479,6 +496,7 @@ export function getTomeIdentifications(
 /**
  * Compute total skill point bonuses from equipped weapon/armor tomes.
  * Tome stats use raw WB keys: str, dex, int, def, agi.
+ * Weapon tome counts as 2, armor tome counts as 4.
  */
 export function getTomeSkillBonuses(
   tomes: Record<TomeSlot, string | null>,
@@ -487,15 +505,16 @@ export function getTomeSkillBonuses(
   const sp: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
   const tomeByName = new Map(allTomes.map(t => [t.name, t]))
 
-  for (const tomeName of Object.values(tomes)) {
+  for (const [slot, tomeName] of Object.entries(tomes) as [TomeSlot, string | null][]) {
     if (!tomeName) continue
     const tome = tomeByName.get(tomeName)
     if (!tome) continue
-    sp.strength += tome.stats.str || 0
-    sp.dexterity += tome.stats.dex || 0
-    sp.intelligence += tome.stats.int || 0
-    sp.defense += tome.stats.def || 0
-    sp.agility += tome.stats.agi || 0
+    const mult = TOME_SLOT_MULTIPLIER[slot] ?? 1
+    sp.strength += (tome.stats.str || 0) * mult
+    sp.dexterity += (tome.stats.dex || 0) * mult
+    sp.intelligence += (tome.stats.int || 0) * mult
+    sp.defense += (tome.stats.def || 0) * mult
+    sp.agility += (tome.stats.agi || 0) * mult
   }
 
   return sp

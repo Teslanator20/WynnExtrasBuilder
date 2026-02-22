@@ -50,8 +50,13 @@ export const TOME_SLOTS: TomeSlot[] = [
 ]
 
 export function getTomeSlotLabel(slot: TomeSlot): string {
-  if (slot === 'weapon_tome_1') return 'Weapon Tome'
-  if (slot === 'armor_tome_1') return 'Armor Tome'
+  if (slot === 'weapon_tome_1') return 'Weapon Tome (×2)'
+  if (slot === 'armor_tome_1') return 'Armor Tome (×4)'
+  if (slot === 'guild_tome_1') return 'Guild Tome'
+  if (slot === 'guild_tome_2') return 'Mob XP Tome'
+  if (slot === 'guild_tome_3') return 'Dungeon XP Tome'
+  if (slot === 'guild_tome_4') return 'Gather XP Tome'
+  if (slot === 'guild_tome_5') return 'Lootrun Tome'
   const num = slot.replace('guild_tome_', '')
   return `Guild Tome ${num}`
 }

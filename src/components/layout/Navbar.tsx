@@ -51,8 +51,7 @@ export function Navbar() {
   return (
     <>
       <nav
-        className="fixed top-0 left-0 right-0 z-40 border-b border-border h-16 px-4 flex items-center gap-4"
-        style={{ background: 'rgba(18, 8, 31, 0.75)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }}
+        className="navbar-root fixed top-0 left-0 right-0 z-40 border-b border-border h-16 px-4 flex items-center gap-4"
       >
         {/* Left: Logo — navigates on desktop, toggles menu on mobile */}
         <Link

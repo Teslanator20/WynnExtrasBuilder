@@ -457,7 +457,7 @@ function parseTome(raw: RawTome): ParsedTome {
     'mr', 'ms', 'ls', 'hprPct', 'hprRaw', 'spd',
     'eDamPct', 'tDamPct', 'wDamPct', 'fDamPct', 'aDamPct',
     'eDefPct', 'tDefPct', 'wDefPct', 'fDefPct', 'aDefPct',
-    'hp', 'str', 'dex', 'int', 'def', 'agi',
+    'hp', 'hpBonus', 'str', 'dex', 'int', 'def', 'agi',
     'xpb', 'lb', 'lq', 'spRegen', 'eSteal',
     'critDamPct', 'poison', 'thorns', 'ref', 'expd',
     'spPct1', 'spRaw1', 'spPct2', 'spRaw2', 'spPct3', 'spRaw3', 'spPct4', 'spRaw4',

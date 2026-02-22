@@ -1,6 +1,7 @@
 // Zustand store for current build state
 
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 import type { Item, ClassType, Element, SkillPoints, ItemType } from '../data/items'
 import type { TomeSlot } from '../data/tomes'
 import type { CraftedSourceData } from '../data/crafting'
@@ -114,6 +115,7 @@ interface BuildState {
   setGuildTomeSkillPoint: (skill: keyof SkillPoints, value: number) => void
   setAspect: (index: number, name: string | null) => void
   setAspects: (aspects: (string | null)[]) => void
+  setAspectTier: (index: number, tier: number) => void
   setAspectTiers: (tiers: number[]) => void
   setBuildName: (name: string) => void
   setFavorited: (fav: boolean) => void
@@ -125,6 +127,18 @@ interface BuildState {
   divineHonorEnabled: boolean
   setRadiance: (enabled: boolean) => void
   setDivineHonor: (enabled: boolean) => void
+
+  // Team / party buffs
+  warScreamEnabled: boolean      // Warrior War Scream: +20% resistance to allies
+  emboldCryEnabled: boolean      // Warrior Emboldening Cry: +8% dmg +5% resistance
+  vengefulSpiritEnabled: boolean // Shaman Vengeful Spirit: +20% dmg to allies
+  fortitudeEnabled: boolean      // Mage Fortitude: +40% dmg to allies
+  eldritchCallEnabled: boolean   // Shaman Eldritch Call: -15% enemy resistance
+  setWarScream: (enabled: boolean) => void
+  setEmboldCry: (enabled: boolean) => void
+  setVengefulSpirit: (enabled: boolean) => void
+  setFortitude: (enabled: boolean) => void
+  setEldritchCall: (enabled: boolean) => void
 
   // Ability tree toggle states (keyed by toggle name string)
   atreeToggles: Record<string, boolean>
@@ -185,7 +199,9 @@ const emptyTomes = (): Record<TomeSlot, string | null> => ({
   guild_tome_12: null,
 })
 
-export const useBuildStore = create<BuildState>((set) => ({
+export const useBuildStore = create<BuildState>()(
+  persist(
+  (set) => ({
   level: 106,
   classType: 'warrior',
   equipment: emptyEquipment(),
@@ -203,6 +219,11 @@ export const useBuildStore = create<BuildState>((set) => ({
   activeAbilityNodes: [],
   radianceEnabled: false,
   divineHonorEnabled: false,
+  warScreamEnabled: false,
+  emboldCryEnabled: false,
+  vengefulSpiritEnabled: false,
+  fortitudeEnabled: false,
+  eldritchCallEnabled: false,
   atreeToggles: {},
   atreeSliders: {},
 
@@ -278,6 +299,12 @@ export const useBuildStore = create<BuildState>((set) => ({
 
   setAspects: (aspects) => set({ aspects }),
 
+  setAspectTier: (index, tier) => set((state) => {
+    const next = [...state.aspectTiers]
+    next[index] = tier
+    return { aspectTiers: next }
+  }),
+
   setAspectTiers: (tiers) => set({ aspectTiers: tiers }),
 
   setBuildName: (name) => set({ buildName: name }),
@@ -320,6 +347,12 @@ export const useBuildStore = create<BuildState>((set) => ({
   setRadiance: (enabled) => set({ radianceEnabled: enabled }),
   setDivineHonor: (enabled) => set({ divineHonorEnabled: enabled }),
 
+  setWarScream: (enabled) => set({ warScreamEnabled: enabled }),
+  setEmboldCry: (enabled) => set({ emboldCryEnabled: enabled }),
+  setVengefulSpirit: (enabled) => set({ vengefulSpiritEnabled: enabled }),
+  setFortitude: (enabled) => set({ fortitudeEnabled: enabled }),
+  setEldritchCall: (enabled) => set({ eldritchCallEnabled: enabled }),
+
   setAtreeToggle: (toggleName, active) => set((state) => ({
     atreeToggles: { ...state.atreeToggles, [toggleName]: active },
   })),
@@ -353,11 +386,47 @@ export const useBuildStore = create<BuildState>((set) => ({
     craftedSources: {},
     radianceEnabled: false,
     divineHonorEnabled: false,
+    warScreamEnabled: false,
+    emboldCryEnabled: false,
+    vengefulSpiritEnabled: false,
+    fortitudeEnabled: false,
+    eldritchCallEnabled: false,
     activeAbilityNodes: [],
     atreeToggles: {},
     atreeSliders: {},
   }),
-}))
+  }),
+  {
+    name: 'wynnpalace-build',
+    // Persist everything except function actions
+    partialize: (state) => ({
+      level: state.level,
+      classType: state.classType,
+      buildName: state.buildName,
+      isFavorited: state.isFavorited,
+      equipment: state.equipment,
+      powders: state.powders,
+      skillPoints: state.skillPoints,
+      tomes: state.tomes,
+      guildTomeSkillPoints: state.guildTomeSkillPoints,
+      aspects: state.aspects,
+      aspectTiers: state.aspectTiers,
+      savedCraftedItems: state.savedCraftedItems,
+      favoritedCraftedItemNames: state.favoritedCraftedItemNames,
+      craftedSources: state.craftedSources,
+      activeAbilityNodes: state.activeAbilityNodes,
+      radianceEnabled: state.radianceEnabled,
+      divineHonorEnabled: state.divineHonorEnabled,
+      warScreamEnabled: state.warScreamEnabled,
+      emboldCryEnabled: state.emboldCryEnabled,
+      vengefulSpiritEnabled: state.vengefulSpiritEnabled,
+      fortitudeEnabled: state.fortitudeEnabled,
+      eldritchCallEnabled: state.eldritchCallEnabled,
+      atreeToggles: state.atreeToggles,
+      atreeSliders: state.atreeSliders,
+    }),
+  }
+))
 
 // Selector helpers
 export function getEquippedItems(state: BuildState): Item[] {

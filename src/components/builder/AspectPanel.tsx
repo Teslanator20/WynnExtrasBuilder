@@ -164,7 +164,9 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
 export function AspectPanel() {
   const classType = useBuildStore((s) => s.classType)
   const aspectNames = useBuildStore((s) => s.aspects)
+  const aspectTiers = useBuildStore((s) => s.aspectTiers)
   const setAspect = useBuildStore((s) => s.setAspect)
+  const setAspectTier = useBuildStore((s) => s.setAspectTier)
   const classLabel = classType.charAt(0).toUpperCase() + classType.slice(1)
   const getAspectsForClass = useDataStore((s) => s.getAspectsForClass)
 
@@ -182,6 +184,7 @@ export function AspectPanel() {
 
   function handleSelect(index: number, aspect: ParsedAspect | null) {
     setAspect(index, aspect?.name ?? null)
+    if (!aspect) setAspectTier(index, 0)
   }
 
   return (
@@ -191,9 +194,37 @@ export function AspectPanel() {
         <span className="text-[10px] text-text-muted">{classLabel}</span>
       </div>
       <div className="flex flex-col gap-1.5">
-        {Array.from({ length: ASPECT_SLOTS }, (_, i) => (
-          <AspectSlotCard key={`${classType}-${i}`} index={i} classType={classType} selectedAspects={selectedAspects} onSelect={handleSelect} />
-        ))}
+        {Array.from({ length: ASPECT_SLOTS }, (_, i) => {
+          const asp = selectedAspects[i]
+          return (
+            <div key={`${classType}-${i}`}>
+              <AspectSlotCard index={i} classType={classType} selectedAspects={selectedAspects} onSelect={handleSelect} />
+              {asp && asp.tiers.length > 1 && (
+                <div className="flex gap-0.5 mt-0.5 ml-1">
+                  {asp.tiers.map((tier, ti) => (
+                    <button
+                      key={ti}
+                      type="button"
+                      onClick={() => setAspectTier(i, ti + 1)}
+                      className="text-[9px] px-1.5 py-0.5 rounded cursor-pointer transition-all"
+                      style={{
+                        background: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
+                          ? 'rgba(176,38,255,0.25)' : 'rgba(255,255,255,0.04)',
+                        border: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
+                          ? '1px solid rgba(176,38,255,0.5)' : '1px solid rgba(255,255,255,0.08)',
+                        color: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
+                          ? '#c060ff' : '#555',
+                      }}
+                      title={`Tier ${ti + 1} (lv${tier.threshold}+): ${tier.description}`}
+                    >
+                      T{ti + 1}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })}
       </div>
     </GlassCard>
   )

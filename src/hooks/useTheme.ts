@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
+import { flushSync } from 'react-dom'
 
 type Theme = 'dark' | 'light'
 
@@ -25,8 +26,22 @@ export function useTheme() {
   }, [theme])
 
   const toggle = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
-  }, [])
+    const next: Theme = theme === 'dark' ? 'light' : 'dark'
+
+    if (!('startViewTransition' in document)) {
+      applyTheme(next)
+      setTheme(next)
+      return
+    }
+
+    ;(document as unknown as { startViewTransition: (cb: () => void) => void })
+      .startViewTransition(() => {
+        flushSync(() => {
+          applyTheme(next)
+          setTheme(next)
+        })
+      })
+  }, [theme])
 
   return { theme, toggle } as const
 }

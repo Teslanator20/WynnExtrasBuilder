@@ -8,10 +8,22 @@ import { RARITY_COLORS } from '../../theme/colors'
 
 const WEAPON_TOME_SLOTS: TomeSlot[] = ["weapon_tome_1"]
 const ARMOR_TOME_SLOTS: TomeSlot[] = ["armor_tome_1"]
+const OTHER_TOME_SLOTS: TomeSlot[] = [
+  'guild_tome_1', 'guild_tome_2', 'guild_tome_3', 'guild_tome_4', 'guild_tome_5',
+]
+
+const TOME_RARITY_ORDER: Record<string, number> = {
+  mythic: 0, fabled: 1, legendary: 2, rare: 3, unique: 4, set: 5, normal: 6,
+}
 
 function slotToTomeTypes(slot: TomeSlot): string[] {
   if (slot === 'weapon_tome_1') return ['weaponTome']
   if (slot === 'armor_tome_1') return ['armorTome']
+  if (slot === 'guild_tome_1') return ['guildTome']
+  if (slot === 'guild_tome_2') return ['mobXpTome']
+  if (slot === 'guild_tome_3') return ['dungeonXpTome']
+  if (slot === 'guild_tome_4') return ['gatherXpTome']
+  if (slot === 'guild_tome_5') return ['lootrunTome']
   return ['guildTome', 'mobXpTome', 'dungeonXpTome', 'gatherXpTome', 'lootrunTome']
 }
 
@@ -28,19 +40,33 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
   const tomeName = useBuildStore((s) => s.tomes[slot])
   const setTome = useBuildStore((s) => s.setTome)
   const searchTomes = useDataStore((s) => s.searchTomes)
+  const allTomes = useDataStore((s) => s.tomes)
   const label = getTomeSlotLabel(slot)
 
   const validTypes = slotToTomeTypes(slot)
+
+  const selectedTome = useMemo(
+    () => tomeName ? allTomes.find(t => t.name === tomeName) : null,
+    [tomeName, allTomes]
+  )
 
   const results = useMemo(() => {
     if (!searching) return []
     const allResults = validTypes.flatMap(t => searchTomes(query, t))
     const seen = new Set<string>()
-    return allResults.filter(t => {
-      if (seen.has(t.name)) return false
-      seen.add(t.name)
-      return true
-    }).slice(0, 20)
+    return allResults
+      .filter(t => {
+        if (seen.has(t.name)) return false
+        seen.add(t.name)
+        return true
+      })
+      .sort((a, b) => {
+        const ra = TOME_RARITY_ORDER[a.rarity] ?? 99
+        const rb = TOME_RARITY_ORDER[b.rarity] ?? 99
+        if (ra !== rb) return ra - rb
+        return b.level - a.level
+      })
+      .slice(0, 20)
   }, [searching, query, validTypes, searchTomes])
 
   useEffect(() => {
@@ -110,7 +136,12 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
       title={isFilled ? `${label}: ${tomeName} - Click to remove` : `${label} - Click to select`}
     >
       {isFilled ? (
-        <span className="text-xs text-text-primary truncate block">{tomeName}</span>
+        <span
+          className="text-xs truncate block"
+          style={{ color: selectedTome ? (RARITY_COLORS[selectedTome.rarity] || '#AAAAAA') : '#AAAAAA' }}
+        >
+          {tomeName}
+        </span>
       ) : (
         <div className="flex items-center justify-center h-5">
           <span className="text-text-dim text-xs">+</span>
@@ -196,10 +227,27 @@ export function TomePanel() {
         ))}
       </div>
 
-      {/* Guild Tome */}
+      {/* Other Tomes */}
+      <div className="mb-3">
+        <span className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">
+          Other Tomes
+        </span>
+        <div className="flex flex-col gap-1">
+          {OTHER_TOME_SLOTS.map((slot) => (
+            <div key={slot} className="flex items-center gap-1.5">
+              <span className="text-[10px] text-text-dim w-20 shrink-0">{getTomeSlotLabel(slot)}</span>
+              <div className="flex-1">
+                <TomeSlotCard slot={slot} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Guild Tome Skill Points */}
       <div>
         <span className="text-[10px] text-text-muted uppercase tracking-wider block mb-2">
-          Guild Tome
+          Guild Tome SP Bonus
         </span>
         <GuildTomeSelector />
       </div>

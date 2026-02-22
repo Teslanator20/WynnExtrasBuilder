@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from 'react'
+import { useTheme } from '../../hooks/useTheme'
 import { Link } from 'react-router-dom'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { FeatureSection } from './FeatureSection'
@@ -7,8 +8,8 @@ import { GlowOrb } from './GlowOrb'
 import { fetchRaidPool } from '../../api/wynnExtrasApi'
 import type { RaidType, RaidAspect } from '../../api/wynnExtrasApi'
 
-const VIDEO_URL =
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260207_050933_33e2620d-09cd-43a2-80ef-4cdbb42f4194.mp4'
+const DARK_VIDEO_URL = '/hero.mp4'
+const LIGHT_VIDEO_URL = '/light_hero.mp4'
 
 const BOTTOM_STEPS = [
   {
@@ -82,71 +83,96 @@ function AtlasMockup() {
   )
 }
 
-const RAID_COLORS: Record<string, string> = {
-  NOTG: '#AA00AA',
-  NOL: '#55FFFF',
-  TNA: '#FF5555',
-  TCC: '#FFAA00',
-}
-
 const PROFILE_RAIDS = [
   { short: 'NOTG', count: 842 },
   { short: 'NOL',  count: 614 },
   { short: 'TNA',  count: 519 },
   { short: 'TCC',  count: 731 },
 ]
+const RAID_COLORS: Record<string, string> = {
+  NOTG: '#AA00AA', NOL: '#55FFFF', TNA: '#FF5555', TCC: '#FFAA00',
+}
 
 function ProfileMockup() {
+  const [view, setView] = useState<'ingame' | 'web'>('ingame')
   const tabs = ['Overview', 'Raids', 'Dungeons', 'Skills', 'Aspects']
 
   return (
-    <div style={{ minHeight: 320 }}>
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-        {tabs.map((tab, i) => (
-          <div key={tab} style={{
-            padding: '12px 16px',
-            fontSize: 11,
-            color: i === 0 ? '#7c5cff' : 'rgba(255,255,255,0.35)',
-            borderBottom: i === 0 ? '2px solid #7c5cff' : 'none',
-          }}>
-            {tab}
-          </div>
+    <div>
+      {/* Toggle */}
+      <div style={{ display: 'flex', gap: 0, padding: '10px 12px 0', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        {(['ingame', 'web'] as const).map((v) => (
+          <button
+            key={v}
+            onClick={() => setView(v)}
+            style={{
+              padding: '6px 14px',
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: 'pointer',
+              border: 'none',
+              background: 'none',
+              color: view === v ? '#7c5cff' : 'rgba(255,255,255,0.35)',
+              borderBottom: view === v ? '2px solid #7c5cff' : '2px solid transparent',
+              transition: 'all 0.15s',
+            }}
+          >
+            {v === 'web' ? 'Web' : 'In-Game'}
+          </button>
         ))}
       </div>
 
-      <div style={{ padding: '20px 24px' }}>
-        {/* Player header */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
-          <img
-            src="/teslanator.png"
-            alt="Teslanator"
-            width={44}
-            height={44}
-            style={{ borderRadius: 6, imageRendering: 'pixelated', flexShrink: 0, background: 'rgba(255,255,255,0.05)' }}
-          />
-          <div>
-            <div style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>Teslanator</div>
-            <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11 }}>2,840h playtime</div>
+      {view === 'ingame' ? (
+        <img
+          src="/profileviewer.png"
+          alt="WynnPalace Profile Viewer"
+          style={{ width: '100%', display: 'block', objectFit: 'cover', objectPosition: 'top left' }}
+        />
+      ) : (
+        <div>
+          <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+            {tabs.map((tab, i) => (
+              <div key={tab} style={{
+                padding: '12px 16px',
+                fontSize: 11,
+                color: i === 0 ? '#7c5cff' : 'rgba(255,255,255,0.35)',
+                borderBottom: i === 0 ? '2px solid #7c5cff' : 'none',
+              }}>
+                {tab}
+              </div>
+            ))}
+          </div>
+          <div style={{ padding: '20px 24px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
+              <img
+                src="/teslanator.png"
+                alt="Teslanator"
+                width={44}
+                height={44}
+                style={{ borderRadius: 6, imageRendering: 'pixelated', flexShrink: 0, background: 'rgba(255,255,255,0.05)' }}
+              />
+              <div>
+                <div style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>Teslanator</div>
+                <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11 }}>2,840h playtime</div>
+              </div>
+            </div>
+            <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10 }}>
+              Raid Completions
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+              {PROFILE_RAIDS.map(({ short, count }) => {
+                const color = RAID_COLORS[short]
+                return (
+                  <div key={short} style={{ background: `${color}0d`, border: `1px solid ${color}28`, borderRadius: 10, padding: '10px 8px', textAlign: 'center' }}>
+                    <div style={{ color, fontSize: 16, fontWeight: 700 }}>{count}</div>
+                    <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 10, marginTop: 3 }}>{short}</div>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </div>
-
-        {/* Raid counts */}
-        <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10 }}>
-          Raid Completions
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-          {PROFILE_RAIDS.map(({ short, count }) => {
-            const color = RAID_COLORS[short]
-            return (
-              <div key={short} style={{ background: `${color}0d`, border: `1px solid ${color}28`, borderRadius: 10, padding: '10px 8px', textAlign: 'center' }}>
-                <div style={{ color, fontSize: 16, fontWeight: 700 }}>{count}</div>
-                <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 10, marginTop: 3 }}>{short}</div>
-              </div>
-            )
-          })}
-        </div>
-      </div>
+      )}
     </div>
   )
 }
@@ -264,7 +290,7 @@ function LibraryMockup() {
     { name: 'Divzer Crafted', class: 'Archer', level: 106, ago: '2h ago' },
     { name: 'War Guardian', class: 'Warrior', level: 106, ago: '1d ago' },
     { name: 'Warpcanist', class: 'Mage', level: 106, ago: '3d ago' },
-    { name: 'lootrun Idol', class: 'Assassin', level: 106, ago: '5d ago' },
+    { name: 'lootrun Idol', class: 'Warrior', level: 106, ago: '5d ago' },
   ]
   const tabs = ['Builds', 'Items', 'Recipes']
 
@@ -350,6 +376,19 @@ const FEATURE_SECTIONS = [
     mockup: <LibraryMockup />,
   },
   {
+    label: 'Live Sync',
+    title: 'Full Player Intelligence.',
+    subtitle:
+      'Pull live player performance data across 7 analysis tabs — raids, rankings, dungeons, professions, and aspects — synchronized in real time from Wynncraft\'s official API. Everything WynnExtras\'s /pv command shows, and then some.',
+    ctaText: 'View Profile',
+    ctaLink: '/profile',
+    secondCtaText: 'Download Mod',
+    secondCtaHref: 'https://modrinth.com/mod/wynnextras',
+    reverse: true,
+    dimBg: true,
+    mockup: <ProfileMockup />,
+  },
+  {
     label: 'Data Intelligence',
     title: 'Dissect 4,000+ Items.',
     subtitle:
@@ -360,24 +399,13 @@ const FEATURE_SECTIONS = [
     mockup: <AtlasMockup />,
   },
   {
-    label: 'Live Sync',
-    title: 'Full Player Intelligence.',
-    subtitle:
-      'Pull live player performance data across 7 analysis tabs — raids, rankings, dungeons, professions, and aspects — synchronized in real time from Wynncraft\'s official API. Everything WynnExtras\'s /pv command shows, and then some.',
-    ctaText: 'View Profile',
-    ctaLink: '/profile',
-    reverse: true,
-    dimBg: true,
-    mockup: <ProfileMockup />,
-  },
-  {
     label: 'Performance Tracking',
     title: 'Track Every Weekly Lootpool.',
     subtitle:
       'Monitor this week\'s raid aspect pools, loot run item pools, and daily gambit status from one interface. Link your account for personalized aspect scoring and tier progress — synced with WynnExtras\'s raid tracker.',
     ctaText: 'View Systems',
     ctaLink: '/lootpool',
-    reverse: false,
+    reverse: true,
     mockup: <LootPoolMockup />,
   },
 ]
@@ -395,6 +423,7 @@ function FinalCTA() {
     >
       {/* Radial glow */}
       <div
+        className="final-cta-glow"
         style={{
           position: 'absolute',
           inset: 0,
@@ -408,7 +437,7 @@ function FinalCTA() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.65 }}
-          className="text-white font-bold"
+          className="final-cta-heading font-bold"
           style={{ fontSize: 'clamp(2.5rem, 6vw, 4.5rem)', lineHeight: 1.1, marginBottom: 24 }}
         >
           Your Competitive Edge
@@ -430,7 +459,8 @@ function FinalCTA() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.55, delay: 0.15 }}
-          style={{ color: 'rgba(255,255,255,0.5)', fontSize: '1.1rem', lineHeight: 1.7, marginBottom: 48 }}
+          className="final-cta-body"
+          style={{ fontSize: '1.1rem', lineHeight: 1.7, marginBottom: 48 }}
         >
           The WynnExtras web platform and the WynnExtras mod form a complete performance system — engineered for players who optimize, not just play.
         </motion.p>
@@ -445,19 +475,16 @@ function FinalCTA() {
           <motion.div whileHover={{ y: -3 }} transition={{ duration: 0.2 }}>
             <a
               href="https://modrinth.com/mod/wynnextras"
+              className="final-cta-dl-btn"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
-                border: '1px solid rgba(255,255,255,0.2)',
-                color: '#fff',
                 fontWeight: 600,
                 fontSize: '0.9rem',
                 borderRadius: 9999,
                 padding: '13px 28px',
                 textDecoration: 'none',
-                background: 'rgba(255,255,255,0.05)',
-                backdropFilter: 'blur(8px)',
               }}
             >
               Download WynnExtras
@@ -498,6 +525,18 @@ function FinalCTA() {
 export function LandingPage() {
   const heroRef = useRef<HTMLDivElement>(null)
   const featuresRef = useRef<HTMLDivElement>(null)
+  const { theme: _theme } = useTheme()
+  const [videoTheme, setVideoTheme] = useState<'dark' | 'light'>(() =>
+    (document.documentElement.dataset.theme as 'dark' | 'light') || 'dark'
+  )
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setVideoTheme((document.documentElement.dataset.theme as 'dark' | 'light') || 'dark')
+    })
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => observer.disconnect()
+  }, [])
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -513,7 +552,7 @@ export function LandingPage() {
   }
 
   return (
-    <div className="bg-black">
+    <div className="landing-bg">
       {/* ── Hero Section ── */}
       <section
         ref={heroRef}
@@ -521,22 +560,23 @@ export function LandingPage() {
       >
         {/* Background video with parallax */}
         <motion.div
-          className="absolute inset-0 z-0"
-          style={{ y: videoY }}
+          className="absolute inset-x-0 top-0 z-0"
+          style={{ y: videoY, height: '140%' }}
         >
           <video
+            key={videoTheme}
             autoPlay
             loop
             muted
             playsInline
-            className="w-full h-full object-cover object-left-top scale-150 origin-top-left"
-            src={VIDEO_URL}
+            className="w-full h-full object-cover object-left-top"
+            src={videoTheme === 'light' ? LIGHT_VIDEO_URL : DARK_VIDEO_URL}
           />
         </motion.div>
 
         {/* Gradient overlays */}
-        <div className="absolute inset-0 z-[1] bg-gradient-to-b from-black/65 via-black/20 to-black/85 pointer-events-none" />
-        <div className="absolute inset-0 z-[1] bg-gradient-to-r from-black/50 to-transparent pointer-events-none" />
+        <div className="hero-gradient-v absolute inset-0 z-[1] pointer-events-none" />
+        <div className="hero-gradient-h absolute inset-0 z-[1] pointer-events-none" />
 
         {/* Hero Content — centered, fades out on scroll */}
         <motion.div
@@ -555,7 +595,7 @@ export function LandingPage() {
               href="https://modrinth.com/mod/wynnextras"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/10 backdrop-blur-md text-white text-xs font-medium no-underline transition-all duration-200 hover:bg-white/15 hover:border-white/30"
+              className="hero-dl-badge inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/20 bg-white/10 backdrop-blur-md text-white text-xs font-medium no-underline transition-all duration-200 hover:bg-white/15 hover:border-white/30"
             >
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.8 }}>
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -571,7 +611,7 @@ export function LandingPage() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-6xl md:text-8xl lg:text-[100px] font-bold tracking-tight text-white leading-[1.05] max-w-5xl"
+            className="text-6xl md:text-8xl lg:text-[100px] font-bold tracking-tight hero-headline leading-[1.05] max-w-5xl"
           >
             The Architecture
             <br />
@@ -591,7 +631,7 @@ export function LandingPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.2 }}
-            className="text-lg md:text-xl text-white/65 max-w-xl mt-6 leading-relaxed"
+            className="text-lg md:text-xl hero-subtitle max-w-xl mt-6 leading-relaxed"
           >
             The performance companion for WynnExtras. Precision build calculations, live data intelligence, and seamless mod integration — engineered for serious play.
           </motion.p>
@@ -602,7 +642,7 @@ export function LandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.3 }}
             onClick={scrollToFeatures}
-            className="mt-10 inline-flex items-center gap-2.5 bg-white text-black font-semibold text-base px-8 py-3.5 rounded-full transition-all duration-200 hover:scale-105 cursor-pointer select-none"
+            className="mt-10 inline-flex items-center gap-2.5 hero-cta-btn font-semibold text-base px-8 py-3.5 rounded-full transition-all duration-200 hover:scale-105 cursor-pointer select-none"
             style={{
               boxShadow: '0 0 0 0 rgba(255,255,255,0)',
             }}
@@ -630,21 +670,20 @@ export function LandingPage() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.5 }}
-            className="max-w-6xl mx-auto rounded-2xl border border-white/10 p-5 md:p-6"
-            style={{ background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(24px)' }}
+            className="hero-bottom-card max-w-6xl mx-auto rounded-2xl border border-white/10 p-5 md:p-6"
           >
             <div className="grid grid-cols-2 md:grid-cols-4 gap-5 md:gap-6">
               {BOTTOM_STEPS.map((step, i) => (
                 <div key={i} className="flex flex-col gap-1.5">
                   <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full border border-white/20 bg-white/10 text-white text-[10px] flex items-center justify-center font-bold shrink-0">
+                    <span className="hero-step-num w-5 h-5 rounded-full border text-[10px] flex items-center justify-center font-bold shrink-0">
                       {i + 1}
                     </span>
-                    <span className="text-white text-[11px] font-semibold leading-tight">
+                    <span className="hero-step-title text-[11px] font-semibold leading-tight">
                       {step.title}
                     </span>
                   </div>
-                  <p className="text-white/45 text-[11px] leading-relaxed pl-7">
+                  <p className="hero-step-desc text-[11px] leading-relaxed pl-7">
                     {step.desc}
                   </p>
                 </div>
@@ -655,7 +694,7 @@ export function LandingPage() {
       </section>
 
       {/* ── Feature Sections ── */}
-      <div ref={featuresRef} style={{ background: '#0c0c12', position: 'relative' }}>
+      <div ref={featuresRef} className="features-section-bg">
         <AnimatedBackground />
 
         {FEATURE_SECTIONS.map((section, i) => (
@@ -669,6 +708,8 @@ export function LandingPage() {
               subtitle={section.subtitle}
               ctaText={section.ctaText}
               ctaLink={section.ctaLink}
+              secondCtaText={section.secondCtaText}
+              secondCtaHref={section.secondCtaHref}
               reverse={section.reverse}
               dimBg={section.dimBg}
               mockup={section.mockup}

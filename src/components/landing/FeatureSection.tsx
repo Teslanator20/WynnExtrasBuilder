@@ -7,6 +7,8 @@ interface FeatureSectionProps {
   subtitle: string
   ctaText: string
   ctaLink: string
+  secondCtaText?: string
+  secondCtaHref?: string
   reverse?: boolean
   accentColor?: string
   mockup: React.ReactNode
@@ -19,6 +21,8 @@ export function FeatureSection({
   subtitle,
   ctaText,
   ctaLink,
+  secondCtaText,
+  secondCtaHref,
   reverse = false,
   accentColor = '#7c5cff',
   mockup,
@@ -26,6 +30,7 @@ export function FeatureSection({
 }: FeatureSectionProps) {
   return (
     <section
+      className={dimBg ? 'feature-dim-bg' : undefined}
       style={{
         position: 'relative',
         zIndex: 1,
@@ -72,7 +77,7 @@ export function FeatureSection({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.55, delay: 0.1 }}
-            className="text-white font-bold leading-tight"
+            className="feature-heading font-bold leading-tight"
             style={{ fontSize: 'clamp(2rem, 3.5vw, 3rem)', marginBottom: 20 }}
           >
             {title}
@@ -83,7 +88,7 @@ export function FeatureSection({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.55, delay: 0.2 }}
-            className="text-white/55 leading-relaxed"
+            className="feature-body leading-relaxed"
             style={{ fontSize: '1.05rem', marginBottom: 36 }}
           >
             {subtitle}
@@ -94,6 +99,7 @@ export function FeatureSection({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.55, delay: 0.3 }}
+            style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}
           >
             <motion.div
               whileHover={{ y: -3, boxShadow: '0 0 36px rgba(124,92,255,0.35)' }}
@@ -121,6 +127,33 @@ export function FeatureSection({
                 </svg>
               </Link>
             </motion.div>
+            {secondCtaText && secondCtaHref && (
+              <motion.div
+                whileHover={{ y: -3, boxShadow: '0 0 36px rgba(92,174,255,0.35)' }}
+                transition={{ duration: 0.2 }}
+                style={{ display: 'inline-block' }}
+              >
+                <a
+                  href={secondCtaHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    background: 'linear-gradient(135deg, #5caeff, #38c6ff)',
+                    color: '#fff',
+                    fontWeight: 600,
+                    fontSize: '0.9rem',
+                    borderRadius: 9999,
+                    padding: '12px 28px',
+                    textDecoration: 'none',
+                  }}
+                >
+                  {secondCtaText}
+                </a>
+              </motion.div>
+            )}
           </motion.div>
         </div>
 
@@ -136,9 +169,8 @@ export function FeatureSection({
             whileHover={{ rotate: 0, y: -8, scale: 1.015 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.75, ease: [0.25, 0.1, 0.25, 1] }}
-            style={{
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid rgba(255,255,255,0.08)',
+            className="feature-mockup-card"
+          style={{
               borderRadius: 16,
               overflow: 'hidden',
               boxShadow: '0 0 60px rgba(124,92,255,0.12)',

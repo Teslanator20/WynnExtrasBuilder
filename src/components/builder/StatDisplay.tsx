@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useBuildStore } from '../../store/buildStore'
-import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost, getTomeSkillBonuses } from '../../calc/stats'
+import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
 import { applyAtreeEffects } from '../../calc/atreeEffects'
 import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
@@ -80,6 +80,8 @@ export function StatDisplay() {
   const atreeSliders = useBuildStore((s) => s.atreeSliders)
   const radianceEnabled = useBuildStore((s) => s.radianceEnabled)
   const divineHonorEnabled = useBuildStore((s) => s.divineHonorEnabled)
+  const warScreamEnabled = useBuildStore((s) => s.warScreamEnabled)
+  const emboldCryEnabled = useBuildStore((s) => s.emboldCryEnabled)
   const atreeData = useDataStore((s) => s.atreeData)
 
   const weapon = equipment.weapon
@@ -108,6 +110,17 @@ export function StatDisplay() {
     agility: skillPoints.agility + baseStats.skillBonuses.agility + totalTomeSP.agility,
   }), [skillPoints, baseStats.skillBonuses, totalTomeSP])
 
+  // Tome identification stats for EHP/health (earthDefence, healthBonus, etc.)
+  const tomeIds = useMemo(() => getTomeIdentifications(tomes, allTomes), [tomes, allTomes])
+
+  // Defense multiplier from party buffs (reduces ehpDivisor = higher EHP)
+  const buffDefMult = useMemo(() => {
+    const m: Record<string, number> = {}
+    if (warScreamEnabled) m['WarScream'] = 20
+    if (emboldCryEnabled) m['EmboldCryDef'] = 5
+    return m
+  }, [warScreamEnabled, emboldCryEnabled])
+
   // Resolve active ability nodes and compute defMult/damMult/extraIDs from atree
   const atreeResults = useMemo(() => {
     const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
@@ -115,15 +128,20 @@ export function StatDisplay() {
     const nodeById = new Map(nodes.map((n: AbilityNode) => [n.id, n]))
     const activeNodes = activeAbilityNodeIds.map(id => nodeById.get(id)).filter(Boolean) as AbilityNode[]
     const preScaleStats: Record<string, number> = { ...baseStats.identifications }
+    for (const [k, v] of Object.entries(tomeIds)) {
+      preScaleStats[k] = (preScaleStats[k] ?? 0) + v
+    }
     applyRadianceBoost(preScaleStats, radianceEnabled, divineHonorEnabled)
     return applyAtreeEffects(classType, activeNodes, preScaleStats, atreeToggles, atreeSliders)
-  }, [classType, activeAbilityNodeIds, atreeData, baseStats.identifications, atreeToggles, atreeSliders, radianceEnabled, divineHonorEnabled])
+  }, [classType, activeAbilityNodeIds, atreeData, baseStats.identifications, tomeIds, atreeToggles, atreeSliders, radianceEnabled, divineHonorEnabled])
 
-  // Full stats with EHP computed using effective skill points and atree defMult
-  // Radiance/Divine Honor applied inside mergeEquipmentStats (affects HPR, defense calcs too)
+  // Combined defMult from atree + party buffs
+  const combinedDefMult = useMemo(() => ({ ...atreeResults.defMult, ...buffDefMult }), [atreeResults.defMult, buffDefMult])
+
+  // Full stats with EHP computed using effective skill points and combined defMult
   const stats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, atreeResults.defMult, sets, radianceEnabled, divineHonorEnabled),
-    [equipment, powders, level, effectiveSP, weaponType, atreeResults.defMult, sets, radianceEnabled, divineHonorEnabled]
+    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, combinedDefMult, sets, radianceEnabled, divineHonorEnabled, tomeIds),
+    [equipment, powders, level, effectiveSP, weaponType, combinedDefMult, sets, radianceEnabled, divineHonorEnabled, tomeIds]
   )
 
   const minEhp = useMemo(() => {
@@ -166,38 +184,8 @@ export function StatDisplay() {
       })
   }, [equipment])
 
-  const setRadiance = useBuildStore((s) => s.setRadiance)
-  const setDivineHonor = useBuildStore((s) => s.setDivineHonor)
-
   return (
     <div className="flex flex-col gap-3">
-      {/* Radiance / Divine Honor toggles */}
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setRadiance(!radianceEnabled)}
-          className="flex-1 text-[10px] px-2 py-1 rounded cursor-pointer transition-all text-center"
-          style={{
-            background: radianceEnabled ? 'rgba(255,200,80,0.15)' : 'rgba(255,255,255,0.03)',
-            border: radianceEnabled ? '1px solid rgba(255,200,80,0.4)' : '1px solid rgba(255,255,255,0.08)',
-            color: radianceEnabled ? '#FFCC55' : '#666',
-          }}
-        >
-          Radiance +20%
-        </button>
-        <button
-          type="button"
-          onClick={() => setDivineHonor(!divineHonorEnabled)}
-          className="flex-1 text-[10px] px-2 py-1 rounded cursor-pointer transition-all text-center"
-          style={{
-            background: divineHonorEnabled ? 'rgba(180,140,255,0.15)' : 'rgba(255,255,255,0.03)',
-            border: divineHonorEnabled ? '1px solid rgba(180,140,255,0.4)' : '1px solid rgba(255,255,255,0.08)',
-            color: divineHonorEnabled ? '#B88CFF' : '#666',
-          }}
-        >
-          Divine Honor +10%
-        </button>
-      </div>
 
       {/* Health + EHP */}
       <GlassCard padding="sm">

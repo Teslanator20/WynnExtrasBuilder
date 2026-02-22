@@ -13,6 +13,7 @@ import { AspectPanel } from './AspectPanel'
 import { ItemSetBonuses } from './ItemSetBonuses'
 import { BuildShareBar } from './BuildShareBar'
 import { AbilityTree } from './AbilityTree'
+import { BuffsPanel } from './BuffsPanel'
 import { GlassCard } from '../ui/GlassCard'
 import { ClassIcon } from '../ui/ClassIcon'
 import type { ClassType } from '../../data/items'
@@ -25,7 +26,7 @@ const CLASSES: { type: ClassType; label: string }[] = [
   { type: 'shaman', label: 'Shaman' },
 ]
 
-type SecondaryTab = 'tomes' | 'aspects' | 'powders'
+type SecondaryTab = 'tomes' | 'aspects' | 'powders' | 'buffs'
 
 export function BuilderPage() {
   const { isLoading, error } = useLoadData()
@@ -70,6 +71,7 @@ export function BuilderPage() {
     { id: 'tomes', label: 'Tomes' },
     { id: 'aspects', label: 'Aspects' },
     { id: 'powders', label: 'Powders', badge: slotsWithPowders.length || undefined },
+    { id: 'buffs', label: 'Buffs' },
   ]
 
   return (
@@ -210,6 +212,7 @@ export function BuilderPage() {
 
             {activeTab === 'tomes' && <TomePanel />}
             {activeTab === 'aspects' && <AspectPanel />}
+            {activeTab === 'buffs' && <BuffsPanel />}
             {activeTab === 'powders' && (
               slotsWithPowders.length > 0 ? (
                 <GlassCard padding="sm">

@@ -159,6 +159,11 @@ export function SpellDisplay() {
   const atreeSliders = useBuildStore((s) => s.atreeSliders)
   const radianceEnabled = useBuildStore((s) => s.radianceEnabled)
   const divineHonorEnabled = useBuildStore((s) => s.divineHonorEnabled)
+  const emboldCryEnabled = useBuildStore((s) => s.emboldCryEnabled)
+  const vengefulSpiritEnabled = useBuildStore((s) => s.vengefulSpiritEnabled)
+  const fortitudeEnabled = useBuildStore((s) => s.fortitudeEnabled)
+  const eldritchCallEnabled = useBuildStore((s) => s.eldritchCallEnabled)
+  const warScreamEnabled = useBuildStore((s) => s.warScreamEnabled)
   const atreeData = useDataStore((s) => s.atreeData)
   const sets = useDataStore((s) => s.sets) || []
 
@@ -270,14 +275,32 @@ export function SpellDisplay() {
     [baseStats.identifications, tomeIds, rawStatIdBonuses, radianceEnabled, divineHonorEnabled]
   )
 
-  const { spells: atreeSpells, extraIdentifications, damMult = {}, defMult = {}, healMult: atreeHealMult = {} } = useMemo(
+  const { spells: atreeSpells, extraIdentifications, damMult: atreeDamMult = {}, defMult: atreeDefMult = {}, healMult: atreeHealMult = {} } = useMemo(
     () => applyAtreeEffects(classType, allNodes, preScaleStats, atreeToggles, atreeSliders),
     [classType, allNodes, preScaleStats, atreeToggles, atreeSliders]
   )
 
+  // Party buff damage multipliers added on top of atree damMult
+  const damMult = useMemo(() => {
+    const m = { ...atreeDamMult }
+    if (emboldCryEnabled)      m['EmboldCry']      = (m['EmboldCry']      ?? 0) + 8
+    if (vengefulSpiritEnabled) m['VengefulSpirit']  = (m['VengefulSpirit']  ?? 0) + 20
+    if (fortitudeEnabled)      m['Fortitude']       = (m['Fortitude']       ?? 0) + 40
+    if (eldritchCallEnabled)   m['EldritchCall']    = (m['EldritchCall']    ?? 0) + 15
+    return m
+  }, [atreeDamMult, emboldCryEnabled, vengefulSpiritEnabled, fortitudeEnabled, eldritchCallEnabled])
+
+  // Party defense buffs for war scream / emboldening cry (affect stats.health for heal calcs)
+  const defMult = useMemo(() => {
+    const m = { ...atreeDefMult }
+    if (warScreamEnabled)  m['WarScream']   = (m['WarScream']   ?? 0) + 20
+    if (emboldCryEnabled)  m['EmboldCryDef'] = (m['EmboldCryDef'] ?? 0) + 5
+    return m
+  }, [atreeDefMult, warScreamEnabled, emboldCryEnabled])
+
   const stats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, defMult, sets, radianceEnabled, divineHonorEnabled),
-    [equipment, powders, level, effectiveSP, weaponType, defMult, sets, radianceEnabled, divineHonorEnabled]
+    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, defMult, sets, radianceEnabled, divineHonorEnabled, tomeIds),
+    [equipment, powders, level, effectiveSP, weaponType, defMult, sets, radianceEnabled, divineHonorEnabled, tomeIds]
   )
 
   const mergedIdentifications = useMemo(() => {

@@ -53,23 +53,23 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
-/* Light mode overrides */
+/* Light mode overrides — warm cream/amber palette */
 html[data-theme="light"] {
-  --color-bg-base: #F4F2F7;
-  --color-bg-deep: #EBE5F5;
-  --color-surface: rgba(0, 0, 0, 0.04);
-  --color-surface-light: rgba(0, 0, 0, 0.06);
-  --color-surface-hover: rgba(0, 0, 0, 0.08);
-  --color-text-primary: #1A1A2E;
-  --color-text-secondary: #4A4A6A;
-  --color-text-muted: #7A7A9A;
-  --color-text-dim: #9A9AB0;
+  --color-bg-base: #FFFBF0;
+  --color-bg-deep: #F5EDDA;
+  --color-surface: rgba(130, 100, 40, 0.05);
+  --color-surface-light: rgba(130, 100, 40, 0.08);
+  --color-surface-hover: rgba(130, 100, 40, 0.12);
+  --color-text-primary: #1A1205;
+  --color-text-secondary: #4A3A20;
+  --color-text-muted: #7A6840;
+  --color-text-dim: #A09060;
   --color-air: #888888;
-  --color-border: rgba(0, 0, 0, 0.1);
-  --shadow-glow-sm: 0 0 30px rgba(176, 38, 255, 0.08);
-  --shadow-glow-md: 0 0 40px rgba(176, 38, 255, 0.12), 0 0 80px rgba(176, 38, 255, 0.06);
-  --shadow-glow-lg: 0 0 60px rgba(176, 38, 255, 0.18), 0 0 120px rgba(176, 38, 255, 0.08);
-  --shadow-glow-focus: 0 0 0 2px rgba(176, 38, 255, 0.4), 0 0 20px rgba(176, 38, 255, 0.2);
+  --color-border: rgba(130, 100, 40, 0.14);
+  --shadow-glow-sm: 0 0 30px rgba(176, 38, 255, 0.07);
+  --shadow-glow-md: 0 0 40px rgba(176, 38, 255, 0.10), 0 0 80px rgba(176, 38, 255, 0.05);
+  --shadow-glow-lg: 0 0 60px rgba(176, 38, 255, 0.15), 0 0 120px rgba(176, 38, 255, 0.07);
+  --shadow-glow-focus: 0 0 0 2px rgba(176, 38, 255, 0.35), 0 0 20px rgba(176, 38, 255, 0.18);
 }
 
 @keyframes gradient-drift {
@@ -177,4 +177,153 @@ html[data-theme="light"] .glass-strong {
 
 .animate-float {
   animation: float 6s ease-in-out infinite;
+}
+
+/* ── Theme switch — diagonal sweep from top-right corner ── */
+::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: theme-sweep-in 0.85s cubic-bezier(0.45, 0, 0.18, 1);
+  mix-blend-mode: normal;
+}
+@keyframes theme-sweep-in {
+  from { clip-path: circle(0% at 96% 3%); }
+  to   { clip-path: circle(200% at 96% 3%); }
+}
+
+/* ── Landing page light mode ── */
+
+/* Outer page background */
+.landing-bg { background: black; }
+html[data-theme="light"] .landing-bg { background: #FFFBF0; }
+
+/* Hero video overlays */
+.hero-gradient-v {
+  background: linear-gradient(to bottom, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.18) 40%, rgba(0,0,0,0.88) 100%);
+}
+html[data-theme="light"] .hero-gradient-v {
+  background: linear-gradient(to bottom, transparent 0%, transparent 50%, rgba(255,250,225,1.0) 100%);
+}
+.hero-gradient-h {
+  background: linear-gradient(to right, rgba(0,0,0,0.50), transparent);
+}
+html[data-theme="light"] .hero-gradient-h {
+  background: linear-gradient(to right, rgba(255,250,225,0.15), transparent);
+}
+
+/* Hero text */
+.hero-headline { color: #ffffff; }
+html[data-theme="light"] .hero-headline { color: #1A1205; }
+
+.hero-subtitle { color: rgba(255,255,255,0.65); }
+html[data-theme="light"] .hero-subtitle { color: rgba(26,18,5,0.68); }
+
+/* Hero CTA button */
+.hero-cta-btn { background: #ffffff; color: #000000; }
+html[data-theme="light"] .hero-cta-btn { background: #1A1205; color: #FFFBF0; }
+
+/* Hero top download badge */
+html[data-theme="light"] .hero-dl-badge {
+  border-color: rgba(26,18,5,0.22) !important;
+  background: rgba(26,18,5,0.07) !important;
+  color: #1A1205 !important;
+}
+
+/* Hero floating bottom card */
+.hero-bottom-card {
+  background: rgba(0,0,0,0.72);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+html[data-theme="light"] .hero-bottom-card {
+  background: rgba(255,252,238,0.90) !important;
+  border-color: rgba(150,120,50,0.20) !important;
+}
+
+/* Step items inside the hero bottom card */
+.hero-step-title { color: #ffffff; }
+html[data-theme="light"] .hero-step-title { color: #1A1205; }
+
+.hero-step-desc { color: rgba(255,255,255,0.45); }
+html[data-theme="light"] .hero-step-desc { color: rgba(26,18,5,0.50); }
+
+.hero-step-num {
+  border-color: rgba(255,255,255,0.20);
+  background: rgba(255,255,255,0.10);
+  color: #ffffff;
+}
+html[data-theme="light"] .hero-step-num {
+  border-color: rgba(26,18,5,0.20) !important;
+  background: rgba(26,18,5,0.08) !important;
+  color: #1A1205 !important;
+}
+
+/* Features section */
+.features-section-bg { background: #0c0c12; position: relative; }
+html[data-theme="light"] .features-section-bg { background: #FFFBF0; }
+
+/* AnimatedBackground */
+.animated-bg {
+  background-image: linear-gradient(135deg, #0c0c12 0%, #0f0c1e 30%, #0a0e1a 60%, #0c0c12 100%);
+}
+html[data-theme="light"] .animated-bg {
+  background-image: linear-gradient(135deg, #FFFBF0 0%, #FFF5DF 30%, #FFF9EC 60%, #FFFBF0 100%);
+}
+
+/* FeatureSection text */
+.feature-heading { color: #ffffff; }
+html[data-theme="light"] .feature-heading { color: #1A1205; }
+
+.feature-body { color: rgba(255,255,255,0.55); }
+html[data-theme="light"] .feature-body { color: rgba(26,18,5,0.60); }
+
+/* FeatureSection alternate row tint */
+html[data-theme="light"] .feature-dim-bg {
+  background: rgba(0,0,0,0.025) !important;
+}
+
+/* FeatureSection mockup card — stays dark to look like the in-app UI */
+.feature-mockup-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+html[data-theme="light"] .feature-mockup-card {
+  background: rgba(12,8,20,0.96) !important;
+  border: 1px solid rgba(255,255,255,0.09) !important;
+  box-shadow: 0 20px 70px rgba(0,0,0,0.32), 0 0 60px rgba(124,92,255,0.16) !important;
+}
+
+/* FinalCTA */
+.final-cta-heading { color: #ffffff; }
+html[data-theme="light"] .final-cta-heading { color: #1A1205; }
+
+.final-cta-body { color: rgba(255,255,255,0.50); }
+html[data-theme="light"] .final-cta-body { color: rgba(26,18,5,0.55); }
+
+html[data-theme="light"] .final-cta-glow {
+  background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(124,92,255,0.10) 0%, transparent 70%) !important;
+}
+
+.final-cta-dl-btn {
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #ffffff;
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(8px);
+}
+html[data-theme="light"] .final-cta-dl-btn {
+  border-color: rgba(26,18,5,0.20) !important;
+  color: #1A1205 !important;
+  background: rgba(26,18,5,0.06) !important;
+}
+
+/* Navbar light mode */
+.navbar-root {
+  background: rgba(18,8,31,0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+html[data-theme="light"] .navbar-root {
+  background: rgba(255,252,238,0.92) !important;
 }
