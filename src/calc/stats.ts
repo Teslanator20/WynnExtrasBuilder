@@ -427,6 +427,55 @@ export function getMaxSkillPoints(level: number): number {
   return (level - 1) * 2
 }
 
+// Map WynnBuilder raw tome stat keys → our identification names.
+// Skill point keys (str/dex/int/def/agi) are excluded (handled by getTomeSkillBonuses).
+const TOME_STAT_TO_ID: Record<string, string> = {
+  sdPct: 'spellDamage', sdRaw: 'rawSpellDamage',
+  mdPct: 'mainAttackDamage', mdRaw: 'rawMainAttackDamage',
+  damPct: 'damageBonus', damRaw: 'rawDamage',
+  mr: 'manaRegen', ms: 'manaSteal', ls: 'lifeSteal',
+  hprPct: 'healthRegen', hprRaw: 'rawHealthRegen',
+  spd: 'walkSpeed',
+  eDamPct: 'earthDamage', tDamPct: 'thunderDamage',
+  wDamPct: 'waterDamage', fDamPct: 'fireDamage', aDamPct: 'airDamage',
+  eDefPct: 'earthDefence', tDefPct: 'thunderDefence',
+  wDefPct: 'waterDefence', fDefPct: 'fireDefence', aDefPct: 'airDefence',
+  hp: 'healthBonus',
+  xpb: 'xpBonus', lb: 'lootBonus', lq: 'lootQuality',
+  spRegen: 'soulPointRegen', eSteal: 'emeraldStealing',
+  critDamPct: 'criticalDamageBonus',
+  poison: 'poison', thorns: 'thorns', ref: 'reflection', expd: 'exploding',
+  spPct1: 'spellCostPct1', spRaw1: 'spellCostRaw1',
+  spPct2: 'spellCostPct2', spRaw2: 'spellCostRaw2',
+  spPct3: 'spellCostPct3', spRaw3: 'spellCostRaw3',
+  spPct4: 'spellCostPct4', spRaw4: 'spellCostRaw4',
+}
+
+/**
+ * Compute total identification stat bonuses from all equipped tomes.
+ * WynnBuilder merges tome stats into pre_scale_agg_node (before Radiance).
+ * Skill point keys are excluded (use getTomeSkillBonuses for those).
+ */
+export function getTomeIdentifications(
+  tomes: Record<TomeSlot, string | null>,
+  allTomes: ParsedTome[],
+): Record<string, number> {
+  const ids: Record<string, number> = {}
+  const tomeByName = new Map(allTomes.map(t => [t.name, t]))
+  for (const tomeName of Object.values(tomes)) {
+    if (!tomeName) continue
+    const tome = tomeByName.get(tomeName)
+    if (!tome) continue
+    for (const [rawKey, idName] of Object.entries(TOME_STAT_TO_ID)) {
+      const val = tome.stats[rawKey]
+      if (typeof val === 'number' && val !== 0) {
+        ids[idName] = (ids[idName] || 0) + val
+      }
+    }
+  }
+  return ids
+}
+
 /**
  * Compute total skill point bonuses from equipped weapon/armor tomes.
  * Tome stats use raw WB keys: str, dex, int, def, agi.

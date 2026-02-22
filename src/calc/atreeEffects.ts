@@ -573,10 +573,38 @@ function processConvertSpellConv(
 }
 
 /**
+ * Compute non-toggle raw_stat bonuses that go to identifications (not damMult/defMult/healMult).
+ * WynnBuilder processes these BEFORE Radiance (via atree_raw_stats → pre_scale_agg_node).
+ * The caller should merge these into item identifications before applying Radiance.
+ */
+export function computeNonToggleRawStatIdBonuses(activeNodes: AbilityNode[]): Record<string, number> {
+  const bonuses: Record<string, number> = {}
+  for (const node of activeNodes) {
+    for (const effect of node.effects) {
+      if (effect.type !== 'raw_stat') continue
+      if (effect.toggle !== undefined) continue
+      const effectBonuses = effect.bonuses as Array<{ type: string; name: string; value: unknown }> | undefined
+      if (!effectBonuses) continue
+      for (const bonus of effectBonuses) {
+        if (bonus.type !== 'stat') continue
+        if (typeof bonus.name !== 'string' || typeof bonus.value !== 'number') continue
+        const name = bonus.name
+        if (name.startsWith('damMult.') || name.startsWith('defMult.') || name.startsWith('healMult.')) continue
+        const idName = RAW_STAT_TO_ID[name] ?? name
+        bonuses[idName] = (bonuses[idName] ?? 0) + bonus.value
+      }
+    }
+  }
+  return bonuses
+}
+
+/**
  * Process a raw_stat effect.
  * Each bonus with type 'stat' is merged into identifications/damMult/defMult/healMult.
  * Bonuses with type 'prop' write to ability node properties (used by stat_scaling inputs).
  * Toggle effects only apply when their named toggle is active.
+ * skipNonToggleStatId: if true, skip non-toggle stat bonuses that map to identifications
+ *   (these are pre-counted in preScaleStats to be Radiance-boosted correctly).
  */
 function processRawStat(
   effect: AbilityNodeEffect,
@@ -587,9 +615,11 @@ function processRawStat(
   propMap: Map<number, Record<string, unknown>>,
   nodeId: number,
   toggleState?: Record<string, boolean>,
+  skipNonToggleStatId = false,
 ): void {
+  const isToggle = effect.toggle !== undefined
   // Toggle effects only apply when their named toggle is ON (WynnBuilder atree.js lines 739-744)
-  if (effect.toggle !== undefined) {
+  if (isToggle) {
     const toggleName = typeof effect.toggle === 'string' ? effect.toggle : `toggle_${nodeId}`
     if (!toggleState || !toggleState[toggleName]) return
   }
@@ -601,6 +631,11 @@ function processRawStat(
     if (typeof bonus.name !== 'string' || typeof bonus.value !== 'number') continue
 
     if (bonus.type === 'stat') {
+      // Skip non-toggle identification bonuses if they're pre-counted in preScaleStats
+      if (skipNonToggleStatId && !isToggle) {
+        const n = bonus.name
+        if (!n.startsWith('damMult.') && !n.startsWith('defMult.') && !n.startsWith('healMult.')) continue
+      }
       mergeStatValue(identifications, damMult, defMult, healMult, bonus.name, bonus.value)
     } else if (bonus.type === 'prop') {
       // Write to target ability's properties (WynnBuilder atree.js lines 723-730)
@@ -884,7 +919,8 @@ export function applyAtreeEffects(
     for (const effect of node.effects) {
       switch (effect.type) {
         case 'raw_stat':
-          processRawStat(effect, extraIdentifications, damMult, defMult, healMult, propMap, node.id, toggleState)
+          // skipNonToggleStatId=true: non-toggle id bonuses are pre-counted in preScaleStats (pre-Radiance)
+          processRawStat(effect, extraIdentifications, damMult, defMult, healMult, propMap, node.id, toggleState, true)
           break
         case 'stat_scaling':
           processStatScaling(

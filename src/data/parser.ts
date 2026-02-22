@@ -488,8 +488,20 @@ export interface RawAspect {
   tiers: {
     threshold: number
     description: string
-    abilities: unknown[]
+    abilities: {
+      base_abil: number
+      properties?: Record<string, unknown>
+      effects?: unknown[]
+      dependencies?: number[]
+    }[]
   }[]
+}
+
+export interface AspectAbility {
+  base_abil: number
+  properties: Record<string, unknown>
+  effects: unknown[]
+  dependencies?: number[]
 }
 
 export interface ParsedAspect {
@@ -500,6 +512,7 @@ export interface ParsedAspect {
   tiers: {
     threshold: number
     description: string
+    abilities: AspectAbility[]
   }[]
 }
 
@@ -515,6 +528,12 @@ export function parseAspectsData(data: Record<string, RawAspect[]>): ParsedAspec
         tiers: raw.tiers.map(t => ({
           threshold: t.threshold,
           description: t.description,
+          abilities: (t.abilities || []).map(a => ({
+            base_abil: a.base_abil,
+            properties: a.properties || {},
+            effects: a.effects || [],
+            dependencies: a.dependencies,
+          })),
         })),
       })
     }

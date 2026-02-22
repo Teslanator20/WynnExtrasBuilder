@@ -1,14 +1,14 @@
 import { useState, useMemo } from 'react'
 import { useBuildStore } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
-import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses } from '../../calc/stats'
+import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
 import {
   calculateMeleeDamage,
   calculateSpellDamage,
   calculateSpellCost,
   CLASS_SPELLS,
 } from '../../calc/damage'
-import { applyAtreeEffects } from '../../calc/atreeEffects'
+import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import type { DamageResult, SpellDamageResult } from '../../calc/damage'
 import { GlassCard } from '../ui/GlassCard'
 import { getAttackSpeedDisplay } from '../../data/items'
@@ -208,18 +208,71 @@ export function SpellDisplay() {
     return activeAbilityNodeIds.map(id => nodeById.get(id)).filter(Boolean) as import('../../data/atree').AbilityNode[]
   }, [activeAbilityNodeIds, atreeData, classType])
 
+  // Aspects: resolve selected aspects to their ability nodes (same merge pattern as WynnBuilder atree_merge)
+  const aspectNames = useBuildStore((s) => s.aspects)
+  const aspectTiers = useBuildStore((s) => s.aspectTiers)
+  const allAspects = useDataStore((s) => s.aspectsByClass)
+  const aspectNodes = useMemo(() => {
+    const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
+    const classAspects = allAspects.get(classKey) || []
+    const aspectByName = new Map(classAspects.map(a => [a.name, a]))
+    const nodes: import('../../data/atree').AbilityNode[] = []
+    aspectNames.forEach((name, slotIdx) => {
+      if (!name) return
+      const aspect = aspectByName.get(name)
+      if (!aspect) return
+      const tierIdx = aspectTiers[slotIdx] > 0 ? Math.min(aspect.tiers.length - 1, aspectTiers[slotIdx] - 1) : 0
+      const tier = aspect.tiers[tierIdx]
+      if (!tier) return
+      tier.abilities.forEach((ab, abilIdx) => {
+        nodes.push({
+          id: -(1000 + slotIdx * 100 + abilIdx),
+          display_name: aspect.name,
+          desc: tier.description,
+          parents: [], dependencies: [], blockers: [],
+          cost: 0,
+          display: { row: 0, col: 0, icon: '' },
+          properties: ab.properties as Record<string, unknown>,
+          effects: ab.effects as import('../../data/atree').AbilityNodeEffect[],
+          base_abil: ab.base_abil,
+        })
+      })
+    })
+    return nodes
+  }, [aspectNames, aspectTiers, allAspects, classType])
+
+  // allNodes = active atree nodes + aspect ability nodes (processed together like WynnBuilder)
+  const allNodes = useMemo(() => [...activeNodes, ...aspectNodes], [activeNodes, aspectNodes])
+
+  // Tome identification stats: merged into pre_scale_agg BEFORE Radiance (same as WynnBuilder)
+  const tomeIds = useMemo(() => getTomeIdentifications(tomes, allTomes), [tomes, allTomes])
+
+  // Non-toggle raw_stat id bonuses go BEFORE Radiance (WynnBuilder: atree_raw_stats → pre_scale_agg → radiance_node)
+  const rawStatIdBonuses = useMemo(
+    () => computeNonToggleRawStatIdBonuses(allNodes),
+    [allNodes]
+  )
+
   const preScaleStats: Record<string, number> = useMemo(
     () => {
       const stats = { ...baseStats.identifications }
+      // Tome IDs go before Radiance (WynnBuilder pre_scale_agg includes tome stats)
+      for (const [k, v] of Object.entries(tomeIds)) {
+        stats[k] = (stats[k] ?? 0) + v
+      }
+      // Atree + aspect raw_stat bonuses also go before Radiance
+      for (const [k, v] of Object.entries(rawStatIdBonuses)) {
+        stats[k] = (stats[k] ?? 0) + v
+      }
       applyRadianceBoost(stats, radianceEnabled, divineHonorEnabled)
       return stats
     },
-    [baseStats.identifications, radianceEnabled, divineHonorEnabled]
+    [baseStats.identifications, tomeIds, rawStatIdBonuses, radianceEnabled, divineHonorEnabled]
   )
 
   const { spells: atreeSpells, extraIdentifications, damMult = {}, defMult = {}, healMult: atreeHealMult = {} } = useMemo(
-    () => applyAtreeEffects(classType, activeNodes, preScaleStats, atreeToggles, atreeSliders),
-    [classType, activeNodes, preScaleStats, atreeToggles, atreeSliders]
+    () => applyAtreeEffects(classType, allNodes, preScaleStats, atreeToggles, atreeSliders),
+    [classType, allNodes, preScaleStats, atreeToggles, atreeSliders]
   )
 
   const stats = useMemo(
@@ -228,12 +281,13 @@ export function SpellDisplay() {
   )
 
   const mergedIdentifications = useMemo(() => {
-    const merged = { ...stats.identifications }
+    // Base: items + rawStatIdBonuses + Radiance (matches WynnBuilder's stat_agg pre-scaling input)
+    const merged = { ...preScaleStats }
     for (const [key, val] of Object.entries(extraIdentifications)) {
       merged[key] = (merged[key] || 0) + val
     }
     return merged
-  }, [stats.identifications, extraIdentifications])
+  }, [preScaleStats, extraIdentifications])
 
   const healMult = useMemo(() => {
     const combined = { ...atreeHealMult }
