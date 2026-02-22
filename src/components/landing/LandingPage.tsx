@@ -262,9 +262,9 @@ const CLASS_COLORS: Record<string, string> = {
 function LibraryMockup() {
   const builds = [
     { name: 'Divzer Crafted', class: 'Archer', level: 106, ago: '2h ago' },
-    { name: 'Tank Warrior', class: 'Warrior', level: 106, ago: '1d ago' },
-    { name: 'Burst Mage', class: 'Mage', level: 103, ago: '3d ago' },
-    { name: 'Zapper Build', class: 'Assassin', level: 100, ago: '5d ago' },
+    { name: 'War Guardian', class: 'Warrior', level: 106, ago: '1d ago' },
+    { name: 'Warpcanist', class: 'Mage', level: 106, ago: '3d ago' },
+    { name: 'lootrun Idol', class: 'Assassin', level: 106, ago: '5d ago' },
   ]
   const tabs = ['Builds', 'Items', 'Recipes']
 
@@ -340,6 +340,16 @@ const FEATURE_SECTIONS = [
     mockup: <CrafterMockup />,
   },
   {
+    label: 'Build Library',
+    title: 'Save Every Build That Matters.',
+    subtitle:
+      'Star any build, item, or crafting recipe to save it permanently. Load builds back into the builder in one click, share them via URL, or pick up a crafted item right where you left off.',
+    ctaText: 'Open Library',
+    ctaLink: '/library',
+    reverse: false,
+    mockup: <LibraryMockup />,
+  },
+  {
     label: 'Data Intelligence',
     title: 'Dissect 4,000+ Items.',
     subtitle:
@@ -369,17 +379,6 @@ const FEATURE_SECTIONS = [
     ctaLink: '/lootpool',
     reverse: false,
     mockup: <LootPoolMockup />,
-  },
-  {
-    label: 'Build Library',
-    title: 'Save Every Build That Matters.',
-    subtitle:
-      'Star any build, item, or crafting recipe to save it permanently. Load builds back into the builder in one click, share them via URL, or pick up a crafted item right where you left off.',
-    ctaText: 'Open Library',
-    ctaLink: '/library',
-    reverse: true,
-    dimBg: true,
-    mockup: <LibraryMockup />,
   },
 ]
 
