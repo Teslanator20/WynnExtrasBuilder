@@ -47,6 +47,10 @@ export function BuildShareBar() {
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle')
   // Track the last hash we pushed so we don't re-decode our own URL updates
   const autoSyncedHash = useRef<string | null>(null)
+  // Guard: initial URL hash captured at mount, and whether we've done the first decode
+  const initialHashRef = useRef(location.hash.slice(1))
+  const hasDecodedRef = useRef(false)
+  const [hasDecoded, setHasDecoded] = useState(false)
   // Refs + positions for portal-rendered dropdowns (escape backdrop-filter stacking context)
   const resetBtnRef = useRef<HTMLButtonElement>(null)
   const importBtnRef = useRef<HTMLButtonElement>(null)
@@ -134,27 +138,47 @@ export function BuildShareBar() {
     })
   }, [equipment, powders, skillPoints, level, classType, aspects, aspectTiers, tomes, activeAbilityNodes, craftedSources, allTomes, allAspects, atreeData])
 
-  // Auto-sync URL with current build — replaces history entry so refresh works
+  // Auto-sync URL with current build — only fires after initial decode to avoid
+  // overwriting the original URL hash before we've had a chance to decode it.
   useEffect(() => {
-    if (!isLoaded) return
+    if (!isLoaded || !hasDecoded) return
     autoSyncedHash.current = buildHash
     navigate(`/builder/#${buildHash}`, { replace: true })
-  }, [buildHash, isLoaded, navigate])
+  }, [buildHash, isLoaded, hasDecoded, navigate])
 
-  // Load from URL hash on startup — skip hashes we pushed ourselves
+  // Initial URL decode — fires exactly once when data is ready.
+  // Does NOT depend on urlBuildHash so URL changes from auto-sync can't re-trigger it.
   useEffect(() => {
-    if (!isLoaded || !urlBuildHash) return
-    if (urlBuildHash === autoSyncedHash.current) return
-
-    if (urlBuildHash.startsWith('WPB1:')) {
-      const wpbResult = decodeWPBHash(urlBuildHash)
-      if (wpbResult) { applyWPBResult(wpbResult); return }
+    if (!isLoaded || hasDecodedRef.current) return
+    hasDecodedRef.current = true
+    const hash = location.hash.slice(1)
+    if (hash) {
+      if (hash.startsWith('WPB1:')) {
+        const r = decodeWPBHash(hash)
+        if (r) applyWPBResult(r)
+      } else {
+        const r = decodeWynnBuilderHash(hash)
+        if (r) applyWBResult(r)
+      }
     }
-
-    const result = decodeWynnBuilderHash(urlBuildHash)
-    if (result) applyWBResult(result)
+    setHasDecoded(true)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoaded, urlBuildHash])
+  }, [isLoaded])
+
+  // Subsequent navigation — user clicks a Recent build or pastes an external link.
+  // Skips the initial startup hash (already handled above) and our own auto-sync writes.
+  useEffect(() => {
+    if (!isLoaded || !hasDecoded) return
+    if (!urlBuildHash || urlBuildHash === autoSyncedHash.current) return
+    if (urlBuildHash === initialHashRef.current) return  // startup hash already decoded
+    if (urlBuildHash.startsWith('WPB1:')) {
+      const r = decodeWPBHash(urlBuildHash)
+      if (r) { applyWPBResult(r); return }
+    }
+    const r = decodeWynnBuilderHash(urlBuildHash)
+    if (r) applyWBResult(r)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoaded, hasDecoded, urlBuildHash])
 
   function applyWPBResult(result: WPBDecodeResult) {
     setBuildName(result.buildName)

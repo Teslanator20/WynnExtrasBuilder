@@ -1,14 +1,12 @@
 import { useMemo } from 'react'
-import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
-import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
+import { useBuildStore } from '../../store/buildStore'
 import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost, getTomeSkillBonuses } from '../../calc/stats'
 import { applyAtreeEffects } from '../../calc/atreeEffects'
 import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
 import type { Element } from '../../data/items'
 import type { AbilityNode } from '../../data/atree'
-import { getPowderSpecialPowerIndex, getPowderSpecialForElement } from '../../data/powders'
-import { getAdjustedAttackSpeedMultiplier, calculatePowderSpecialDamage } from '../../calc/damage'
+import { getAdjustedAttackSpeedMultiplier } from '../../calc/damage'
 
 interface DefenseStat {
   element: Element
@@ -24,44 +22,6 @@ const DEFENSE_STATS: DefenseStat[] = [
   { element: 'fire', label: 'Fire', color: '#FF5555', key: 'fireDefense' },
   { element: 'air', label: 'Air', color: '#EEEEEE', key: 'airDefense' },
 ]
-
-interface ActiveSpecial {
-  element: Element
-  slot: EquipmentSlot
-  powerIndex: number // 0-4: index into powder special effects arrays
-  isWeapon: boolean
-}
-
-/**
- * Find active powder specials.
- * WynnBuilder: requires 2+ powders of same element, both tier 4+.
- * Power index = (tier1-1) + (tier2-1) - 6 (uses two highest tiers).
- */
-function getActiveSpecials(powders: Record<EquipmentSlot, PowderAssignment[]>): ActiveSpecial[] {
-  const actives: ActiveSpecial[] = []
-  for (const slot of EQUIPMENT_SLOTS) {
-    const slotPowders = powders[slot]
-    if (!slotPowders || slotPowders.length < 2) continue
-    const byElement: Record<string, PowderAssignment[]> = {}
-    for (const p of slotPowders) {
-      ;(byElement[p.element] ??= []).push(p)
-    }
-    for (const [element, ps] of Object.entries(byElement) as [Element, PowderAssignment[]][]) {
-      if (ps.length < 2) continue
-      // Sort descending by tier, take top 2
-      const sorted = ps.map(p => p.tier).sort((a, b) => b - a)
-      const powerIdx = getPowderSpecialPowerIndex(sorted[0], sorted[1])
-      if (powerIdx < 0) continue // Both must be T4+
-      actives.push({
-        element,
-        slot,
-        powerIndex: powerIdx,
-        isWeapon: slot === 'weapon',
-      })
-    }
-  }
-  return actives
-}
 
 // Stats where negative values are beneficial (e.g. spell cost reduction)
 const NEGATIVE_IS_GOOD_STATS = new Set([
@@ -103,13 +63,6 @@ const WB_STAT_ORDER: string[] = [
 ]
 const WB_STAT_ORDER_MAP = new Map(WB_STAT_ORDER.map((name, i) => [name, i]))
 
-const ELEMENT_COLORS: Record<Element, string> = {
-  earth: '#00AA00',
-  thunder: '#FFAA00',
-  water: '#55AAFF',
-  fire: '#FF5555',
-  air: '#EEEEEE',
-}
 
 export function StatDisplay() {
   const equipment = useBuildStore((s) => s.equipment)
@@ -172,34 +125,6 @@ export function StatDisplay() {
     () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, atreeResults.defMult, sets, radianceEnabled, divineHonorEnabled),
     [equipment, powders, level, effectiveSP, weaponType, atreeResults.defMult, sets, radianceEnabled, divineHonorEnabled]
   )
-
-  // Merge atree extra identifications into equipment stats (needed for powder special damage)
-  // Radiance already applied inside mergeEquipmentStats, so stats.identifications is boosted
-  const mergedIdentifications = useMemo(() => {
-    const merged = { ...stats.identifications }
-    for (const [key, val] of Object.entries(atreeResults.extraIdentifications || {})) {
-      merged[key] = (merged[key] || 0) + val
-    }
-    return merged
-  }, [stats.identifications, atreeResults.extraIdentifications])
-
-  const activeSpecials = useMemo(() => getActiveSpecials(powders), [powders])
-
-  // Compute powder special instant damage for weapon specials (Quake, Chain Lightning, Courage)
-  const weaponSpecialDamages = useMemo(() => {
-    if (!weapon) return new Map<number, ReturnType<typeof calculatePowderSpecialDamage>>()
-    const results = new Map<number, ReturnType<typeof calculatePowderSpecialDamage>>()
-    for (let i = 0; i < activeSpecials.length; i++) {
-      const s = activeSpecials[i]
-      if (!s.isWeapon) continue
-      const dmg = calculatePowderSpecialDamage(
-        weapon, effectiveSP, mergedIdentifications, powders.weapon,
-        s.element, s.powerIndex, atreeResults.damMult,
-      )
-      if (dmg) results.set(i, dmg)
-    }
-    return results
-  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, activeSpecials, atreeResults.damMult])
 
   const minEhp = useMemo(() => {
     const ehps = [stats.ehpEarth, stats.ehpThunder, stats.ehpWater, stats.ehpFire, stats.ehpAir]
@@ -350,63 +275,6 @@ export function StatDisplay() {
         </div>
       </GlassCard>
 
-      {/* Powder Specials */}
-      {activeSpecials.length > 0 && (
-        <GlassCard padding="sm">
-          <div className="text-xs text-text-muted uppercase tracking-wider mb-2">Powder Specials</div>
-          <div className="flex flex-col gap-2">
-            {activeSpecials.map((s, i) => {
-              const specialData = getPowderSpecialForElement(s.element)
-              if (!specialData) return null
-              const color = ELEMENT_COLORS[s.element]
-              const name = s.isWeapon ? specialData.weaponName : specialData.armorName
-              const effects = s.isWeapon ? specialData.weaponEffects : specialData.armorEffects
-              const pi = s.powerIndex
-              return (
-                <div key={i} className="flex items-start gap-2">
-                  <span className="w-[3px] self-stretch rounded-full shrink-0 mt-0.5" style={{ backgroundColor: color }} />
-                  <div className="min-w-0 flex-1">
-                    <span className="text-xs font-medium" style={{ color }}>{name}</span>
-                    {effects.map((eff) => (
-                      <div key={eff.label} className="flex items-center justify-between">
-                        <span className="text-[10px] text-text-dim">{eff.label}</span>
-                        <span className="text-[10px] font-mono text-text-secondary">
-                          {eff.values[pi]}{eff.suffix || ''}
-                        </span>
-                      </div>
-                    ))}
-                    {/* Instant damage for weapon specials (Quake, Chain Lightning, Courage) */}
-                    {(() => {
-                      const dmg = weaponSpecialDamages.get(i)
-                      if (!dmg) return null
-                      return (
-                        <div className="mt-1 pt-1 border-t border-white/5">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] text-text-dim">Average</span>
-                            <span className="text-[10px] font-mono text-yellow-300">{dmg.average.toFixed(0)}</span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] text-text-dim">Non-Crit Avg</span>
-                            <span className="text-[10px] font-mono text-text-secondary">{dmg.nonCritAverage.toFixed(0)}</span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] text-text-dim">Crit Average</span>
-                            <span className="text-[10px] font-mono text-yellow-400">{dmg.critAverage.toFixed(0)}</span>
-                          </div>
-                        </div>
-                      )
-                    })()}
-                    {!s.isWeapon && specialData.armorDescription && (
-                      <span className="text-[10px] text-text-dim block">{specialData.armorDescription}</span>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </GlassCard>
-      )}
-
       {/* Identifications */}
       <GlassCard padding="sm">
         <div className="text-xs text-text-muted uppercase tracking-wider mb-2">
@@ -415,7 +283,7 @@ export function StatDisplay() {
         {identifications.length === 0 ? (
           <div className="text-xs text-text-dim py-2">No identifications active</div>
         ) : (
-          <div className="max-h-[300px] overflow-y-auto space-y-0.5">
+          <div className="max-h-[300px] overflow-y-auto space-y-0.5 pr-1">
             {identifications.map(({ name, min, max, isRaw }) => {
               const displayName = getStatDisplayName(name)
               const invertColor = NEGATIVE_IS_GOOD_STATS.has(name)

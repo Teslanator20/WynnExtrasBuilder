@@ -7,6 +7,7 @@ import { SkillPointPanel } from './SkillPointPanel'
 import { StatDisplay } from './StatDisplay'
 import { SpellDisplay } from './SpellDisplay'
 import { PowderSelector } from './PowderSelector'
+import { PowderSpecialsDisplay } from './PowderSpecialsDisplay'
 import { TomePanel } from './TomePanel'
 import { AspectPanel } from './AspectPanel'
 import { ItemSetBonuses } from './ItemSetBonuses'
@@ -217,6 +218,7 @@ export function BuilderPage() {
                       <PowderSelector key={slot} slot={slot} />
                     ))}
                   </div>
+                  <PowderSpecialsDisplay />
                 </GlassCard>
               ) : (
                 <GlassCard padding="sm">

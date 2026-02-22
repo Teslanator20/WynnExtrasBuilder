@@ -11,7 +11,15 @@ import { ItemTooltip } from './ItemTooltip'
 import { RARITY_COLORS } from '../../theme/colors'
 import { encodeCraftedWBHash } from '../../calc/encoding'
 import { getTomeSkillBonuses } from '../../calc/stats'
-import type { SkillPoints } from '../../data/items'
+import type { SkillPoints, Element } from '../../data/items'
+
+const POWDER_ELEMENT_COLORS: Record<Element, string> = {
+  earth: '#00AA00',
+  thunder: '#FFAA00',
+  water: '#55AAFF',
+  fire: '#FF5555',
+  air: '#EEEEEE',
+}
 
 interface EquipmentSlotProps {
   slot: EquipmentSlotType
@@ -114,11 +122,19 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
     }
   }, [skillPoints, allEquipment, guildTomeSP, tomes, allTomes])
 
-  const reqsMet = useMemo(() => {
-    if (!item) return true
-    return Object.entries(item.skillReqs).every(
-      ([skill, req]) => !req || req < 0 || effectiveSP[skill as keyof SkillPoints] >= req
-    )
+  const { reqsMet, totalMissing } = useMemo(() => {
+    if (!item) return { reqsMet: true, totalMissing: 0 }
+    let missing = 0
+    for (const [skill, req] of Object.entries(item.skillReqs)) {
+      if (!req || req <= 0) continue
+      // Self-boost rule: only positive bonuses from this item don't count toward its own req.
+      // Negative bonuses are already reducing effectiveSP and must stay in the check.
+      const ownBonus = Math.max(0, item.skillBonuses[skill as keyof SkillPoints] || 0)
+      const effective = effectiveSP[skill as keyof SkillPoints] - ownBonus
+      const shortfall = Math.max(0, req - effective)
+      missing += shortfall
+    }
+    return { reqsMet: missing === 0, totalMissing: missing }
   }, [item, effectiveSP])
 
   function updatePositions() {
@@ -185,7 +201,6 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
   if (hasItem) {
     const rarityColor = RARITY_COLORS[item.rarity]
     const borderColor = reqsMet ? rarityColor : '#FF5555'
-    const powderCount = powders?.length || 0
     const maxPowders = item.powderSlots || 0
 
     return (
@@ -229,22 +244,24 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-[10px] text-text-muted">Lv. {item.level}</span>
                   {!reqsMet && (
-                    <span className="text-[10px] text-red-400 font-medium">reqs</span>
+                    <span className="text-[10px] text-red-400 font-medium">-{totalMissing}</span>
                   )}
                   {maxPowders > 0 && (
                     <div className="flex items-center gap-0.5">
-                      {Array.from({ length: maxPowders }).map((_, i) => (
-                        <span
-                          key={i}
-                          className="w-1.5 h-1.5 rounded-full"
-                          style={{
-                            backgroundColor:
-                              i < powderCount
-                                ? 'var(--color-glow-purple)'
+                      {Array.from({ length: maxPowders }).map((_, i) => {
+                        const powder = powders?.[i]
+                        return (
+                          <span
+                            key={i}
+                            className="w-1.5 h-1.5 rounded-full"
+                            style={{
+                              backgroundColor: powder
+                                ? POWDER_ELEMENT_COLORS[powder.element]
                                 : 'rgba(255,255,255,0.15)',
-                          }}
-                        />
-                      ))}
+                            }}
+                          />
+                        )
+                      })}
                     </div>
                   )}
                 </div>
