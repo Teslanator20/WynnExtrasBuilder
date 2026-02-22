@@ -419,7 +419,7 @@ export function LibraryPage() {
                     className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
                     style={{ background: `${cc}18`, color: cc, border: `1px solid ${cc}33` }}
                   >
-                    <ClassIcon classType={build.classType} size={18} />
+                    <ClassIcon classType={build.classType} size={28} />
                   </div>
                   <div className="flex-1 min-w-0">
                     {isRenaming ? (
