@@ -10,6 +10,7 @@ import { ItemSearch } from './ItemSearch'
 import { ItemTooltip } from './ItemTooltip'
 import { RARITY_COLORS } from '../../theme/colors'
 import { encodeCraftedWBHash } from '../../calc/encoding'
+import { getTomeSkillBonuses } from '../../calc/stats'
 import type { SkillPoints } from '../../data/items'
 
 interface EquipmentSlotProps {
@@ -89,6 +90,9 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
 
   const skillPoints = useBuildStore((s) => s.skillPoints)
   const allEquipment = useBuildStore((s) => s.equipment)
+  const guildTomeSP = useBuildStore((s) => s.guildTomeSkillPoints)
+  const tomes = useBuildStore((s) => s.tomes)
+  const allTomes = useDataStore((s) => s.tomes)
 
   const hasItem = item !== null
 
@@ -100,14 +104,15 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
         if (val) bonuses[skill as keyof SkillPoints] += val
       }
     }
+    const tomeBonuses = getTomeSkillBonuses(tomes, allTomes)
     return {
-      strength: skillPoints.strength + bonuses.strength,
-      dexterity: skillPoints.dexterity + bonuses.dexterity,
-      intelligence: skillPoints.intelligence + bonuses.intelligence,
-      defense: skillPoints.defense + bonuses.defense,
-      agility: skillPoints.agility + bonuses.agility,
+      strength: skillPoints.strength + bonuses.strength + guildTomeSP.strength + tomeBonuses.strength,
+      dexterity: skillPoints.dexterity + bonuses.dexterity + guildTomeSP.dexterity + tomeBonuses.dexterity,
+      intelligence: skillPoints.intelligence + bonuses.intelligence + guildTomeSP.intelligence + tomeBonuses.intelligence,
+      defense: skillPoints.defense + bonuses.defense + guildTomeSP.defense + tomeBonuses.defense,
+      agility: skillPoints.agility + bonuses.agility + guildTomeSP.agility + tomeBonuses.agility,
     }
-  }, [skillPoints, allEquipment])
+  }, [skillPoints, allEquipment, guildTomeSP, tomes, allTomes])
 
   const reqsMet = useMemo(() => {
     if (!item) return true
