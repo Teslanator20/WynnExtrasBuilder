@@ -11,24 +11,61 @@ import type { RaidType, RaidAspect } from '../../api/wynnExtrasApi'
 const DARK_VIDEO_URL = 'https://res.cloudinary.com/diogd9uvq/video/upload/v1771800372/hero_dpbo16.mp4'
 const LIGHT_VIDEO_URL = 'https://res.cloudinary.com/diogd9uvq/video/upload/v1771800386/light_hero_nrax8i.mp4'
 
-const BOTTOM_STEPS = [
-  {
-    title: 'Open the Builder',
-    desc: 'Fill equipment slots and get live damage, EHP, and spell cost calculations.',
-  },
-  {
-    title: 'Import a Build',
-    desc: 'Paste any WynnBuilder URL to load it instantly.',
-  },
-  {
-    title: 'Auto-Assign Skill Points',
-    desc: 'Add your 9 pieces and let the optimizer handle skill point distribution.',
-  },
-  {
-    title: 'Share It',
-    desc: 'Copy the URL to share your build with anyone.',
-  },
-]
+// Double-buffer crossfade loop: two video elements share the same src.
+// When the playing video is FADE seconds from its end, the second starts from 0
+// and fades in while the first fades out — hiding the seek-back freeze of native loop.
+const LOOP_FADE = 1.2 // seconds of overlap
+
+function SeamlessLoopVideo({ src, visible }: { src: string; visible: boolean }) {
+  const refA = useRef<HTMLVideoElement>(null)
+  const refB = useRef<HTMLVideoElement>(null)
+  const [front, setFront] = useState<'a' | 'b'>('a')
+  const [fading, setFading] = useState(false)
+
+  useEffect(() => {
+    const frontVid = (front === 'a' ? refA : refB).current
+    const backVid  = (front === 'a' ? refB : refA).current
+    if (!frontVid || !backVid || fading) return
+
+    let triggered = false
+    function onTimeUpdate() {
+      if (triggered || !frontVid!.duration) return
+      if (frontVid!.duration - frontVid!.currentTime <= LOOP_FADE) {
+        triggered = true
+        backVid!.currentTime = 0
+        backVid!.play().catch(() => {})
+        setFading(true)
+        setTimeout(() => {
+          frontVid!.pause()
+          frontVid!.currentTime = 0
+          setFront(f => f === 'a' ? 'b' : 'a')
+          setFading(false)
+        }, LOOP_FADE * 1000)
+      }
+    }
+
+    frontVid.addEventListener('timeupdate', onTimeUpdate)
+    return () => frontVid.removeEventListener('timeupdate', onTimeUpdate)
+  }, [front, fading])
+
+  // A is opaque when: (A is front AND not fading) OR (B is front AND fading — A is fading in)
+  const aOpacity = ((front === 'a') !== fading) ? 1 : 0
+  const bOpacity = 1 - aOpacity
+
+  return (
+    <div className="absolute inset-0" style={{ opacity: visible ? 1 : 0, transition: 'opacity 600ms ease' }}>
+      <video ref={refA} autoPlay muted playsInline preload="auto" src={src}
+        className="absolute inset-0 w-full h-full object-cover object-left-top"
+        style={{ opacity: aOpacity, transition: `opacity ${LOOP_FADE}s ease` }}
+      />
+      <video ref={refB} muted playsInline preload="auto" src={src}
+        className="absolute inset-0 w-full h-full object-cover object-left-top"
+        style={{ opacity: bOpacity, transition: `opacity ${LOOP_FADE}s ease` }}
+      />
+    </div>
+  )
+}
+
 
 function BuilderMockup() {
   return (
@@ -83,99 +120,41 @@ function AtlasMockup() {
   )
 }
 
-const PROFILE_RAIDS = [
-  { short: 'NOTG', count: 842 },
-  { short: 'NOL',  count: 614 },
-  { short: 'TNA',  count: 519 },
-  { short: 'TCC',  count: 731 },
-]
-const RAID_COLORS: Record<string, string> = {
-  NOTG: '#AA00AA', NOL: '#55FFFF', TNA: '#FF5555', TCC: '#FFAA00',
-}
-
 function ProfileMockup() {
   const [view, setView] = useState<'ingame' | 'web'>('ingame')
-  const tabs = ['Overview', 'Raids', 'Dungeons', 'Skills', 'Aspects']
-
   return (
-    <div>
-      {/* Toggle */}
-      <div style={{ display: 'flex', gap: 0, padding: '10px 12px 0', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-        {(['ingame', 'web'] as const).map((v) => (
-          <button
-            key={v}
-            onClick={() => setView(v)}
-            style={{
-              padding: '6px 14px',
-              fontSize: 11,
-              fontWeight: 600,
-              cursor: 'pointer',
-              border: 'none',
-              background: 'none',
-              color: view === v ? '#7c5cff' : 'rgba(255,255,255,0.35)',
-              borderBottom: view === v ? '2px solid #7c5cff' : '2px solid transparent',
-              transition: 'all 0.15s',
-            }}
-          >
-            {v === 'web' ? 'Web' : 'In-Game'}
+    <div style={{ position: 'relative' }}>
+      <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 10, display: 'flex', gap: 4 }}>
+        {(['ingame', 'web'] as const).map(v => (
+          <button key={v} onClick={() => setView(v)} style={{
+            padding: '3px 8px', fontSize: 10, borderRadius: 6, cursor: 'pointer',
+            background: view === v ? 'rgba(124,92,255,0.3)' : 'rgba(0,0,0,0.5)',
+            border: `1px solid ${view === v ? 'rgba(124,92,255,0.5)' : 'rgba(255,255,255,0.15)'}`,
+            color: view === v ? '#a78bfa' : 'rgba(255,255,255,0.4)',
+          }}>
+            {v === 'ingame' ? 'In-Game' : 'Web'}
           </button>
         ))}
       </div>
-
       {view === 'ingame' ? (
         <img
           src="/profileviewer.png"
-          alt="WynnPalace Profile Viewer"
+          alt="WynnExtras Profile Viewer"
           style={{ width: '100%', display: 'block', objectFit: 'cover', objectPosition: 'top left' }}
         />
       ) : (
-        <div>
-          <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-            {tabs.map((tab, i) => (
-              <div key={tab} style={{
-                padding: '12px 16px',
-                fontSize: 11,
-                color: i === 0 ? '#7c5cff' : 'rgba(255,255,255,0.35)',
-                borderBottom: i === 0 ? '2px solid #7c5cff' : 'none',
-              }}>
-                {tab}
-              </div>
-            ))}
-          </div>
-          <div style={{ padding: '20px 24px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
-              <img
-                src="/teslanator.png"
-                alt="Teslanator"
-                width={44}
-                height={44}
-                style={{ borderRadius: 6, imageRendering: 'pixelated', flexShrink: 0, background: 'rgba(255,255,255,0.05)' }}
-              />
-              <div>
-                <div style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>Teslanator</div>
-                <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11 }}>2,840h playtime</div>
-              </div>
-            </div>
-            <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10 }}>
-              Raid Completions
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-              {PROFILE_RAIDS.map(({ short, count }) => {
-                const color = RAID_COLORS[short]
-                return (
-                  <div key={short} style={{ background: `${color}0d`, border: `1px solid ${color}28`, borderRadius: 10, padding: '10px 8px', textAlign: 'center' }}>
-                    <div style={{ color, fontSize: 16, fontWeight: 700 }}>{count}</div>
-                    <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 10, marginTop: 3 }}>{short}</div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
+        <div style={{ width: '100%', overflow: 'hidden' }}>
+          <img
+            src="/profileviewerweb.png"
+            alt="WynnExtras Profile Viewer Web"
+            style={{ width: '200%', display: 'block', zoom: 0.5 }}
+          />
         </div>
       )}
     </div>
   )
 }
+
 
 const RAID_TABS: { id: RaidType; label: string }[] = [
   { id: 'NOTG', label: 'NOTG' },
@@ -277,69 +256,23 @@ function LootPoolMockup() {
   )
 }
 
-const CLASS_COLORS: Record<string, string> = {
-  Warrior: '#FF5555',
-  Archer: '#55FF55',
-  Mage: '#55AAFF',
-  Assassin: '#FF55FF',
-  Shaman: '#FFAA00',
+function LibraryMockup() {
+  return (
+    <img
+      src="/library.png"
+      alt="WynnExtras Library"
+      style={{ width: '100%', display: 'block', objectFit: 'cover', objectPosition: 'top left' }}
+    />
+  )
 }
 
-function LibraryMockup() {
-  const builds = [
-    { name: 'Divzer Crafted', class: 'Archer', level: 106, ago: '2h ago' },
-    { name: 'War Guardian', class: 'Warrior', level: 106, ago: '1d ago' },
-    { name: 'Warpcanist', class: 'Mage', level: 106, ago: '3d ago' },
-    { name: 'lootrun Idol', class: 'Warrior', level: 106, ago: '5d ago' },
-  ]
-  const tabs = ['Builds', 'Items', 'Recipes']
-
+function BrowseMockup() {
   return (
-    <div style={{ minHeight: 320 }}>
-      {/* Tab bar */}
-      <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-        {tabs.map((tab, i) => (
-          <div key={tab} style={{
-            padding: '11px 18px',
-            fontSize: 12,
-            fontWeight: i === 0 ? 600 : 400,
-            color: i === 0 ? '#fff' : 'rgba(255,255,255,0.35)',
-            borderBottom: i === 0 ? '2px solid #7c5cff' : 'none',
-          }}>
-            {tab}
-          </div>
-        ))}
-      </div>
-
-      {/* Search bar */}
-      <div style={{ padding: '12px 16px 8px' }}>
-        <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, padding: '7px 12px', color: 'rgba(255,255,255,0.3)', fontSize: 12 }}>
-          Filter builds…
-        </div>
-      </div>
-
-      {/* Build list */}
-      <div style={{ padding: '4px 16px 16px', display: 'flex', flexDirection: 'column', gap: 7 }}>
-        {builds.map((b) => {
-          const color = CLASS_COLORS[b.class]
-          return (
-            <div key={b.name} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 10, padding: '9px 12px' }}>
-              <div style={{ width: 30, height: 30, borderRadius: 7, background: `${color}18`, border: `1px solid ${color}33`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <span style={{ color, fontSize: 10, fontWeight: 700 }}>{b.class[0]}</span>
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ color: '#fff', fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</div>
-                <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10, marginTop: 2 }}>Lv. {b.level} · {b.class} · {b.ago}</div>
-              </div>
-              <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
-                <div style={{ background: 'rgba(124,92,255,0.15)', border: '1px solid rgba(124,92,255,0.3)', color: '#a78bfa', fontSize: 10, fontWeight: 600, borderRadius: 6, padding: '4px 9px' }}>Load</div>
-                <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.4)', fontSize: 10, borderRadius: 6, padding: '4px 9px' }}>Share</div>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
+    <img
+      src="/browser.png"
+      alt="WynnExtras Browse"
+      style={{ width: '100%', display: 'block', objectFit: 'cover', objectPosition: 'top left' }}
+    />
   )
 }
 
@@ -348,7 +281,7 @@ const FEATURE_SECTIONS = [
     label: 'Builder',
     title: 'Plan builds in your browser.',
     subtitle:
-      'Fill 9 equipment slots and get real-time damage, EHP, spell costs, and skill point requirements. Import any WynnBuilder URL to load builds instantly.',
+      'Fill the equipment slots to get real-time damage, EHP and spell cost calculations. Automatically evaluates skill point requirements and allows for quick Auto-assigns. Supports importing WynnBuilder builds with a single click.',
     ctaText: 'Open Builder',
     ctaLink: '/builder',
     reverse: false,
@@ -358,7 +291,7 @@ const FEATURE_SECTIONS = [
     label: 'Crafter',
     title: 'Simulate crafted items.',
     subtitle:
-      'Pick ingredients, set tiers, and see the result before spending any materials. Equip the simulated item directly into your builder to see how it fits.',
+      'Pick ingredients, set tiers, and see the result without needing to spend any materials. Copy the simulated item directly into the builder to see how it interacts with the rest of your build.',
     ctaText: 'Open Crafter',
     ctaLink: '/crafter',
     reverse: true,
@@ -369,43 +302,54 @@ const FEATURE_SECTIONS = [
     label: 'Library',
     title: 'Save builds, items, and recipes.',
     subtitle:
-      'Star anything to save it. Load a build back into the builder in one click, share via URL, or resume a crafting recipe right where you left off.',
+      'Bookmark anything you want to save it. Load a build back into the builder in one click, share via URL, or continue a crafting recipe right where you left off.',
     ctaText: 'Open Library',
     ctaLink: '/library',
     reverse: false,
     mockup: <LibraryMockup />,
   },
   {
-    label: 'Profile',
+    label: 'Browse',
+    title: 'Discover community builds and crafts.',
+    subtitle:
+      'Browse builds and crafts published by other players. Filter by class, archetype, and other tags. Save any build directly to your library with the click of a button.',
+    ctaText: 'Browse Builds',
+    ctaLink: '/browse',
+    reverse: true,
+    dimBg: true,
+    mockup: <BrowseMockup />,
+  },
+  {
+    label: 'Profile Viewer',
     title: 'Look up any player.',
     subtitle:
-      'Stats, raid completions, dungeon history, professions, and aspects across 7 tabs — pulled live from Wynncraft\'s API. Same data as the in-game /pv command, accessible from anywhere.',
+      'Stats, raid completions, dungeon history, professions, aspects and more, all across 9 tabs. Same data as the in-game /pv command, accessible from anywhere.',
     ctaText: 'View Profile',
     ctaLink: '/profile',
     secondCtaText: 'Download Mod',
     secondCtaHref: 'https://modrinth.com/mod/wynnextras',
-    reverse: true,
-    dimBg: true,
+    reverse: false,
     mockup: <ProfileMockup />,
   },
   {
     label: 'Loot Pool',
-    title: 'This week\'s pools at a glance.',
+    title: 'Weekly raid and lootrun lootpools.',
     subtitle:
-      'See current raid aspect pools and lootrun item pools. Link your account to track your aspect tier progress and get a pool score for the week.',
+      'See current raid and lootrun lootpools. Link your account to track your aspect tier progress and get a personal score for each raid.',
     ctaText: 'View Lootpools',
     ctaLink: '/lootpool',
-    reverse: false,
+    reverse: true,
+    dimBg: true,
     mockup: <LootPoolMockup />,
   },
   {
-    label: 'Atlas',
+    label: 'Item Database',
     title: 'Search 4,000+ items.',
     subtitle:
       'Filter the full Wynncraft item database by stat, rarity, class, or level. Click any item to equip it directly into your active build.',
-    ctaText: 'Open Atlas',
+    ctaText: 'Open Database',
     ctaLink: '/atlas',
-    reverse: true,
+    reverse: false,
     mockup: <AtlasMockup />,
   },
 ]
@@ -431,17 +375,26 @@ function FinalCTA() {
           pointerEvents: 'none',
         }}
       />
-      <div style={{ position: 'relative', zIndex: 1, maxWidth: 800, margin: '0 auto' }}>
+      <div style={{ position: 'relative', zIndex: 1, maxWidth: 680, margin: '0 auto' }}>
+        <motion.p
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-80px' }}
+          transition={{ duration: 0.5 }}
+          style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(176,38,255,0.8)', marginBottom: 16 }}
+        >
+          We also have a mod!
+        </motion.p>
+
         <motion.h2
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.65 }}
+          transition={{ duration: 0.65, delay: 0.05 }}
           className="final-cta-heading font-bold"
-          style={{ fontSize: 'clamp(2.5rem, 6vw, 4.5rem)', lineHeight: 1.1, marginBottom: 24 }}
+          style={{ fontSize: 'clamp(2rem, 5vw, 3.5rem)', lineHeight: 1.15, marginBottom: 20 }}
         >
-          Ready when
-          <br />
+          Everything you love,{' '}
           <span
             style={{
               backgroundImage: 'linear-gradient(135deg, #7c5cff, #5caeff)',
@@ -450,7 +403,7 @@ function FinalCTA() {
               backgroundClip: 'text',
             }}
           >
-            you are.
+            now in-game.
           </span>
         </motion.h2>
 
@@ -460,9 +413,9 @@ function FinalCTA() {
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.55, delay: 0.15 }}
           className="final-cta-body"
-          style={{ fontSize: '1.1rem', lineHeight: 1.7, marginBottom: 48 }}
+          style={{ fontSize: '1rem', lineHeight: 1.75, marginBottom: 48, color: 'rgba(255,255,255,0.55)' }}
         >
-          The web tools and the mod work together. Plan in the browser, play with the mod.
+          If you like our website you will probably also enjoy our mod — it lets you access everything this site has to offer directly in-game. But that's not all: WynnExtras also offers a custom bank overlay, raiding features, waypoints, and general QoL improvements. There's something for everyone, so why not give it a try?
         </motion.p>
 
         <motion.div
@@ -470,51 +423,39 @@ function FinalCTA() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.5, delay: 0.25 }}
-          style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}
+          style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}
         >
           <motion.div whileHover={{ y: -3 }} transition={{ duration: 0.2 }}>
             <a
               href="https://modrinth.com/mod/wynnextras"
               className="final-cta-dl-btn"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                fontWeight: 600,
-                fontSize: '0.9rem',
-                borderRadius: 9999,
-                padding: '13px 28px',
-                textDecoration: 'none',
-              }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
             >
               Download WynnExtras
             </a>
           </motion.div>
 
-          <motion.div
-            whileHover={{ y: -3, boxShadow: '0 0 36px rgba(124,92,255,0.35)' }}
-            transition={{ duration: 0.2 }}
-          >
+          <motion.div whileHover={{ y: -3, boxShadow: '0 0 36px rgba(124,92,255,0.35)' }} transition={{ duration: 0.2 }}>
             <Link
               to="/builder"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                background: 'linear-gradient(135deg, #7c5cff, #5caeff)',
-                color: '#fff',
-                fontWeight: 600,
-                fontSize: '0.9rem',
-                borderRadius: 9999,
-                padding: '13px 28px',
-                textDecoration: 'none',
-              }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg, #7c5cff, #5caeff)', color: '#fff', fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
             >
-              Open Platform
+              Open Builder
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="9 18 15 12 9 6" />
               </svg>
             </Link>
+          </motion.div>
+
+          <motion.div whileHover={{ y: -3 }} transition={{ duration: 0.2 }}>
+            <a
+              href="https://discord.gg/jfe2c8S9z8"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.7)', fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
+            >
+              Join the Discord
+            </a>
           </motion.div>
         </motion.div>
       </div>
@@ -563,18 +504,8 @@ export function LandingPage() {
           className="absolute inset-x-0 top-0 z-0"
           style={{ y: videoY, height: '140%' }}
         >
-          <video
-            autoPlay loop muted playsInline
-            className="absolute inset-0 w-full h-full object-cover object-left-top"
-            style={{ opacity: videoTheme === 'dark' ? 1 : 0, transition: 'opacity 600ms ease' }}
-            src={DARK_VIDEO_URL}
-          />
-          <video
-            autoPlay loop muted playsInline
-            className="absolute inset-0 w-full h-full object-cover object-left-top"
-            style={{ opacity: videoTheme === 'light' ? 1 : 0, transition: 'opacity 600ms ease' }}
-            src={LIGHT_VIDEO_URL}
-          />
+          <SeamlessLoopVideo src={DARK_VIDEO_URL} visible={videoTheme === 'dark'} />
+          <SeamlessLoopVideo src={LIGHT_VIDEO_URL} visible={videoTheme === 'light'} />
         </motion.div>
 
         {/* Gradient overlays */}
@@ -583,7 +514,7 @@ export function LandingPage() {
 
         {/* Hero Content — centered, fades out on scroll */}
         <motion.div
-          className="relative z-10 flex flex-col items-center justify-center min-h-screen text-center px-6 pt-16 pb-52"
+          className="relative z-10 flex flex-col items-center justify-center min-h-screen text-center px-6 pt-16 pb-32"
           style={{ y: heroContentY, opacity: heroOpacity }}
         >
           {/* Download WynnExtras button */}
@@ -616,7 +547,7 @@ export function LandingPage() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="text-6xl md:text-8xl lg:text-[100px] font-bold tracking-tight hero-headline leading-[1.05] max-w-5xl"
           >
-            The Architecture
+            The key to
             <br />
             <span
               className="text-transparent bg-clip-text"
@@ -625,7 +556,7 @@ export function LandingPage() {
                   'linear-gradient(to right, #7c5cff, #5caeff)',
               }}
             >
-              of Wynning.
+              Wynning.
             </span>
           </motion.h1>
 
@@ -636,7 +567,7 @@ export function LandingPage() {
             transition={{ duration: 0.55, delay: 0.2 }}
             className="text-lg md:text-xl hero-subtitle max-w-xl mt-6 leading-relaxed"
           >
-            Build calculator, item database, crafting simulator, and weekly loot pools — all in one place. Works alongside the WynnExtras mod.
+            Build calculator, crafting simulator, weekly loot pools and much more, all in one place.
           </motion.p>
 
           {/* CTA */}
@@ -651,7 +582,7 @@ export function LandingPage() {
             }}
             whileHover={{ boxShadow: '0 0 40px 4px rgba(255,255,255,0.25)' }}
           >
-            Explore the Platform
+            Explore
             <svg
               width="16"
               height="16"
@@ -667,33 +598,6 @@ export function LandingPage() {
           </motion.button>
         </motion.div>
 
-        {/* Bottom Features Grid — floating card */}
-        <div className="absolute bottom-0 left-0 right-0 z-20 px-4 pb-4">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.5 }}
-            className="hero-bottom-card max-w-6xl mx-auto rounded-2xl border border-white/10 p-5 md:p-6"
-          >
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-5 md:gap-6">
-              {BOTTOM_STEPS.map((step, i) => (
-                <div key={i} className="flex flex-col gap-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="hero-step-num w-5 h-5 rounded-full border text-[10px] flex items-center justify-center font-bold shrink-0">
-                      {i + 1}
-                    </span>
-                    <span className="hero-step-title text-[11px] font-semibold leading-tight">
-                      {step.title}
-                    </span>
-                  </div>
-                  <p className="hero-step-desc text-[11px] leading-relaxed pl-7">
-                    {step.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-        </div>
       </section>
 
       {/* ── Feature Sections ── */}
