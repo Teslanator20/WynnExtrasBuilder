@@ -64,6 +64,7 @@ export interface FavoritedRecipe {
   type: string
   crHash: string
   savedAt: number
+  folderId?: string
 }
 
 interface FavoritesState {
@@ -96,6 +97,12 @@ interface FavoritesState {
   deleteFolder: (id: string, userId?: string | null) => void
   mergeFolders: (incoming: Folder[], userId?: string | null) => void
 
+  recipeFolders: Folder[]
+  createRecipeFolder: (name: string) => string
+  renameRecipeFolder: (id: string, name: string) => void
+  deleteRecipeFolder: (id: string) => void
+  setRecipeFolder: (crHash: string, folderId: string | undefined) => void
+
   syncFromSupabase: (userId: string) => Promise<void>
 }
 
@@ -107,6 +114,7 @@ export const useFavoritesStore = create<FavoritesState>()(
       recipes: [],
       recentBuilds: [],
       folders: [] as Folder[],
+      recipeFolders: [] as Folder[],
       syncing: false,
 
       addRecentBuild: (build) =>
@@ -240,6 +248,29 @@ export const useFavoritesStore = create<FavoritesState>()(
           if (userId) toAdd.forEach((f) => upsertRemoteFolder(userId, f))
           return toAdd.length > 0 ? { folders: [...s.folders, ...toAdd] } : s
         }),
+
+      createRecipeFolder: (name) => {
+        const id = crypto.randomUUID()
+        const folder = { id, name, createdAt: Date.now() }
+        set((s) => ({ recipeFolders: [...s.recipeFolders, folder] }))
+        return id
+      },
+
+      renameRecipeFolder: (id, name) =>
+        set((s) => ({
+          recipeFolders: s.recipeFolders.map((f) => f.id === id ? { ...f, name } : f),
+        })),
+
+      deleteRecipeFolder: (id) =>
+        set((s) => ({
+          recipeFolders: s.recipeFolders.filter((f) => f.id !== id),
+          recipes: s.recipes.map((r) => r.folderId === id ? { ...r, folderId: undefined } : r),
+        })),
+
+      setRecipeFolder: (crHash, folderId) =>
+        set((s) => ({
+          recipes: s.recipes.map((r) => r.crHash === crHash ? { ...r, folderId } : r),
+        })),
 
       syncFromSupabase: async (userId) => {
         set({ syncing: true })

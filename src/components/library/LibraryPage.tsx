@@ -10,8 +10,9 @@ import { RARITY_COLORS } from '../../theme/colors'
 import type { ClassType } from '../../data/items'
 import type { AbilityTree } from '../../data/atree'
 import { decodeWynnBuilderHash, extractWynnBuilderHash, decodeWPBHash, decodeWBAtreeBits, decodeCraftedWBHash } from '../../calc/encoding'
-import { reconstructCraftedItem } from '../../calc/crafting'
-import { useBuildStore } from '../../store/buildStore'
+import { calculateCraft } from '../../calc/crafting'
+import type { CraftingSlot } from '../../calc/crafting'
+import { Modal } from '../ui/Modal'
 import { publishBuild, unpublishBuild, incrementBuildSaves } from '../../lib/supabase'
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -58,6 +59,27 @@ const SKILL_LABELS: Record<string, string> = {
   ARMOURING: 'Armouring', TAILORING: 'Tailoring', WEAPONSMITHING: 'Weaponsmithing',
   WOODWORKING: 'Woodworking', JEWELING: 'Jeweling', COOKING: 'Cooking',
   ALCHEMISM: 'Alchemism', SCRIBING: 'Scribing',
+}
+
+const ID_SHORT: Record<string, string> = {
+  rawSpellDamage: 'RawSpell', spellDamage: 'SDmg',
+  manaRegen: 'MR', manaSteal: 'MS',
+  walkSpeed: 'Speed',
+  thunderDamage: 'TDmg', fireDamage: 'FDmg', waterDamage: 'WDmg', airDamage: 'ADmg', earthDamage: 'EDmg',
+  rawMainAttackDamage: 'RawAtk', mainAttackDamage: 'AtkDmg',
+  healthBonus: 'HP', rawHealthRegen: 'RawHR', healthRegen: 'HR',
+  lifeSteal: 'LS', xpBonus: 'XP', lootBonus: 'Loot',
+  rawStrength: 'STR', rawDexterity: 'DEX', rawIntelligence: 'INT', rawDefence: 'DEF', rawAgility: 'AGI',
+  soulPointRegen: 'SPR', reflection: 'Reflect', thorns: 'Thorns',
+  exploding: 'Explo', poison: 'Poison', criticalDamageBonus: 'CritDmg',
+  knockback: 'KB', sprint: 'Sprint', jumpHeight: 'JH',
+}
+
+const RECIPE_TYPE_DISPLAY: Record<string, string> = {
+  FOOD: 'Food', POTION: 'Potion', SCROLL: 'Scroll',
+  HELMET: 'Helmet', CHESTPLATE: 'Chest', LEGGINGS: 'Legs', BOOTS: 'Boots',
+  RING: 'Ring', BRACELET: 'Bracelet', NECKLACE: 'Necklace',
+  SPEAR: 'Spear', BOW: 'Bow', WAND: 'Wand', DAGGER: 'Dagger', RELIK: 'Relik',
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -322,6 +344,11 @@ export function LibraryPage() {
   // Delete confirm
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null)
 
+  // Bulk import
+  const [showBulkImport, setShowBulkImport] = useState(false)
+  const [bulkImportText, setBulkImportText] = useState('')
+  const [bulkImportResult, setBulkImportResult] = useState<{ buildsAdded: number; recipesAdded: number; errors: string[] } | null>(null)
+
   // Folder state
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set())
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null)
@@ -332,6 +359,14 @@ export function LibraryPage() {
   // Drag state
   const [dragBuildId, setDragBuildId] = useState<string | null>(null)
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null)
+
+  // Recipe folder state
+  const [recipeCollapsedFolders, setRecipeCollapsedFolders] = useState<Set<string>>(new Set())
+  const [renamingRecipeFolderId, setRenamingRecipeFolderId] = useState<string | null>(null)
+  const [renamingRecipeFolderValue, setRenamingRecipeFolderValue] = useState('')
+  const [showNewRecipeFolder, setShowNewRecipeFolder] = useState(false)
+  const [newRecipeFolderName, setNewRecipeFolderName] = useState('')
+  const [recipeFolderMenuCrHash, setRecipeFolderMenuCrHash] = useState<string | null>(null)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
@@ -353,6 +388,11 @@ export function LibraryPage() {
   const renameFolder    = useFavoritesStore((s) => s.renameFolder)
   const deleteFolder    = useFavoritesStore((s) => s.deleteFolder)
   const mergeFolders    = useFavoritesStore((s) => s.mergeFolders)
+  const recipeFolders        = useFavoritesStore((s) => s.recipeFolders)
+  const createRecipeFolder   = useFavoritesStore((s) => s.createRecipeFolder)
+  const renameRecipeFolder   = useFavoritesStore((s) => s.renameRecipeFolder)
+  const deleteRecipeFolder   = useFavoritesStore((s) => s.deleteRecipeFolder)
+  const setRecipeFolder      = useFavoritesStore((s) => s.setRecipeFolder)
   const userId   = useProfileStore((s) => s.userId)
   const username = useProfileStore((s) => s.username)
   const getItemById = useDataStore((s) => s.getItemById)
@@ -457,16 +497,27 @@ export function LibraryPage() {
     const input = importBuildUrl.trim()
     if (!input) return
 
-    // WynnBuilder crafter URL or bare CR- hash → save crafted item
+    // WynnBuilder crafter URL or bare CR- hash → save to recipes tab
     const crafterUrlMatch = input.match(/crafter\/#([A-Za-z0-9+\-]+)/)
     const crafterHash = crafterUrlMatch?.[1] ?? (input.startsWith('CR-') ? input : null)
     if (crafterHash) {
-      const { recipes, ingredients } = useDataStore.getState()
+      const { recipes: dbRecipes, ingredients } = useDataStore.getState()
       const src = decodeCraftedWBHash(crafterHash)
       if (src) {
-        const item = reconstructCraftedItem(src, recipes, ingredients)
-        if (item) {
-          useBuildStore.getState().saveCraftedItem(item)
+        const recipe = dbRecipes.find(r => r.id === src.recipeId)
+        if (recipe) {
+          const slots: CraftingSlot[] = src.ingredientIds.map(id => ({
+            ingredient: id === 4000 ? null : (ingredients.find(i => i.id === id) ?? null),
+          }))
+          const craftResult = calculateCraft(recipe, slots, src.materialTiers)
+          const top3 = [...craftResult.identifications]
+            .filter(id => Math.abs(id.max) > 0)
+            .sort((a, b) => Math.abs(b.max) - Math.abs(a.max))
+            .slice(0, 3)
+          const idPart = top3.map(id => ID_SHORT[id.name] ?? id.name).join('/')
+          const typePart = RECIPE_TYPE_DISPLAY[recipe.type] ?? recipe.type
+          const name = idPart ? `${idPart} ${typePart}` : typePart
+          toggleRecipe({ recipeId: src.recipeId, name, skill: recipe.skill, type: recipe.type, crHash: crafterHash }, userId)
           setImportBuildStatus('success')
           setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
           return
@@ -512,6 +563,71 @@ export function LibraryPage() {
     }
 
     setImportBuildStatus('error')
+  }
+
+  function processBulkImport() {
+    const result = { buildsAdded: 0, recipesAdded: 0, errors: [] as string[] }
+    const { recipes: dbRecipes, ingredients } = useDataStore.getState()
+    const urlRegex = /https?:\/\/wynnbuilder\.github\.io\/(?:(builder|crafter)\/)?#([A-Za-z0-9+\-]+)/g
+    let match: RegExpExecArray | null
+    while ((match = urlRegex.exec(bulkImportText)) !== null) {
+      const mode = match[1]
+      const hash = match[2]
+      if (mode === 'crafter') {
+        try {
+          const src = decodeCraftedWBHash(hash)
+          if (!src) { result.errors.push(`Invalid crafter hash: ${hash.slice(0, 10)}…`); continue }
+          const recipe = dbRecipes.find(r => r.id === src.recipeId)
+          if (!recipe) { result.errors.push(`Recipe ID ${src.recipeId} not found`); continue }
+          if (recipes.some(r => r.crHash === hash)) continue
+          const slots: CraftingSlot[] = src.ingredientIds.map(id => ({
+            ingredient: id === 4000 ? null : (ingredients.find(i => i.id === id) ?? null),
+          }))
+          const craftResult = calculateCraft(recipe, slots, src.materialTiers)
+          const top3 = [...craftResult.identifications]
+            .filter(id => Math.abs(id.max) > 0)
+            .sort((a, b) => Math.abs(b.max) - Math.abs(a.max))
+            .slice(0, 3)
+          const idPart = top3.map(id => ID_SHORT[id.name] ?? id.name).join('/')
+          const typePart = RECIPE_TYPE_DISPLAY[recipe.type] ?? recipe.type
+          const name = idPart ? `${idPart} ${typePart}` : typePart
+          toggleRecipe({ recipeId: src.recipeId, name, skill: recipe.skill, type: recipe.type, crHash: hash }, userId)
+          result.recipesAdded++
+        } catch {
+          result.errors.push(`Failed to import crafter URL`)
+        }
+      } else {
+        try {
+          const r = decodeWynnBuilderHash(hash)
+          if (!r) { result.errors.push(`Invalid builder hash: ${hash.slice(0, 10)}…`); continue }
+          let detectedClass: ClassType = 'warrior'
+          let classDetectedFromWeapon = false
+          const weaponId = r.itemIds[4]
+          if (weaponId !== null) {
+            const weapon = getItemById(weaponId)
+            if (weapon?.classReq) { detectedClass = weapon.classReq; classDetectedFromWeapon = true }
+          }
+          if (!classDetectedFromWeapon && r.atreeBits && r.atreeBits.length > 0) {
+            const detected = detectClassFromAtreeBits(r.atreeBits, atreeData)
+            if (detected) detectedClass = detected
+          }
+          let archetypes: string[] = []
+          if (r.atreeBits && r.atreeBits.length > 0) {
+            try {
+              const nodeIds = decodeWBAtreeBits(r.atreeBits, detectedClass, atreeData)
+              archetypes = computeArchetypesFromNodeIds(nodeIds, detectedClass, atreeData)
+            } catch {}
+          }
+          const className = detectedClass.charAt(0).toUpperCase() + detectedClass.slice(1)
+          const name = archetypes.length > 0 ? `${className} - ${archetypes[0]}` : className
+          addBuild({ hash, name, classType: detectedClass, level: r.level, archetypes }, userId)
+          result.buildsAdded++
+        } catch {
+          result.errors.push(`Failed to import builder URL`)
+        }
+      }
+    }
+    setBulkImportResult(result)
   }
 
   function openPublish(build: { id: string; name: string; tags?: string[]; archetypes?: string[]; description?: string }) {
@@ -608,6 +724,28 @@ export function LibraryPage() {
       ? current.filter(id => id !== folderId)
       : [...current, folderId]
     updateBuildMeta(buildId, { folderIds: next, folderId: undefined }, userId)
+  }
+
+  function toggleRecipeFolderCollapse(id: string) {
+    setRecipeCollapsedFolders(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id); else next.add(id)
+      return next
+    })
+  }
+
+  function handleCreateRecipeFolder() {
+    const name = newRecipeFolderName.trim()
+    if (!name) return
+    createRecipeFolder(name)
+    setNewRecipeFolderName('')
+    setShowNewRecipeFolder(false)
+  }
+
+  function commitRecipeFolderRename() {
+    const trimmed = renamingRecipeFolderValue.trim()
+    if (trimmed && renamingRecipeFolderId) renameRecipeFolder(renamingRecipeFolderId, trimmed)
+    setRenamingRecipeFolderId(null)
   }
 
   async function exportToClipboard(ids?: Set<string>) {
@@ -792,6 +930,14 @@ export function LibraryPage() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/25 transition-all cursor-pointer"
           >
             <GlobeIcon /> Browse Builds
+          </button>
+
+          {/* Bulk Import */}
+          <button
+            onClick={() => { setShowBulkImport(true); setBulkImportText(''); setBulkImportResult(null) }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+          >
+            <DownloadIcon /> Bulk Import
           </button>
 
           {/* Import Build popover */}
@@ -1442,95 +1588,257 @@ export function LibraryPage() {
       )}
 
       {/* ── Recipes ── */}
-      {tab === 'recipes' && (
-        <div className="space-y-2">
-          {filteredRecipes.length === 0 && (
-            <EmptyState
-              empty={recipes.length === 0}
-              emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter."
-              filteredMsg="No recipes match your filter."
-            />
-          )}
-          {filteredRecipes.map((recipe, i) => {
-            const key = recipe.crHash ?? String(recipe.recipeId)
-            const isRenaming = renamingId === key
-            const isSelected = selectedIds.has(key)
-            return (
-              <motion.div
-                key={key}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
-              >
-                <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
-                  <div
-                    className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors"
-                    onClick={() => !isRenaming && recipe.crHash && navigate(`/crafter?import=${encodeURIComponent(recipe.crHash)}`)}
-                  >
-                    <button
-                      onClick={e => { e.stopPropagation(); toggleSelect(key) }}
-                      className="cursor-pointer" title="Select"
-                    >
-                      <CheckCircleIcon checked={isSelected} />
-                    </button>
-                    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
-                      <CraftingIcon />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      {isRenaming ? (
-                        <RenameInput
-                          value={renameValue}
-                          onChange={setRenameValue}
-                          onCommit={() => commitRename((name) => renameRecipe(recipe.crHash, name, userId))}
-                          onCancel={() => setRenamingId(null)}
-                        />
-                      ) : (
-                        <div className="text-sm font-semibold text-text-primary truncate">
-                          {recipe.name}
-                          {recipe.skill && (
-                            <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-surface-hover text-text-muted font-normal">
-                              {SKILL_LABELS[recipe.skill] ?? recipe.skill}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      <div className="text-xs text-text-muted mt-0.5">{timeAgo(recipe.savedAt)}</div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
-                      <button
-                        onClick={() => startRename(key, recipe.name)}
-                        className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
-                        title="Rename"
-                      >
-                        <PencilIcon />
-                      </button>
-                      {confirmDeleteKey === `recipe:${key}` ? (
-                        <span className="flex items-center gap-1">
-                          <button
-                            onClick={() => { toggleRecipe(recipe, userId); deselect(key); setConfirmDeleteKey(null) }}
-                            className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer"
-                          >Confirm</button>
-                          <button
-                            onClick={() => setConfirmDeleteKey(null)}
-                            className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
-                          >Cancel</button>
-                        </span>
-                      ) : (
-                        <button
-                          onClick={() => setConfirmDeleteKey(`recipe:${key}`)}
-                          className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
-                        >
-                          <TrashIcon />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </GlassCard>
-              </motion.div>
-            )
-          })}
-        </div>
+      {recipeFolderMenuCrHash && (
+        <div className="fixed inset-0 z-40" onClick={() => setRecipeFolderMenuCrHash(null)} />
       )}
+      {tab === 'recipes' && (() => {
+        const renderRecipe = (recipe: (typeof filteredRecipes)[0], i: number) => {
+          const key = recipe.crHash ?? String(recipe.recipeId)
+          const isRenaming = renamingId === key
+          const isSelected = selectedIds.has(key)
+          const isMenuOpen = recipeFolderMenuCrHash === key
+          return (
+            <motion.div
+              key={key}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
+            >
+              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
+                <div
+                  className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors"
+                  onClick={() => !isRenaming && recipe.crHash && navigate(`/crafter?import=${encodeURIComponent(recipe.crHash)}`)}
+                >
+                  <button onClick={e => { e.stopPropagation(); toggleSelect(key) }} className="cursor-pointer" title="Select">
+                    <CheckCircleIcon checked={isSelected} />
+                  </button>
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
+                    <CraftingIcon />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    {isRenaming ? (
+                      <RenameInput
+                        value={renameValue}
+                        onChange={setRenameValue}
+                        onCommit={() => commitRename((name) => renameRecipe(recipe.crHash, name, userId))}
+                        onCancel={() => setRenamingId(null)}
+                      />
+                    ) : (
+                      <div className="text-sm font-semibold text-text-primary truncate">
+                        {recipe.name}
+                        {recipe.skill && (
+                          <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-surface-hover text-text-muted font-normal">
+                            {SKILL_LABELS[recipe.skill] ?? recipe.skill}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <div className="text-xs text-text-muted mt-0.5">{timeAgo(recipe.savedAt)}</div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
+                    {recipeFolders.length > 0 && (
+                      <div className="relative z-50">
+                        <button
+                          onClick={() => setRecipeFolderMenuCrHash(isMenuOpen ? null : key)}
+                          className={`p-1.5 transition-colors cursor-pointer rounded-lg ${recipe.folderId ? 'text-glow-purple bg-glow-purple/10' : 'text-text-muted hover:text-glow-purple hover:bg-glow-purple/10'}`}
+                          title="Move to folder"
+                        >
+                          <FolderClosedIcon size={13} />
+                        </button>
+                        {isMenuOpen && (
+                          <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl overflow-hidden shadow-lg min-w-[140px]">
+                            {recipeFolders.map(f => (
+                              <button
+                                key={f.id}
+                                onClick={() => { setRecipeFolder(recipe.crHash, recipe.folderId === f.id ? undefined : f.id); setRecipeFolderMenuCrHash(null) }}
+                                className={`w-full flex items-center gap-2 px-3 py-2 text-xs text-left transition-colors cursor-pointer ${recipe.folderId === f.id ? 'text-glow-purple bg-glow-purple/10' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
+                              >
+                                {recipe.folderId === f.id ? <FolderOpenIcon size={11} /> : <FolderClosedIcon size={11} />}
+                                {f.name}
+                              </button>
+                            ))}
+                            {recipe.folderId && (
+                              <button
+                                onClick={() => { setRecipeFolder(recipe.crHash, undefined); setRecipeFolderMenuCrHash(null) }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-dim hover:text-red-400 hover:bg-red-400/10 transition-colors cursor-pointer border-t border-border"
+                              >
+                                Remove from folder
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    <button
+                      onClick={() => startRename(key, recipe.name)}
+                      className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                      title="Rename"
+                    >
+                      <PencilIcon />
+                    </button>
+                    {confirmDeleteKey === `recipe:${key}` ? (
+                      <span className="flex items-center gap-1">
+                        <button
+                          onClick={() => { toggleRecipe(recipe, userId); deselect(key); setConfirmDeleteKey(null) }}
+                          className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer"
+                        >Confirm</button>
+                        <button
+                          onClick={() => setConfirmDeleteKey(null)}
+                          className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                        >Cancel</button>
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => setConfirmDeleteKey(`recipe:${key}`)}
+                        className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
+                      >
+                        <TrashIcon />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </GlassCard>
+            </motion.div>
+          )
+        }
+
+        const newFolderRow = (
+          <div className="flex items-center gap-2 mb-3">
+            {showNewRecipeFolder ? (
+              <div className="flex items-center gap-1.5">
+                <input autoFocus value={newRecipeFolderName} onChange={e => setNewRecipeFolderName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreateRecipeFolder(); if (e.key === 'Escape') { setShowNewRecipeFolder(false); setNewRecipeFolderName('') } }} placeholder="Folder name…" className="text-xs rounded-lg border border-glow-purple/40 bg-surface px-2.5 py-1.5 text-text-primary outline-none focus:border-glow-purple/70 w-36" />
+                <button onClick={handleCreateRecipeFolder} className="text-xs px-2.5 py-1.5 rounded-lg bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 transition-all cursor-pointer">Create</button>
+                <button onClick={() => { setShowNewRecipeFolder(false); setNewRecipeFolderName('') }} className="text-xs text-text-dim hover:text-text-muted cursor-pointer transition-colors">Cancel</button>
+              </div>
+            ) : (
+              <button onClick={() => setShowNewRecipeFolder(true)} className="flex items-center gap-1.5 text-xs text-text-dim hover:text-text-secondary transition-colors cursor-pointer">
+                <FolderPlusIcon /> New Folder
+              </button>
+            )}
+          </div>
+        )
+
+        if (recipeFolders.length === 0) {
+          return (
+            <div className="space-y-2">
+              {newFolderRow}
+              {filteredRecipes.length === 0 && <EmptyState empty={recipes.length === 0} emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter." filteredMsg="No recipes match your filter." />}
+              {filteredRecipes.map((r, i) => renderRecipe(r, i))}
+            </div>
+          )
+        }
+
+        return (
+          <div className="space-y-1">
+            {newFolderRow}
+            {filteredRecipes.length === 0 && recipes.length === 0 && <EmptyState empty emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter." filteredMsg="" />}
+            {recipeFolders.map(folder => {
+              const folderRecipes = filteredRecipes.filter(r => r.folderId === folder.id)
+              const isCollapsed = recipeCollapsedFolders.has(folder.id)
+              const isRenamingThisFolder = renamingRecipeFolderId === folder.id
+              return (
+                <div key={folder.id} className="mb-3">
+                  <div className="group flex items-center gap-2 px-2 py-1.5 mb-1 rounded-lg hover:bg-surface/50 transition-all">
+                    <button onClick={() => toggleRecipeFolderCollapse(folder.id)} className="flex items-center gap-1 text-glow-purple/70 hover:text-glow-purple transition-colors cursor-pointer shrink-0">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${isCollapsed ? '' : 'rotate-90'}`}>
+                        <polyline points="9 18 15 12 9 6"/>
+                      </svg>
+                      {isCollapsed ? <FolderClosedIcon size={15} /> : <FolderOpenIcon size={15} />}
+                    </button>
+                    {isRenamingThisFolder ? (
+                      <input autoFocus value={renamingRecipeFolderValue} onChange={e => setRenamingRecipeFolderValue(e.target.value)} onBlur={commitRecipeFolderRename} onKeyDown={e => { if (e.key === 'Enter') commitRecipeFolderRename(); if (e.key === 'Escape') setRenamingRecipeFolderId(null) }} className="text-sm font-medium text-text-primary bg-transparent border-b border-glow-purple/60 outline-none flex-1" />
+                    ) : (
+                      <span className="text-sm font-medium text-text-secondary hover:text-text-primary cursor-pointer transition-colors flex-1 truncate select-none" onClick={() => toggleRecipeFolderCollapse(folder.id)}>
+                        {folder.name}
+                      </span>
+                    )}
+                    <span className="text-xs text-text-dim shrink-0">{folderRecipes.length}</span>
+                    <button onClick={() => { setRenamingRecipeFolderValue(folder.name); setRenamingRecipeFolderId(folder.id) }} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder">
+                      <PencilIcon />
+                    </button>
+                    {confirmDeleteKey === `rfolder:${folder.id}` ? (
+                      <span className="flex items-center gap-1">
+                        <button onClick={() => { deleteRecipeFolder(folder.id); setConfirmDeleteKey(null) }} className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer">Confirm</button>
+                        <button onClick={() => setConfirmDeleteKey(null)} className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
+                      </span>
+                    ) : (
+                      <button onClick={() => setConfirmDeleteKey(`rfolder:${folder.id}`)} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-red-400 transition-all cursor-pointer rounded" title="Delete folder">
+                        <TrashIcon />
+                      </button>
+                    )}
+                  </div>
+                  {!isCollapsed && (
+                    <div className="space-y-2 pl-5 border-l border-border/30 ml-2.5">
+                      {folderRecipes.length === 0 ? (
+                        <p className="text-xs text-text-dim py-2 pl-1">Empty — click the folder icon on a recipe to add it.</p>
+                      ) : folderRecipes.map((r, i) => renderRecipe(r, i))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+            {(() => {
+              const unfiled = filteredRecipes.filter(r => !r.folderId || !recipeFolders.find(f => f.id === r.folderId))
+              return (
+                <div className="mb-3">
+                  <div className="flex items-center gap-2 px-2 py-1.5 mb-1">
+                    <span className="text-xs text-text-dim uppercase tracking-wider font-medium">Unfiled</span>
+                    <span className="text-xs text-text-dim">{unfiled.length}</span>
+                  </div>
+                  <div className="space-y-2">
+                    {unfiled.length === 0
+                      ? <p className="text-xs text-text-dim py-1 pl-1">No unfiled recipes.</p>
+                      : unfiled.map((r, i) => renderRecipe(r, i))}
+                  </div>
+                </div>
+              )
+            })()}
+          </div>
+        )
+      })()}
+
+      {/* ── Bulk Import Modal ── */}
+      <Modal
+        isOpen={showBulkImport}
+        onClose={() => setShowBulkImport(false)}
+        title="Bulk Import"
+        size="md"
+      >
+        <p className="text-xs text-text-muted mb-3">
+          Paste any text containing WynnBuilder URLs. Builder links are saved as builds named "Class - Archetype"; crafter links are saved as recipes named by their top IDs.
+        </p>
+        <textarea
+          autoFocus
+          value={bulkImportText}
+          onChange={e => { setBulkImportText(e.target.value); setBulkImportResult(null) }}
+          placeholder={"spell dmg food\nhttps://wynnbuilder.github.io/crafter/#4aMaMaMaMaMaMac00\n\nFallen warrior\nhttps://wynnbuilder.github.io/builder/#..."}
+          className="w-full h-48 rounded-lg text-xs text-text-primary bg-bg-base border border-border placeholder-text-dim outline-none focus:border-glow-purple/50 px-3 py-2 resize-none font-mono"
+        />
+        <div className="flex items-center gap-2 mt-3">
+          <button
+            onClick={processBulkImport}
+            disabled={!bulkImportText.trim()}
+            className="px-4 py-2 rounded-lg text-sm font-medium bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Import
+          </button>
+          {bulkImportResult && (
+            <span className="text-xs text-text-muted">
+              {bulkImportResult.buildsAdded > 0 && <span className="text-green-400">{bulkImportResult.buildsAdded} build{bulkImportResult.buildsAdded !== 1 ? 's' : ''} added</span>}
+              {bulkImportResult.buildsAdded > 0 && bulkImportResult.recipesAdded > 0 && <span className="text-text-dim"> · </span>}
+              {bulkImportResult.recipesAdded > 0 && <span className="text-green-400">{bulkImportResult.recipesAdded} recipe{bulkImportResult.recipesAdded !== 1 ? 's' : ''} added</span>}
+              {bulkImportResult.buildsAdded === 0 && bulkImportResult.recipesAdded === 0 && bulkImportResult.errors.length === 0 && <span className="text-text-dim">Nothing new found</span>}
+            </span>
+          )}
+        </div>
+        {bulkImportResult?.errors.length ? (
+          <div className="mt-2 space-y-0.5">
+            {bulkImportResult.errors.map((e, i) => (
+              <p key={i} className="text-xs text-red-400">{e}</p>
+            ))}
+          </div>
+        ) : null}
+      </Modal>
 
       {/* ── Publish Modal ── */}
       <AnimatePresence>
