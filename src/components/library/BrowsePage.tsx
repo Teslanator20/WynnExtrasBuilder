@@ -87,8 +87,8 @@ export function BrowsePage() {
     try {
       const data = await fetchPublishedBuilds()
       setBuilds(data)
-    } catch {
-      setError('Failed to load builds. The published builds table may not be set up yet.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load builds. The published_builds table may not exist yet.')
     } finally {
       setLoading(false)
     }
