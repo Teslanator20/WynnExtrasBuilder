@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Session } from '@supabase/supabase-js'
-import type { AuthChangeEvent, Session as SupabaseSession } from '@supabase/supabase-js'
 import { supabase, fetchProfile, upsertProfile } from '../lib/supabase'
 import { useFavoritesStore } from './favoritesStore'
 
@@ -97,19 +96,3 @@ export const useProfileStore = create<ProfileState>()(
   ),
 )
 
-supabase.auth.onAuthStateChange((event: AuthChangeEvent, session: SupabaseSession | null) => {
-  if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') && session) {
-    useProfileStore.getState().setFromSession(session)
-  }
-  if (event === 'SIGNED_OUT') {
-    useProfileStore.setState({
-      userId: null,
-      username: null,
-      avatarUrl: null,
-      isLoggedIn: false,
-      minecraftUsername: null,
-      libraryPublic: false,
-      shareAspects: true,
-    })
-  }
-})

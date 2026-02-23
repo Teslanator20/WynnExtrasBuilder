@@ -18,10 +18,25 @@ function App() {
   const setFromSession = useProfileStore((s) => s.setFromSession)
 
   useEffect(() => {
-    // Pick up session on initial load (covers OAuth redirect back to app)
+    // Listen for all auth state changes (SIGNED_IN fires on OAuth redirect return)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
+        setFromSession(session)
+      }
+      if (event === 'SIGNED_OUT') {
+        useProfileStore.setState({
+          userId: null, username: null, avatarUrl: null, isLoggedIn: false,
+          minecraftUsername: null, libraryPublic: false, shareAspects: true,
+        })
+      }
+    })
+
+    // Also call getSession in case the INITIAL_SESSION event already fired
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) setFromSession(session)
     })
+
+    return () => subscription.unsubscribe()
   }, [])
 
   return (
