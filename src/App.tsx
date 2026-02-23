@@ -1,4 +1,7 @@
+import { useEffect } from 'react'
 import { Routes, Route } from 'react-router-dom'
+import { supabase } from './lib/supabase'
+import { useProfileStore } from './store/profileStore'
 import { PageLayout } from './components/layout/PageLayout'
 import { LandingPage } from './components/landing/LandingPage'
 import { BuilderPage } from './components/builder/BuilderPage'
@@ -12,6 +15,15 @@ import { GambitsPage } from './components/gambits/GambitsPage'
 import { LibraryPage } from './components/library/LibraryPage'
 
 function App() {
+  const setFromSession = useProfileStore((s) => s.setFromSession)
+
+  useEffect(() => {
+    // Pick up session on initial load (covers OAuth redirect back to app)
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) setFromSession(session)
+    })
+  }, [])
+
   return (
     <PageLayout>
       <Routes>
