@@ -403,7 +403,7 @@ export const useBuildStore = create<BuildState>()(
   }),
   }),
   {
-    name: 'wynnpalace-build',
+    name: 'wynnextras-build',
     // Persist everything except function actions
     partialize: (state) => ({
       level: state.level,

@@ -15,14 +15,21 @@ const CLASS_IMAGES: Record<ClassType, string> = {
 }
 
 export function ClassIcon({ classType, size = 20, className = '' }: ClassIconProps) {
+  // PNGs have ~22% transparent padding at the top; crop it by rendering the image
+  // taller inside an overflow:hidden container aligned to the bottom.
+  const imgHeight = Math.round(size * 1.28)
   return (
-    <img
-      src={CLASS_IMAGES[classType]}
-      alt={classType}
-      width={size}
-      height={size}
+    <div
       className={className}
-      style={{ imageRendering: 'pixelated', objectFit: 'contain' }}
-    />
+      style={{ width: size, height: size, overflow: 'hidden', display: 'flex', alignItems: 'flex-end', flexShrink: 0 }}
+    >
+      <img
+        src={CLASS_IMAGES[classType]}
+        alt={classType}
+        width={size}
+        height={imgHeight}
+        style={{ imageRendering: 'pixelated', objectFit: 'contain', objectPosition: 'bottom', flexShrink: 0 }}
+      />
+    </div>
   )
 }
