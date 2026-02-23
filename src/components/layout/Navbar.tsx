@@ -111,7 +111,7 @@ export function Navbar() {
             )}
           </button>
 
-          {isLoggedIn && username ? (
+          {isLoggedIn ? (
             <div className="hidden sm:flex items-center gap-2">
               <button
                 type="button"
@@ -120,13 +120,13 @@ export function Navbar() {
                 className="inline-flex items-center gap-2 text-sm font-medium text-text-primary bg-surface border border-border rounded-full pl-2 pr-4 py-1.5 hover:border-glow-purple/30 hover:bg-surface-hover transition-all cursor-pointer"
               >
                 {avatarUrl ? (
-                  <img src={avatarUrl} alt={username} className="w-6 h-6 rounded-full object-cover" />
+                  <img src={avatarUrl} alt={username ?? 'Account'} className="w-6 h-6 rounded-full object-cover" />
                 ) : (
                   <span className="w-6 h-6 rounded-full bg-glow-purple/20 flex items-center justify-center text-xs font-bold text-glow-purple">
-                    {username[0].toUpperCase()}
+                    {username ? username[0].toUpperCase() : '?'}
                   </span>
                 )}
-                {username}
+                {username ?? 'Account'}
               </button>
             </div>
           ) : (
@@ -164,12 +164,12 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
-            {isLoggedIn && username ? (
+            {isLoggedIn ? (
               <button
                 onClick={() => { setSettingsOpen(true); setMenuOpen(false) }}
                 className="px-4 py-3 rounded-lg text-sm text-text-muted hover:text-text-primary hover:bg-surface transition-colors text-left cursor-pointer sm:hidden"
               >
-                Settings ({username})
+                Settings ({username ?? 'Account'})
               </button>
             ) : (
               <Link

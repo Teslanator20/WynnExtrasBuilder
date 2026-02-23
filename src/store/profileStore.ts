@@ -98,7 +98,7 @@ export const useProfileStore = create<ProfileState>()(
 )
 
 supabase.auth.onAuthStateChange((event: AuthChangeEvent, session: SupabaseSession | null) => {
-  if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session) {
+  if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') && session) {
     useProfileStore.getState().setFromSession(session)
   }
   if (event === 'SIGNED_OUT') {
