@@ -90,6 +90,18 @@ const PencilIcon = () => (
   </svg>
 )
 
+const CheckCircleIcon = ({ checked }: { checked: boolean }) => (
+  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
+    checked ? 'bg-glow-purple border-glow-purple' : 'border-border bg-transparent hover:border-glow-purple/60'
+  }`}>
+    {checked && (
+      <svg width="8" height="8" fill="none" stroke="white" strokeWidth="3" viewBox="0 0 24 24">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    )}
+  </div>
+)
+
 const WrenchIcon = () => (
   <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
     <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
@@ -526,8 +538,15 @@ export function LibraryPage() {
               <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
                 <div
                   className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors"
-                  onClick={() => toggleSelect(build.id)}
+                  onClick={() => !isRenaming && navigate(`/builder#${build.hash}`)}
                 >
+                  <button
+                    onClick={e => { e.stopPropagation(); toggleSelect(build.id) }}
+                    className="cursor-pointer"
+                    title="Select"
+                  >
+                    <CheckCircleIcon checked={isSelected} />
+                  </button>
                   <div
                     className="w-12 h-12 rounded-lg flex items-center justify-center shrink-0"
                     style={{ background: `${cc}18`, color: cc, border: `1px solid ${cc}33` }}
@@ -550,12 +569,6 @@ export function LibraryPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
-                    <button
-                      onClick={() => navigate(`/builder#${build.hash}`)}
-                      className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer"
-                    >
-                      View
-                    </button>
                     <button
                       onClick={() => handleShare(build.hash, build.id)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
@@ -614,10 +627,16 @@ export function LibraryPage() {
               >
               <GlassCard padding="sm" style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
                 <div
-                  className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors"
+                  className="flex items-center gap-3 rounded-lg transition-colors"
                   style={{ borderLeft: `3px solid ${color}`, paddingLeft: '10px' }}
-                  onClick={() => toggleSelect(item.name)}
                 >
+                  <button
+                    onClick={() => toggleSelect(item.name)}
+                    className="cursor-pointer"
+                    title="Select"
+                  >
+                    <CheckCircleIcon checked={isSelected} />
+                  </button>
                   <div className="flex-1 min-w-0">
                     {isRenaming ? (
                       <RenameInput
@@ -692,8 +711,15 @@ export function LibraryPage() {
               <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
                 <div
                   className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors"
-                  onClick={() => toggleSelect(key)}
+                  onClick={() => !isRenaming && recipe.crHash && navigate(`/crafter?import=${encodeURIComponent(recipe.crHash)}`)}
                 >
+                  <button
+                    onClick={e => { e.stopPropagation(); toggleSelect(key) }}
+                    className="cursor-pointer"
+                    title="Select"
+                  >
+                    <CheckCircleIcon checked={isSelected} />
+                  </button>
                   <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
                     <CraftingIcon />
                   </div>
@@ -718,14 +744,7 @@ export function LibraryPage() {
                     <div className="text-xs text-text-muted mt-0.5">{timeAgo(recipe.savedAt)}</div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
-                    {recipe.crHash && (
-                      <button
-                        onClick={() => navigate(`/crafter?import=${encodeURIComponent(recipe.crHash)}`)}
-                        className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer"
-                      >
-                        View
-                      </button>
-                    )}
+                    {/* View button removed — row click navigates */}
                     <button
                       onClick={() => startRename(key, recipe.name)}
                       className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
