@@ -32,18 +32,47 @@ npm run preview  # Preview production build
 |------|-----------|---------|
 | `/` | `LandingPage` | Hero + features + stats |
 | `/builder` | `BuilderPage` | Main character builder |
-| `/login` | `LoginPage` | Mock auth UI (non-functional) |
+| `/library` | `LibraryPage` | User's saved builds, items, recipes |
+| `/browse` | `BrowsePage` | Browse published community builds |
+| `/crafter` | `CraftingPage` | Crafting simulator (ingredients + tiers) |
+| `/atlas` | `AtlasPage` | Full item database with filters |
+| `/custom` | `CustomPage` | Custom item creator |
+| `/profile` | `ProfilePage` | Player profile lookup (Wynncraft API) |
+| `/lootpool` | `LootPoolPage` | Weekly raid aspect + lootrun item pools |
+| `/gambits` | `GambitsPage` | Active gambits from WynnExtras API |
+| `/login` | `LoginPage` | Google OAuth sign-in (Supabase) |
 
 ### State Management
 
 **`buildStore.ts`** - Current character build:
 - `level` (1-106, default 106), `classType`, `equipment` (9 slots), `powders`, `skillPoints` (5 elements, 0-150 each), `tomes` (14 slots)
-- Key helpers: `classToWeaponType()`, `slotToItemType()`, `getEquippedItems()`, `getTotalSkillReqs()`
+- `aspects: (string | null)[]`, `aspectTiers: number[]` — up to 5 per class, tier 0-3
+- `activeAbilityNodes: number[]`, `atreeToggles: Record<string, boolean>`, `atreeSliders: Record<string, number>` — ability tree state fed into damage calc
+- `craftedSources: Partial<Record<EquipmentSlot, CraftedSourceData>>` — for WB binary re-encoding of crafted items
+- `savedCraftedItems: Item[]`, `favoritedCraftedItemNames: string[]` — persisted crafted items
+- Buff toggles: `radianceEnabled`, `divineHonorEnabled`, `warScreamEnabled`, `emboldCryEnabled`, `vengefulSpiritEnabled`, `fortitudeEnabled`, `eldritchCallEnabled` — Major IDs + party buffs
+- `buildName: string`, `customBuildName: string | null`, `isFavorited: boolean`
+- Key helpers: `classToWeaponType()`, `slotToItemType()`, `getEquippedItems()`, `getTotalSkillReqs()`, `resetBuild()`
 
 **`dataStore.ts`** - Loaded game data:
 - `items` (+ indexed by name/id/type), `tomes`, `aspects`, `atreeData`
 - Queries: `searchItems(query, type?)` (max 100), `searchTomes()`, `getAspectsForClass()`
 - **Known bug:** `sets` field referenced by `ItemSetBonuses.tsx` but not in store or loaded by `useLoadData`
+
+**`profileStore.ts`** - Auth + user profile (persists to localStorage `wynnextras-profile`):
+- `userId`, `username`, `avatarUrl`, `isLoggedIn`, `minecraftUsername`, `libraryPublic`, `shareAspects`
+- `setFromSession(session)` — populates from Supabase session + fetches profiles row; creates row if missing
+- `syncMinecraftUsername(mc)` — writes to localStorage and `profiles` table
+- `setLibraryPublic(v)`, `setShareAspects(v)` — sync to Supabase
+
+**`favoritesStore.ts`** - Saved builds/items/recipes (persists to localStorage `wynnextras-favorites`):
+- `builds: FavoritedBuild[]`, `items: FavoritedItem[]`, `recipes: FavoritedRecipe[]`, `recentBuilds: RecentBuild[]` (max 15)
+- `syncing: boolean`
+- Build ops: `addBuild()`, `removeBuild()`, `renameBuild()`, `updateBuildMeta()`, `hasBuild()`
+- Item ops: `toggleItem()`, `removeItem()`, `renameItem()`, `hasItem()`
+- Recipe ops: `toggleRecipe()`, `renameRecipe()`, `hasRecipe()`
+- `syncFromSupabase(userId)` — fetches all 3 tables, merges with local (union, no deletions of local-only data)
+- Write-through to Supabase on every add/remove when `isLoggedIn`
 
 ### Data Flow
 
@@ -62,6 +91,9 @@ public/data/*.json → fetchData() (IDB cache) → parser.ts → Zustand stores
 | `calc/stats.ts` | `mergeEquipmentStats()` - health, defense, IDs, powder bonuses. `getBaseHealth(level)` formula |
 | `calc/encoding.ts` | Own Base64 format + WynnBuilder import (v3-v12+ binary & legacy) |
 | `calc/skillpoints.ts` | Greedy skillpoint optimizer + requirement validator |
+| `calc/atreeEffects.ts` | `applyAtreeEffects(classType, activeNodes, preScaleStats, toggles, sliders)` → `{ damMult, defMult, extraIdentifications }`. Integrates ability tree nodes into damage/defense/stat calc. |
+| `calc/aspectScoring.ts` | Aspect tier scoring — `calculateAspectScore(rarity, amount)`, `calculatePoolScore(aspects, playerAspects)`, `getTierInfo(rarity, amount)`, `getNextWeeklyResetMs()`, `formatCountdown(ms)` |
+| `calc/crafting.ts` | Crafting simulation — ingredient selection, tier math, stat calculation |
 
 **WynnBuilder Base64 alphabet:** `0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+-`
 **Our Base64 alphabet:** `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_`
@@ -107,7 +139,10 @@ src/components/
 │   ├── ItemSetBonuses.tsx    # Active set bonus display
 │   ├── BuildShareBar.tsx     # URL encode/decode + WynnBuilder import
 │   └── AbilityTree.tsx       # Canvas-rendered tree with sprite atlas
-├── ui/                # 8 reusable components
+│   ├── BuffsPanel.tsx        # Major ID + party buff toggles (Radiance, Divine Honor, War Scream, etc.)
+│   ├── PowderSpecialsDisplay.tsx  # Active powder specials with damage calc
+│   └── ItemTooltip.tsx       # Rich Minecraft-style item tooltip
+├── ui/                # 10 reusable components
 │   ├── GlassCard.tsx         # Glass container with optional glow
 │   ├── PillButton.tsx        # primary/secondary/ghost variants
 │   ├── Modal.tsx             # AnimatePresence overlay
@@ -115,10 +150,20 @@ src/components/
 │   ├── Dropdown.tsx          # Animated dropdown list
 │   ├── GlowInput.tsx         # Purple-glow text input
 │   ├── ProgressBar.tsx       # Glowing fill bar
-│   └── Tooltip.tsx           # Portal tooltip with directional arrow
+│   ├── Tooltip.tsx           # Portal tooltip with directional arrow
+│   ├── ClassIcon.tsx         # Class icon image (size prop in px, default 20). Images at /media/classes/
+│   └── DarkSelect.tsx        # Custom dark-themed select dropdown
 ├── landing/LandingPage.tsx   # Hero, features, stats sections
 ├── layout/                   # Navbar.tsx, PageLayout.tsx (dark bg + glow arcs)
-└── auth/LoginPage.tsx        # Mock login/register form
+├── settings/SettingsModal.tsx  # Google account info, Minecraft linking, logout
+├── library/
+│   ├── LibraryPage.tsx       # User's saved builds/items/recipes
+│   └── BrowsePage.tsx        # Community published builds browser
+├── lootpool/
+│   ├── LootPoolPage.tsx      # Tab container (raids / lootruns), linked player
+│   ├── RaidPoolView.tsx      # Raid aspect pool with tier progress + scoring
+│   └── LootrunPoolView.tsx   # Lootrun item pool by region
+└── auth/LoginPage.tsx        # Google OAuth sign-in via Supabase
 ```
 
 ### Data
@@ -165,6 +210,57 @@ src/utils/
 ├── colors.ts    # getRarityColor(), getRarityBgClass(), getElementColor/Symbol()
 └── format.ts    # formatNumber(), formatStat(), formatPercent(), formatRange()
 ```
+
+### Hooks
+
+```
+src/hooks/
+├── useTheme.ts          # { theme, toggle } — 'dark'|'light', persists to localStorage
+└── useLinkedPlayer.ts   # { linked, link(name), unlink() } — Minecraft username linked for loot pool
+                         # Stored in localStorage key 'wynnextras_linked_player'
+```
+
+### API Layer
+
+```
+src/api/
+├── wynnApi.ts        # Wynncraft API. fetchPlayer(usernameOrUuid) → WynnPlayer
+│                     # Interfaces: WynnCharacter, WynnRaids, WynnDungeons, WynnGuild, etc.
+│                     # Dev: /wynncraft/v3 → proxy to api.wynncraft.com
+│                     # Prod: /api/wynncraft/v3 → Vercel rewrite
+└── wynnExtrasApi.ts  # WynnExtras API. Module-level cache (Map, survives remount).
+                      # fetchGambits() | fetchRaidPool(raidType) | fetchLootrunPool(lootrunType)
+                      # fetchPlayerAspects(uuid)
+                      # Dev: /wynnextras → proxy to wynnextras.com
+                      # Prod: /api/wynnextras → Vercel rewrite
+```
+
+### Supabase (`src/lib/supabase.ts`)
+
+Auth: Google OAuth only. `supabase.auth.signInWithOAuth({ provider: 'google' })`.
+
+**Tables:** `profiles`, `saved_builds`, `saved_items`, `saved_recipes`, `published_builds`. All have RLS.
+
+**Helper functions:**
+- `fetchProfile(userId)` / `upsertProfile(userId, patch)` → profiles row
+- `fetchBuilds/Items/Recipes(userId)` / `upsertBuild/Item/Recipe(userId, data)` / `deleteBuild/Item/Recipe(...)`
+- `fetchFavorites(userId)` — parallel fetch of all 3 tables
+- `fetchPublishedBuilds(filter?)` → `PublishedBuild[]` (max 200, public read)
+- `publishBuild(userId, authorName, build)` / `unpublishBuild(userId, buildId)`
+
+**`PublishedBuild`** fields: `id`, `authorId`, `authorName`, `name`, `hash`, `classType`, `level`, `tags[]`, `description`, `archetypes`, `weaponName`, `upvotes`, `publishedAt`
+
+### Deployment
+
+**Vercel** (`vercel.json`):
+- Build: `npm run build` → `dist/`
+- API rewrites (production): `/api/wynncraft/:path*` → `https://api.wynncraft.com/:path*`, `/api/wynnextras/:path*` → `https://wynnextras.com/:path*`
+- SPA fallback: `(.*)` → `/index.html`
+
+**Vite** (`vite.config.ts`):
+- Port: 5957
+- Dev proxies: `/wynnextras` → `https://wynnextras.com`, `/wynncraft` → `https://api.wynncraft.com`
+- Path alias: `@` → `/src`
 
 ## Key Patterns
 
