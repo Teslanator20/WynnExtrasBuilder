@@ -175,7 +175,9 @@ export function BuildShareBar() {
 
   function applyWPBResult(result: WPBDecodeResult) {
     setBuildName(result.buildName)
-    setCustomBuildName(null)  // reset to auto-naming on load
+    // Preserve the imported name — don't let autoName override it.
+    // Use null (auto-naming) only when buildName is empty.
+    setCustomBuildName(result.buildName || null)
     setClass(result.classType)
     setLevel(result.level)
     if (result.aspects.length > 0) setAspects(result.aspects)

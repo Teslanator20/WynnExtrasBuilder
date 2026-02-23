@@ -130,7 +130,9 @@ function decodeBuild(
   if (r.atreeBits && r.atreeBits.length > 0) {
     activeAbilityNodes = decodeWBAtreeBits(r.atreeBits, classType, atreeData)
   }
-  return { classType, level: r.level, buildName: 'Build', equipment, powders, skillPoints: optimizeSkillPoints(equipment, getMaxSkillPoints(r.level)), aspects: [], activeAbilityNodes }
+  const weaponItem = equipment[OUR_SLOTS[4]]
+  const weaponName = weaponItem ? (weaponItem.displayName ?? weaponItem.name) : undefined
+  return { classType, level: r.level, buildName: weaponName ?? classType, equipment, powders, skillPoints: optimizeSkillPoints(equipment, getMaxSkillPoints(r.level)), aspects: [], activeAbilityNodes }
 }
 
 type ItemSetArr = Parameters<typeof mergeEquipmentStats>[6]
