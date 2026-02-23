@@ -39,7 +39,7 @@ export function LoginPage() {
     if (emailMode === "link") {
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
-        options: { shouldCreateUser: true },
+        options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
       });
       if (error) showToast(error.message);
       else { setLinkSent(true); showToast("Magic link sent! Check your inbox.", true); }
@@ -50,7 +50,6 @@ export function LoginPage() {
       const { error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: window.location.origin },
       });
       if (error) showToast(error.message);
       else showToast("Account created! Check your email to verify.", true);

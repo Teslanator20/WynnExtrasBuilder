@@ -9,6 +9,7 @@ interface ProfileState {
   username: string | null
   avatarUrl: string | null
   isLoggedIn: boolean
+  provider: string | null
   minecraftUsername: string | null
   libraryPublic: boolean
   shareAspects: boolean
@@ -27,6 +28,7 @@ export const useProfileStore = create<ProfileState>()(
       username: null,
       avatarUrl: null,
       isLoggedIn: false,
+      provider: null,
       minecraftUsername: null,
       libraryPublic: false,
       shareAspects: true,
@@ -36,9 +38,10 @@ export const useProfileStore = create<ProfileState>()(
         const meta = user.user_metadata ?? {}
         set({
           userId: user.id,
-          username: (meta.full_name as string | undefined) ?? (meta.name as string | undefined) ?? null,
+          username: (meta.full_name as string | undefined) ?? (meta.name as string | undefined) ?? (meta.email as string | undefined) ?? null,
           avatarUrl: (meta.avatar_url as string | undefined) ?? null,
           isLoggedIn: true,
+          provider: (user.app_metadata?.provider as string | undefined) ?? null,
         })
 
         let profile = await fetchProfile(user.id)

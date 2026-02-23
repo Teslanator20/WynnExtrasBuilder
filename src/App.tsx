@@ -29,7 +29,7 @@ function App() {
       if (event === 'SIGNED_OUT') {
         useProfileStore.setState({
           userId: null, username: null, avatarUrl: null, isLoggedIn: false,
-          minecraftUsername: null, libraryPublic: false, shareAspects: true,
+          provider: null, minecraftUsername: null, libraryPublic: false, shareAspects: true,
         })
       }
     })
@@ -54,6 +54,7 @@ function App() {
         <Route path="/atlas" element={<AtlasPage />} />
         <Route path="/custom" element={<CustomPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile/:username" element={<ProfilePage />} />
         <Route path="/lootpool" element={<LootPoolPage />} />
         <Route path="/gambits" element={<GambitsPage />} />
         <Route path="/login" element={<LoginPage />} />

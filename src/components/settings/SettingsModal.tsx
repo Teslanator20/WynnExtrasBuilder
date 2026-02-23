@@ -47,13 +47,17 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const navigate = useNavigate()
   const username = useProfileStore((s) => s.username)
   const avatarUrl = useProfileStore((s) => s.avatarUrl)
+  const provider = useProfileStore((s) => s.provider)
   const logout = useProfileStore((s) => s.logout)
   const minecraftUsername = useProfileStore((s) => s.minecraftUsername)
   const syncMinecraftUsername = useProfileStore((s) => s.syncMinecraftUsername)
-  const libraryPublic = useProfileStore((s) => s.libraryPublic)
-  const setLibraryPublic = useProfileStore((s) => s.setLibraryPublic)
   const shareAspects = useProfileStore((s) => s.shareAspects)
   const setShareAspects = useProfileStore((s) => s.setShareAspects)
+
+  const providerLabel = provider === 'google' ? 'Google account'
+    : provider === 'discord' ? 'Discord account'
+    : provider === 'email' ? 'Email account'
+    : 'Account'
 
   const [mcInput, setMcInput] = useState('')
   const [linking, setLinking] = useState(false)
@@ -100,7 +104,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               )}
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-text-primary truncate">{username}</div>
-                <div className="text-xs text-text-muted mt-0.5">Google account</div>
+                <div className="text-xs text-text-muted mt-0.5">{providerLabel}</div>
               </div>
             </div>
             <button
@@ -159,7 +163,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         <section>
           <h3 className="text-[10px] text-text-muted uppercase tracking-wider mb-1">Privacy</h3>
           <div>
-            <SettingRow label="Public Library" description="Allow other players to browse your saved builds" value={libraryPublic} onChange={setLibraryPublic} />
             <SettingRow label="Share Aspects" description="Show your equipped aspects on your public profile" value={shareAspects} onChange={setShareAspects} />
           </div>
         </section>
