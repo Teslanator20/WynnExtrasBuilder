@@ -9,7 +9,9 @@ import { ClassIcon } from '../ui/ClassIcon'
 import { RARITY_COLORS } from '../../theme/colors'
 import type { ClassType } from '../../data/items'
 import type { AbilityTree } from '../../data/atree'
-import { decodeWynnBuilderHash, extractWynnBuilderHash, decodeWPBHash, decodeWBAtreeBits } from '../../calc/encoding'
+import { decodeWynnBuilderHash, extractWynnBuilderHash, decodeWPBHash, decodeWBAtreeBits, decodeCraftedWBHash } from '../../calc/encoding'
+import { reconstructCraftedItem } from '../../calc/crafting'
+import { useBuildStore } from '../../store/buildStore'
 import { publishBuild, unpublishBuild, incrementBuildSaves } from '../../lib/supabase'
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -317,6 +319,9 @@ export function LibraryPage() {
   const [publishDone, setPublishDone] = useState(false)
   const [publishError, setPublishError] = useState<string | null>(null)
 
+  // Delete confirm
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null)
+
   // Folder state
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set())
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null)
@@ -452,6 +457,23 @@ export function LibraryPage() {
     const input = importBuildUrl.trim()
     if (!input) return
 
+    // WynnBuilder crafter URL or bare CR- hash → save crafted item
+    const crafterUrlMatch = input.match(/crafter\/#([A-Za-z0-9+\-]+)/)
+    const crafterHash = crafterUrlMatch?.[1] ?? (input.startsWith('CR-') ? input : null)
+    if (crafterHash) {
+      const { recipes, ingredients } = useDataStore.getState()
+      const src = decodeCraftedWBHash(crafterHash)
+      if (src) {
+        const item = reconstructCraftedItem(src, recipes, ingredients)
+        if (item) {
+          useBuildStore.getState().saveCraftedItem(item)
+          setImportBuildStatus('success')
+          setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
+          return
+        }
+      }
+    }
+
     const wpbHash = input.includes('#') ? input.split('#').pop()! : input
     if (wpbHash.startsWith('WPB1:')) {
       const r = decodeWPBHash(wpbHash)
@@ -468,7 +490,7 @@ export function LibraryPage() {
       const r = decodeWynnBuilderHash(hash)
       if (r) {
         let detectedClass: ClassType = 'warrior'
-        let buildName = 'Imported Build'
+        let buildName = ''
         let classDetectedFromWeapon = false
         const weaponId = r.itemIds[4]
         if (weaponId !== null) {
@@ -481,6 +503,7 @@ export function LibraryPage() {
           const detected = detectClassFromAtreeBits(r.atreeBits, atreeData)
           if (detected) detectedClass = detected
         }
+        if (!buildName) buildName = detectedClass.charAt(0).toUpperCase() + detectedClass.slice(1)
         addBuild({ hash, name: buildName, classType: detectedClass, level: r.level }, userId)
         setImportBuildStatus('success')
         setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
@@ -777,11 +800,11 @@ export function LibraryPage() {
               onClick={() => { setShowImportBuild(v => !v); setShowImportMenu(false); setShowExportMenu(false); setImportBuildStatus('idle') }}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
             >
-              <WrenchIcon /> Import Build
+              <WrenchIcon /> Import
             </button>
             {showImportBuild && (
               <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl shadow-lg p-2.5 w-[min(272px,calc(100vw-2rem))]">
-                <p className="text-xs text-text-muted mb-1.5 px-0.5">Paste a WynnBuilder URL or hash</p>
+                <p className="text-xs text-text-muted mb-1.5 px-0.5">Paste a WynnBuilder or crafter URL</p>
                 <div className="flex gap-1.5">
                   <input
                     autoFocus
@@ -799,8 +822,8 @@ export function LibraryPage() {
                     Save
                   </button>
                 </div>
-                {importBuildStatus === 'success' && <p className="text-xs text-green-400 mt-1.5 px-0.5">Build saved to library!</p>}
-                {importBuildStatus === 'error' && <p className="text-xs text-red-400 mt-1.5 px-0.5">Invalid URL or hash. Try a WynnBuilder link.</p>}
+                {importBuildStatus === 'success' && <p className="text-xs text-green-400 mt-1.5 px-0.5">Saved!</p>}
+                {importBuildStatus === 'error' && <p className="text-xs text-red-400 mt-1.5 px-0.5">Invalid URL. Try a WynnBuilder or crafter link.</p>}
               </div>
             )}
           </div>
@@ -1026,12 +1049,26 @@ export function LibraryPage() {
                   )}
                 </div>
               )}
-              <button
-                onClick={deleteSelected}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
-              >
-                <TrashIcon /> Delete
-              </button>
+              {confirmDeleteKey === 'bulk' ? (
+                <span className="flex items-center gap-1">
+                  <span className="text-xs text-red-400 font-medium">Delete {selectedIds.size}?</span>
+                  <button
+                    onClick={() => { deleteSelected(); setConfirmDeleteKey(null) }}
+                    className="px-2 py-1 rounded-full text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer"
+                  >Confirm</button>
+                  <button
+                    onClick={() => setConfirmDeleteKey(null)}
+                    className="px-2 py-1 rounded-full text-xs font-medium text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                  >Cancel</button>
+                </span>
+              ) : (
+                <button
+                  onClick={() => setConfirmDeleteKey('bulk')}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
+                >
+                  <TrashIcon /> Delete
+                </button>
+              )}
               <button
                 onClick={clearSelection}
                 className="px-3 py-1 rounded-full text-xs font-medium text-text-muted hover:text-text-primary transition-colors cursor-pointer"
@@ -1105,9 +1142,22 @@ export function LibraryPage() {
                         <GlobeIcon />
                       </button>
                     )}
-                    <button onClick={() => { removeBuild(build.id, userId); deselect(build.id) }} className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10">
-                      <TrashIcon />
-                    </button>
+                    {confirmDeleteKey === `build:${build.id}` ? (
+                      <span className="flex items-center gap-1">
+                        <button
+                          onClick={() => { removeBuild(build.id, userId); deselect(build.id); setConfirmDeleteKey(null) }}
+                          className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer"
+                        >Confirm</button>
+                        <button
+                          onClick={() => setConfirmDeleteKey(null)}
+                          className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                        >Cancel</button>
+                      </span>
+                    ) : (
+                      <button onClick={() => setConfirmDeleteKey(`build:${build.id}`)} className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10">
+                        <TrashIcon />
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1244,9 +1294,22 @@ export function LibraryPage() {
                     <button onClick={() => startRenameFolder(folder.id, folder.name)} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder">
                       <PencilIcon />
                     </button>
-                    <button onClick={() => deleteFolder(folder.id, userId)} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-red-400 transition-all cursor-pointer rounded" title="Delete folder">
-                      <TrashIcon />
-                    </button>
+                    {confirmDeleteKey === `folder:${folder.id}` ? (
+                      <span className="flex items-center gap-1">
+                        <button
+                          onClick={() => { deleteFolder(folder.id, userId); setConfirmDeleteKey(null) }}
+                          className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer"
+                        >Confirm</button>
+                        <button
+                          onClick={() => setConfirmDeleteKey(null)}
+                          className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                        >Cancel</button>
+                      </span>
+                    ) : (
+                      <button onClick={() => setConfirmDeleteKey(`folder:${folder.id}`)} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-red-400 transition-all cursor-pointer rounded" title="Delete folder">
+                        <TrashIcon />
+                      </button>
+                    )}
                   </div>
                   {!isCollapsed && (
                     <div className="space-y-2 pl-5 border-l border-border/30 ml-2.5">
@@ -1350,12 +1413,25 @@ export function LibraryPage() {
                       >
                         <PencilIcon />
                       </button>
-                      <button
-                        onClick={() => { removeItem(item.name, userId); deselect(item.name) }}
-                        className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
-                      >
-                        <TrashIcon />
-                      </button>
+                      {confirmDeleteKey === `item:${item.name}` ? (
+                        <span className="flex items-center gap-1">
+                          <button
+                            onClick={() => { removeItem(item.name, userId); deselect(item.name); setConfirmDeleteKey(null) }}
+                            className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer"
+                          >Confirm</button>
+                          <button
+                            onClick={() => setConfirmDeleteKey(null)}
+                            className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                          >Cancel</button>
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => setConfirmDeleteKey(`item:${item.name}`)}
+                          className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
+                        >
+                          <TrashIcon />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </GlassCard>
@@ -1428,12 +1504,25 @@ export function LibraryPage() {
                       >
                         <PencilIcon />
                       </button>
-                      <button
-                        onClick={() => { toggleRecipe(recipe, userId); deselect(key) }}
-                        className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
-                      >
-                        <TrashIcon />
-                      </button>
+                      {confirmDeleteKey === `recipe:${key}` ? (
+                        <span className="flex items-center gap-1">
+                          <button
+                            onClick={() => { toggleRecipe(recipe, userId); deselect(key); setConfirmDeleteKey(null) }}
+                            className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer"
+                          >Confirm</button>
+                          <button
+                            onClick={() => setConfirmDeleteKey(null)}
+                            className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                          >Cancel</button>
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => setConfirmDeleteKey(`recipe:${key}`)}
+                          className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
+                        >
+                          <TrashIcon />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </GlassCard>
