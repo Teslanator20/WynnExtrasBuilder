@@ -2,7 +2,14 @@ import type { Item, Element, SkillPoints } from '../../data/items'
 import { RARITY_COLORS } from '../../theme/colors'
 import { getAttackSpeedDisplay } from '../../data/items'
 import { isPercentageStat, getStatDisplayName } from '../../calc/stats'
-import { getRerollCost } from '../../utils/format'
+import { useDataStore } from '../../store/dataStore'
+
+export interface ItemCompareData {
+  ehpDelta: number
+  manaRegenDelta: number
+  manaStealDelta: number
+  spells: { name: string; costCand: number; costDelta: number; avgDmgDelta: number; isHeal: boolean }[]
+}
 
 const ELEMENT_COLORS: Record<Element | 'neutral', string> = {
   neutral: '#DDDDDD',
@@ -33,18 +40,24 @@ interface ItemTooltipProps {
   item: Item
   /** When provided, colors skill requirements red/green based on whether they're met */
   effectiveSP?: SkillPoints
+  /** When provided, shows a "vs equipped" diff section at the bottom */
+  compareWith?: Item
+  /** When provided, shows build-level comparison (damage, EHP, mana) */
+  buildCompare?: ItemCompareData
 }
 
-export function ItemTooltip({ item, effectiveSP }: ItemTooltipProps) {
+export function ItemTooltip({ item, effectiveSP, compareWith, buildCompare }: ItemTooltipProps) {
   const rarityColor = RARITY_COLORS[item.rarity]
   const rarityLabel = item.rarity.charAt(0).toUpperCase() + item.rarity.slice(1)
+  const majIds = useDataStore(s => s.majIds)
+  const setsByName = useDataStore(s => s.setsByName)
 
   const hasSkillReqs = Object.values(item.skillReqs).some(v => v && v > 0)
   const hasSkillBonuses = Object.entries(item.skillBonuses).some(([, v]) => v && v !== 0)
 
   return (
     <div
-      className="w-64 rounded-lg p-3 text-xs font-mono leading-relaxed"
+      className="w-64 max-h-[80vh] overflow-y-auto rounded-lg p-3 text-xs font-mono leading-relaxed"
       style={{
         background: 'rgba(16, 0, 32, 0.95)',
         border: `1px solid ${rarityColor}44`,
@@ -187,8 +200,6 @@ export function ItemTooltip({ item, effectiveSP }: ItemTooltipProps) {
               const isPositive = id.max > 0
               const suffix = isPercent ? '%' : ''
               const hasRange = id.min !== id.max
-              // Stars: 3 for variable IDs (always showing max roll = 100%), 0 for fixed IDs
-              const stars = (!item.fixedID && id.min !== id.max) ? 3 : 0
 
               return (
                 <div key={id.name} className="flex justify-between gap-2">
@@ -198,11 +209,6 @@ export function ItemTooltip({ item, effectiveSP }: ItemTooltipProps) {
                       <span className="text-text-dim">{id.min > 0 ? '+' : ''}{id.min}{suffix} ~ </span>
                     )}
                     {id.max > 0 ? '+' : ''}{id.max}{suffix}
-                    {stars > 0 && (
-                      <span className="text-[9px] ml-0.5" style={{ color: '#FFD700' }}>
-                        {'⭐'.repeat(stars)}
-                      </span>
-                    )}
                   </span>
                 </div>
               )
@@ -215,9 +221,21 @@ export function ItemTooltip({ item, effectiveSP }: ItemTooltipProps) {
       {item.majorIds && item.majorIds.length > 0 && (
         <>
           <div className="border-t border-border my-2" />
-          {item.majorIds.map(mid => (
-            <div key={mid} style={{ color: '#FF5555' }} className="font-semibold">{mid}</div>
-          ))}
+          {item.majorIds.map(mid => {
+            const info = majIds[mid]
+            return (
+              <div key={mid} className="mb-1">
+                <div style={{ color: '#FF5555' }} className="font-semibold">
+                  {info?.displayName ?? mid}
+                </div>
+                {info?.description && (
+                  <div className="text-[10px] text-text-dim italic leading-snug mt-0.5">
+                    {info.description}
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </>
       )}
 
@@ -228,10 +246,24 @@ export function ItemTooltip({ item, effectiveSP }: ItemTooltipProps) {
         </div>
       )}
 
-      {/* Set */}
-      {item.set && (
-        <div className="mt-1" style={{ color: '#55FF55' }}>Part of {item.set} set</div>
-      )}
+      {/* Set — with tier details */}
+      {item.set && (() => {
+        const setDef = setsByName.get(item.set!)
+        return (
+          <div className="mt-1">
+            <div style={{ color: '#55FF55' }} className="font-semibold">Part of {item.set} set</div>
+            {setDef?.bonuses.map((bonus) => (
+              <div key={bonus.requiredItems} className="text-[10px] text-text-dim ml-1">
+                {bonus.requiredItems}pc:{' '}
+                {Object.entries(bonus.bonuses)
+                  .filter(([, v]) => v !== 0)
+                  .map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${getStatDisplayName(k)}`)
+                  .join(', ')}
+              </div>
+            ))}
+          </div>
+        )
+      })()}
 
       {/* Lore */}
       {item.lore && (
@@ -246,14 +278,113 @@ export function ItemTooltip({ item, effectiveSP }: ItemTooltipProps) {
         )}
       </div>
 
-      {/* Reroll cost */}
-      {!item.fixedID && (() => {
-        const cost = getRerollCost(item.rarity, item.level)
-        return cost !== null ? (
-          <div className="text-text-dim mt-1">
-            Reroll: <span className="text-emerald-400">{cost}</span> <span className="text-text-dim">emeralds</span>
+
+      {/* vs equipped diff */}
+      {(compareWith || buildCompare) && (() => {
+        // Raw item ID deltas (excluding stats covered in build section)
+        const candidateMap = new Map(item.identifications.map(id => [id.name, id.max]))
+        const equippedMap = compareWith
+          ? new Map(compareWith.identifications.map(id => [id.name, id.max]))
+          : new Map<string, number>()
+        const allIdNames = new Set([...candidateMap.keys(), ...equippedMap.keys()])
+        const idsToSkip = buildCompare ? new Set(['healthBonus', 'manaRegen', 'manaSteal']) : new Set<string>()
+
+        const rawDiffs: { label: string; delta: number; isPercent: boolean }[] = []
+        if (compareWith) {
+          const healthDelta = (item.health ?? 0) - (compareWith.health ?? 0)
+          if (healthDelta !== 0) rawDiffs.push({ label: 'Health', delta: healthDelta, isPercent: false })
+        }
+        for (const name of allIdNames) {
+          if (idsToSkip.has(name)) continue
+          const delta = (candidateMap.get(name) ?? 0) - (equippedMap.get(name) ?? 0)
+          if (delta !== 0) rawDiffs.push({ label: getStatDisplayName(name), delta, isPercent: isPercentageStat(name) })
+        }
+
+        // Build-level comparison
+        const bc = buildCompare
+        const hasBuild = bc && (
+          bc.ehpDelta !== 0 ||
+          bc.spells.some(s => s.avgDmgDelta !== 0 || s.costDelta !== 0) ||
+          bc.manaRegenDelta !== 0 ||
+          bc.manaStealDelta !== 0
+        )
+
+        if (!hasBuild && rawDiffs.length === 0) return null
+
+        const shown = rawDiffs.slice(0, 8)
+
+        return (
+          <div className="border-t border-border mt-2 pt-2">
+            <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">vs equipped</div>
+
+            {/* Build-level stats */}
+            {hasBuild && bc && (
+              <div className="space-y-0.5 mb-1">
+                {bc.ehpDelta !== 0 && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-text-dim">EHP</span>
+                    <span className="shrink-0 font-medium" style={{ color: bc.ehpDelta > 0 ? '#55FF55' : '#FF5555' }}>
+                      {bc.ehpDelta > 0 ? '+' : ''}{bc.ehpDelta.toLocaleString()}
+                    </span>
+                  </div>
+                )}
+                {bc.spells.filter(s => s.avgDmgDelta !== 0 || s.costDelta !== 0).map(sp => (
+                  <div key={sp.name} className="flex justify-between gap-2">
+                    <span className="text-text-dim truncate">{sp.name}</span>
+                    <div className="shrink-0 flex gap-1.5 font-medium items-center">
+                      {sp.costCand > 0 && (
+                        <span style={{ color: sp.costDelta < 0 ? '#55FF55' : sp.costDelta > 0 ? '#FF5555' : '#888888' }}>
+                          {sp.costCand.toFixed(1)}{sp.costDelta !== 0 ? `(${sp.costDelta > 0 ? '+' : ''}${sp.costDelta.toFixed(1)})` : ''}✦
+                        </span>
+                      )}
+                      {sp.avgDmgDelta !== 0 && (
+                        <span style={{ color: sp.avgDmgDelta > 0 ? '#55FF55' : '#FF5555' }}>
+                          {sp.avgDmgDelta > 0 ? '+' : ''}{sp.avgDmgDelta.toLocaleString()}{sp.isHeal ? 'hp' : ''}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {bc.manaRegenDelta !== 0 && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-text-dim">Mana Regen</span>
+                    <span className="shrink-0 font-medium" style={{ color: bc.manaRegenDelta > 0 ? '#55FF55' : '#FF5555' }}>
+                      {bc.manaRegenDelta > 0 ? '+' : ''}{bc.manaRegenDelta}
+                    </span>
+                  </div>
+                )}
+                {bc.manaStealDelta !== 0 && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-text-dim">Mana Steal</span>
+                    <span className="shrink-0 font-medium" style={{ color: bc.manaStealDelta > 0 ? '#55FF55' : '#FF5555' }}>
+                      {bc.manaStealDelta > 0 ? '+' : ''}{bc.manaStealDelta}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Raw ID deltas */}
+            {shown.length > 0 && (
+              <>
+                {hasBuild && <div className="border-t border-border/30 my-1" />}
+                <div className="space-y-0.5">
+                  {shown.map(({ label, delta, isPercent }) => (
+                    <div key={label} className="flex justify-between gap-2">
+                      <span className="text-text-dim truncate">{label}</span>
+                      <span className="shrink-0 font-medium" style={{ color: delta > 0 ? '#55FF55' : '#FF5555' }}>
+                        {delta > 0 ? '+' : ''}{delta}{isPercent ? '%' : ''}
+                      </span>
+                    </div>
+                  ))}
+                  {rawDiffs.length > 8 && (
+                    <div className="text-[10px] text-text-dim">+{rawDiffs.length - 8} more…</div>
+                  )}
+                </div>
+              </>
+            )}
           </div>
-        ) : null
+        )
       })()}
     </div>
   )

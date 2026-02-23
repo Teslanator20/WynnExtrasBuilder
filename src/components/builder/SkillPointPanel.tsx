@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from 'react'
+import { useMemo, useCallback, useEffect } from 'react'
 import { useBuildStore, getTotalSkillReqs } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { getTotalAssignedPoints, getMaxSkillPoints, mergeEquipmentStats, getTomeSkillBonuses } from '../../calc/stats'
@@ -72,6 +72,12 @@ export function SkillPointPanel() {
     const result = optimizeSkillPoints(equipment, maxSP, totalTomeSP)
     setSkillPoints(result)
   }
+
+  // Auto-assign whenever equipment, level, or tomes change
+  useEffect(() => {
+    const result = optimizeSkillPoints(equipment, maxSP, totalTomeSP)
+    setSkillPoints(result)
+  }, [equipment, maxSP, totalTomeSP]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSliderClick = useCallback((skill: keyof SkillPoints, e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()

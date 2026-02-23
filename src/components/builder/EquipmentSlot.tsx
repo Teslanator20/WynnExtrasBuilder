@@ -194,7 +194,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
             zIndex: 99999,
           }}
         >
-          <ItemSearch slot={slot} onClose={() => setIsSearchOpen(false)} />
+          <ItemSearch slot={slot} onClose={() => setIsSearchOpen(false)} currentItem={item} />
         </div>,
         document.body
       )

@@ -176,7 +176,7 @@ export function BuilderPage() {
                 setCustomBuildName(val || null)
               }}
               placeholder="Build name..."
-              className="flex-1 min-w-[120px] bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(176,38,255,0.3)] transition-all placeholder-text-muted"
+              className="flex-1 min-w-0 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(176,38,255,0.3)] transition-all placeholder-text-muted"
             />
 
             {/* Share / import */}
@@ -190,10 +190,10 @@ export function BuilderPage() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.1, ease: 'easeOut' }}
-        className="mb-5 grid grid-cols-1 lg:grid-cols-12 gap-5"
+        className="mb-5 grid grid-cols-1 md:grid-cols-12 gap-5"
       >
         {/* Equipment grid */}
-        <div className="lg:col-span-7 flex flex-col">
+        <div className="md:col-span-7 flex flex-col">
           <GlassCard padding="sm" className="flex-1">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-xs text-text-muted uppercase tracking-wider">Equipment</h2>
@@ -206,7 +206,7 @@ export function BuilderPage() {
         </div>
 
         {/* Skill points */}
-        <div className="lg:col-span-5 flex flex-col">
+        <div className="md:col-span-5 flex flex-col">
           <GlassCard padding="sm" className="flex-1">
             <SkillPointPanel />
           </GlassCard>
@@ -214,11 +214,11 @@ export function BuilderPage() {
       </motion.div>
 
       {/* Main Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
 
         {/* Left Column: tabbed secondary panel */}
         <motion.div
-          className="lg:col-span-4 flex flex-col gap-5"
+          className="md:col-span-1 lg:col-span-4 flex flex-col gap-5"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.18, ease: 'easeOut' }}
@@ -272,7 +272,7 @@ export function BuilderPage() {
 
         {/* Center Column: Stats */}
         <motion.div
-          className="lg:col-span-4 flex flex-col gap-5"
+          className="md:col-span-1 lg:col-span-4 flex flex-col gap-5"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.24, ease: 'easeOut' }}
@@ -282,7 +282,7 @@ export function BuilderPage() {
 
         {/* Right Column: Damage + Sets */}
         <motion.div
-          className="lg:col-span-4 flex flex-col gap-5"
+          className="md:col-span-2 lg:col-span-4 flex flex-col gap-5"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.3, ease: 'easeOut' }}

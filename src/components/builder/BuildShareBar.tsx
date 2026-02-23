@@ -12,6 +12,8 @@ import {
 } from '../../calc/encoding'
 import type { WPBDecodeResult } from '../../calc/encoding'
 import { reconstructCraftedItem } from '../../calc/crafting'
+import { optimizeSkillPoints } from '../../calc/skillpoints'
+import { getMaxSkillPoints, getTomeSkillBonuses } from '../../calc/stats'
 import type { EquipmentSlot } from '../../store/buildStore'
 
 const OUR_SLOTS: EquipmentSlot[] = [
@@ -176,7 +178,6 @@ export function BuildShareBar() {
     setCustomBuildName(null)  // reset to auto-naming on load
     setClass(result.classType)
     setLevel(result.level)
-    setSkillPoints(result.skillPoints)
     if (result.aspects.length > 0) setAspects(result.aspects)
     // Tomes
     if (result.tomes) {
@@ -204,6 +205,17 @@ export function BuildShareBar() {
         }
       }
     }
+    // Auto-assign skill points — minimum required, no surplus
+    const s = useBuildStore.getState()
+    const tomeSP = getTomeSkillBonuses(s.tomes, allTomes)
+    const guildSP = s.guildTomeSkillPoints
+    setSkillPoints(optimizeSkillPoints(s.equipment, getMaxSkillPoints(result.level), {
+      strength: guildSP.strength + tomeSP.strength,
+      dexterity: guildSP.dexterity + tomeSP.dexterity,
+      intelligence: guildSP.intelligence + tomeSP.intelligence,
+      defense: guildSP.defense + tomeSP.defense,
+      agility: guildSP.agility + tomeSP.agility,
+    }))
   }
 
   function applyWBResult(result: import('../../calc/encoding').WynnBuilderImportResult) {
@@ -226,7 +238,6 @@ export function BuildShareBar() {
 
     setClass(detectedClass)
     setLevel(result.level)
-    setSkillPoints(result.skillPoints)
     for (const slot of OUR_SLOTS) setEquipment(slot, null)
     for (let i = 0; i < 9; i++) {
       const slot = OUR_SLOTS[i]
@@ -279,6 +290,17 @@ export function BuildShareBar() {
       const activeIds = decodeWBAtreeBits(result.atreeBits, detectedClass, atreeData)
       if (activeIds.length > 0) setActiveAbilityNodes(activeIds)
     }
+    // Auto-assign skill points — minimum required, no surplus
+    const s = useBuildStore.getState()
+    const tomeSP = getTomeSkillBonuses(s.tomes, allTomes)
+    const guildSP = s.guildTomeSkillPoints
+    setSkillPoints(optimizeSkillPoints(s.equipment, getMaxSkillPoints(result.level), {
+      strength: guildSP.strength + tomeSP.strength,
+      dexterity: guildSP.dexterity + tomeSP.dexterity,
+      intelligence: guildSP.intelligence + tomeSP.intelligence,
+      defense: guildSP.defense + tomeSP.defense,
+      agility: guildSP.agility + tomeSP.agility,
+    }))
   }
 
   // Shared import logic — returns true if successfully imported
@@ -446,6 +468,14 @@ export function BuildShareBar() {
         }`}
       >
         {copied ? 'Copied!' : 'Share'}
+      </button>
+
+      <button
+        onClick={() => navigate(`/compare?a=${encodeURIComponent(buildHash)}`)}
+        title="Compare with another build"
+        className="px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+      >
+        Compare
       </button>
 
       <button

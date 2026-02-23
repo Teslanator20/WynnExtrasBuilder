@@ -27,6 +27,7 @@ interface DataState {
   setsByName: Map<string, ItemSet>
   recipes: CraftingRecipe[]
   ingredients: CraftingIngredient[]
+  majIds: Record<string, { displayName: string; description: string }>
 
   // Actions
   setLoading: (loading: boolean) => void
@@ -38,6 +39,7 @@ interface DataState {
   setSets: (sets: ItemSet[]) => void
   setRecipes: (recipes: CraftingRecipe[]) => void
   setIngredients: (ingredients: CraftingIngredient[]) => void
+  setMajIds: (data: Record<string, { displayName: string; description: string }>) => void
 
   // Queries
   searchItems: (query: string, type?: ItemType) => Item[]
@@ -67,6 +69,7 @@ export const useDataStore = create<DataState>((set, get) => ({
   setsByName: new Map(),
   recipes: [],
   ingredients: [],
+  majIds: {},
 
   // isLoaded is set to true only when setLoading(false) is called (after ALL data is loaded)
   setLoading: (isLoading) => set(isLoading ? { isLoading } : { isLoading, isLoaded: true }),
@@ -124,6 +127,7 @@ export const useDataStore = create<DataState>((set, get) => ({
 
   setRecipes: (recipes) => set({ recipes }),
   setIngredients: (ingredients) => set({ ingredients }),
+  setMajIds: (majIds) => set({ majIds }),
 
   searchItems: (query, type) => {
     const { items } = get()

@@ -12,7 +12,7 @@ export function useLoadData() {
     isLoaded, isLoading,
     setLoading, setError,
     setItems, setTomes, setAspects, setAtreeData, setSets,
-    setRecipes, setIngredients,
+    setRecipes, setIngredients, setMajIds,
   } = useDataStore()
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export function useLoadData() {
       setLoading(true)
       try {
         // Load all data in parallel
-        const [rawItems, rawTomes, rawAspects, rawAtree, rawSets, rawRecipes, rawIngreds] = await Promise.all([
+        const [rawItems, rawTomes, rawAspects, rawAtree, rawSets, rawRecipes, rawIngreds, rawMajIds] = await Promise.all([
           fetchData<{ items: never[] }>('/data/items.json', 'items'),
           fetchData<{ tomes: never[] }>('/data/tomes.json', 'tomes').catch(() => ({ tomes: [] })),
           fetchData<Record<string, never[]>>('/data/aspects.json', 'aspects').catch(() => ({})),
@@ -30,6 +30,7 @@ export function useLoadData() {
           fetchData<Record<string, unknown>>('/data/sets.json', 'sets').catch(() => ({})),
           fetchData<{ recipes: never[] }>('/data/recipes.json', 'recipes').catch(() => ({ recipes: [] })),
           fetchData<never[]>('/data/ingreds.json', 'ingreds').catch(() => []),
+          fetchData<Record<string, { displayName: string; description: string }>>('/data/majid.json', 'majids').catch(() => ({})),
         ])
 
         const items = parseItemsData(rawItems)
@@ -52,6 +53,8 @@ export function useLoadData() {
         const ingredients = parseIngredientsData(rawIngreds as never[])
         setIngredients(ingredients)
 
+        setMajIds(rawMajIds)
+
         setLoading(false)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load data')
@@ -60,7 +63,7 @@ export function useLoadData() {
     }
 
     load()
-  }, [isLoaded, isLoading, setLoading, setError, setItems, setTomes, setAspects, setAtreeData, setSets, setRecipes, setIngredients])
+  }, [isLoaded, isLoading, setLoading, setError, setItems, setTomes, setAspects, setAtreeData, setSets, setRecipes, setIngredients, setMajIds])
 
   return { isLoaded, isLoading, error: useDataStore(s => s.error) }
 }

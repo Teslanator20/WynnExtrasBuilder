@@ -535,6 +535,7 @@ const RAW_STAT_NAMES = new Set([
   'jumpHeight', 'poison', 'healthBonus',
   'rawStrength', 'rawDexterity', 'rawIntelligence', 'rawDefence', 'rawAgility',
   'rawNeutralDamage',
+  'rawAttackSpeed',
 ])
 
 // Returns true if the stat value should be shown with a % suffix.

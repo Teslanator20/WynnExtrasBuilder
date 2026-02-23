@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { createPortal } from 'react-dom'
+import { ItemTooltip } from './ItemTooltip'
+import type { ItemCompareData } from './ItemTooltip'
 import type { EquipmentSlot } from '../../store/buildStore'
 import { useBuildStore, slotToItemType, classToWeaponType } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
@@ -6,10 +9,15 @@ import type { Item, ClassType, SkillPoints } from '../../data/items'
 import { RARITY_COLORS } from '../../theme/colors'
 import { decodeCraftedId, reconstructCraftedItem } from '../../calc/crafting'
 import { decodeCraftedWBHash } from '../../calc/encoding'
+import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
+import { calculateMeleeDamage, calculateSpellDamage, calculateSpellCost, CLASS_SPELLS } from '../../calc/damage'
+import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
+import type { AbilityNode, AbilityNodeEffect } from '../../data/atree'
 
 interface ItemSearchProps {
   slot: EquipmentSlot
   onClose: () => void
+  currentItem?: Item | null
 }
 
 const SKILL_LABELS: Record<string, string> = {
@@ -28,10 +36,23 @@ const WEAPON_TO_CLASS: Record<string, ClassType> = {
   relik: 'shaman',
 }
 
-export function ItemSearch({ slot, onClose }: ItemSearchProps) {
+export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
   const [query, setQuery] = useState('')
+  const [hoveredItem, setHoveredItem] = useState<Item | null>(null)
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+
+  function showTooltip(item: Item) {
+    if (hideTimerRef.current) { clearTimeout(hideTimerRef.current); hideTimerRef.current = null }
+    setHoveredItem(item)
+  }
+  function scheduleHide() {
+    hideTimerRef.current = setTimeout(() => setHoveredItem(null), 80)
+  }
+  function cancelHide() {
+    if (hideTimerRef.current) { clearTimeout(hideTimerRef.current); hideTimerRef.current = null }
+  }
   const setEquipment = useBuildStore((s) => s.setEquipment)
   const setClass = useBuildStore((s) => s.setClass)
   const classType = useBuildStore((s) => s.classType)
@@ -119,6 +140,143 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, validTypes, searchItems, getItemsByType, effectiveSP])
 
+  // Build-level comparison for hovered item: compute EHP/damage deltas vs currently equipped item
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const hoveredBuildCompare = useMemo((): ItemCompareData | null => {
+    if (!hoveredItem) return null
+
+    const s = useBuildStore.getState()
+    const ds = useDataStore.getState()
+
+    const spellDefs = CLASS_SPELLS[classType] || []
+
+    // Atree nodes (shared between both builds)
+    const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
+    const nodes = (ds.atreeData[classKey] || []) as AbilityNode[]
+    const nodeById = new Map(nodes.map(n => [n.id, n]))
+    const activeNodes = s.activeAbilityNodes.map(id => nodeById.get(id)).filter(Boolean) as AbilityNode[]
+
+    // Aspect nodes (shared)
+    const classAspects = ds.aspectsByClass?.get(classType.toLowerCase()) || []
+    const aspectByName = new Map(classAspects.map((a: { name: string }) => [a.name, a]))
+    const aspectNodes: AbilityNode[] = []
+    s.aspects.forEach((name, slotIdx) => {
+      if (!name) return
+      const aspect = aspectByName.get(name) as { tiers: { description: string; abilities: { base_abil: number; properties: Record<string, unknown>; effects: unknown[] }[] }[] } | undefined
+      if (!aspect) return
+      const tierIdx = s.aspectTiers[slotIdx] > 0 ? Math.min(aspect.tiers.length - 1, s.aspectTiers[slotIdx] - 1) : 0
+      const tier = aspect.tiers[tierIdx]
+      if (!tier) return
+      tier.abilities.forEach((ab, abilIdx) => {
+        aspectNodes.push({
+          id: -(1000 + slotIdx * 100 + abilIdx),
+          display_name: name,
+          desc: tier.description,
+          parents: [], dependencies: [], blockers: [],
+          cost: 0,
+          display: { row: 0, col: 0, icon: '' },
+          properties: ab.properties,
+          effects: ab.effects as AbilityNodeEffect[],
+          base_abil: ab.base_abil,
+        })
+      })
+    })
+    const allNodes = [...activeNodes, ...aspectNodes]
+
+    // Tome data (shared)
+    const tomeIds = getTomeIdentifications(s.tomes, ds.tomes)
+    const rawStatBonuses = computeNonToggleRawStatIdBonuses(allNodes)
+    const tomeSPBonuses = getTomeSkillBonuses(s.tomes, ds.tomes)
+    const totalTomeSP: SkillPoints = {
+      strength:     s.guildTomeSkillPoints.strength     + tomeSPBonuses.strength,
+      dexterity:    s.guildTomeSkillPoints.dexterity    + tomeSPBonuses.dexterity,
+      intelligence: s.guildTomeSkillPoints.intelligence + tomeSPBonuses.intelligence,
+      defense:      s.guildTomeSkillPoints.defense      + tomeSPBonuses.defense,
+      agility:      s.guildTomeSkillPoints.agility      + tomeSPBonuses.agility,
+    }
+
+    // Compute atree effects using current equipment's base stats
+    const baseForAtree = mergeEquipmentStats(s.equipment, s.powders, s.level)
+    const preScaleForAtree: Record<string, number> = { ...baseForAtree.identifications }
+    for (const [k, v] of Object.entries(tomeIds)) preScaleForAtree[k] = (preScaleForAtree[k] ?? 0) + v
+    for (const [k, v] of Object.entries(rawStatBonuses)) preScaleForAtree[k] = (preScaleForAtree[k] ?? 0) + v
+    applyRadianceBoost(preScaleForAtree, s.radianceEnabled, s.divineHonorEnabled)
+
+    const { spells: atreeSpells, extraIdentifications, damMult: atreeDamMult, defMult: atreeDefMult, healMult: atreeHealMult } =
+      applyAtreeEffects(classType, allNodes, preScaleForAtree, s.atreeToggles, s.atreeSliders)
+
+    const damMult = { ...atreeDamMult }
+    if (s.emboldCryEnabled)      damMult['EmboldCry']      = (damMult['EmboldCry']      ?? 0) + 8
+    if (s.vengefulSpiritEnabled) damMult['VengefulSpirit']  = (damMult['VengefulSpirit']  ?? 0) + 20
+    if (s.fortitudeEnabled)      damMult['Fortitude']       = (damMult['Fortitude']       ?? 0) + 40
+    if (s.eldritchCallEnabled)   damMult['EldritchCall']    = (damMult['EldritchCall']    ?? 0) + 15
+    const defMult = { ...atreeDefMult }
+    if (s.warScreamEnabled)  defMult['WarScream']    = (defMult['WarScream']    ?? 0) + 20
+    if (s.emboldCryEnabled)  defMult['EmboldCryDef'] = (defMult['EmboldCryDef'] ?? 0) + 5
+
+    const spells = atreeSpells.length > 0 ? atreeSpells : spellDefs
+
+    // Compute stats + damage for a given equipment set
+    function computeBuildData(equip: Record<EquipmentSlot, Item | null>) {
+      const w = equip.weapon
+
+      const baseS = mergeEquipmentStats(equip, s.powders, s.level)
+      const effSP: SkillPoints = {
+        strength:     s.skillPoints.strength     + baseS.skillBonuses.strength     + totalTomeSP.strength,
+        dexterity:    s.skillPoints.dexterity    + baseS.skillBonuses.dexterity    + totalTomeSP.dexterity,
+        intelligence: s.skillPoints.intelligence + baseS.skillBonuses.intelligence + totalTomeSP.intelligence,
+        defense:      s.skillPoints.defense      + baseS.skillBonuses.defense      + totalTomeSP.defense,
+        agility:      s.skillPoints.agility      + baseS.skillBonuses.agility      + totalTomeSP.agility,
+      }
+
+      const preScale: Record<string, number> = { ...baseS.identifications }
+      for (const [k, v] of Object.entries(tomeIds)) preScale[k] = (preScale[k] ?? 0) + v
+      for (const [k, v] of Object.entries(rawStatBonuses)) preScale[k] = (preScale[k] ?? 0) + v
+      applyRadianceBoost(preScale, s.radianceEnabled, s.divineHonorEnabled)
+      const mergedIds: Record<string, number> = { ...preScale }
+      for (const [k, v] of Object.entries(extraIdentifications)) mergedIds[k] = (mergedIds[k] || 0) + v
+
+      const healMult = { ...atreeHealMult }
+      const healPct = mergedIds['healingBonus'] || 0
+      if (healPct) healMult['item'] = (healMult['item'] ?? 0) + healPct
+
+      const fullStats = mergeEquipmentStats(equip, s.powders, s.level, effSP, w?.type, defMult, ds.sets || [], s.radianceEnabled, s.divineHonorEnabled, tomeIds)
+
+      if (!w) return { fullStats, meleeDmg: null, spellDmgs: null as null, spellCosts: null as null, mergedIds }
+
+      const wpPowders = s.powders.weapon || []
+      const meleeDmg = calculateMeleeDamage(w, effSP, mergedIds, wpPowders, damMult)
+      const spellDmgs = spells.map(sp => calculateSpellDamage(sp, w, effSP, mergedIds, wpPowders, damMult, fullStats.health, healMult))
+      const spellCosts = spells.map(sp => calculateSpellCost(sp.base_spell, classType, effSP, mergedIds, sp.manaCost || undefined))
+      return { fullStats, meleeDmg, spellDmgs, spellCosts, mergedIds }
+    }
+
+    const candEquip: Record<EquipmentSlot, Item | null> = { ...s.equipment }
+    candEquip[slot] = hoveredItem
+    const currEquip: Record<EquipmentSlot, Item | null> = { ...s.equipment }
+
+    const cand = computeBuildData(candEquip)
+    const curr = computeBuildData(currEquip)
+
+    const ehpDelta = cand.fullStats.ehp - curr.fullStats.ehp
+    const manaRegenDelta = (cand.mergedIds['manaRegen'] ?? 0) - (curr.mergedIds['manaRegen'] ?? 0)
+    const manaStealDelta = (cand.mergedIds['manaSteal'] ?? 0) - (curr.mergedIds['manaSteal'] ?? 0)
+
+    const spellEntries = spells.map((sp, i) => {
+      const candDmg = cand.spellDmgs?.[i]
+      const currDmg = curr.spellDmgs?.[i]
+      const candVal = candDmg ? (candDmg.type === 'heal' ? candDmg.healAmount : candDmg.averageDamage) : 0
+      const currVal = currDmg ? (currDmg.type === 'heal' ? currDmg.healAmount : currDmg.averageDamage) : 0
+      const delta = Math.round(candVal - currVal)
+      const isHeal = candDmg?.type === 'heal' || sp.parts.some(p => p.type === 'heal')
+      const costCand = cand.spellCosts?.[i] ?? 0
+      const costDelta = (cand.spellCosts?.[i] ?? 0) - (curr.spellCosts?.[i] ?? 0)
+      return { name: sp.name, costCand, costDelta, avgDmgDelta: delta, isHeal }
+    })
+
+    return { ehpDelta, manaRegenDelta, manaStealDelta, spells: spellEntries }
+  }, [hoveredItem, slot, classType]) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     const timer = setTimeout(() => inputRef.current?.focus(), 50)
     return () => clearTimeout(timer)
@@ -155,7 +313,27 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
     return reqs.join(' · ')
   }
 
+  const hoverTooltipPortal = (() => {
+    if (!hoveredItem || !containerRef.current) return null
+    const rect = containerRef.current.getBoundingClientRect()
+    const tooltipW = 280
+    const rawLeft = rect.right + 8
+    const left = Math.max(0, Math.min(rawLeft, window.innerWidth - tooltipW - 8))
+    const top = Math.max(0, Math.min(rect.top, window.innerHeight - 320))
+    return createPortal(
+      <div
+        style={{ position: 'fixed', left, top, zIndex: 99999 }}
+        onMouseEnter={cancelHide}
+        onMouseLeave={() => setHoveredItem(null)}
+      >
+        <ItemTooltip item={hoveredItem} compareWith={currentItem ?? undefined} buildCompare={hoveredBuildCompare ?? undefined} />
+      </div>,
+      document.body
+    )
+  })()
+
   return (
+    <>
     <div
       ref={containerRef}
       className="rounded-xl overflow-hidden border border-border bg-bg-deep shadow-2xl"
@@ -268,6 +446,8 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
                   !equippable ? 'opacity-55' : ''
                 }`}
                 onClick={() => handleSelect(item)}
+                onMouseEnter={() => showTooltip(item)}
+                onMouseLeave={scheduleHide}
               >
                 <span
                   className="w-[3px] self-stretch rounded-full shrink-0"
@@ -303,5 +483,7 @@ export function ItemSearch({ slot, onClose }: ItemSearchProps) {
         )}
       </div>
     </div>
+    {hoverTooltipPortal}
+    </>
   )
 }

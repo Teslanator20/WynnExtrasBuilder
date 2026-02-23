@@ -14,6 +14,7 @@ import { LootPoolPage } from './components/lootpool/LootPoolPage'
 import { GambitsPage } from './components/gambits/GambitsPage'
 import { LibraryPage } from './components/library/LibraryPage'
 import { BrowsePage } from './components/library/BrowsePage'
+import { ComparePage } from './components/compare/ComparePage'
 
 function App() {
   const setFromSession = useProfileStore((s) => s.setFromSession)
@@ -53,6 +54,7 @@ function App() {
         <Route path="/profile/:username" element={<ProfilePage />} />
         <Route path="/lootpool" element={<LootPoolPage />} />
         <Route path="/gambits" element={<GambitsPage />} />
+        <Route path="/compare" element={<ComparePage />} />
         <Route path="/login" element={<LoginPage />} />
       </Routes>
     </PageLayout>
