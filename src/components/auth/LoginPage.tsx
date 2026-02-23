@@ -13,31 +13,19 @@ export function LoginPage() {
 
   async function handleGoogleSignIn() {
     setLoading(true);
-    // Debug: show what Supabase URL is configured
-    const sbUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-    if (!sbUrl) {
-      showToast("❌ VITE_SUPABASE_URL not set — check Vercel env vars");
-      setLoading(false);
-      return;
-    }
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: window.location.origin },
     });
     if (error) {
-      showToast(`Error: ${error.message}`);
+      showToast(error.message);
       setLoading(false);
       return;
     }
     if (data?.url) {
-      // Debug: show where we're redirecting
-      try {
-        const u = new URL(data.url);
-        showToast(`→ ${u.hostname}`);
-      } catch {}
-      setTimeout(() => { window.location.href = data.url; }, 1200);
+      window.location.href = data.url;
     } else {
-      showToast("No redirect URL returned from Supabase");
+      showToast("Could not get sign-in URL — check Supabase config");
       setLoading(false);
     }
   }
