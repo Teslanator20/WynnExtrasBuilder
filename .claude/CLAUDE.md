@@ -273,6 +273,62 @@ Use these project skills whenever the task matches. Invoke with `/skill-name` or
 - Don't push to GitHub without asking
 - Don't add dependencies without asking
 - Don't add "Co-Authored-By" lines to git commits
+- Don't claim features that don't exist (e.g. CR-hash export to in-game, direct WynnExtras mod integration from builder)
+
+---
+
+## Session Findings (2026-02-23)
+
+### Supabase / Google Auth
+
+- **`@supabase/supabase-js`** is installed. Client is at `src/lib/supabase.ts`.
+- **Auth listener must live in `App.tsx` `useEffect`**, not at module level. Module-level `onAuthStateChange` fires before React mounts in production builds and misses the `INITIAL_SESSION` event.
+- Handle all three events: `SIGNED_IN`, `TOKEN_REFRESHED`, `INITIAL_SESSION`. Also call `supabase.auth.getSession()` as a fallback on mount.
+- **`INITIAL_SESSION`** fires when a listener is first registered and carries the current session (e.g. after OAuth redirect). Missing it = user appears logged in to Supabase but not to the UI.
+- Navbar logged-in condition: check `isLoggedIn` alone, NOT `isLoggedIn && username`. Google OAuth sometimes doesn't return `full_name`, leaving `username` null. Always provide fallback: `username ?? 'Account'`.
+- `profileStore.ts` has `setFromSession(session)`, `userId`, `avatarUrl`, `isLoggedIn`, `minecraftUsername`.
+- OAuth redirect goes to `window.location.origin`. Hash `#access_token=...` is detected automatically by Supabase's `detectSessionInUrl`.
+
+### Loot Pool — Performance & UX
+
+- **Always mount both views** (`RaidPoolView`, `LootrunPoolView`) in `LootPoolPage.tsx`, toggled with `display: none/block`. Conditional rendering causes a loading flash every tab switch because component state is lost on unmount.
+- **API cache** in `src/api/wynnExtrasApi.ts`: module-level `Map<string, Promise<unknown>>` caches the Promise itself (not just resolved value). Deduplicates in-flight requests; each endpoint fetched once per page session. On error the key is deleted so retries work.
+  - Keys: `'gambits'`, `'raid-{raidType}'`, `'lootrun-{lootrunType}'`
+- **No list item animations** — `motion.div` / `AnimatePresence` / staggered delays on loot/aspect lists make tab switching feel slow. Use plain `div` with a container-level opacity fade instead.
+
+### Navbar — Download Button
+
+- Always-rendered `motion.a` next to the WynnExtras logo (left side). Uses `animate={{ opacity, y, pointerEvents }}` — never unmounts, so no layout shift when it appears/hides.
+- `IntersectionObserver` on `.hero-dl-badge` (class on the hero section badge element) drives visibility:
+  - Non-landing pages: `showNavDownload = true` always
+  - Landing page: hidden while badge on-screen, shown when scrolled off
+  - `rootMargin: '-75px 0px 0px 0px'` triggers ~75px before badge exits viewport top
+- Float-up animation: `y: 10 → 0`, ease `[0.22, 1, 0.36, 1]`, duration 0.3s.
+
+### Hero Video — Text Readability
+
+- Two videos (dark + light) fade on theme switch. Bright video frames make white subtitle text hard to read.
+- `.hero-subtitle` in `src/index.css` uses a zero-offset text-shadow halo (not directional):
+  - Dark mode: `0 0 30px rgba(0,0,0,1), 0 0 12px rgba(0,0,0,1), 0 2px 4px rgba(0,0,0,0.9)`
+  - Light mode: same with `rgba(255,250,225,1)` warm-white
+- `.hero-headline` has `text-shadow: none` — large bold text is readable without it; shadows look heavy at that scale.
+- `hero-gradient-v` dark mode center opacity: `0.42` at 45% (was 0.18) to dim bright video frames.
+
+### Landing Page — Copy & Layout Rules
+
+- Keep descriptions short and factual. No "engineered for serious play", "precision-level control", etc.
+- Do not claim: CR-hash export to mod, loading builds into WynnExtras in-game, loot tracker.
+- `FEATURE_SECTIONS` alternates `reverse: false/true`. Current order: Builder(F), Crafter(T), Library(F), Profile(T), Loot Pool(F), Atlas(T). When reordering, update `reverse` to maintain the pattern.
+
+### ClassIcon
+
+- `src/components/ui/ClassIcon.tsx` — `size` prop in pixels.
+- Builder class selector: `size={43}` (30% larger than original 33).
+- Library build cards: `size={38}`. Filter chips: `size={13}`.
+
+### Routes
+
+- `/browse` added to navLinks — community build browser (`BrowsePage.tsx` in `src/components/library/`).
 
 ---
 
