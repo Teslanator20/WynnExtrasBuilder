@@ -13,12 +13,20 @@ export function LoginPage() {
 
   async function handleGoogleSignIn() {
     setLoading(true);
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: window.location.origin },
     });
     if (error) {
       showToast(error.message);
+      setLoading(false);
+      return;
+    }
+    // Manually redirect in case the automatic one didn't fire
+    if (data?.url) {
+      window.location.href = data.url;
+    } else {
+      showToast("Could not get sign-in URL — check Supabase config");
       setLoading(false);
     }
   }
