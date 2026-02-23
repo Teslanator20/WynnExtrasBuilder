@@ -61,6 +61,7 @@ export async function fetchBuilds(userId: string): Promise<FavoritedBuild[]> {
     description: r.description ?? undefined,
     weaponName: r.weapon_name ?? undefined,
     folderIds: r.folder_ids ?? [],
+    publishedId: r.published_id ?? undefined,
   }))
 }
 
@@ -79,6 +80,7 @@ export async function upsertBuild(userId: string, build: FavoritedBuild) {
       description: build.description ?? null,
       weapon_name: build.weaponName ?? null,
       folder_ids: build.folderIds ?? [],
+      published_id: build.publishedId ?? null,
     },
     { onConflict: 'id' },
   )

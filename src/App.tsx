@@ -20,11 +20,8 @@ function App() {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log('[Auth] event:', event, 'userId:', session?.user?.id ?? null)
       if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
-        setFromSession(session).then(() => {
-          console.log('[Auth] setFromSession done, isLoggedIn:', useProfileStore.getState().isLoggedIn)
-        })
+        setFromSession(session)
       }
       if (event === 'SIGNED_OUT') {
         useProfileStore.setState({
@@ -35,7 +32,6 @@ function App() {
     })
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      console.log('[Auth] getSession userId:', session?.user?.id ?? null)
       if (session) setFromSession(session)
     })
 

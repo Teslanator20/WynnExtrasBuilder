@@ -323,10 +323,9 @@ useDataStore.getState().setItems(parsedItems)
 
 ## Known Bugs
 
-1. **`sets` not in dataStore** - `ItemSetBonuses.tsx` reads `useDataStore(s => s.sets)` but `sets` is not in `DataState` interface, not loaded by `useLoadData`, and `sets.json` is never fetched
-2. **Aspects not in buildStore** - `AspectPanel.tsx` uses local `useState`, so selected aspects aren't persisted to share URLs
-3. **Powder always tier 6** - `PowderSelector.tsx` hardcodes `tier: 6` with no tier selection UI
-4. **`loader.ts` `loadAllGameData()` unused** - exists but `useLoadData` calls `fetchData` directly
+1. **`loader.ts` `loadAllGameData()` unused** - exists but `useLoadData` calls `fetchData` directly
+
+*(Previously listed bugs now fixed: `sets` not in dataStore, aspects not in buildStore, powder always tier 6, publishedId not synced cross-device)*
 
 ## Skills
 

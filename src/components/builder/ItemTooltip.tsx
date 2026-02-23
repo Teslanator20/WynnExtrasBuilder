@@ -187,15 +187,22 @@ export function ItemTooltip({ item, effectiveSP }: ItemTooltipProps) {
               const isPositive = id.max > 0
               const suffix = isPercent ? '%' : ''
               const hasRange = id.min !== id.max
+              // Stars: 3 for variable IDs (always showing max roll = 100%), 0 for fixed IDs
+              const stars = (!item.fixedID && id.min !== id.max) ? 3 : 0
 
               return (
                 <div key={id.name} className="flex justify-between gap-2">
                   <span className="text-text-secondary truncate">{displayName}</span>
-                  <span className="shrink-0" style={{ color: isPositive ? '#55FF55' : '#FF5555' }}>
+                  <span className="shrink-0 flex items-center gap-0.5" style={{ color: isPositive ? '#55FF55' : '#FF5555' }}>
                     {hasRange && (
                       <span className="text-text-dim">{id.min > 0 ? '+' : ''}{id.min}{suffix} ~ </span>
                     )}
                     {id.max > 0 ? '+' : ''}{id.max}{suffix}
+                    {stars > 0 && (
+                      <span className="text-[9px] ml-0.5" style={{ color: '#FFD700' }}>
+                        {'⭐'.repeat(stars)}
+                      </span>
+                    )}
                   </span>
                 </div>
               )
