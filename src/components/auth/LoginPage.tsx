@@ -13,11 +13,9 @@ export function LoginPage() {
 
   async function handleGoogleSignIn() {
     setLoading(true);
-    const redirectTo = window.location.origin + '/'
-    console.log('[OAuth] redirectTo:', redirectTo)
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo },
+      options: { redirectTo: window.location.origin },
     });
     if (error) {
       showToast(error.message);
