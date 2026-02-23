@@ -71,13 +71,13 @@ export function LootPoolPage() {
       >
         <h1 className="text-3xl font-bold text-text-primary mb-3">Loot Pool</h1>
         <div
-          className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl border border-white/10"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 rounded-xl border border-white/10 w-fit max-w-full"
           style={{ background: 'rgba(176,38,255,0.08)' }}
         >
           <span className="w-2 h-2 rounded-full bg-purple-400 animate-pulse shrink-0" />
           <span className="text-text-muted text-sm">Weekly reset in</span>
           <span className="text-text-primary font-bold tabular-nums">{formatCountdown(countdown)}</span>
-          <span className="text-text-dim text-xs">Friday 19:00 CET</span>
+          <span className="text-text-dim text-xs hidden sm:inline">Friday 19:00 CET</span>
         </div>
       </motion.div>
 

@@ -1,5 +1,6 @@
-import { useState, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useParams, useNavigate } from 'react-router-dom'
 import { GlassCard } from '../ui/GlassCard'
 import { GlowInput } from '../ui/GlowInput'
 import { PillButton } from '../ui/PillButton'
@@ -29,8 +30,8 @@ const TABS: { id: Tab; label: string }[] = [
 const RANK_COLORS: Record<string, string> = {
   administrator: '#FF5555',
   moderator: '#FFAA00',
-  champion: '#00AAAA',
-  hero: '#AA00AA',
+  champion: '#FFFF55',
+  hero: '#FFAA00',
   vipplus: '#55FFFF',
   vip: '#55FF55',
 }
@@ -40,24 +41,31 @@ function getRankColor(rank?: string) {
 }
 
 export function ProfilePage() {
+  const { username: paramUsername } = useParams<{ username: string }>()
+  const navigate = useNavigate()
+
   const [query, setQuery] = useState('')
   const [player, setPlayer] = useState<WynnPlayer | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<Tab>('general')
-  const [aspectsLoaded, setAspectsLoaded] = useState(false)
+  const [skinSrc, setSkinSrc] = useState<'crafatar' | 'mcheads' | 'letter'>('crafatar')
   const { linked, link } = useLinkedPlayer()
+
+  const didAutoLoad = useRef(false)
 
   async function search(nameOrUuid: string) {
     const name = nameOrUuid.trim()
     if (!name) return
     setLoading(true)
     setError(null)
-    setAspectsLoaded(false)
+    setQuery(name)
     try {
       const p = await fetchPlayer(name)
       setPlayer(p)
       setActiveTab('general')
+      setSkinSrc('crafatar')
+      navigate(`/profile/${p.username}`, { replace: true })
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Failed to fetch player')
       setPlayer(null)
@@ -66,7 +74,23 @@ export function ProfilePage() {
     }
   }
 
-  const handleAspectsLoad = useCallback(() => { setAspectsLoaded(true) }, [])
+  // Auto-load from URL param or linked player on mount
+  useEffect(() => {
+    if (didAutoLoad.current) return
+    didAutoLoad.current = true
+    if (paramUsername) {
+      search(paramUsername)
+    } else if (linked) {
+      search(linked)
+    }
+  }, [])
+
+  // Re-search when URL param changes (e.g. navigating from /profile/A to /profile/B)
+  useEffect(() => {
+    if (!paramUsername) return
+    if (player?.username?.toLowerCase() === paramUsername.toLowerCase()) return
+    search(paramUsername)
+  }, [paramUsername])
 
   const rankKey = player?.supportRank ?? player?.rank
   const rankColor = getRankColor(rankKey)
@@ -97,6 +121,8 @@ export function ProfilePage() {
             <GlowInput
               value={query}
               onChange={e => setQuery(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && search(query)}
+              onClear={() => setQuery('')}
               placeholder="Username or UUID..."
               className="flex-1"
               icon={
@@ -121,7 +147,7 @@ export function ProfilePage() {
               <span>Linked:</span>
               <button
                 className="text-text-muted hover:text-text-primary transition-colors cursor-pointer font-medium"
-                onClick={() => { setQuery(linked); search(linked) }}
+                onClick={() => search(linked)}
               >
                 {linked}
               </button>
@@ -181,18 +207,40 @@ export function ProfilePage() {
               }}
             >
               <div className="flex items-center gap-3">
-                <div
-                  className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm"
-                  style={{ background: rankColor + '22', color: rankColor, border: `1px solid ${rankColor}44` }}
-                >
-                  {player.username.charAt(0).toUpperCase()}
-                </div>
+                {player.username.toLowerCase() === 'teslanator' ? (
+                  <img
+                    src="/teslanator.png"
+                    alt={player.username}
+                    className="w-9 h-9 rounded-lg shrink-0"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+                ) : skinSrc !== 'letter' ? (
+                  <img
+                    key={`${player.uuid}-${skinSrc}`}
+                    src={
+                      skinSrc === 'crafatar'
+                        ? `https://crafatar.com/avatars/${player.uuid}?size=36&overlay=true`
+                        : `https://mc-heads.net/avatar/${player.uuid}/36`
+                    }
+                    alt={player.username}
+                    className="w-9 h-9 rounded-lg shrink-0"
+                    style={{ imageRendering: 'pixelated' }}
+                    onError={() => setSkinSrc(s => s === 'crafatar' ? 'mcheads' : 'letter')}
+                  />
+                ) : (
+                  <div
+                    className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm shrink-0"
+                    style={{ background: rankColor + '22', color: rankColor, border: `1px solid ${rankColor}44` }}
+                  >
+                    {player.username.charAt(0).toUpperCase()}
+                  </div>
+                )}
                 <div>
                   <span className="text-text-primary font-bold">{player.username}</span>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span
                       className="w-1.5 h-1.5 rounded-full"
-                      style={{ background: player.online ? '#4ADE80' : '#555' }}
+                      style={{ background: player.online ? '#55FF55' : '#555' }}
                     />
                     <span className="text-text-dim text-xs">
                       {player.online ? (player.server ?? 'Online') : 'Offline'}
@@ -204,14 +252,29 @@ export function ProfilePage() {
                 </div>
               </div>
 
-              {linked !== player.username && (
-                <button
-                  onClick={() => link(player.username)}
-                  className="text-xs text-text-dim hover:text-text-secondary transition-colors cursor-pointer border border-white/8 rounded-lg px-3 py-1.5 hover:border-white/15 shrink-0"
-                >
-                  Link as mine
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {player.publicProfile && (
+                  <button
+                    onClick={() => setActiveTab('aspects')}
+                    className="text-xs cursor-pointer rounded-lg px-3 py-1.5 transition-colors font-medium"
+                    style={{
+                      color: '#B026FF',
+                      background: 'rgba(176,38,255,0.12)',
+                      border: '1px solid rgba(176,38,255,0.35)',
+                    }}
+                  >
+                    Show Tree
+                  </button>
+                )}
+                {linked !== player.username && (
+                  <button
+                    onClick={() => link(player.username)}
+                    className="text-xs text-text-dim hover:text-text-secondary transition-colors cursor-pointer border border-white/8 rounded-lg px-3 py-1.5 hover:border-white/15"
+                  >
+                    Link as mine
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Tab bar */}
@@ -255,9 +318,7 @@ export function ProfilePage() {
                   {activeTab === 'rankings' && <RankingsTab player={player} />}
                   {activeTab === 'dungeons' && <DungeonsTab player={player} />}
                   {activeTab === 'professions' && <ProfsTab player={player} />}
-                  {activeTab === 'aspects' && (
-                    <AspectsTab player={player} loaded={aspectsLoaded} onLoad={handleAspectsLoad} />
-                  )}
+                  {activeTab === 'aspects' && <AspectsTab player={player} />}
                   {activeTab === 'misc' && <MiscTab player={player} />}
                 </motion.div>
               </AnimatePresence>

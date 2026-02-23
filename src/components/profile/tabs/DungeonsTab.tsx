@@ -1,4 +1,3 @@
-import { ProgressBar } from '../../ui/ProgressBar'
 import type { WynnPlayer } from '../../../api/wynnApi'
 
 const VALID_DUNGEONS = new Set([
@@ -12,30 +11,6 @@ const VALID_DUNGEONS = new Set([
 
 interface Props { player: WynnPlayer }
 
-function DungeonList({
-  entries,
-  max,
-  color,
-}: {
-  entries: [string, number][]
-  max: number
-  color: string
-}) {
-  return (
-    <div className="space-y-2">
-      {entries.map(([name, count]) => (
-        <div key={name} className="glass rounded-lg px-4 py-3">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-text-secondary text-sm">{name}</span>
-            <span className="text-text-primary font-bold text-sm tabular-nums">{count}×</span>
-          </div>
-          <ProgressBar value={count} max={max} color={color} size="sm" />
-        </div>
-      ))}
-    </div>
-  )
-}
-
 export function DungeonsTab({ player }: Props) {
   const dungeonList = player.globalData.dungeons?.list ?? {}
 
@@ -46,36 +21,72 @@ export function DungeonsTab({ player }: Props) {
   const normal = entries.filter(([name]) => !name.startsWith('Corrupted'))
   const corrupted = entries.filter(([name]) => name.startsWith('Corrupted'))
   const total = entries.reduce((s, [, v]) => s + v, 0)
-  const max = Math.max(1, ...entries.map(([, v]) => v))
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Total */}
       <div
         className="flex items-center justify-between p-4 rounded-xl"
         style={{ background: 'rgba(85,255,255,0.06)', border: '1px solid rgba(85,255,255,0.2)' }}
       >
-        <span className="text-text-secondary font-medium">Total Completions</span>
-        <span className="text-3xl font-bold" style={{ color: '#55FFFF', textShadow: '0 0 20px rgba(85,255,255,0.4)' }}>
+        <span className="font-medium" style={{ color: '#AAAAAA' }}>Total Completions</span>
+        <span
+          className="text-3xl font-bold tabular-nums"
+          style={{ color: '#55FFFF', textShadow: '0 0 20px rgba(85,255,255,0.4)' }}
+        >
           {total}
         </span>
       </div>
 
       {entries.length === 0 && (
-        <p className="text-text-muted text-sm text-center py-4">No dungeon completions recorded.</p>
+        <p className="text-center py-4 text-sm" style={{ color: '#AAAAAA' }}>
+          No dungeon completions recorded.
+        </p>
       )}
 
       {normal.length > 0 && (
         <div>
-          <p className="text-xs text-text-dim uppercase tracking-wider font-medium mb-2">Normal</p>
-          <DungeonList entries={normal} max={max} color="#55FFFF" />
+          <p className="text-xs uppercase tracking-wider font-medium mb-2" style={{ color: '#AAAAAA' }}>
+            Normal
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {normal.map(([name, count]) => (
+              <div
+                key={name}
+                className="glass rounded-lg px-4 py-2.5 flex items-center justify-between"
+                style={{ borderLeft: '2px solid rgba(85,255,255,0.3)' }}
+              >
+                <span className="text-sm" style={{ color: '#CCCCCC' }}>{name}</span>
+                <span className="font-bold tabular-nums text-sm" style={{ color: '#55FFFF' }}>
+                  {count}×
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
       {corrupted.length > 0 && (
         <div>
-          <p className="text-xs text-text-dim uppercase tracking-wider font-medium mb-2">Corrupted</p>
-          <DungeonList entries={corrupted} max={max} color="#FF5555" />
+          <p className="text-xs uppercase tracking-wider font-medium mb-2" style={{ color: '#AAAAAA' }}>
+            Corrupted
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {corrupted.map(([name, count]) => (
+              <div
+                key={name}
+                className="glass rounded-lg px-4 py-2.5 flex items-center justify-between"
+                style={{ borderLeft: '2px solid rgba(255,85,85,0.35)' }}
+              >
+                <span className="text-sm" style={{ color: '#CCCCCC' }}>
+                  {name.replace('Corrupted ', '')}
+                </span>
+                <span className="font-bold tabular-nums text-sm" style={{ color: '#FF5555' }}>
+                  {count}×
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

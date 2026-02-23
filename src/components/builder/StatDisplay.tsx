@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { useBuildStore } from '../../store/buildStore'
 import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
-import { applyAtreeEffects } from '../../calc/atreeEffects'
+import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
 import type { Element } from '../../data/items'
-import type { AbilityNode } from '../../data/atree'
+import type { AbilityNode, AbilityNodeEffect } from '../../data/atree'
 import { getAdjustedAttackSpeedMultiplier } from '../../calc/damage'
 
 interface DefenseStat {
@@ -83,6 +83,9 @@ export function StatDisplay() {
   const warScreamEnabled = useBuildStore((s) => s.warScreamEnabled)
   const emboldCryEnabled = useBuildStore((s) => s.emboldCryEnabled)
   const atreeData = useDataStore((s) => s.atreeData)
+  const aspectNames = useBuildStore((s) => s.aspects)
+  const aspectTiers = useBuildStore((s) => s.aspectTiers)
+  const allAspects = useDataStore((s) => s.aspectsByClass)
 
   const weapon = equipment.weapon
   const weaponType = weapon?.type // 'spear', 'bow', 'wand', 'dagger', 'relik'
@@ -121,27 +124,84 @@ export function StatDisplay() {
     return m
   }, [warScreamEnabled, emboldCryEnabled])
 
-  // Resolve active ability nodes and compute defMult/damMult/extraIDs from atree
-  const atreeResults = useMemo(() => {
+  // Resolve active ability nodes
+  const activeNodes = useMemo(() => {
     const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
     const nodes = atreeData[classKey] || []
     const nodeById = new Map(nodes.map((n: AbilityNode) => [n.id, n]))
-    const activeNodes = activeAbilityNodeIds.map(id => nodeById.get(id)).filter(Boolean) as AbilityNode[]
-    const preScaleStats: Record<string, number> = { ...baseStats.identifications }
+    return activeAbilityNodeIds.map(id => nodeById.get(id)).filter(Boolean) as AbilityNode[]
+  }, [activeAbilityNodeIds, atreeData, classType])
+
+  // Build aspect ability nodes (same pattern as SpellDisplay)
+  const aspectNodes = useMemo(() => {
+    const classAspects = allAspects.get(classType.toLowerCase()) || []
+    const aspectByName = new Map(classAspects.map(a => [a.name, a]))
+    const nodes: AbilityNode[] = []
+    aspectNames.forEach((name, slotIdx) => {
+      if (!name) return
+      const aspect = aspectByName.get(name)
+      if (!aspect) return
+      const tierIdx = aspectTiers[slotIdx] > 0 ? Math.min(aspect.tiers.length - 1, aspectTiers[slotIdx] - 1) : 0
+      const tier = aspect.tiers[tierIdx]
+      if (!tier) return
+      tier.abilities.forEach((ab, abilIdx) => {
+        nodes.push({
+          id: -(1000 + slotIdx * 100 + abilIdx),
+          display_name: aspect.name, desc: tier.description,
+          parents: [], dependencies: [], blockers: [],
+          cost: 0, display: { row: 0, col: 0, icon: '' },
+          properties: ab.properties as Record<string, unknown>,
+          effects: ab.effects as AbilityNodeEffect[],
+          base_abil: ab.base_abil,
+        })
+      })
+    })
+    return nodes
+  }, [aspectNames, aspectTiers, allAspects, classType])
+
+  const allNodes = useMemo(() => [...activeNodes, ...aspectNodes], [activeNodes, aspectNodes])
+
+  // Non-toggle raw_stat id bonuses go BEFORE Radiance
+  const rawStatIdBonuses = useMemo(
+    () => computeNonToggleRawStatIdBonuses(allNodes),
+    [allNodes]
+  )
+
+  // Resolve preScaleStats: item IDs + tome IDs + atree/aspect raw bonuses, then Radiance
+  const preScaleStats = useMemo(() => {
+    const stats: Record<string, number> = { ...baseStats.identifications }
     for (const [k, v] of Object.entries(tomeIds)) {
-      preScaleStats[k] = (preScaleStats[k] ?? 0) + v
+      stats[k] = (stats[k] ?? 0) + v
     }
-    applyRadianceBoost(preScaleStats, radianceEnabled, divineHonorEnabled)
-    return applyAtreeEffects(classType, activeNodes, preScaleStats, atreeToggles, atreeSliders)
-  }, [classType, activeAbilityNodeIds, atreeData, baseStats.identifications, tomeIds, atreeToggles, atreeSliders, radianceEnabled, divineHonorEnabled])
+    for (const [k, v] of Object.entries(rawStatIdBonuses)) {
+      stats[k] = (stats[k] ?? 0) + v
+    }
+    applyRadianceBoost(stats, radianceEnabled, divineHonorEnabled)
+    return stats
+  }, [baseStats.identifications, tomeIds, rawStatIdBonuses, radianceEnabled, divineHonorEnabled])
+
+  // Apply atree effects (now includes aspects via allNodes)
+  const atreeResults = useMemo(
+    () => applyAtreeEffects(classType, allNodes, preScaleStats, atreeToggles, atreeSliders),
+    [classType, allNodes, preScaleStats, atreeToggles, atreeSliders]
+  )
 
   // Combined defMult from atree + party buffs
   const combinedDefMult = useMemo(() => ({ ...atreeResults.defMult, ...buffDefMult }), [atreeResults.defMult, buffDefMult])
 
+  // Merge tomeIds with toggle-based atree/aspect extraIdentifications
+  const combinedExtraIds = useMemo(() => {
+    const combined = { ...tomeIds }
+    for (const [k, v] of Object.entries(atreeResults.extraIdentifications ?? {})) {
+      combined[k] = (combined[k] || 0) + v
+    }
+    return combined
+  }, [tomeIds, atreeResults.extraIdentifications])
+
   // Full stats with EHP computed using effective skill points and combined defMult
   const stats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, combinedDefMult, sets, radianceEnabled, divineHonorEnabled, tomeIds),
-    [equipment, powders, level, effectiveSP, weaponType, combinedDefMult, sets, radianceEnabled, divineHonorEnabled, tomeIds]
+    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, combinedDefMult, sets, radianceEnabled, divineHonorEnabled, combinedExtraIds),
+    [equipment, powders, level, effectiveSP, weaponType, combinedDefMult, sets, radianceEnabled, divineHonorEnabled, combinedExtraIds]
   )
 
   const minEhp = useMemo(() => {

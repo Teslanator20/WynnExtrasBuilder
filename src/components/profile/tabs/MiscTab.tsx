@@ -31,10 +31,14 @@ export function MiscTab({ player }: Props) {
   const g = player.globalData
   const pvp = g.pvp
 
+  // globalData.killedMobs may be missing in some API responses — sum from characters as fallback
+  const killedMobs = g.killedMobs ||
+    Object.values(player.characters).reduce((s, c) => s + (c.mobsKilled ?? 0), 0)
+
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
       <StatCard icon="⚔" label="Wars" value={g.wars} color="#FF5555" />
-      <StatCard icon="💀" label="Mobs Killed" value={g.killedMobs} color="#FF5555" />
+      <StatCard icon="💀" label="Mobs Killed" value={killedMobs} color="#FF5555" />
       <StatCard icon="🎁" label="Chests Found" value={g.chestsFound} color="#FFAA00" />
       <StatCard icon="📜" label="Quests" value={g.completedQuests} color="#55FF55" />
       <StatCard icon="⏱" label="Playtime" value={`${Math.round(player.playtime)}h`} color="#55AAFF" />

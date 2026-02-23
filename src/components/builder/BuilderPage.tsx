@@ -126,7 +126,9 @@ export function BuilderPage() {
                       : 'text-text-muted hover:text-text-primary hover:bg-surface-hover'
                   }`}
                 >
-                  <ClassIcon classType={cls.type} size={43} />
+                  <span style={{ transform: 'scale(2)', display: 'inline-flex', transformOrigin: 'center' }}>
+                    <ClassIcon classType={cls.type} size={18} />
+                  </span>
                   <span className="hidden sm:inline">{cls.label}</span>
                 </button>
               ))}

@@ -1,53 +1,42 @@
-import { ProgressBar } from '../../ui/ProgressBar'
 import type { WynnPlayer, WynnCharacter, WynnProfession } from '../../../api/wynnApi'
 
-const GATHERING = ['fishing', 'woodcutting', 'mining', 'farming'] as const
-const CRAFTING = ['scribing', 'jeweling', 'alchemism', 'cooking', 'weaponsmithing', 'tailoring', 'woodworking', 'armouring'] as const
 const MAX_LEVEL = 132
 
-const PROF_COLORS: Record<string, string> = {
-  fishing: '#55AAFF',
-  woodcutting: '#55FF55',
-  mining: '#FFAA00',
-  farming: '#00AA00',
-  scribing: '#FF55FF',
-  jeweling: '#FFFF55',
-  alchemism: '#AA00AA',
-  cooking: '#FF5555',
-  weaponsmithing: '#FFAA00',
-  tailoring: '#FF55FF',
-  woodworking: '#55FF55',
-  armouring: '#AAAAAA',
+const ALL_PROFS = [
+  'fishing', 'woodcutting', 'mining', 'farming',
+  'scribing', 'jeweling', 'alchemism', 'cooking',
+  'weaponsmithing', 'tailoring', 'woodworking', 'armouring',
+] as const
+
+function getProfColor(level: number): string {
+  if (level >= MAX_LEVEL) return '#FF55FF'
+  if (level >= 110) return '#FFFF55'
+  if (level >= 50) return '#FFFFFF'
+  if (level > 0) return '#AAAAAA'
+  return '#555555'
 }
 
-function ProfRow({ name, prof }: { name: string; prof: WynnProfession | undefined }) {
+function ProfCell({ name, prof }: { name: string; prof: WynnProfession | undefined }) {
   const level = prof?.level ?? 0
-  const xp = prof?.xpPercent ?? 0
+  const color = getProfColor(level)
   const isMaxed = level >= MAX_LEVEL
-  const color = PROF_COLORS[name] ?? '#B026FF'
 
   return (
-    <div className="glass rounded-lg px-4 py-3">
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-2">
-          <span className="text-text-secondary text-sm capitalize">{name}</span>
-          {isMaxed && (
-            <span
-              className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-              style={{ color: '#FFFF55', background: '#FFFF5512', border: '1px solid #FFFF5540' }}
-            >
-              MAX
-            </span>
-          )}
-        </div>
-        <span className="text-text-primary font-bold text-sm tabular-nums">{level}</span>
-      </div>
-      <ProgressBar
-        value={isMaxed ? MAX_LEVEL : xp}
-        max={isMaxed ? MAX_LEVEL : 100}
-        color={isMaxed ? '#FFFF55' : color}
-        size="sm"
-      />
+    <div className="glass rounded-lg px-2 py-3 flex flex-col items-center gap-0.5">
+      <span
+        className="text-xl font-bold tabular-nums leading-none"
+        style={{ color }}
+      >
+        {level}
+      </span>
+      <span className="text-[10px] capitalize text-center leading-tight mt-1" style={{ color: '#AAAAAA' }}>
+        {name}
+      </span>
+      {isMaxed && (
+        <span className="text-[9px] font-bold mt-0.5" style={{ color: '#FF55FF' }}>
+          MAX
+        </span>
+      )}
     </div>
   )
 }
@@ -68,22 +57,33 @@ export function ProfsTab({ player }: Props) {
   const char = getBestChar(player)
   const profs = char?.professions ?? {}
 
-  return (
-    <div className="space-y-5">
-      <p className="text-text-dim text-xs">Best character's professions. MAX = level {MAX_LEVEL}+</p>
+  const totalProfLevel = ALL_PROFS.reduce((s, name) => s + (profs[name]?.level ?? 0), 0)
+  const maxedCount = ALL_PROFS.filter(name => (profs[name]?.level ?? 0) >= MAX_LEVEL).length
 
-      <div>
-        <p className="text-xs text-text-dim uppercase tracking-wider font-medium mb-2">Gathering</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {GATHERING.map(name => <ProfRow key={name} name={name} prof={profs[name]} />)}
+  return (
+    <div className="space-y-4">
+      {/* Summary row */}
+      <div className="flex items-center gap-4 text-sm flex-wrap">
+        <div>
+          <span style={{ color: '#AAAAAA' }}>Total Prof Level: </span>
+          <span className="font-bold" style={{ color: '#FFFF55' }}>{totalProfLevel}</span>
+        </div>
+        {maxedCount > 0 && (
+          <div>
+            <span style={{ color: '#AAAAAA' }}>Maxed: </span>
+            <span className="font-bold" style={{ color: '#FF55FF' }}>{maxedCount}/{ALL_PROFS.length}</span>
+          </div>
+        )}
+        <div className="text-xs" style={{ color: '#555555' }}>
+          best character · MAX = {MAX_LEVEL}
         </div>
       </div>
 
-      <div>
-        <p className="text-xs text-text-dim uppercase tracking-wider font-medium mb-2">Crafting</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {CRAFTING.map(name => <ProfRow key={name} name={name} prof={profs[name]} />)}
-        </div>
+      {/* Prof grid */}
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+        {ALL_PROFS.map(name => (
+          <ProfCell key={name} name={name} prof={profs[name]} />
+        ))}
       </div>
     </div>
   )

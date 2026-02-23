@@ -1,5 +1,20 @@
 import type { WynnPlayer } from '../../../api/wynnApi'
 
+// Flatten { A: { B: 123 } } → { A_B: 123 } and keep flat numbers as-is
+function flattenRanking(raw: Record<string, number | Record<string, number>>): Record<string, number> {
+  const result: Record<string, number> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === 'number') {
+      result[key] = value
+    } else if (value && typeof value === 'object') {
+      for (const [sub, v] of Object.entries(value)) {
+        if (typeof v === 'number') result[`${key}_${sub}`] = v
+      }
+    }
+  }
+  return result
+}
+
 function medalFor(rank: number) {
   if (rank === 1) return { emoji: '🥇', color: '#FFD700' }
   if (rank === 2) return { emoji: '🥈', color: '#C0C0C0' }
@@ -8,10 +23,11 @@ function medalFor(rank: number) {
   return null
 }
 
-const RANKING_GROUPS: { heading: string; rows: { label: string; key: string }[] }[] = [
+// All known ranking keys (flat or nested-flattened)
+const RANKING_GROUPS: { heading: string; keys: { label: string; key: string }[] }[] = [
   {
     heading: 'Combat',
-    rows: [
+    keys: [
       { label: 'Overall', key: 'COMBAT_GLOBAL' },
       { label: 'Solo', key: 'COMBAT_SOLO' },
       { label: 'Wars', key: 'WARS' },
@@ -20,7 +36,7 @@ const RANKING_GROUPS: { heading: string; rows: { label: string; key: string }[] 
   },
   {
     heading: 'Raids',
-    rows: [
+    keys: [
       { label: 'Overall', key: 'RAID_GLOBAL' },
       { label: 'TCC', key: 'RAID_TCC' },
       { label: 'NOTG', key: 'RAID_NOTG' },
@@ -30,7 +46,7 @@ const RANKING_GROUPS: { heading: string; rows: { label: string; key: string }[] 
   },
   {
     heading: 'Professions',
-    rows: [
+    keys: [
       { label: 'Overall', key: 'PROFESSION_GLOBAL' },
       { label: 'Mining', key: 'PROFESSION_MINING' },
       { label: 'Woodcutting', key: 'PROFESSION_WOODCUTTING' },
@@ -48,29 +64,39 @@ const RANKING_GROUPS: { heading: string; rows: { label: string; key: string }[] 
   },
 ]
 
+const ALL_KNOWN_KEYS = new Set(RANKING_GROUPS.flatMap(g => g.keys.map(r => r.key)))
+
 interface Props { player: WynnPlayer }
 
 export function RankingsTab({ player }: Props) {
-  const ranking = player.ranking as Record<string, number>
-  const hasAny = RANKING_GROUPS.some(g => g.rows.some(r => ranking[r.key] != null))
+  const flat = flattenRanking(player.ranking as Record<string, number | Record<string, number>>)
+
+  const hasAny = Object.keys(flat).length > 0
 
   if (!hasAny) {
-    return <p className="text-text-muted text-sm text-center py-6">No rankings available.</p>
+    return <p className="text-center py-6 text-sm" style={{ color: '#AAAAAA' }}>No rankings available.</p>
   }
+
+  // Unknown keys not in our predefined groups
+  const unknownEntries = Object.entries(flat)
+    .filter(([k]) => !ALL_KNOWN_KEYS.has(k))
+    .sort((a, b) => a[1] - b[1])
 
   return (
     <div className="space-y-5">
       {RANKING_GROUPS.map(group => {
-        const visible = group.rows.filter(r => ranking[r.key] != null)
+        const visible = group.keys
+          .filter(r => flat[r.key] != null)
+          .sort((a, b) => flat[a.key] - flat[b.key])
         if (visible.length === 0) return null
         return (
           <div key={group.heading}>
-            <p className="text-xs text-text-dim uppercase tracking-wider font-medium mb-2">
+            <p className="text-xs uppercase tracking-wider font-medium mb-2" style={{ color: '#AAAAAA' }}>
               {group.heading}
             </p>
             <div className="space-y-1.5">
               {visible.map(r => {
-                const rank = ranking[r.key]
+                const rank = flat[r.key]
                 const medal = medalFor(rank)
                 return (
                   <div
@@ -78,7 +104,7 @@ export function RankingsTab({ player }: Props) {
                     className="glass rounded-lg px-4 py-2.5 flex items-center justify-between"
                     style={medal ? { borderLeft: `2px solid ${medal.color}55` } : undefined}
                   >
-                    <span className="text-text-secondary text-sm">{r.label}</span>
+                    <span className="text-sm" style={{ color: '#CCCCCC' }}>{r.label}</span>
                     <div className="flex items-center gap-2">
                       {medal && <span className="text-base leading-none">{medal.emoji}</span>}
                       <span
@@ -95,6 +121,39 @@ export function RankingsTab({ player }: Props) {
           </div>
         )
       })}
+
+      {/* Unknown keys not in our groups */}
+      {unknownEntries.length > 0 && (
+        <div>
+          <p className="text-xs uppercase tracking-wider font-medium mb-2" style={{ color: '#AAAAAA' }}>
+            Other
+          </p>
+          <div className="space-y-1.5">
+            {unknownEntries.map(([key, rank]) => {
+              const medal = medalFor(rank)
+              const label = key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+              return (
+                <div
+                  key={key}
+                  className="glass rounded-lg px-4 py-2.5 flex items-center justify-between"
+                  style={medal ? { borderLeft: `2px solid ${medal.color}55` } : undefined}
+                >
+                  <span className="text-sm" style={{ color: '#CCCCCC' }}>{label}</span>
+                  <div className="flex items-center gap-2">
+                    {medal && <span className="text-base leading-none">{medal.emoji}</span>}
+                    <span
+                      className="font-bold text-sm tabular-nums"
+                      style={{ color: medal ? medal.color : '#FFFFFF' }}
+                    >
+                      #{rank.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,10 +1,44 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { GlassCard } from '../ui/GlassCard'
 import { Badge } from '../ui/Badge'
 import { ProgressBar } from '../ui/ProgressBar'
+import { Tooltip } from '../ui/Tooltip'
 import { fetchRaidPool } from '../../api/wynnExtrasApi'
 import { calculatePoolScore, calculateAspectScore, getTierInfo } from '../../calc/aspectScoring'
+import { useDataStore } from '../../store/dataStore'
 import type { RaidType, RaidAspect, PlayerAspect } from '../../api/wynnExtrasApi'
+
+const RARITY_TOOLTIP_COLORS: Record<string, string> = {
+  mythic: '#AA00AA',
+  fabled: '#FF5555',
+  legendary: '#55FFFF',
+}
+
+function AspectTooltipContent({ name, storeAspects }: {
+  name: string
+  storeAspects: Map<string, { rarity: string; tiers: { threshold: number; description: string }[] }>
+}) {
+  const info = storeAspects.get(name)
+  if (!info || info.tiers.length === 0) return null
+  const color = RARITY_TOOLTIP_COLORS[info.rarity] ?? '#AAAAAA'
+  const rarityLabel = info.rarity.charAt(0).toUpperCase() + info.rarity.slice(1)
+  return (
+    <div className="max-w-xs space-y-2">
+      <div className="flex items-center gap-2 pb-1.5 border-b border-white/10">
+        <span className="font-bold text-white text-sm">{name}</span>
+        <span className="text-xs font-bold" style={{ color }}>{rarityLabel}</span>
+      </div>
+      {info.tiers.map((tier, i) => (
+        <div key={i}>
+          <div className="text-[10px] font-bold mb-0.5" style={{ color: '#AAAAAA' }}>
+            Tier {i + 1} <span style={{ color: '#555555' }}>(lv{tier.threshold}+)</span>
+          </div>
+          <div className="text-xs text-white leading-snug">{tier.description}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 const RAIDS: { id: RaidType; label: string; short: string }[] = [
   { id: 'NOTG', label: 'Nest of the Grootslangs', short: 'NOTG' },
@@ -32,6 +66,15 @@ export function RaidPoolView({ playerAspects }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<AspectFilter>('all')
+
+  const allAspects = useDataStore(s => s.aspects)
+  const storeAspects = useMemo(() => {
+    const map = new Map<string, { rarity: string; tiers: { threshold: number; description: string }[] }>()
+    for (const a of allAspects) {
+      map.set(a.name, { rarity: a.rarity, tiers: a.tiers })
+    }
+    return map
+  }, [allAspects])
 
   useEffect(() => {
     setLoading(true)
@@ -165,9 +208,11 @@ export function RaidPoolView({ playerAspects }: Props) {
                 >
                   <div className="flex items-center gap-3">
                     {/* Name + badge */}
-                    <span className="text-text-primary text-sm font-medium flex-1 min-w-0 truncate">
-                      {aspect.name}
-                    </span>
+                    <Tooltip content={<AspectTooltipContent name={aspect.name} storeAspects={storeAspects} />} position="top">
+                      <span className="text-text-primary text-sm font-medium flex-1 min-w-0 truncate cursor-default">
+                        {aspect.name}
+                      </span>
+                    </Tooltip>
                     <Badge variant={rarityKey} size="sm">{aspect.rarity}</Badge>
 
                     {/* Tier progress */}

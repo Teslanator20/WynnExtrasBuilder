@@ -218,8 +218,7 @@ export function SpellDisplay() {
   const aspectTiers = useBuildStore((s) => s.aspectTiers)
   const allAspects = useDataStore((s) => s.aspectsByClass)
   const aspectNodes = useMemo(() => {
-    const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
-    const classAspects = allAspects.get(classKey) || []
+    const classAspects = allAspects.get(classType.toLowerCase()) || []
     const aspectByName = new Map(classAspects.map(a => [a.name, a]))
     const nodes: import('../../data/atree').AbilityNode[] = []
     aspectNames.forEach((name, slotIdx) => {
