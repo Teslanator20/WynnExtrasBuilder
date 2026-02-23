@@ -8,8 +8,9 @@ import { GlassCard } from '../ui/GlassCard'
 import { ClassIcon } from '../ui/ClassIcon'
 import { RARITY_COLORS } from '../../theme/colors'
 import type { ClassType } from '../../data/items'
+import type { AbilityTree } from '../../data/atree'
 import { decodeWynnBuilderHash, extractWynnBuilderHash, decodeWPBHash, decodeWBAtreeBits } from '../../calc/encoding'
-import { publishBuild } from '../../lib/supabase'
+import { publishBuild, unpublishBuild, incrementBuildSaves } from '../../lib/supabase'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -148,6 +149,26 @@ const WrenchIcon = () => (
   </svg>
 )
 
+const FolderClosedIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+  </svg>
+)
+
+const FolderOpenIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+    <polyline points="1 11 1 19 23 19 23 11 1 11"/>
+  </svg>
+)
+
+const FolderPlusIcon = () => (
+  <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+    <line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/>
+  </svg>
+)
+
 const CheckCircleIcon = ({ checked }: { checked: boolean }) => (
   <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
     checked ? 'bg-glow-purple border-glow-purple' : 'border-border bg-transparent hover:border-glow-purple/60'
@@ -165,7 +186,7 @@ const CheckCircleIcon = ({ checked }: { checked: boolean }) => (
 function computeArchetypesFromNodeIds(
   nodeIds: number[],
   classType: string,
-  atreeData: Record<string, Array<{ id: number; archetype?: string }>>,
+  atreeData: AbilityTree,
   threshold = 4,
 ): string[] {
   const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
@@ -179,6 +200,24 @@ function computeArchetypesFromNodeIds(
     if (arch) counts[arch] = (counts[arch] ?? 0) + 1
   }
   return Object.entries(counts).filter(([, c]) => c > threshold).map(([a]) => a)
+}
+
+// Try each class with the given atree bits; return the class with the most decoded nodes.
+// Used to detect class when the weapon is crafted (no classReq) or when stored classType is wrong.
+function detectClassFromAtreeBits(
+  atreeBits: number[],
+  atreeData: AbilityTree,
+): ClassType | null {
+  const classes: ClassType[] = ['warrior', 'archer', 'mage', 'assassin', 'shaman']
+  let bestClass: ClassType | null = null
+  let bestCount = 0
+  for (const c of classes) {
+    try {
+      const nodes = decodeWBAtreeBits(atreeBits, c, atreeData)
+      if (nodes.length > bestCount) { bestCount = nodes.length; bestClass = c }
+    } catch {}
+  }
+  return bestCount > 0 ? bestClass : null
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -278,6 +317,17 @@ export function LibraryPage() {
   const [publishDone, setPublishDone] = useState(false)
   const [publishError, setPublishError] = useState<string | null>(null)
 
+  // Folder state
+  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set())
+  const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null)
+  const [renameFolderValue, setRenameFolderValue] = useState('')
+  const [showNewFolder, setShowNewFolder] = useState(false)
+  const [newFolderName, setNewFolderName] = useState('')
+
+  // Drag state
+  const [dragBuildId, setDragBuildId] = useState<string | null>(null)
+  const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null)
+
   const fileInputRef = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
 
@@ -285,6 +335,7 @@ export function LibraryPage() {
   const builds   = useFavoritesStore((s) => s.builds)
   const items    = useFavoritesStore((s) => s.items)
   const recipes  = useFavoritesStore((s) => s.recipes)
+  const folders  = useFavoritesStore((s) => s.folders)
   const removeBuild     = useFavoritesStore((s) => s.removeBuild)
   const removeItem      = useFavoritesStore((s) => s.removeItem)
   const toggleRecipe    = useFavoritesStore((s) => s.toggleRecipe)
@@ -293,6 +344,10 @@ export function LibraryPage() {
   const renameRecipe    = useFavoritesStore((s) => s.renameRecipe)
   const addBuild        = useFavoritesStore((s) => s.addBuild)
   const updateBuildMeta = useFavoritesStore((s) => s.updateBuildMeta)
+  const createFolder    = useFavoritesStore((s) => s.createFolder)
+  const renameFolder    = useFavoritesStore((s) => s.renameFolder)
+  const deleteFolder    = useFavoritesStore((s) => s.deleteFolder)
+  const mergeFolders    = useFavoritesStore((s) => s.mergeFolders)
   const userId   = useProfileStore((s) => s.userId)
   const username = useProfileStore((s) => s.username)
   const getItemById = useDataStore((s) => s.getItemById)
@@ -323,6 +378,7 @@ export function LibraryPage() {
     for (const build of builds) {
       try {
         let nodeIds: number[] = []
+        let effectiveClass = build.classType
         if (build.hash.startsWith('WPB1:')) {
           const r = decodeWPBHash(build.hash)
           nodeIds = r?.activeAbilityNodes ?? []
@@ -331,10 +387,18 @@ export function LibraryPage() {
           const r = decodeWynnBuilderHash(raw)
           if (r?.atreeBits) {
             nodeIds = decodeWBAtreeBits(r.atreeBits, build.classType, atreeData)
+            // If stored classType gives 0 nodes, try to detect the correct class
+            if (nodeIds.length === 0) {
+              const detected = detectClassFromAtreeBits(r.atreeBits, atreeData)
+              if (detected) {
+                effectiveClass = detected
+                nodeIds = decodeWBAtreeBits(r.atreeBits, detected, atreeData)
+              }
+            }
           }
         }
         if (nodeIds.length > 0) {
-          const archs = computeArchetypesFromNodeIds(nodeIds, build.classType, atreeData)
+          const archs = computeArchetypesFromNodeIds(nodeIds, effectiveClass, atreeData)
           if (archs.length > 0) map.set(build.id, archs)
         }
       } catch {}
@@ -405,11 +469,17 @@ export function LibraryPage() {
       if (r) {
         let detectedClass: ClassType = 'warrior'
         let buildName = 'Imported Build'
+        let classDetectedFromWeapon = false
         const weaponId = r.itemIds[4]
         if (weaponId !== null) {
           const weapon = getItemById(weaponId)
-          if (weapon?.classReq) detectedClass = weapon.classReq
+          if (weapon?.classReq) { detectedClass = weapon.classReq; classDetectedFromWeapon = true }
           if (weapon) buildName = weapon.displayName ?? weapon.name
+        }
+        // Fallback: if weapon is crafted/not found, detect class from atree bits
+        if (!classDetectedFromWeapon && r.atreeBits && r.atreeBits.length > 0) {
+          const detected = detectClassFromAtreeBits(r.atreeBits, atreeData)
+          if (detected) detectedClass = detected
         }
         addBuild({ hash, name: buildName, classType: detectedClass, level: r.level }, userId)
         setImportBuildStatus('success')
@@ -438,31 +508,90 @@ export function LibraryPage() {
     if (!publishBuildId) return
     const build = builds.find(b => b.id === publishBuildId)
     if (!build) return
+    // Block duplicate: same hash already published by this user
+    const dupBuild = builds.find(b => b.hash === build.hash && b.publishedId && b.id !== publishBuildId)
+    if (dupBuild) {
+      setPublishError(`This build is already published as "${dupBuild.name}". Delist it first to re-publish.`)
+      return
+    }
     setPublishing(true)
     setPublishError(null)
-    const result = await publishBuild(userId, username ?? 'Anonymous', {
-      authorName: username ?? 'Anonymous',
-      name: publishName || build.name,
-      hash: build.hash,
-      classType: build.classType,
-      level: build.level,
-      tags: publishTags,
-      description: publishDesc,
-      archetypes: publishArchetypes.length ? publishArchetypes : undefined,
-      weaponName: buildWeaponNames.get(build.id),
-    })
-    if (result) {
+    try {
+      const result = await publishBuild(userId, username ?? 'Anonymous', {
+        authorName: username ?? 'Anonymous',
+        name: publishName || build.name,
+        hash: build.hash,
+        classType: build.classType,
+        level: build.level,
+        tags: publishTags,
+        description: publishDesc,
+        archetypes: publishArchetypes.length ? publishArchetypes : undefined,
+        weaponName: buildWeaponNames.get(build.id),
+      })
+      await incrementBuildSaves(result.id)
+      updateBuildMeta(publishBuildId, { publishedId: result.id }, userId)
       setPublishDone(true)
       setTimeout(() => { setPublishBuildId(null); setPublishDone(false); setPublishing(false) }, 2000)
-    } else {
-      setPublishError('Failed to publish. Make sure the database table exists.')
+    } catch (err) {
+      setPublishError(err instanceof Error ? err.message : 'Failed to publish. Check the browser console for details.')
       setPublishing(false)
     }
   }
 
+  async function handleDelist(build: { id: string; publishedId: string }) {
+    if (!userId) return
+    await unpublishBuild(userId, build.publishedId)
+    updateBuildMeta(build.id, { publishedId: undefined }, userId)
+  }
+
+  function toggleFolderCollapse(id: string) {
+    setCollapsedFolders(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id); else next.add(id)
+      return next
+    })
+  }
+
+  function startRenameFolder(id: string, name: string) {
+    setRenameFolderValue(name)
+    setRenamingFolderId(id)
+  }
+
+  function commitFolderRename() {
+    const trimmed = renameFolderValue.trim()
+    if (trimmed && renamingFolderId) renameFolder(renamingFolderId, trimmed, userId)
+    setRenamingFolderId(null)
+  }
+
+  function handleCreateFolder() {
+    const name = newFolderName.trim()
+    if (!name) return
+    createFolder(name, userId)
+    setNewFolderName('')
+    setShowNewFolder(false)
+  }
+
+  function getBuildFolderIds(build: { folderIds?: string[]; folderId?: string }): string[] {
+    if (build.folderIds !== undefined) return build.folderIds
+    if (build.folderId) return [build.folderId]
+    return []
+  }
+
+  function toggleBuildFolder(buildId: string, folderId: string) {
+    const build = builds.find(b => b.id === buildId)
+    if (!build) return
+    const current = getBuildFolderIds(build)
+    const next = current.includes(folderId)
+      ? current.filter(id => id !== folderId)
+      : [...current, folderId]
+    updateBuildMeta(buildId, { folderIds: next, folderId: undefined }, userId)
+  }
+
   async function exportToClipboard(ids?: Set<string>) {
     const toExport = ids ? builds.filter(b => ids.has(b.id)) : builds
-    const json = JSON.stringify({ version: 1, builds: toExport }, null, 2)
+    const payload: Record<string, unknown> = { version: 1, builds: toExport }
+    if (!ids) payload.folders = folders
+    const json = JSON.stringify(payload, null, 2)
     try { await navigator.clipboard.writeText(json) } catch {
       const el = document.createElement('textarea')
       el.value = json; document.body.appendChild(el); el.select()
@@ -483,10 +612,11 @@ export function LibraryPage() {
         setImportError('Clipboard does not contain a valid library export.')
         return
       }
+      if (data.folders && Array.isArray(data.folders)) mergeFolders(data.folders, userId)
       let imported = 0
       for (const b of data.builds) {
         if (b.hash && b.name && b.classType) {
-          addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 106 }, userId)
+          addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 106, folderIds: b.folderIds }, userId)
           imported++
         }
       }
@@ -526,10 +656,12 @@ export function LibraryPage() {
 
   function exportBuilds(ids?: Set<string>) {
     const toExport = ids ? builds.filter(b => ids.has(b.id)) : builds
-    const blob = new Blob([JSON.stringify({ version: 1, builds: toExport }, null, 2)], { type: 'application/json' })
+    const payload: Record<string, unknown> = { version: 1, builds: toExport }
+    if (!ids) payload.folders = folders
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    a.href = url; a.download = `wynnpalace-builds-${Date.now()}.json`; a.click()
+    a.href = url; a.download = `wynnextras-builds-${Date.now()}.json`; a.click()
     URL.revokeObjectURL(url); clearSelection()
   }
 
@@ -541,10 +673,11 @@ export function LibraryPage() {
       try {
         const data = JSON.parse(ev.target?.result as string)
         if (!data?.builds || !Array.isArray(data.builds)) { setImportError('Invalid file format.'); return }
+        if (data.folders && Array.isArray(data.folders)) mergeFolders(data.folders, userId)
         let imported = 0
         for (const b of data.builds) {
           if (b.hash && b.name && b.classType) {
-            addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 106 }, userId)
+            addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 106, folderIds: b.folderIds }, userId)
             imported++
           }
         }
@@ -647,7 +780,7 @@ export function LibraryPage() {
               <WrenchIcon /> Import Build
             </button>
             {showImportBuild && (
-              <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl shadow-lg p-2.5 min-w-[272px]">
+              <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl shadow-lg p-2.5 w-[min(272px,calc(100vw-2rem))]">
                 <p className="text-xs text-text-muted mb-1.5 px-0.5">Paste a WynnBuilder URL or hash</p>
                 <div className="flex gap-1.5">
                   <input
@@ -911,198 +1044,245 @@ export function LibraryPage() {
       </motion.div>
 
       {/* ── Builds ── */}
-      {tab === 'builds' && (
-        <div className="space-y-2">
-          {filteredBuilds.length === 0 && (
-            <EmptyState
-              empty={builds.length === 0}
-              emptyMsg="No saved builds yet. Click the star in the builder to save a build."
-              filteredMsg="No builds match your filter."
-            />
-          )}
-          {filteredBuilds.map((build, i) => {
-            const cc = CLASS_COLORS[build.classType]
-            const copied = copiedId === build.id
-            const isRenaming = renamingId === build.id
-            const isSelected = selectedIds.has(build.id)
-            const weaponName = buildWeaponNames.get(build.id)
-            const isEditingTags = editingTagsBuildId === build.id
-            return (
-              <motion.div
-                key={build.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.24 + i * 0.05, ease: 'easeOut' }}
+      {tab === 'builds' && (() => {
+        const renderBuild = (build: (typeof filteredBuilds)[0], i: number) => {
+          const cc = CLASS_COLORS[build.classType]
+          const copied = copiedId === build.id
+          const isRenaming = renamingId === build.id
+          const isSelected = selectedIds.has(build.id)
+          const weaponName = buildWeaponNames.get(build.id)
+          const isEditingTags = editingTagsBuildId === build.id
+          return (
+            <motion.div
+              key={build.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.24 + i * 0.05, ease: 'easeOut' }}
+              style={dragBuildId === build.id ? { opacity: 0.45 } : undefined}
+            >
+              <div
+                draggable
+                onDragStart={() => setDragBuildId(build.id)}
+                onDragEnd={() => { setDragBuildId(null); setDragOverFolderId(null) }}
               >
-                <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
-                  {/* Navigation row */}
-                  <div
-                    className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors"
-                    onClick={() => !isRenaming && navigate(`/builder#${build.hash}`)}
-                  >
-                    <button
-                      onClick={e => { e.stopPropagation(); toggleSelect(build.id) }}
-                      className="cursor-pointer shrink-0"
-                      title="Select"
-                    >
-                      <CheckCircleIcon checked={isSelected} />
+              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
+                <div className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors" onClick={() => !isRenaming && navigate(`/builder#${build.hash}`)}>
+                  <button onClick={e => { e.stopPropagation(); toggleSelect(build.id) }} className="cursor-pointer shrink-0" title="Select">
+                    <CheckCircleIcon checked={isSelected} />
+                  </button>
+                  <div className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0" style={{ background: `${cc}18`, color: cc, border: `1px solid ${cc}33` }}>
+                    <ClassIcon classType={build.classType} size={38} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    {isRenaming ? (
+                      <RenameInput value={renameValue} onChange={setRenameValue} onCommit={() => commitRename((name) => renameBuild(build.id, name, userId))} onCancel={() => setRenamingId(null)} />
+                    ) : (
+                      <div className="text-sm font-semibold text-text-primary truncate">{build.name}</div>
+                    )}
+                    <div className="text-xs text-text-muted mt-0.5">
+                      Lv.&nbsp;{build.level}{' · '}{build.classType[0].toUpperCase() + build.classType.slice(1)}
+                      {weaponName && <>{' · '}<span className="text-text-secondary">{weaponName}</span></>}
+                      {' · '}{timeAgo(build.savedAt)}
+                    </div>
+                    <TagChips tags={build.tags} archetypes={build.archetypes ?? buildAutoArchetypes.get(build.id) ?? []} classType={build.classType} />
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                    <button onClick={() => handleShare(build.hash, build.id)} className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${copied ? 'bg-green-500/15 text-green-400 border-green-500/25' : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`} title="Copy share link">
+                      {copied ? <><svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><span className="hidden sm:inline">Copied</span></> : <><ShareIcon /><span className="hidden sm:inline">Share</span></>}
                     </button>
-                    <div
-                      className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0"
-                      style={{ background: `${cc}18`, color: cc, border: `1px solid ${cc}33` }}
-                    >
-                      <ClassIcon classType={build.classType} size={38} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      {isRenaming ? (
-                        <RenameInput
-                          value={renameValue}
-                          onChange={setRenameValue}
-                          onCommit={() => commitRename((name) => renameBuild(build.id, name, userId))}
-                          onCancel={() => setRenamingId(null)}
-                        />
-                      ) : (
-                        <div className="text-sm font-semibold text-text-primary truncate">{build.name}</div>
-                      )}
-                      <div className="text-xs text-text-muted mt-0.5">
-                        Lv.&nbsp;{build.level}
-                        {' · '}{build.classType[0].toUpperCase() + build.classType.slice(1)}
-                        {weaponName && <>{' · '}<span className="text-text-secondary">{weaponName}</span></>}
-                        {' · '}{timeAgo(build.savedAt)}
-                      </div>
-                      <TagChips tags={build.tags} archetypes={build.archetypes ?? buildAutoArchetypes.get(build.id) ?? []} classType={build.classType} />
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
-                      <button
-                        onClick={() => handleShare(build.hash, build.id)}
-                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
-                          copied
-                            ? 'bg-green-500/15 text-green-400 border-green-500/25'
-                            : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'
-                        }`}
-                        title="Copy share link"
-                      >
-                        {copied
-                          ? <><svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Copied</>
-                          : <><ShareIcon />Share</>}
+                    <button onClick={() => setEditingTagsBuildId(isEditingTags ? null : build.id)} className={`p-1.5 transition-colors cursor-pointer rounded-lg ${isEditingTags ? 'text-glow-purple bg-glow-purple/10' : 'text-text-muted hover:text-glow-purple hover:bg-glow-purple/10'}`} title="Edit tags, archetype & folder">
+                      <TagIcon />
+                    </button>
+                    <button onClick={() => startRename(build.id, build.name)} className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10" title="Rename">
+                      <PencilIcon />
+                    </button>
+                    {build.publishedId ? (
+                      <button onClick={() => handleDelist({ id: build.id, publishedId: build.publishedId! })} className="px-2 py-1 text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-400/10 transition-colors cursor-pointer rounded-lg" title="Delist from community">
+                        Delist
                       </button>
-                      <button
-                        onClick={() => setEditingTagsBuildId(isEditingTags ? null : build.id)}
-                        className={`p-1.5 transition-colors cursor-pointer rounded-lg ${isEditingTags ? 'text-glow-purple bg-glow-purple/10' : 'text-text-muted hover:text-glow-purple hover:bg-glow-purple/10'}`}
-                        title="Edit tags & archetype"
-                      >
-                        <TagIcon />
-                      </button>
-                      <button
-                        onClick={() => startRename(build.id, build.name)}
-                        className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
-                        title="Rename"
-                      >
-                        <PencilIcon />
-                      </button>
-                      <button
-                        onClick={() => openPublish(build)}
-                        className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
-                        title="Publish build"
-                      >
+                    ) : (
+                      <button onClick={() => openPublish(build)} className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10" title="Publish build">
                         <GlobeIcon />
                       </button>
-                      <button
-                        onClick={() => { removeBuild(build.id, userId); deselect(build.id) }}
-                        className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
-                      >
-                        <TrashIcon />
-                      </button>
-                    </div>
+                    )}
+                    <button onClick={() => { removeBuild(build.id, userId); deselect(build.id) }} className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10">
+                      <TrashIcon />
+                    </button>
                   </div>
+                </div>
 
-                  {/* Tag editor panel */}
-                  <AnimatePresence>
-                    {isEditingTags && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.15 }}
-                        className="overflow-hidden"
-                        onClick={e => e.stopPropagation()}
-                      >
-                        <div className="mt-2 pt-2 border-t border-border/50 space-y-2.5">
+                {/* Expanded panel: tags, archetypes, folders */}
+                {isEditingTags && (
+                  <div className="mt-2 pt-2 border-t border-border/50 space-y-2.5" onClick={e => e.stopPropagation()}>
+                    <div className="space-y-2.5">
+                        <div>
+                          <span className="text-[10px] text-text-dim uppercase tracking-wider block mb-1.5">Tags</span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {PREDEFINED_TAGS.map(tag => {
+                              const active = build.tags?.includes(tag)
+                              return (
+                                <button key={tag} onClick={() => { const curr = build.tags ?? []; updateBuildMeta(build.id, { tags: active ? curr.filter(t => t !== tag) : [...curr, tag] }, userId) }} className="px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-all" style={active ? { backgroundColor: TAG_COLORS[tag], borderColor: TAG_COLORS[tag], color: 'white' } : { borderColor: `${TAG_COLORS[tag]}55`, color: TAG_COLORS[tag], background: `${TAG_COLORS[tag]}12` }}>
+                                  {tag}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                        {CLASS_ARCHETYPES[build.classType]?.length > 0 && (() => {
+                          const autoArchs = buildAutoArchetypes.get(build.id) ?? []
+                          const hasExplicit = (build.archetypes?.length ?? 0) > 0
+                          const effectiveArchs = hasExplicit ? (build.archetypes ?? []) : autoArchs
+                          return (
+                            <div>
+                              <span className="text-[10px] text-text-dim uppercase tracking-wider block mb-1.5">
+                                Archetypes
+                                {autoArchs.length > 0 && !hasExplicit && <span className="ml-1 text-glow-purple/50 normal-case font-normal">(auto-detected)</span>}
+                              </span>
+                              <div className="flex flex-wrap gap-1.5">
+                                {CLASS_ARCHETYPES[build.classType].map(arch => {
+                                  const isActive = effectiveArchs.includes(arch)
+                                  const isAutoOnly = !hasExplicit && autoArchs.includes(arch)
+                                  const color = ARCHETYPE_COLORS[arch] ?? '#B026FF'
+                                  return (
+                                    <button key={arch} onClick={() => { const base = hasExplicit ? (build.archetypes ?? []) : [...autoArchs]; updateBuildMeta(build.id, { archetypes: isActive ? base.filter(a => a !== arch) : [...base, arch] }, userId) }} className="px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all" style={isActive ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color, borderStyle: isAutoOnly ? 'dashed' : 'solid' } : { borderColor: 'rgba(100,100,100,0.3)', color: '#777', background: 'transparent', borderStyle: 'solid' }}>
+                                      {arch}
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          )
+                        })()}
+                        {/* Folder assignment — multi-select, builds can belong to many folders */}
+                        {folders.length > 0 && (
                           <div>
-                            <span className="text-[10px] text-text-dim uppercase tracking-wider block mb-1.5">Tags</span>
+                            <span className="text-[10px] text-text-dim uppercase tracking-wider block mb-1.5">Folders <span className="normal-case font-normal text-text-dim/60">(click to toggle)</span></span>
                             <div className="flex flex-wrap gap-1.5">
-                              {PREDEFINED_TAGS.map(tag => {
-                                const active = build.tags?.includes(tag)
+                              {folders.map(f => {
+                                const inFolder = getBuildFolderIds(build).includes(f.id)
                                 return (
-                                  <button
-                                    key={tag}
-                                    onClick={() => {
-                                      const curr = build.tags ?? []
-                                      updateBuildMeta(build.id, { tags: active ? curr.filter(t => t !== tag) : [...curr, tag] }, userId)
-                                    }}
-                                    className="px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-all"
-                                    style={
-                                      active
-                                        ? { backgroundColor: TAG_COLORS[tag], borderColor: TAG_COLORS[tag], color: 'white' }
-                                        : { borderColor: `${TAG_COLORS[tag]}55`, color: TAG_COLORS[tag], background: `${TAG_COLORS[tag]}12` }
-                                    }
-                                  >
-                                    {tag}
+                                  <button key={f.id} onClick={() => toggleBuildFolder(build.id, f.id)} className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all" style={inFolder ? { backgroundColor: 'rgba(176,38,255,0.15)', borderColor: 'rgba(176,38,255,0.4)', color: '#B026FF' } : { borderColor: 'rgba(100,100,100,0.3)', color: '#777', background: 'transparent' }}>
+                                    {inFolder ? <FolderOpenIcon size={11} /> : <FolderClosedIcon size={11} />} {f.name}
                                   </button>
                                 )
                               })}
                             </div>
                           </div>
-                          {CLASS_ARCHETYPES[build.classType]?.length > 0 && (() => {
-                            const autoArchs = buildAutoArchetypes.get(build.id) ?? []
-                            const hasExplicit = (build.archetypes?.length ?? 0) > 0
-                            const effectiveArchs = hasExplicit ? (build.archetypes ?? []) : autoArchs
-                            return (
-                              <div>
-                                <span className="text-[10px] text-text-dim uppercase tracking-wider block mb-1.5">
-                                  Archetypes
-                                  {autoArchs.length > 0 && !hasExplicit && (
-                                    <span className="ml-1 text-glow-purple/50 normal-case font-normal">(auto-detected)</span>
-                                  )}
-                                </span>
-                                <div className="flex flex-wrap gap-1.5">
-                                  {CLASS_ARCHETYPES[build.classType].map(arch => {
-                                    const isActive = effectiveArchs.includes(arch)
-                                    const isAutoOnly = !hasExplicit && autoArchs.includes(arch)
-                                    const color = ARCHETYPE_COLORS[arch] ?? '#B026FF'
-                                    return (
-                                      <button
-                                        key={arch}
-                                        onClick={() => {
-                                          const base = hasExplicit ? (build.archetypes ?? []) : [...autoArchs]
-                                          updateBuildMeta(build.id, {
-                                            archetypes: isActive ? base.filter(a => a !== arch) : [...base, arch]
-                                          }, userId)
-                                        }}
-                                        className="px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all"
-                                        style={isActive
-                                          ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color, borderStyle: isAutoOnly ? 'dashed' : 'solid' }
-                                          : { borderColor: 'rgba(100,100,100,0.3)', color: '#777', background: 'transparent', borderStyle: 'solid' }
-                                        }
-                                      >
-                                        {arch}
-                                      </button>
-                                    )
-                                  })}
-                                </div>
-                              </div>
-                            )
-                          })()}
-                        </div>
-                      </motion.div>
+                        )}
+                    </div>
+                  </div>
+                )}
+              </GlassCard>
+              </div>
+            </motion.div>
+          )
+        }
+
+        // New Folder row
+        const newFolderRow = (
+          <div className="flex items-center gap-2 mb-3">
+            {showNewFolder ? (
+              <div className="flex items-center gap-1.5">
+                <input autoFocus value={newFolderName} onChange={e => setNewFolderName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreateFolder(); if (e.key === 'Escape') { setShowNewFolder(false); setNewFolderName('') } }} placeholder="Folder name…" className="text-xs rounded-lg border border-glow-purple/40 bg-surface px-2.5 py-1.5 text-text-primary outline-none focus:border-glow-purple/70 w-36" />
+                <button onClick={handleCreateFolder} className="text-xs px-2.5 py-1.5 rounded-lg bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 transition-all cursor-pointer">Create</button>
+                <button onClick={() => { setShowNewFolder(false); setNewFolderName('') }} className="text-xs text-text-dim hover:text-text-muted cursor-pointer transition-colors">Cancel</button>
+              </div>
+            ) : (
+              <button onClick={() => setShowNewFolder(true)} className="flex items-center gap-1.5 text-xs text-text-dim hover:text-text-secondary transition-colors cursor-pointer">
+                <FolderPlusIcon /> New Folder
+              </button>
+            )}
+          </div>
+        )
+
+        // Flat list when no folders exist
+        if (folders.length === 0) {
+          return (
+            <div className="space-y-2">
+              {newFolderRow}
+              {filteredBuilds.length === 0 && <EmptyState empty={builds.length === 0} emptyMsg="No saved builds yet. Click the star in the builder to save a build." filteredMsg="No builds match your filter." />}
+              {filteredBuilds.map((build, i) => renderBuild(build, i))}
+            </div>
+          )
+        }
+
+        // Folder accordion view
+        return (
+          <div className="space-y-1">
+            {newFolderRow}
+            {filteredBuilds.length === 0 && builds.length === 0 && <EmptyState empty emptyMsg="No saved builds yet. Click the star in the builder to save a build." filteredMsg="" />}
+            {folders.map(folder => {
+              const folderBuilds = filteredBuilds.filter(b => getBuildFolderIds(b).includes(folder.id))
+              const isCollapsed = collapsedFolders.has(folder.id)
+              const isRenamingThisFolder = renamingFolderId === folder.id
+              const isDragOver = dragOverFolderId === folder.id
+              return (
+                <div
+                  key={folder.id}
+                  className="mb-3"
+                  onDragOver={(e) => { e.preventDefault(); setDragOverFolderId(folder.id) }}
+                  onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverFolderId(null) }}
+                  onDrop={(e) => { e.preventDefault(); if (dragBuildId) toggleBuildFolder(dragBuildId, folder.id); setDragOverFolderId(null) }}
+                >
+                  <div className={`group flex items-center gap-2 px-2 py-1.5 mb-1 rounded-lg transition-all ${isDragOver ? 'bg-glow-purple/15 ring-1 ring-glow-purple/40' : 'hover:bg-surface/50'}`}>
+                    {/* Chevron + folder icon */}
+                    <button onClick={() => toggleFolderCollapse(folder.id)} className="flex items-center gap-1 text-glow-purple/70 hover:text-glow-purple transition-colors cursor-pointer shrink-0">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${isCollapsed ? '' : 'rotate-90'}`}>
+                        <polyline points="9 18 15 12 9 6"/>
+                      </svg>
+                      {isCollapsed ? <FolderClosedIcon size={15} /> : <FolderOpenIcon size={15} />}
+                    </button>
+                    {isRenamingThisFolder ? (
+                      <input autoFocus value={renameFolderValue} onChange={e => setRenameFolderValue(e.target.value)} onBlur={commitFolderRename} onKeyDown={e => { if (e.key === 'Enter') commitFolderRename(); if (e.key === 'Escape') setRenamingFolderId(null) }} className="text-sm font-medium text-text-primary bg-transparent border-b border-glow-purple/60 outline-none flex-1" />
+                    ) : (
+                      <span className="text-sm font-medium text-text-secondary hover:text-text-primary cursor-pointer transition-colors flex-1 truncate select-none" onClick={() => toggleFolderCollapse(folder.id)}>
+                        {folder.name}
+                      </span>
                     )}
-                  </AnimatePresence>
-                </GlassCard>
-              </motion.div>
-            )
-          })}
-        </div>
-      )}
+                    <span className="text-xs text-text-dim shrink-0">{folderBuilds.length}</span>
+                    {isDragOver && <span className="text-[10px] text-glow-purple/70 shrink-0">Drop to add</span>}
+                    <button onClick={() => startRenameFolder(folder.id, folder.name)} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder">
+                      <PencilIcon />
+                    </button>
+                    <button onClick={() => deleteFolder(folder.id, userId)} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-red-400 transition-all cursor-pointer rounded" title="Delete folder">
+                      <TrashIcon />
+                    </button>
+                  </div>
+                  {!isCollapsed && (
+                    <div className="space-y-2 pl-5 border-l border-border/30 ml-2.5">
+                      {folderBuilds.length === 0 ? (
+                        <p className="text-xs text-text-dim py-2 pl-1">
+                          {dragBuildId ? 'Drop here to add build' : 'Empty — drag a build here or use the ⊞ tag panel.'}
+                        </p>
+                      ) : folderBuilds.map((b, i) => renderBuild(b, i))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+            {/* Unfiled section */}
+            {(() => {
+              const unfiledBuilds = filteredBuilds.filter(b => {
+                const ids = getBuildFolderIds(b)
+                return ids.length === 0 || !ids.some(id => folders.find(f => f.id === id))
+              })
+              return (
+                <div className="mb-3">
+                  <div className="flex items-center gap-2 px-2 py-1.5 mb-1">
+                    <span className="text-xs text-text-dim uppercase tracking-wider font-medium">Unfiled</span>
+                    <span className="text-xs text-text-dim">{unfiledBuilds.length}</span>
+                  </div>
+                  <div className="space-y-2">
+                    {unfiledBuilds.length === 0
+                      ? <p className="text-xs text-text-dim py-1 pl-1">No unfiled builds.</p>
+                      : unfiledBuilds.map((b, i) => renderBuild(b, i))}
+                  </div>
+                </div>
+              )
+            })()}
+          </div>
+        )
+      })()}
 
       {/* ── Items ── */}
       {tab === 'items' && (

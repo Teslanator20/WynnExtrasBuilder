@@ -1,11 +1,19 @@
 import { createClient } from '@supabase/supabase-js'
-import type { FavoritedBuild, FavoritedItem, FavoritedRecipe } from '../store/favoritesStore'
+import type { FavoritedBuild, FavoritedItem, FavoritedRecipe, Folder } from '../store/favoritesStore'
 import type { ClassType } from '../data/items'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    // Bypass the Web Locks API — avoids 10s timeout when multiple tabs compete
+    // for the auth token lock or when the browser (e.g. incognito) doesn't
+    // release stale locks cleanly.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    lock: async <R>(_name: string, _timeout: number, fn: () => Promise<R>): Promise<R> => fn(),
+  },
+})
 
 // --- Profile ---
 
@@ -52,6 +60,7 @@ export async function fetchBuilds(userId: string): Promise<FavoritedBuild[]> {
     archetypes: r.archetypes ?? undefined,
     description: r.description ?? undefined,
     weaponName: r.weapon_name ?? undefined,
+    folderIds: r.folder_ids ?? [],
   }))
 }
 
@@ -69,6 +78,7 @@ export async function upsertBuild(userId: string, build: FavoritedBuild) {
       archetypes: build.archetypes ?? null,
       description: build.description ?? null,
       weapon_name: build.weaponName ?? null,
+      folder_ids: build.folderIds ?? [],
     },
     { onConflict: 'id' },
   )
@@ -158,15 +168,48 @@ export async function deleteRecipe(userId: string, crHash: string) {
   await supabase.from('saved_recipes').delete().eq('user_id', userId).eq('cr_hash', crHash)
 }
 
+// --- Folders ---
+
+export async function fetchFolders(userId: string): Promise<Folder[]> {
+  const { data } = await supabase
+    .from('saved_folders')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: true })
+  if (!data) return []
+  return data.map((r: Record<string, any>) => ({
+    id: r.id,
+    name: r.name,
+    createdAt: new Date(r.created_at).getTime(),
+  }))
+}
+
+export async function upsertFolder(userId: string, folder: Folder): Promise<void> {
+  await supabase.from('saved_folders').upsert(
+    {
+      id: folder.id,
+      user_id: userId,
+      name: folder.name,
+      created_at: new Date(folder.createdAt).toISOString(),
+    },
+    { onConflict: 'id' },
+  )
+}
+
+export async function deleteFolder(userId: string, folderId: string): Promise<void> {
+  await supabase.from('saved_folders').delete().eq('user_id', userId).eq('id', folderId)
+}
+
 // --- Combined fetch ---
 
 export async function fetchFavorites(userId: string) {
-  const [builds, items, recipes] = await Promise.all([
+  const [builds, items, recipes, folders] = await Promise.all([
     fetchBuilds(userId),
     fetchItems(userId),
     fetchRecipes(userId),
+    fetchFolders(userId),
   ])
-  return { builds, items, recipes }
+  return { builds, items, recipes, folders }
 }
 
 // --- Published Builds ---
@@ -205,6 +248,7 @@ export interface PublishedBuild {
   archetypes?: string[]
   weaponName?: string
   upvotes: number
+  saves: number
   publishedAt: number
 }
 
@@ -219,7 +263,8 @@ export async function fetchPublishedBuilds(filter?: { classType?: string }): Pro
     query = query.eq('class_type', filter.classType)
   }
 
-  const { data } = await query
+  const { data, error } = await query
+  if (error) throw new Error(error.message)
   if (!data) return []
 
   return data.map((r: Record<string, any>) => ({
@@ -235,6 +280,7 @@ export async function fetchPublishedBuilds(filter?: { classType?: string }): Pro
     archetypes: r.archetypes ?? undefined,
     weaponName: r.weapon_name ?? undefined,
     upvotes: r.upvotes ?? 0,
+    saves: r.saves ?? 0,
     publishedAt: new Date(r.published_at).getTime(),
   }))
 }
@@ -242,8 +288,8 @@ export async function fetchPublishedBuilds(filter?: { classType?: string }): Pro
 export async function publishBuild(
   userId: string,
   authorName: string,
-  build: Omit<PublishedBuild, 'id' | 'authorId' | 'upvotes' | 'publishedAt'>,
-): Promise<{ id: string } | null> {
+  build: Omit<PublishedBuild, 'id' | 'authorId' | 'upvotes' | 'saves' | 'publishedAt'>,
+): Promise<{ id: string }> {
   const id = `${userId.slice(0, 8)}-${Date.now()}`
   const { error } = await supabase.from('published_builds').insert({
     id,
@@ -258,10 +304,21 @@ export async function publishBuild(
     archetypes: build.archetypes ?? null,
     weapon_name: build.weaponName ?? null,
   })
-  if (error) return null
+  if (error) {
+    console.error('[publishBuild] Supabase error:', error.message, error.details, error.hint)
+    throw new Error(error.message)
+  }
   return { id }
 }
 
 export async function unpublishBuild(userId: string, buildId: string): Promise<void> {
   await supabase.from('published_builds').delete().eq('id', buildId).eq('author_id', userId)
+}
+
+export async function incrementBuildSaves(buildId: string): Promise<void> {
+  await supabase.rpc('increment_build_saves', { build_id: buildId })
+}
+
+export async function decrementBuildSaves(buildId: string): Promise<void> {
+  await supabase.rpc('decrement_build_saves', { build_id: buildId })
 }

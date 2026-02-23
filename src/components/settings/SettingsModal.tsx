@@ -89,7 +89,9 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           <h3 className="text-[10px] text-text-muted uppercase tracking-wider mb-3">Account</h3>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              {avatarUrl ? (
+              {minecraftUsername ? (
+                <img src={`https://crafthead.net/avatar/${minecraftUsername}/36`} alt={minecraftUsername} className="w-9 h-9 rounded object-cover shrink-0 border border-border" />
+              ) : avatarUrl ? (
                 <img src={avatarUrl} alt={username ?? 'avatar'} className="w-9 h-9 rounded-full object-cover shrink-0 border border-border" />
               ) : (
                 <div className="w-9 h-9 rounded-full bg-surface border border-border flex items-center justify-center shrink-0 text-text-muted text-sm font-bold">
@@ -115,9 +117,12 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           <h3 className="text-[10px] text-text-muted uppercase tracking-wider mb-3">Minecraft Account</h3>
           {minecraftUsername ? (
             <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-semibold text-text-primary">{minecraftUsername}</div>
-                <div className="text-xs text-text-muted mt-0.5">Linked Minecraft account</div>
+              <div className="flex items-center gap-2.5">
+                <img src={`https://crafthead.net/avatar/${minecraftUsername}/32`} alt={minecraftUsername} className="w-8 h-8 rounded object-cover border border-border shrink-0" />
+                <div>
+                  <div className="text-sm font-semibold text-text-primary">{minecraftUsername}</div>
+                  <div className="text-xs text-text-muted mt-0.5">Linked Minecraft account</div>
+                </div>
               </div>
               <button type="button" onClick={() => syncMinecraftUsername(null)} className="text-xs text-text-muted hover:text-red-400 transition-colors cursor-pointer">
                 Unlink

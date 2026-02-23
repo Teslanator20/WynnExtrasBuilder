@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { GlassCard } from '../ui/GlassCard'
 import { ClassIcon } from '../ui/ClassIcon'
-import { fetchPublishedBuilds, type PublishedBuild } from '../../lib/supabase'
+import { fetchPublishedBuilds, incrementBuildSaves, decrementBuildSaves, unpublishBuild, type PublishedBuild } from '../../lib/supabase'
 import { PREDEFINED_TAGS, TAG_COLORS, CLASS_ARCHETYPES, ARCHETYPE_COLORS } from './LibraryPage'
+import { useFavoritesStore } from '../../store/favoritesStore'
+import { useProfileStore } from '../../store/profileStore'
 import type { ClassType } from '../../data/items'
 
 const CLASS_COLORS: Record<ClassType, string> = {
@@ -45,6 +47,12 @@ const RefreshIcon = () => (
   </svg>
 )
 
+const BookmarkIcon = ({ filled }: { filled?: boolean }) => (
+  <svg width="13" height="13" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+  </svg>
+)
+
 export function BrowsePage() {
   const [builds, setBuilds] = useState<PublishedBuild[]>([])
   const [loading, setLoading] = useState(true)
@@ -53,9 +61,25 @@ export function BrowsePage() {
   const [filterClass, setFilterClass] = useState<ClassType | 'all'>('all')
   const [filterTags, setFilterTags] = useState<Set<string>>(new Set())
   const [filterArchetypes, setFilterArchetypes] = useState<Set<string>>(new Set())
-  const [sort, setSort] = useState<'newest' | 'popular'>('newest')
+  const [sort, setSort] = useState<'newest' | 'popular'>('popular')
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [expandedBuilds, setExpandedBuilds] = useState<Set<string>>(new Set())
   const navigate = useNavigate()
+
+  function toggleExpand(id: string) {
+    setExpandedBuilds(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const hasBuild = useFavoritesStore((s) => s.hasBuild)
+  const addBuild = useFavoritesStore((s) => s.addBuild)
+  const removeBuild = useFavoritesStore((s) => s.removeBuild)
+  const localBuilds = useFavoritesStore((s) => s.builds)
+  const userId = useProfileStore((s) => s.userId)
 
   async function load() {
     setLoading(true)
@@ -119,9 +143,41 @@ export function BrowsePage() {
       b.authorName.toLowerCase().includes(q) ||
       (b.weaponName ?? '').toLowerCase().includes(q)
     )
-    if (sort === 'popular') return [...result].sort((a, b) => b.upvotes - a.upvotes)
+    if (sort === 'popular') return [...result].sort((a, b) => b.saves - a.saves)
     return result
   }, [builds, filterClass, filterTags, filterArchetypes, q, sort])
+
+  async function handleUnsave(hash: string) {
+    const found = localBuilds.find(b => b.hash === hash)
+    if (found) removeBuild(found.id, userId)
+    const published = builds.find(b => b.hash === hash)
+    if (published) {
+      await decrementBuildSaves(published.id)
+      setBuilds(prev => prev.map(b => b.id === published.id ? { ...b, saves: Math.max(0, b.saves - 1) } : b))
+    }
+  }
+
+  async function handleDelist(build: PublishedBuild) {
+    if (!userId) return
+    await unpublishBuild(userId, build.id)
+    setBuilds(prev => prev.filter(b => b.id !== build.id))
+  }
+
+  async function handleSave(build: PublishedBuild) {
+    addBuild({
+      hash: build.hash,
+      name: build.name,
+      classType: build.classType,
+      level: build.level,
+      tags: build.tags,
+      archetypes: build.archetypes,
+      description: build.description,
+      weaponName: build.weaponName,
+    }, userId)
+    await incrementBuildSaves(build.id)
+    // Optimistically update local count
+    setBuilds(prev => prev.map(b => b.id === build.id ? { ...b, saves: b.saves + 1 } : b))
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
@@ -135,7 +191,7 @@ export function BrowsePage() {
       >
         <div>
           <h1 className="text-2xl font-bold text-text-primary mb-1">Browse Builds</h1>
-          <p className="text-sm text-text-muted">Community builds shared by WynnPalace users</p>
+          <p className="text-sm text-text-muted">Community builds shared by WynnExtras users</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -296,7 +352,7 @@ export function BrowsePage() {
                 transition={{ duration: 0.3, delay: i * 0.04 }}
               >
                 <GlassCard padding="sm" hoverable>
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-3 cursor-pointer" onClick={() => toggleExpand(build.id)}>
                     {/* Class icon */}
                     <div
                       className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
@@ -309,7 +365,18 @@ export function BrowsePage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2 flex-wrap">
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold text-text-primary truncate">{build.name}</div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-sm font-semibold text-text-primary truncate">{build.name}</span>
+                            {build.description && (
+                              <svg
+                                width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5"
+                                strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"
+                                className={`shrink-0 text-text-dim transition-transform duration-200 ${expandedBuilds.has(build.id) ? 'rotate-180' : ''}`}
+                              >
+                                <polyline points="6 9 12 15 18 9"/>
+                              </svg>
+                            )}
+                          </div>
                           <div className="text-xs text-text-muted mt-0.5">
                             Lv.&nbsp;{build.level}
                             {' · '}{build.classType[0].toUpperCase() + build.classType.slice(1)}
@@ -329,7 +396,15 @@ export function BrowsePage() {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
+                          {userId && build.authorId === userId && (
+                            <button
+                              onClick={() => handleDelist(build)}
+                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border border-red-500/25 text-red-400/70 hover:bg-red-500/10 hover:border-red-500/40 hover:text-red-400 transition-all cursor-pointer"
+                            >
+                              Delist
+                            </button>
+                          )}
                           <button
                             onClick={() => handleShare(build)}
                             className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
@@ -342,6 +417,22 @@ export function BrowsePage() {
                               ? <><svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Copied</>
                               : <><ShareIcon />Share</>}
                           </button>
+                          {userId && (hasBuild(build.hash) ? (
+                            <button
+                              onClick={() => handleUnsave(build.hash)}
+                              className="group flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer bg-green-500/10 border-green-500/20 text-green-400 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400"
+                            >
+                              <span className="group-hover:hidden flex items-center gap-1"><BookmarkIcon filled /> Saved</span>
+                              <span className="hidden group-hover:flex items-center gap-1"><BookmarkIcon /> Unsave</span>
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleSave(build)}
+                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+                            >
+                              <BookmarkIcon /> Save
+                            </button>
+                          ))}
                           <button
                             onClick={() => navigate(`/builder#${build.hash}`)}
                             className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/25 transition-all cursor-pointer"
@@ -366,21 +457,19 @@ export function BrowsePage() {
                         </div>
                       )}
 
-                      {/* Description */}
-                      {build.description && (
-                        <p className="text-xs text-text-secondary mt-1.5 line-clamp-2 leading-relaxed">{build.description}</p>
+                      {/* Description — visible only when expanded */}
+                      {build.description && expandedBuilds.has(build.id) && (
+                        <p className="text-xs text-text-secondary mt-1.5 leading-relaxed">{build.description}</p>
                       )}
 
                       {/* Footer */}
                       <div className="flex items-center gap-3 mt-2 text-[11px] text-text-dim">
                         <span>by <span className="text-text-muted">{build.authorName}</span></span>
                         <span>{timeAgo(build.publishedAt)}</span>
-                        {build.upvotes > 0 && (
-                          <span className="flex items-center gap-0.5 text-glow-purple/70">
-                            <svg width="11" height="11" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                            {build.upvotes}
-                          </span>
-                        )}
+                        <span className="flex items-center gap-1 text-text-dim">
+                          <BookmarkIcon />
+                          {build.saves} {build.saves === 1 ? 'save' : 'saves'}
+                        </span>
                       </div>
                     </div>
                   </div>
