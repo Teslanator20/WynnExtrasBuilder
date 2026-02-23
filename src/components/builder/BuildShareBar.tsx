@@ -34,7 +34,7 @@ export function BuildShareBar() {
   const [copied, setCopied] = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [showReset, setShowReset] = useState(false)
-  const [exportedWB, setExportedWB] = useState(false)
+
   const [importUrl, setImportUrl] = useState('')
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle')
   // Track the last hash we pushed so we don't re-decode our own URL updates
@@ -340,18 +340,8 @@ export function BuildShareBar() {
     setShowImport(false)
   }
 
-  async function handleExportWB() {
-    const wbUrl = `https://wynnbuilder.github.io/builder/#${buildHash}`
-    try { await navigator.clipboard.writeText(wbUrl) } catch {
-      const inp = document.createElement('input')
-      inp.value = wbUrl
-      document.body.appendChild(inp)
-      inp.select()
-      document.execCommand('copy')
-      document.body.removeChild(inp)
-    }
-    setExportedWB(true)
-    setTimeout(() => setExportedWB(false), 2000)
+  function handleExportWB() {
+    window.open(`https://wynnbuilder.github.io/builder/#${buildHash}`, '_blank', 'noopener,noreferrer')
   }
 
   // Click Import → try clipboard first; fall back to input panel
@@ -460,14 +450,10 @@ export function BuildShareBar() {
 
       <button
         onClick={handleExportWB}
-        className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-          exportedWB
-            ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-            : 'bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-        }`}
-        title="Copy WynnBuilder-compatible link"
+        className="px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+        title="Open in WynnBuilder"
       >
-        {exportedWB ? 'Copied!' : 'WynnBuilder'}
+        WynnBuilder
       </button>
 
       <button
