@@ -135,11 +135,23 @@ export function Tooltip({
               exit={{ opacity: 0, ...translateMap[position].initial }}
               transition={{ duration: 0.15, ease: "easeOut" }}
             >
-              <div className="relative glass-strong rounded-lg px-3 py-2 text-sm text-text-primary shadow-lg">
+              <div
+                className="relative rounded-lg px-3 py-2 text-sm text-text-primary"
+                style={{
+                  background: 'rgba(8, 5, 18, 0.92)',
+                  backdropFilter: 'blur(24px)',
+                  WebkitBackdropFilter: 'blur(24px)',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  boxShadow: '0 8px 32px rgba(0,0,0,0.6), 0 0 0 0.5px rgba(255,255,255,0.06)',
+                }}
+              >
                 {content}
                 <div
-                  className="bg-surface-light border-border"
-                  style={arrowPosition as React.CSSProperties}
+                  style={{
+                    ...arrowPosition as React.CSSProperties,
+                    background: 'rgba(8, 5, 18, 0.92)',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                  }}
                 />
               </div>
             </motion.div>

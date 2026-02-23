@@ -349,6 +349,9 @@ export function LibraryPage() {
   const [bulkImportText, setBulkImportText] = useState('')
   const [bulkImportResult, setBulkImportResult] = useState<{ buildsAdded: number; recipesAdded: number; errors: string[] } | null>(null)
 
+  // Folder share/import
+  const [copiedFolderId, setCopiedFolderId] = useState<string | null>(null)
+
   // Folder state
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set())
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null)
@@ -359,6 +362,8 @@ export function LibraryPage() {
   // Drag state
   const [dragBuildId, setDragBuildId] = useState<string | null>(null)
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null)
+  const [dragRecipeCrHash, setDragRecipeCrHash] = useState<string | null>(null)
+  const [dragOverRecipeFolderId, setDragOverRecipeFolderId] = useState<string | null>(null)
 
   // Recipe folder state
   const [recipeCollapsedFolders, setRecipeCollapsedFolders] = useState<Set<string>>(new Set())
@@ -497,32 +502,61 @@ export function LibraryPage() {
     const input = importBuildUrl.trim()
     if (!input) return
 
-    // WynnBuilder crafter URL or bare CR- hash → save to recipes tab
-    const crafterUrlMatch = input.match(/crafter\/#([A-Za-z0-9+\-]+)/)
-    const crafterHash = crafterUrlMatch?.[1] ?? (input.startsWith('CR-') ? input : null)
-    if (crafterHash) {
-      const { recipes: dbRecipes, ingredients } = useDataStore.getState()
-      const src = decodeCraftedWBHash(crafterHash)
-      if (src) {
-        const recipe = dbRecipes.find(r => r.id === src.recipeId)
-        if (recipe) {
-          const slots: CraftingSlot[] = src.ingredientIds.map(id => ({
-            ingredient: id === 4000 ? null : (ingredients.find(i => i.id === id) ?? null),
-          }))
-          const craftResult = calculateCraft(recipe, slots, src.materialTiers)
-          const top3 = [...craftResult.identifications]
-            .filter(id => Math.abs(id.max) > 0)
-            .sort((a, b) => Math.abs(b.max) - Math.abs(a.max))
-            .slice(0, 3)
-          const idPart = top3.map(id => ID_SHORT[id.name] ?? id.name).join('/')
-          const typePart = RECIPE_TYPE_DISPLAY[recipe.type] ?? recipe.type
-          const name = idPart ? `${idPart} ${typePart}` : typePart
-          toggleRecipe({ recipeId: src.recipeId, name, skill: recipe.skill, type: recipe.type, crHash: crafterHash }, userId)
+    // Folder JSON (wpf format)
+    if (input.startsWith('{')) {
+      try {
+        const data = JSON.parse(input)
+        if (data.wpf && data.name && Array.isArray(data.builds)) {
+          const newFolderId = createFolder(data.name as string, userId)
+          for (const b of data.builds as { hash: string; name: string; classType: ClassType; level: number; tags?: string[]; archetypes?: string[]; description?: string; weaponName?: string }[]) {
+            if (!b.hash || !b.classType) continue
+            const existing = builds.find(e => e.hash === b.hash)
+            if (existing) {
+              const existingIds = existing.folderIds ?? (existing.folderId ? [existing.folderId] : [])
+              if (!existingIds.includes(newFolderId))
+                updateBuildMeta(existing.id, { folderIds: [...existingIds, newFolderId] }, userId)
+            } else {
+              addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level, tags: b.tags, archetypes: b.archetypes, description: b.description, weaponName: b.weaponName, folderIds: [newFolderId] }, userId)
+            }
+          }
           setImportBuildStatus('success')
           setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
           return
         }
-      }
+      } catch {}
+    }
+
+    // WynnBuilder crafter URL or bare CR- hash → save to recipes tab
+    const crafterUrlMatch = input.match(/crafter\/#([A-Za-z0-9+\-]+)/)
+    const crafterHash = crafterUrlMatch?.[1] ?? (input.startsWith('CR-') ? input : null)
+    if (crafterHash) {
+      try {
+        const { recipes: dbRecipes, ingredients } = useDataStore.getState()
+        const src = decodeCraftedWBHash(crafterHash)
+        if (src) {
+          const recipe = dbRecipes.find(r => r.id === src.recipeId)
+          const typePart = recipe ? (RECIPE_TYPE_DISPLAY[recipe.type] ?? recipe.type) : 'Crafted'
+          let name = typePart
+          if (recipe) {
+            try {
+              const slots: CraftingSlot[] = src.ingredientIds.map(id => ({
+                ingredient: id === 4000 ? null : (ingredients.find(i => i.id === id) ?? null),
+              }))
+              const craftResult = calculateCraft(recipe, slots, src.materialTiers)
+              const top3 = [...craftResult.identifications]
+                .filter(id => Math.abs(id.max) > 0)
+                .sort((a, b) => Math.abs(b.max) - Math.abs(a.max))
+                .slice(0, 3)
+              const idPart = top3.map(id => ID_SHORT[id.name] ?? id.name).join('/')
+              if (idPart) name = `${idPart} ${typePart}`
+            } catch {}
+          }
+          toggleRecipe({ recipeId: src.recipeId, name, skill: recipe?.skill ?? '', type: recipe?.type ?? 'HELMET', crHash: crafterHash }, userId)
+          setImportBuildStatus('success')
+          setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
+          return
+        }
+      } catch {}
     }
 
     const wpbHash = input.includes('#') ? input.split('#').pop()! : input
@@ -563,6 +597,30 @@ export function LibraryPage() {
     }
 
     setImportBuildStatus('error')
+  }
+
+  async function shareFolder(folder: { id: string; name: string }, folderBuilds: typeof builds) {
+    const payload = JSON.stringify({
+      wpf: 1,
+      name: folder.name,
+      builds: folderBuilds.map(b => ({
+        hash: b.hash,
+        name: b.name,
+        classType: b.classType,
+        level: b.level,
+        tags: b.tags,
+        archetypes: b.archetypes,
+        description: b.description,
+        weaponName: b.weaponName,
+      })),
+    })
+    try { await navigator.clipboard.writeText(payload) } catch {
+      const inp = document.createElement('input')
+      inp.value = payload; document.body.appendChild(inp); inp.select()
+      document.execCommand('copy'); document.body.removeChild(inp)
+    }
+    setCopiedFolderId(folder.id)
+    setTimeout(() => setCopiedFolderId(null), 2000)
   }
 
   function processBulkImport() {
@@ -950,7 +1008,7 @@ export function LibraryPage() {
             </button>
             {showImportBuild && (
               <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl shadow-lg p-2.5 w-[min(272px,calc(100vw-2rem))]">
-                <p className="text-xs text-text-muted mb-1.5 px-0.5">Paste a WynnBuilder or crafter URL</p>
+                <p className="text-xs text-text-muted mb-1.5 px-0.5">Paste a WynnBuilder URL, crafter URL, or shared folder</p>
                 <div className="flex gap-1.5">
                   <input
                     autoFocus
@@ -1418,7 +1476,7 @@ export function LibraryPage() {
                   className="mb-3"
                   onDragOver={(e) => { e.preventDefault(); setDragOverFolderId(folder.id) }}
                   onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverFolderId(null) }}
-                  onDrop={(e) => { e.preventDefault(); if (dragBuildId) toggleBuildFolder(dragBuildId, folder.id); setDragOverFolderId(null) }}
+                  onDrop={(e) => { e.preventDefault(); if (dragBuildId) { const build = builds.find(b => b.id === dragBuildId); if (build && !getBuildFolderIds(build).includes(folder.id)) toggleBuildFolder(dragBuildId, folder.id) } setDragOverFolderId(null) }}
                 >
                   <div className={`group flex items-center gap-2 px-2 py-1.5 mb-1 rounded-lg transition-all ${isDragOver ? 'bg-glow-purple/15 ring-1 ring-glow-purple/40' : 'hover:bg-surface/50'}`}>
                     {/* Chevron + folder icon */}
@@ -1439,6 +1497,13 @@ export function LibraryPage() {
                     {isDragOver && <span className="text-[10px] text-glow-purple/70 shrink-0">Drop to add</span>}
                     <button onClick={() => startRenameFolder(folder.id, folder.name)} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder">
                       <PencilIcon />
+                    </button>
+                    <button
+                      onClick={() => shareFolder(folder, folderBuilds)}
+                      className={`opacity-0 group-hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedFolderId === folder.id ? 'text-green-400 opacity-100' : 'text-text-dim hover:text-glow-purple'}`}
+                      title="Copy folder to clipboard"
+                    >
+                      {copiedFolderId === folder.id ? <ClipboardIcon /> : <ShareIcon />}
                     </button>
                     {confirmDeleteKey === `folder:${folder.id}` ? (
                       <span className="flex items-center gap-1">
@@ -1603,7 +1668,13 @@ export function LibraryPage() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
+              style={dragRecipeCrHash === key ? { opacity: 0.45 } : undefined}
             >
+              <div
+                draggable
+                onDragStart={() => setDragRecipeCrHash(key)}
+                onDragEnd={() => { setDragRecipeCrHash(null); setDragOverRecipeFolderId(null) }}
+              >
               <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
                 <div
                   className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors"
@@ -1698,6 +1769,7 @@ export function LibraryPage() {
                   </div>
                 </div>
               </GlassCard>
+              </div>
             </motion.div>
           )
         }
@@ -1736,9 +1808,16 @@ export function LibraryPage() {
               const folderRecipes = filteredRecipes.filter(r => r.folderId === folder.id)
               const isCollapsed = recipeCollapsedFolders.has(folder.id)
               const isRenamingThisFolder = renamingRecipeFolderId === folder.id
+              const isDragOver = dragOverRecipeFolderId === folder.id
               return (
-                <div key={folder.id} className="mb-3">
-                  <div className="group flex items-center gap-2 px-2 py-1.5 mb-1 rounded-lg hover:bg-surface/50 transition-all">
+                <div
+                  key={folder.id}
+                  className="mb-3"
+                  onDragOver={(e) => { e.preventDefault(); setDragOverRecipeFolderId(folder.id) }}
+                  onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverRecipeFolderId(null) }}
+                  onDrop={(e) => { e.preventDefault(); if (dragRecipeCrHash) { setRecipeFolder(dragRecipeCrHash, folder.id) } setDragOverRecipeFolderId(null) }}
+                >
+                  <div className={`group flex items-center gap-2 px-2 py-1.5 mb-1 rounded-lg transition-all ${isDragOver ? 'bg-glow-purple/15 ring-1 ring-glow-purple/40' : 'hover:bg-surface/50'}`}>
                     <button onClick={() => toggleRecipeFolderCollapse(folder.id)} className="flex items-center gap-1 text-glow-purple/70 hover:text-glow-purple transition-colors cursor-pointer shrink-0">
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${isCollapsed ? '' : 'rotate-90'}`}>
                         <polyline points="9 18 15 12 9 6"/>
@@ -1770,7 +1849,7 @@ export function LibraryPage() {
                   {!isCollapsed && (
                     <div className="space-y-2 pl-5 border-l border-border/30 ml-2.5">
                       {folderRecipes.length === 0 ? (
-                        <p className="text-xs text-text-dim py-2 pl-1">Empty — click the folder icon on a recipe to add it.</p>
+                        <p className="text-xs text-text-dim py-2 pl-1">{dragRecipeCrHash ? 'Drop here to add recipe' : 'Empty — drag a recipe here or use the folder icon.'}</p>
                       ) : folderRecipes.map((r, i) => renderRecipe(r, i))}
                     </div>
                   )}
