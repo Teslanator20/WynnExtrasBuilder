@@ -8,9 +8,6 @@ import { RARITY_COLORS } from '../../theme/colors'
 
 const WEAPON_TOME_SLOTS: TomeSlot[] = ["weapon_tome_1"]
 const ARMOR_TOME_SLOTS: TomeSlot[] = ["armor_tome_1"]
-const OTHER_TOME_SLOTS: TomeSlot[] = [
-  'guild_tome_1', 'guild_tome_2', 'guild_tome_3', 'guild_tome_4', 'guild_tome_5',
-]
 
 const TOME_RARITY_ORDER: Record<string, number> = {
   mythic: 0, fabled: 1, legendary: 2, rare: 3, unique: 4, set: 5, normal: 6,
@@ -227,22 +224,6 @@ export function TomePanel() {
         ))}
       </div>
 
-      {/* Other Tomes */}
-      <div className="mb-3">
-        <span className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">
-          Other Tomes
-        </span>
-        <div className="flex flex-col gap-1">
-          {OTHER_TOME_SLOTS.map((slot) => (
-            <div key={slot} className="flex items-center gap-1.5">
-              <span className="text-[10px] text-text-dim w-20 shrink-0">{getTomeSlotLabel(slot)}</span>
-              <div className="flex-1">
-                <TomeSlotCard slot={slot} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
 
       {/* Guild Tome Skill Points */}
       <div>
