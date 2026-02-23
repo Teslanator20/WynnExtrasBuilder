@@ -26,6 +26,83 @@ const WEAPON_TYPES = new Set(['SPEAR', 'BOW', 'WAND', 'DAGGER', 'RELIK'])
 
 const SLOT_COUNT = 6
 
+const POS_MOD_LABELS: Record<string, string> = {
+  left: 'Left Neighbor',
+  right: 'Right Neighbor',
+  above: 'Above',
+  under: 'Below',
+  touching: 'Adjacent',
+  notTouching: 'Non-Adjacent',
+}
+
+function IngredientTooltipContent({ ingredient }: { ingredient: CraftingIngredient }) {
+  const color = TIER_COLORS[ingredient.tier]
+  const statsEntries = Object.entries(ingredient.ids)
+  const posMods = Object.entries(ingredient.posMods).filter(([, v]) => v !== 0)
+  const itemMods = [
+    ingredient.itemIDs.dura !== 0 && ['Durability', ingredient.itemIDs.dura],
+    ingredient.itemIDs.strReq !== 0 && ['Str Req', ingredient.itemIDs.strReq],
+    ingredient.itemIDs.dexReq !== 0 && ['Dex Req', ingredient.itemIDs.dexReq],
+    ingredient.itemIDs.intReq !== 0 && ['Int Req', ingredient.itemIDs.intReq],
+    ingredient.itemIDs.defReq !== 0 && ['Def Req', ingredient.itemIDs.defReq],
+    ingredient.itemIDs.agiReq !== 0 && ['Agi Req', ingredient.itemIDs.agiReq],
+    ingredient.consumableIDs.dura !== 0 && ['Durability', ingredient.consumableIDs.dura],
+    ingredient.consumableIDs.charges !== 0 && ['Charges', ingredient.consumableIDs.charges],
+  ].filter(Boolean) as [string, number][]
+
+  function fmtVal(v: number) { return v > 0 ? `+${v}` : `${v}` }
+
+  return (
+    <div className="text-xs" style={{ minWidth: 180 }}>
+      <div className="font-bold mb-0.5" style={{ color }}>
+        [{TIER_LABELS[ingredient.tier]}] {ingredient.displayName}
+      </div>
+      <div className="text-text-muted mb-2">{TIER_NAMES[ingredient.tier]} · Lv. {ingredient.level}</div>
+
+      {statsEntries.length > 0 && (
+        <div className="mb-2 space-y-0.5">
+          {statsEntries.map(([key, range]) => {
+            const label = INGRED_STAT_LABELS[key] || key
+            const val = range.minimum === range.maximum
+              ? fmtVal(range.minimum)
+              : `${fmtVal(range.minimum)} to ${fmtVal(range.maximum)}`
+            return (
+              <div key={key} className="flex justify-between gap-6">
+                <span className="text-text-muted">{label}</span>
+                <span className="text-text-primary">{val}</span>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {itemMods.length > 0 && (
+        <div className="mb-2 space-y-0.5">
+          {itemMods.map(([label, val]) => (
+            <div key={label} className="flex justify-between gap-6">
+              <span className="text-text-muted">{label}</span>
+              <span style={{ color: val >= 0 ? '#55FF55' : '#FF5555' }}>{fmtVal(val)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {posMods.length > 0 && (
+        <div className="space-y-0.5">
+          <div className="text-[10px] text-text-dim uppercase tracking-wide mb-1">Position</div>
+          {posMods.map(([key, val]) => (
+            <div key={key} className="flex justify-between gap-6">
+              <span className="text-text-muted">{POS_MOD_LABELS[key] ?? key}</span>
+              <span style={{ color: val >= 0 ? '#55FF55' : '#FF5555' }}>{fmtVal(val)}%</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+
 function IngredientSlotCard({
   slotIdx,
   ingredient,
@@ -44,6 +121,7 @@ function IngredientSlotCard({
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
   const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null)
+  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -89,6 +167,12 @@ function IngredientSlotCard({
       <button
         ref={buttonRef}
         onClick={() => ingredient ? onClear(slotIdx) : openSearch()}
+        onMouseEnter={(e) => {
+          if (!ingredient || searching) return
+          const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+          setTooltipPos({ x: rect.right + 8, y: rect.top })
+        }}
+        onMouseLeave={() => setTooltipPos(null)}
         className={`w-full text-left rounded-lg p-2 transition-all cursor-pointer min-h-[64px] ${
           ingredient
             ? 'glass-light hover:bg-white/8 border border-white/10'
@@ -104,25 +188,26 @@ function IngredientSlotCard({
           )}
         </div>
         {ingredient ? (
-          <div>
-            <div className="flex items-center gap-1 mb-0.5">
-              <span className="text-[10px] font-bold" style={{ color: TIER_COLORS[ingredient.tier] }}>
-                [{TIER_LABELS[ingredient.tier]}]
-              </span>
-              <span className="text-xs text-white truncate">{ingredient.displayName}</span>
-            </div>
-            <span className="text-[9px] text-text-muted">Lv. {ingredient.level}</span>
-            {Object.keys(ingredient.ids).length > 0 && (
-              <span className="text-[9px] text-text-muted ml-2">
-                {Object.keys(ingredient.ids).slice(0, 2).map(k => INGRED_STAT_LABELS[k] || k).join(', ')}
-                {Object.keys(ingredient.ids).length > 2 ? '…' : ''}
-              </span>
-            )}
+          <div className="flex items-center gap-1">
+            <span className="text-[10px] font-bold shrink-0" style={{ color: TIER_COLORS[ingredient.tier] }}>
+              [{TIER_LABELS[ingredient.tier]}]
+            </span>
+            <span className="text-xs text-white truncate">{ingredient.displayName}</span>
           </div>
         ) : (
           <span className="text-xs text-text-dim">Empty slot</span>
         )}
       </button>
+
+      {tooltipPos && ingredient && createPortal(
+        <div
+          className="fixed z-[9999] glass-strong rounded-lg px-3 py-2 shadow-xl pointer-events-none"
+          style={{ top: tooltipPos.y, left: tooltipPos.x, maxWidth: 280 }}
+        >
+          <IngredientTooltipContent ingredient={ingredient} />
+        </div>,
+        document.body
+      )}
 
       {searching && dropdownPos && createPortal(
         <div
