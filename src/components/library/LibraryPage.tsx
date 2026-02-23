@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useFavoritesStore } from '../../store/favoritesStore'
@@ -74,6 +74,13 @@ const UploadIcon = () => (
   </svg>
 )
 
+const ClipboardIcon = () => (
+  <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+    <rect x="9" y="2" width="6" height="4" rx="1"/>
+    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+  </svg>
+)
+
 type Tab = 'builds' | 'items' | 'recipes'
 
 const PencilIcon = () => (
@@ -116,7 +123,14 @@ export function LibraryPage() {
   const [renameValue, setRenameValue] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [importError, setImportError] = useState<string | null>(null)
+  const [showExportMenu, setShowExportMenu] = useState(false)
+  const [showImportMenu, setShowImportMenu] = useState(false)
+  const [showSelExportMenu, setShowSelExportMenu] = useState(false)
+  const [exportCopied, setExportCopied] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const exportMenuRef = useRef<HTMLDivElement>(null)
+  const importMenuRef = useRef<HTMLDivElement>(null)
+  const selExportMenuRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
 
   const builds   = useFavoritesStore((s) => s.builds)
@@ -130,6 +144,60 @@ export function LibraryPage() {
   const renameRecipe = useFavoritesStore((s) => s.renameRecipe)
   const addBuild     = useFavoritesStore((s) => s.addBuild)
   const userId = useProfileStore((s) => s.userId)
+
+  useEffect(() => {
+    function handler(e: MouseEvent) {
+      if (showExportMenu && exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node))
+        setShowExportMenu(false)
+      if (showImportMenu && importMenuRef.current && !importMenuRef.current.contains(e.target as Node))
+        setShowImportMenu(false)
+      if (showSelExportMenu && selExportMenuRef.current && !selExportMenuRef.current.contains(e.target as Node))
+        setShowSelExportMenu(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [showExportMenu, showImportMenu, showSelExportMenu])
+
+  async function exportToClipboard(ids?: Set<string>) {
+    const toExport = ids ? builds.filter(b => ids.has(b.id)) : builds
+    const json = JSON.stringify({ version: 1, builds: toExport }, null, 2)
+    try { await navigator.clipboard.writeText(json) } catch {
+      const el = document.createElement('textarea')
+      el.value = json
+      document.body.appendChild(el)
+      el.select()
+      document.execCommand('copy')
+      document.body.removeChild(el)
+    }
+    setExportCopied(true)
+    setShowExportMenu(false)
+    setShowSelExportMenu(false)
+    setTimeout(() => setExportCopied(false), 2000)
+    clearSelection()
+  }
+
+  async function handleImportClipboard() {
+    setShowImportMenu(false)
+    setImportError(null)
+    try {
+      const text = await navigator.clipboard.readText()
+      const data = JSON.parse(text)
+      if (!data?.builds || !Array.isArray(data.builds)) {
+        setImportError('Clipboard does not contain a valid library export.')
+        return
+      }
+      let imported = 0
+      for (const b of data.builds) {
+        if (b.hash && b.name && b.classType) {
+          addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 106 }, userId)
+          imported++
+        }
+      }
+      setImportError(imported > 0 ? null : 'No valid builds found in clipboard.')
+    } catch {
+      setImportError('Failed to read or parse clipboard.')
+    }
+  }
 
   function startRename(id: string, currentName: string) {
     setRenameValue(currentName)
@@ -262,18 +330,60 @@ export function LibraryPage() {
         {/* Import / Export Library */}
         <div className="flex items-center gap-2 shrink-0">
           <input ref={fileInputRef} type="file" accept=".json" className="hidden" onChange={handleImportFile} />
-          <button
-            onClick={() => { setImportError(null); fileInputRef.current?.click() }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
-          >
-            <DownloadIcon /> Import Library
-          </button>
-          <button
-            onClick={() => exportBuilds()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
-          >
-            <UploadIcon /> Export Library
-          </button>
+
+          {/* Import dropdown */}
+          <div ref={importMenuRef} className="relative">
+            <button
+              onClick={() => { setImportError(null); setShowImportMenu(v => !v); setShowExportMenu(false) }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+            >
+              <DownloadIcon /> Import Library
+            </button>
+            {showImportMenu && (
+              <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl overflow-hidden shadow-lg min-w-[170px]">
+                <button
+                  onClick={() => { setImportError(null); setShowImportMenu(false); fileInputRef.current?.click() }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+                >
+                  <DownloadIcon /> From JSON File
+                </button>
+                <button
+                  onClick={handleImportClipboard}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+                >
+                  <ClipboardIcon /> Paste from Clipboard
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Export dropdown */}
+          <div ref={exportMenuRef} className="relative">
+            <button
+              onClick={() => { setShowExportMenu(v => !v); setShowImportMenu(false) }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+            >
+              <UploadIcon /> Export Library
+            </button>
+            {showExportMenu && (
+              <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl overflow-hidden shadow-lg min-w-[170px]">
+                <button
+                  onClick={() => { exportBuilds(); setShowExportMenu(false) }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+                >
+                  <UploadIcon /> Export JSON File
+                </button>
+                <button
+                  onClick={() => exportToClipboard()}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${
+                    exportCopied ? 'text-green-400' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'
+                  }`}
+                >
+                  <ClipboardIcon /> {exportCopied ? 'Copied!' : 'Copy to Clipboard'}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </motion.div>
 
@@ -343,12 +453,32 @@ export function LibraryPage() {
                 {selCount} selected
               </span>
               {tab === 'builds' && (
-                <button
-                  onClick={() => exportBuilds(selectedIds)}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
-                >
-                  <UploadIcon /> Export
-                </button>
+                <div ref={selExportMenuRef} className="relative">
+                  <button
+                    onClick={() => { setShowSelExportMenu(v => !v); setShowExportMenu(false) }}
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+                  >
+                    <UploadIcon /> Export
+                  </button>
+                  {showSelExportMenu && (
+                    <div className="absolute left-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl overflow-hidden shadow-lg min-w-[170px]">
+                      <button
+                        onClick={() => { exportBuilds(selectedIds); setShowSelExportMenu(false) }}
+                        className="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+                      >
+                        <UploadIcon /> Export JSON File
+                      </button>
+                      <button
+                        onClick={() => exportToClipboard(selectedIds)}
+                        className={`w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${
+                          exportCopied ? 'text-green-400' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'
+                        }`}
+                      >
+                        <ClipboardIcon /> {exportCopied ? 'Copied!' : 'Copy to Clipboard'}
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
               <button
                 onClick={deleteSelected}
