@@ -2,46 +2,12 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Modal } from '../ui/Modal'
 import { useProfileStore } from '../../store/profileStore'
-import { fetchPlayer } from '../../api/wynnApi'
 
 interface SettingsModalProps {
   isOpen: boolean
   onClose: () => void
 }
 
-function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!value)}
-      aria-checked={value}
-      role="switch"
-      className={`relative w-10 h-6 rounded-full transition-colors duration-200 cursor-pointer shrink-0 border ${
-        value ? 'bg-glow-purple/50 border-glow-purple/50' : 'bg-white/10 border-white/15'
-      }`}
-    >
-      <span
-        className={`absolute top-0.5 w-[18px] h-[18px] rounded-full bg-white shadow transition-all duration-200 ${
-          value ? 'left-[19px]' : 'left-0.5'
-        }`}
-      />
-    </button>
-  )
-}
-
-function SettingRow({ label, description, value, onChange }: {
-  label: string; description: string; value: boolean; onChange: (v: boolean) => void
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-3 border-b border-border last:border-0">
-      <div className="min-w-0">
-        <div className="text-sm text-text-primary">{label}</div>
-        <div className="text-xs text-text-muted mt-0.5">{description}</div>
-      </div>
-      <Toggle value={value} onChange={onChange} />
-    </div>
-  )
-}
 
 export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const navigate = useNavigate()
@@ -51,32 +17,18 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const logout = useProfileStore((s) => s.logout)
   const minecraftUsername = useProfileStore((s) => s.minecraftUsername)
   const syncMinecraftUsername = useProfileStore((s) => s.syncMinecraftUsername)
-  const shareAspects = useProfileStore((s) => s.shareAspects)
-  const setShareAspects = useProfileStore((s) => s.setShareAspects)
-
   const providerLabel = provider === 'google' ? 'Google account'
     : provider === 'discord' ? 'Discord account'
     : provider === 'email' ? 'Email account'
     : 'Account'
 
   const [mcInput, setMcInput] = useState('')
-  const [linking, setLinking] = useState(false)
-  const [linkError, setLinkError] = useState<string | null>(null)
 
   async function handleLinkMinecraft() {
     const name = mcInput.trim()
     if (!name) return
-    setLinking(true)
-    setLinkError(null)
-    try {
-      const player = await fetchPlayer(name)
-      await syncMinecraftUsername(player.username)
-      setMcInput('')
-    } catch (e) {
-      setLinkError(e instanceof Error ? e.message : 'Player not found')
-    } finally {
-      setLinking(false)
-    }
+    await syncMinecraftUsername(name)
+    setMcInput('')
   }
 
   function handleLogout() {
@@ -149,23 +101,16 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <button
                   type="button"
                   onClick={handleLinkMinecraft}
-                  disabled={linking || !mcInput.trim()}
-                  className="px-4 py-1.5 rounded-lg text-xs font-medium bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
+                  disabled={!mcInput.trim()}
+                  className="px-4 py-1.5 rounded-lg text-xs font-medium bg-glow-purple border-0 text-white hover:bg-glow-purple/80 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
                 >
-                  {linking ? 'Linking…' : 'Link'}
+                  Link
                 </button>
               </div>
-              {linkError && <p className="text-red-400 text-xs mt-2">{linkError}</p>}
             </div>
           )}
         </section>
 
-        <section>
-          <h3 className="text-[10px] text-text-muted uppercase tracking-wider mb-1">Privacy</h3>
-          <div>
-            <SettingRow label="Share Aspects" description="Show your equipped aspects on your public profile" value={shareAspects} onChange={setShareAspects} />
-          </div>
-        </section>
 
       </div>
     </Modal>
