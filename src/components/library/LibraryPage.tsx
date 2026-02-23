@@ -291,12 +291,12 @@ export function LibraryPage() {
   // ── Delete selected ──
   function deleteSelected() {
     if (tab === 'builds') {
-      selectedIds.forEach(id => removeBuild(id))
+      selectedIds.forEach(id => removeBuild(id, userId))
     } else if (tab === 'items') {
-      selectedIds.forEach(name => removeItem(name))
+      selectedIds.forEach(name => removeItem(name, userId))
     } else if (tab === 'recipes') {
       const toDelete = recipes.filter(r => selectedIds.has(r.crHash ?? String(r.recipeId)))
-      toDelete.forEach(r => toggleRecipe(r))
+      toDelete.forEach(r => toggleRecipe(r, userId))
     }
     clearSelection()
   }
@@ -588,7 +588,7 @@ export function LibraryPage() {
                       <PencilIcon />
                     </button>
                     <button
-                      onClick={() => { removeBuild(build.id); deselect(build.id) }}
+                      onClick={() => { removeBuild(build.id, userId); deselect(build.id) }}
                       className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
                     >
                       <TrashIcon />
@@ -673,7 +673,7 @@ export function LibraryPage() {
                       <PencilIcon />
                     </button>
                     <button
-                      onClick={() => { removeItem(item.name); deselect(item.name) }}
+                      onClick={() => { removeItem(item.name, userId); deselect(item.name) }}
                       className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
                     >
                       <TrashIcon />
@@ -753,7 +753,7 @@ export function LibraryPage() {
                       <PencilIcon />
                     </button>
                     <button
-                      onClick={() => { toggleRecipe(recipe); deselect(key) }}
+                      onClick={() => { toggleRecipe(recipe, userId); deselect(key) }}
                       className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
                     >
                       <TrashIcon />
