@@ -558,19 +558,22 @@ export function LandingPage() {
         ref={heroRef}
         className="-mt-16 min-h-screen relative overflow-hidden"
       >
-        {/* Background video with parallax */}
+        {/* Background video with parallax — both always mounted so there's no restart on theme switch */}
         <motion.div
           className="absolute inset-x-0 top-0 z-0"
           style={{ y: videoY, height: '140%' }}
         >
           <video
-            key={videoTheme}
-            autoPlay
-            loop
-            muted
-            playsInline
-            className="w-full h-full object-cover object-left-top"
-            src={videoTheme === 'light' ? LIGHT_VIDEO_URL : DARK_VIDEO_URL}
+            autoPlay loop muted playsInline
+            className="absolute inset-0 w-full h-full object-cover object-left-top"
+            style={{ opacity: videoTheme === 'dark' ? 1 : 0, transition: 'opacity 600ms ease' }}
+            src={DARK_VIDEO_URL}
+          />
+          <video
+            autoPlay loop muted playsInline
+            className="absolute inset-0 w-full h-full object-cover object-left-top"
+            style={{ opacity: videoTheme === 'light' ? 1 : 0, transition: 'opacity 600ms ease' }}
+            src={LIGHT_VIDEO_URL}
           />
         </motion.div>
 
@@ -622,7 +625,7 @@ export function LandingPage() {
                   'linear-gradient(to right, #7c5cff, #5caeff)',
               }}
             >
-              of Winning.
+              of Wynning.
             </span>
           </motion.h1>
 
