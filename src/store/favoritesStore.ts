@@ -29,6 +29,10 @@ export interface FavoritedBuild {
   classType: ClassType
   level: number
   savedAt: number
+  tags?: string[]
+  archetypes?: string[]
+  description?: string
+  weaponName?: string
 }
 
 export interface FavoritedItem {
@@ -63,6 +67,7 @@ interface FavoritesState {
   addBuild: (build: Omit<FavoritedBuild, 'id' | 'savedAt'>, userId?: string | null) => void
   removeBuild: (id: string, userId?: string | null) => void
   renameBuild: (id: string, newName: string, userId?: string | null) => void
+  updateBuildMeta: (id: string, meta: Partial<Pick<FavoritedBuild, 'tags' | 'archetypes' | 'description' | 'weaponName'>>, userId?: string | null) => void
   hasBuild: (hash: string) => boolean
 
   toggleItem: (item: Item, crHash?: string, userId?: string | null) => void
@@ -111,6 +116,14 @@ export const useFavoritesStore = create<FavoritesState>()(
       renameBuild: (id, newName, userId) =>
         set((s) => {
           const updated = s.builds.map((b) => b.id === id ? { ...b, name: newName } : b)
+          const entry = updated.find((b) => b.id === id)
+          if (userId && entry) upsertBuild(userId, entry)
+          return { builds: updated }
+        }),
+
+      updateBuildMeta: (id, meta, userId) =>
+        set((s) => {
+          const updated = s.builds.map((b) => b.id === id ? { ...b, ...meta } : b)
           const entry = updated.find((b) => b.id === id)
           if (userId && entry) upsertBuild(userId, entry)
           return { builds: updated }

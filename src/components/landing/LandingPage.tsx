@@ -13,20 +13,20 @@ const LIGHT_VIDEO_URL = 'https://res.cloudinary.com/diogd9uvq/video/upload/v1771
 
 const BOTTOM_STEPS = [
   {
-    title: 'Open the Build Engine',
-    desc: 'Configure 9 equipment slots with real-time damage and EHP calculations.',
+    title: 'Open the Builder',
+    desc: 'Fill equipment slots and get live damage, EHP, and spell cost calculations.',
   },
   {
-    title: 'Import Any Build',
-    desc: 'Paste any WynnBuilder URL to instantly load community builds.',
+    title: 'Import a Build',
+    desc: 'Paste any WynnBuilder URL to load it instantly.',
   },
   {
-    title: 'Optimize Skill Points',
-    desc: 'Slot 9 pieces and auto-assign skill points with one click.',
+    title: 'Auto-Assign Skill Points',
+    desc: 'Add your 9 pieces and let the optimizer handle skill point distribution.',
   },
   {
-    title: 'Export & Share',
-    desc: 'Generate a shareable URL or export crafted items as CR-hashes.',
+    title: 'Share It',
+    desc: 'Copy the URL to share your build with anyone.',
   },
 ]
 
@@ -345,20 +345,20 @@ function LibraryMockup() {
 
 const FEATURE_SECTIONS = [
   {
-    label: 'Core Engine',
-    title: 'Every Variable. Optimized.',
+    label: 'Builder',
+    title: 'Plan builds in your browser.',
     subtitle:
-      'The flagship build engine computes real-time damage output, effective HP, spell costs, and skill allocation across 9 equipment slots. Plan your build in the browser — then import it directly into WynnExtras in-game.',
+      'Fill 9 equipment slots and get real-time damage, EHP, spell costs, and skill point requirements. Import any WynnBuilder URL to load builds instantly.',
     ctaText: 'Open Builder',
     ctaLink: '/builder',
     reverse: false,
     mockup: <BuilderMockup />,
   },
   {
-    label: 'Precision Crafting',
-    title: 'Simulate Before You Craft.',
+    label: 'Crafter',
+    title: 'Simulate crafted items.',
     subtitle:
-      'Model crafted items across all 8 professions before committing a single material. Select ingredients, set tiers, and export WynnBuilder-compatible CR-hashes — fully compatible with WynnExtras\'s in-game crafting helper.',
+      'Pick ingredients, set tiers, and see the result before spending any materials. Equip the simulated item directly into your builder to see how it fits.',
     ctaText: 'Open Crafter',
     ctaLink: '/crafter',
     reverse: true,
@@ -366,20 +366,20 @@ const FEATURE_SECTIONS = [
     mockup: <CrafterMockup />,
   },
   {
-    label: 'Build Library',
-    title: 'Save Every Build That Matters.',
+    label: 'Library',
+    title: 'Save builds, items, and recipes.',
     subtitle:
-      'Star any build, item, or crafting recipe to save it permanently. Load builds back into the builder in one click, share them via URL, or pick up a crafted item right where you left off.',
+      'Star anything to save it. Load a build back into the builder in one click, share via URL, or resume a crafting recipe right where you left off.',
     ctaText: 'Open Library',
     ctaLink: '/library',
     reverse: false,
     mockup: <LibraryMockup />,
   },
   {
-    label: 'Live Sync',
-    title: 'Full Player Intelligence.',
+    label: 'Profile',
+    title: 'Look up any player.',
     subtitle:
-      'Pull live player performance data across 7 analysis tabs — raids, rankings, dungeons, professions, and aspects — synchronized in real time from Wynncraft\'s official API. Everything WynnExtras\'s /pv command shows, and then some.',
+      'Stats, raid completions, dungeon history, professions, and aspects across 7 tabs — pulled live from Wynncraft\'s API. Same data as the in-game /pv command, accessible from anywhere.',
     ctaText: 'View Profile',
     ctaLink: '/profile',
     secondCtaText: 'Download Mod',
@@ -389,24 +389,24 @@ const FEATURE_SECTIONS = [
     mockup: <ProfileMockup />,
   },
   {
-    label: 'Data Intelligence',
-    title: 'Dissect 4,000+ Items.',
+    label: 'Loot Pool',
+    title: 'This week\'s pools at a glance.',
     subtitle:
-      'Filter the complete Wynncraft item database with precision-level control — by stat threshold, rarity, class, or level range. Equip any item directly into your active build and watch the numbers update in real time.',
-    ctaText: 'Open Atlas',
-    ctaLink: '/atlas',
-    reverse: false,
-    mockup: <AtlasMockup />,
-  },
-  {
-    label: 'Performance Tracking',
-    title: 'Track Every Weekly Lootpool.',
-    subtitle:
-      'Monitor this week\'s raid aspect pools, loot run item pools, and daily gambit status from one interface. Link your account for personalized aspect scoring and tier progress — synced with WynnExtras\'s raid tracker.',
+      'See current raid aspect pools and lootrun item pools. Link your account to track your aspect tier progress and get a pool score for the week.',
     ctaText: 'View Lootpools',
     ctaLink: '/lootpool',
-    reverse: true,
+    reverse: false,
     mockup: <LootPoolMockup />,
+  },
+  {
+    label: 'Atlas',
+    title: 'Search 4,000+ items.',
+    subtitle:
+      'Filter the full Wynncraft item database by stat, rarity, class, or level. Click any item to equip it directly into your active build.',
+    ctaText: 'Open Atlas',
+    ctaLink: '/atlas',
+    reverse: true,
+    mockup: <AtlasMockup />,
   },
 ]
 
@@ -440,7 +440,7 @@ function FinalCTA() {
           className="final-cta-heading font-bold"
           style={{ fontSize: 'clamp(2.5rem, 6vw, 4.5rem)', lineHeight: 1.1, marginBottom: 24 }}
         >
-          Your Competitive Edge
+          Ready when
           <br />
           <span
             style={{
@@ -450,7 +450,7 @@ function FinalCTA() {
               backgroundClip: 'text',
             }}
           >
-            Starts Here.
+            you are.
           </span>
         </motion.h2>
 
@@ -462,7 +462,7 @@ function FinalCTA() {
           className="final-cta-body"
           style={{ fontSize: '1.1rem', lineHeight: 1.7, marginBottom: 48 }}
         >
-          The WynnExtras web platform and the WynnExtras mod form a complete performance system — engineered for players who optimize, not just play.
+          The web tools and the mod work together. Plan in the browser, play with the mod.
         </motion.p>
 
         <motion.div
@@ -636,7 +636,7 @@ export function LandingPage() {
             transition={{ duration: 0.55, delay: 0.2 }}
             className="text-lg md:text-xl hero-subtitle max-w-xl mt-6 leading-relaxed"
           >
-            The performance companion for WynnExtras. Precision build calculations, live data intelligence, and seamless mod integration — engineered for serious play.
+            Build calculator, item database, crafting simulator, and weekly loot pools — all in one place. Works alongside the WynnExtras mod.
           </motion.p>
 
           {/* CTA */}

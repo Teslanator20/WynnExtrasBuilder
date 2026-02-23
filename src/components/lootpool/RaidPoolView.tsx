@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { GlassCard } from '../ui/GlassCard'
 import { Badge } from '../ui/Badge'
 import { ProgressBar } from '../ui/ProgressBar'
@@ -126,8 +125,8 @@ export function RaidPoolView({ playerAspects }: Props) {
         </div>
       )}
 
-      {/* Loading */}
-      {loading && (
+      {/* Skeleton only on first load (no cached data yet) */}
+      {loading && aspects.length === 0 && (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="glass rounded-lg p-3.5 animate-pulse flex gap-3">
@@ -144,14 +143,12 @@ export function RaidPoolView({ playerAspects }: Props) {
         </GlassCard>
       )}
 
-      {/* Aspects */}
-      {!loading && !error && (
-        <AnimatePresence mode="popLayout">
-          <div className="space-y-2">
+      {aspects.length > 0 && !error && (
+        <div className="space-y-2" style={{ opacity: loading ? 0.5 : 1, transition: 'opacity 150ms' }}>
             {filtered.length === 0 && (
               <p className="text-text-muted text-sm text-center py-6">No aspects match this filter.</p>
             )}
-            {filtered.map((aspect, i) => {
+            {filtered.map((aspect) => {
               const amount = playerMap.get(aspect.name) ?? 0
               const info = playerAspects ? getTierInfo(aspect.rarity, amount) : null
               const score = playerAspects ? calculateAspectScore(aspect.rarity, amount) : null
@@ -159,13 +156,8 @@ export function RaidPoolView({ playerAspects }: Props) {
               const rarityKey = aspect.rarity.toLowerCase() as 'mythic' | 'fabled' | 'legendary'
 
               return (
-                <motion.div
+                <div
                   key={`${activeRaid}-${aspect.name}`}
-                  layout
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.25, delay: i * 0.03 }}
                   className="glass rounded-xl px-4 py-3"
                   style={{
                     borderLeft: `3px solid ${color}66`,
@@ -212,11 +204,10 @@ export function RaidPoolView({ playerAspects }: Props) {
                       />
                     </div>
                   )}
-                </motion.div>
+                </div>
               )
             })}
           </div>
-        </AnimatePresence>
       )}
     </div>
   )

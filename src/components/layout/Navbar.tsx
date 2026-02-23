@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../../hooks/useTheme";
 import { useProfileStore } from "../../store/profileStore";
@@ -9,6 +10,7 @@ import { useFavoritesStore } from "../../store/favoritesStore";
 const navLinks = [
   { to: "/builder", label: "Builder" },
   { to: "/library", label: "Library" },
+  { to: "/browse", label: "Browse" },
   { to: "/lootpool", label: "Loot Pool" },
   { to: "/crafter", label: "Crafter" },
   { to: "/profile", label: "Profile" },
@@ -26,6 +28,24 @@ export function Navbar() {
   const username = useProfileStore((s) => s.username);
   const avatarUrl = useProfileStore((s) => s.avatarUrl);
   const isLoggedIn = useProfileStore((s) => s.isLoggedIn);
+  const isLanding = location.pathname === '/';
+  // showNavDownload: true when navbar download button should be visible
+  // - non-landing pages: always true
+  // - landing page: true only when hero badge has scrolled out of view
+  const [showNavDownload, setShowNavDownload] = useState(!isLanding);
+
+  useEffect(() => {
+    if (!isLanding) { setShowNavDownload(true); return; }
+    setShowNavDownload(false);
+    const badge = document.querySelector('.hero-dl-badge');
+    if (!badge) { setShowNavDownload(true); return; }
+    const obs = new IntersectionObserver(
+      ([entry]) => setShowNavDownload(!entry.isIntersecting),
+      { threshold: 0, rootMargin: '-75px 0px 0px 0px' }
+    );
+    obs.observe(badge);
+    return () => obs.disconnect();
+  }, [isLanding]);
 
   // Close menu when route changes
   useEffect(() => { setMenuOpen(false) }, [location.pathname]);
@@ -50,7 +70,8 @@ export function Navbar() {
   return (
     <>
       <nav className="navbar-root fixed top-0 left-0 right-0 z-40 border-b border-border h-16 px-4 flex items-center gap-4">
-        {/* Logo */}
+        {/* Logo + download */}
+        <div className="flex items-center gap-3 shrink-0">
         <Link
           to="/"
           className="flex items-center gap-2 no-underline shrink-0"
@@ -68,6 +89,22 @@ export function Navbar() {
             <polyline points="6 9 12 15 18 9" />
           </svg>
         </Link>
+          <motion.a
+            href="https://modrinth.com/mod/wynnextras"
+            target="_blank"
+            rel="noopener noreferrer"
+            animate={{ opacity: showNavDownload ? 1 : 0, y: showNavDownload ? 0 : 10, pointerEvents: showNavDownload ? 'auto' : 'none' }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-surface text-text-secondary text-xs font-medium no-underline hover:text-text-primary hover:border-glow-purple/40 hover:bg-surface-hover transition-colors duration-200"
+          >
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Download
+          </motion.a>
+        </div>
 
         {/* Nav pill */}
         <div className="hidden md:flex flex-1 justify-center min-w-0">

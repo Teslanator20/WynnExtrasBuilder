@@ -2,6 +2,9 @@
 // In production, requests go through /api/wynnextras Vercel serverless proxy
 const WYNNEXTRAS_BASE = import.meta.env.DEV ? '/wynnextras' : '/api/wynnextras'
 
+// Module-level cache — survives component mount/unmount, cleared only on hard refresh
+const cache = new Map<string, Promise<unknown>>()
+
 export interface Gambit {
   name: string
   description: string
@@ -26,24 +29,38 @@ export interface PlayerAspect {
 export type RaidType = 'NOTG' | 'NOL' | 'TCC' | 'TNA'
 export type LootrunType = 'SE' | 'SI' | 'MH' | 'CORK' | 'COTL'
 
-export async function fetchGambits(): Promise<Gambit[]> {
-  const res = await fetch(`${WYNNEXTRAS_BASE}/gambit`)
-  if (!res.ok) throw new Error(`Failed to fetch gambits: ${res.status}`)
-  const data = await res.json()
-  // API returns { gambits: [...] } wrapper
-  return Array.isArray(data) ? data : (data.gambits ?? [])
+export function fetchGambits(): Promise<Gambit[]> {
+  const key = 'gambits'
+  if (!cache.has(key)) {
+    cache.set(key, fetch(`${WYNNEXTRAS_BASE}/gambit`)
+      .then(res => { if (!res.ok) throw new Error(`Failed to fetch gambits: ${res.status}`); return res.json() })
+      .then(data => Array.isArray(data) ? data : (data.gambits ?? []))
+      .catch(err => { cache.delete(key); throw err })
+    )
+  }
+  return cache.get(key) as Promise<Gambit[]>
 }
 
-export async function fetchRaidPool(raidType: RaidType): Promise<{ aspects: RaidAspect[] }> {
-  const res = await fetch(`${WYNNEXTRAS_BASE}/raid/loot-pool?raidType=${raidType}`)
-  if (!res.ok) throw new Error(`Failed to fetch raid pool: ${res.status}`)
-  return res.json()
+export function fetchRaidPool(raidType: RaidType): Promise<{ aspects: RaidAspect[] }> {
+  const key = `raid-${raidType}`
+  if (!cache.has(key)) {
+    cache.set(key, fetch(`${WYNNEXTRAS_BASE}/raid/loot-pool?raidType=${raidType}`)
+      .then(res => { if (!res.ok) throw new Error(`Failed to fetch raid pool: ${res.status}`); return res.json() })
+      .catch(err => { cache.delete(key); throw err })
+    )
+  }
+  return cache.get(key) as Promise<{ aspects: RaidAspect[] }>
 }
 
-export async function fetchLootrunPool(lootrunType: LootrunType): Promise<{ items: LootrunItem[] }> {
-  const res = await fetch(`${WYNNEXTRAS_BASE}/lootrun/loot-pool?lootrunType=${lootrunType}`)
-  if (!res.ok) throw new Error(`Failed to fetch lootrun pool: ${res.status}`)
-  return res.json()
+export function fetchLootrunPool(lootrunType: LootrunType): Promise<{ items: LootrunItem[] }> {
+  const key = `lootrun-${lootrunType}`
+  if (!cache.has(key)) {
+    cache.set(key, fetch(`${WYNNEXTRAS_BASE}/lootrun/loot-pool?lootrunType=${lootrunType}`)
+      .then(res => { if (!res.ok) throw new Error(`Failed to fetch lootrun pool: ${res.status}`); return res.json() })
+      .catch(err => { cache.delete(key); throw err })
+    )
+  }
+  return cache.get(key) as Promise<{ items: LootrunItem[] }>
 }
 
 export async function fetchPlayerAspects(uuid: string): Promise<{ aspects: PlayerAspect[] }> {

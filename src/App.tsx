@@ -13,15 +13,18 @@ import { ProfilePage } from './components/profile/ProfilePage'
 import { LootPoolPage } from './components/lootpool/LootPoolPage'
 import { GambitsPage } from './components/gambits/GambitsPage'
 import { LibraryPage } from './components/library/LibraryPage'
+import { BrowsePage } from './components/library/BrowsePage'
 
 function App() {
   const setFromSession = useProfileStore((s) => s.setFromSession)
 
   useEffect(() => {
-    // Listen for all auth state changes (SIGNED_IN fires on OAuth redirect return)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log('[Auth] event:', event, 'userId:', session?.user?.id ?? null)
       if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
-        setFromSession(session)
+        setFromSession(session).then(() => {
+          console.log('[Auth] setFromSession done, isLoggedIn:', useProfileStore.getState().isLoggedIn)
+        })
       }
       if (event === 'SIGNED_OUT') {
         useProfileStore.setState({
@@ -31,8 +34,8 @@ function App() {
       }
     })
 
-    // Also call getSession in case the INITIAL_SESSION event already fired
     supabase.auth.getSession().then(({ data: { session } }) => {
+      console.log('[Auth] getSession userId:', session?.user?.id ?? null)
       if (session) setFromSession(session)
     })
 
@@ -44,6 +47,7 @@ function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/library" element={<LibraryPage />} />
+        <Route path="/browse" element={<BrowsePage />} />
         <Route path="/builder" element={<BuilderPage />} />
         <Route path="/builder/" element={<BuilderPage />} />
         <Route path="/crafter" element={<CraftingPage />} />

@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { GlassCard } from '../ui/GlassCard'
 import { Badge } from '../ui/Badge'
 import { fetchLootrunPool } from '../../api/wynnExtrasApi'
@@ -75,7 +74,7 @@ export function LootrunPoolView() {
 
       <p className="text-text-primary font-semibold text-sm mb-4">{activeLabel}</p>
 
-      {loading && (
+      {loading && items.length === 0 && (
         <div className="space-y-2">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="glass rounded-lg p-3.5 animate-pulse flex gap-3">
@@ -92,9 +91,8 @@ export function LootrunPoolView() {
         </GlassCard>
       )}
 
-      {!loading && !error && (
-        <AnimatePresence mode="popLayout">
-          <div className="space-y-2">
+      {items.length > 0 && !error && (
+        <div className="space-y-2" style={{ opacity: loading ? 0.5 : 1, transition: 'opacity 150ms' }}>
             {sorted.length === 0 && (
               <p className="text-text-muted text-sm text-center py-6">No items in this pool.</p>
             )}
@@ -102,21 +100,17 @@ export function LootrunPoolView() {
               const rarity = normalizeRarity(item.rarity)
               const rarityKey = rarity.toLowerCase() as 'mythic' | 'fabled' | 'legendary' | 'rare' | 'unique' | 'set' | 'normal'
               return (
-                <motion.div
+                <div
                   key={`${activeRegion}-${item.name}-${i}`}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2, delay: i * 0.025 }}
                   className="glass rounded-lg px-4 py-3 flex items-center gap-3"
                 >
                   <span className="text-text-primary text-sm flex-1">{item.name}</span>
                   {item.shiny && <span className="text-sm" title="Shiny">✨</span>}
                   <Badge variant={rarityKey} size="sm">{rarity}</Badge>
-                </motion.div>
+                </div>
               )
             })}
           </div>
-        </AnimatePresence>
       )}
     </div>
   )

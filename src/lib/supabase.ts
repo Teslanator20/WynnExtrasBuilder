@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { FavoritedBuild, FavoritedItem, FavoritedRecipe } from '../store/favoritesStore'
+import type { ClassType } from '../data/items'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -47,6 +48,10 @@ export async function fetchBuilds(userId: string): Promise<FavoritedBuild[]> {
     classType: r.class_type,
     level: r.level,
     savedAt: new Date(r.saved_at).getTime(),
+    tags: r.tags ?? [],
+    archetypes: r.archetypes ?? undefined,
+    description: r.description ?? undefined,
+    weaponName: r.weapon_name ?? undefined,
   }))
 }
 
@@ -60,6 +65,10 @@ export async function upsertBuild(userId: string, build: FavoritedBuild) {
       class_type: build.classType,
       level: build.level,
       saved_at: new Date(build.savedAt).toISOString(),
+      tags: build.tags ?? [],
+      archetypes: build.archetypes ?? null,
+      description: build.description ?? null,
+      weapon_name: build.weaponName ?? null,
     },
     { onConflict: 'id' },
   )
@@ -158,4 +167,101 @@ export async function fetchFavorites(userId: string) {
     fetchRecipes(userId),
   ])
   return { builds, items, recipes }
+}
+
+// --- Published Builds ---
+// Requires the following Supabase table:
+//
+// CREATE TABLE published_builds (
+//   id text PRIMARY KEY,
+//   author_id text,
+//   author_name text,
+//   name text NOT NULL,
+//   hash text NOT NULL,
+//   class_type text NOT NULL,
+//   level int DEFAULT 106,
+//   tags text[] DEFAULT '{}',
+//   description text DEFAULT '',
+//   archetype text,
+//   weapon_name text,
+//   upvotes int DEFAULT 0,
+//   published_at timestamptz DEFAULT now()
+// );
+// ALTER TABLE published_builds ENABLE ROW LEVEL SECURITY;
+// CREATE POLICY "Anyone can read" ON published_builds FOR SELECT USING (true);
+// CREATE POLICY "Authors can insert" ON published_builds FOR INSERT WITH CHECK (auth.uid()::text = author_id);
+// CREATE POLICY "Authors can delete" ON published_builds FOR DELETE USING (auth.uid()::text = author_id);
+
+export interface PublishedBuild {
+  id: string
+  authorId: string
+  authorName: string
+  name: string
+  hash: string
+  classType: ClassType
+  level: number
+  tags: string[]
+  description: string
+  archetypes?: string[]
+  weaponName?: string
+  upvotes: number
+  publishedAt: number
+}
+
+export async function fetchPublishedBuilds(filter?: { classType?: string }): Promise<PublishedBuild[]> {
+  let query = supabase
+    .from('published_builds')
+    .select('*')
+    .order('published_at', { ascending: false })
+    .limit(200)
+
+  if (filter?.classType) {
+    query = query.eq('class_type', filter.classType)
+  }
+
+  const { data } = await query
+  if (!data) return []
+
+  return data.map((r: Record<string, any>) => ({
+    id: r.id,
+    authorId: r.author_id ?? '',
+    authorName: r.author_name ?? 'Unknown',
+    name: r.name,
+    hash: r.hash,
+    classType: r.class_type as ClassType,
+    level: r.level ?? 106,
+    tags: r.tags ?? [],
+    description: r.description ?? '',
+    archetypes: r.archetypes ?? undefined,
+    weaponName: r.weapon_name ?? undefined,
+    upvotes: r.upvotes ?? 0,
+    publishedAt: new Date(r.published_at).getTime(),
+  }))
+}
+
+export async function publishBuild(
+  userId: string,
+  authorName: string,
+  build: Omit<PublishedBuild, 'id' | 'authorId' | 'upvotes' | 'publishedAt'>,
+): Promise<{ id: string } | null> {
+  const id = `${userId.slice(0, 8)}-${Date.now()}`
+  const { error } = await supabase.from('published_builds').insert({
+    id,
+    author_id: userId,
+    author_name: authorName,
+    name: build.name,
+    hash: build.hash,
+    class_type: build.classType,
+    level: build.level,
+    tags: build.tags,
+    description: build.description,
+    archetypes: build.archetypes ?? null,
+    weapon_name: build.weaponName ?? null,
+  })
+  if (error) return null
+  return { id }
+}
+
+export async function unpublishBuild(userId: string, buildId: string): Promise<void> {
+  await supabase.from('published_builds').delete().eq('id', buildId).eq('author_id', userId)
 }

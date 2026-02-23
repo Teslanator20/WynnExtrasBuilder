@@ -1,12 +1,47 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
+import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
 import { ClassIcon } from '../ui/ClassIcon'
 import { RARITY_COLORS } from '../../theme/colors'
 import type { ClassType } from '../../data/items'
+import { decodeWynnBuilderHash, extractWynnBuilderHash, decodeWPBHash, decodeWBAtreeBits } from '../../calc/encoding'
+import { publishBuild } from '../../lib/supabase'
+
+// ── Constants ────────────────────────────────────────────────────────────────
+
+export const PREDEFINED_TAGS = ['NOTG', 'NOL', 'TCC', 'TNA', 'RAIDS', 'LOOTRUN', 'WAR', 'LEVELING'] as const
+export type BuildTag = (typeof PREDEFINED_TAGS)[number]
+
+export const TAG_COLORS: Record<string, string> = {
+  NOTG:    '#FF8C00',
+  NOL:     '#AA44FF',
+  TCC:     '#FF4444',
+  TNA:     '#00CCFF',
+  RAIDS:   '#FFCC00',
+  LOOTRUN: '#44BB44',
+  WAR:     '#FF5533',
+  LEVELING:'#4488FF',
+}
+
+export const CLASS_ARCHETYPES: Record<string, string[]> = {
+  warrior:  ['Battle Monk', 'Fallen', 'Paladin'],
+  archer:   ['Boltslinger', 'Trapper', 'Sharpshooter'],
+  mage:     ['Riftwalker', 'Light Bender', 'Arcanist'],
+  assassin: ['Acrobat', 'Shadestepper', 'Trickster'],
+  shaman:   ['Summoner', 'Ritualist', 'Acolyte'],
+}
+
+export const ARCHETYPE_COLORS: Record<string, string> = {
+  Boltslinger: '#FFFF55', Sharpshooter: '#FF55FF', Trapper: '#00AA00',
+  'Battle Monk': '#FFFF55', Fallen: '#FF5555', Paladin: '#55FFFF',
+  Riftwalker: '#55FFFF', 'Light Bender': '#FFFFFF', Arcanist: '#AA00AA',
+  Shadestepper: '#AA0000', Trickster: '#FF55FF', Acrobat: '#FFFFFF',
+  Summoner: '#FFFFFF', Acolyte: '#55FFFF', Ritualist: '#FF55FF',
+}
 
 const CLASS_COLORS: Record<ClassType, string> = {
   warrior:  '#FF5555',
@@ -22,6 +57,8 @@ const SKILL_LABELS: Record<string, string> = {
   ALCHEMISM: 'Alchemism', SCRIBING: 'Scribing',
 }
 
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
 function timeAgo(ts: number): string {
   const d = Date.now() - ts
   if (d < 60_000) return 'just now'
@@ -29,6 +66,8 @@ function timeAgo(ts: number): string {
   if (d < 86_400_000) return `${Math.floor(d / 3_600_000)}h ago`
   return `${Math.floor(d / 86_400_000)}d ago`
 }
+
+// ── Icons ─────────────────────────────────────────────────────────────────────
 
 const TrashIcon = () => (
   <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
@@ -81,12 +120,31 @@ const ClipboardIcon = () => (
   </svg>
 )
 
-type Tab = 'builds' | 'items' | 'recipes'
+const GlobeIcon = () => (
+  <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="10"/>
+    <line x1="2" y1="12" x2="22" y2="12"/>
+    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+  </svg>
+)
+
+const TagIcon = () => (
+  <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+    <line x1="7" y1="7" x2="7.01" y2="7"/>
+  </svg>
+)
 
 const PencilIcon = () => (
   <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+  </svg>
+)
+
+const WrenchIcon = () => (
+  <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
   </svg>
 )
 
@@ -102,11 +160,32 @@ const CheckCircleIcon = ({ checked }: { checked: boolean }) => (
   </div>
 )
 
-const WrenchIcon = () => (
-  <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-  </svg>
-)
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function computeArchetypesFromNodeIds(
+  nodeIds: number[],
+  classType: string,
+  atreeData: Record<string, Array<{ id: number; archetype?: string }>>,
+  threshold = 4,
+): string[] {
+  const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
+  const nodes = atreeData[classKey]
+  if (!nodes) return []
+  const nodeMap = new Map<number, { archetype?: string }>()
+  for (const node of nodes) nodeMap.set(node.id, node)
+  const counts: Record<string, number> = {}
+  for (const id of nodeIds) {
+    const arch = nodeMap.get(id)?.archetype
+    if (arch) counts[arch] = (counts[arch] ?? 0) + 1
+  }
+  return Object.entries(counts).filter(([, c]) => c > threshold).map(([a]) => a)
+}
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+type Tab = 'builds' | 'items' | 'recipes'
+
+// ── Sub-components ────────────────────────────────────────────────────────────
 
 function RenameInput({ value, onChange, onCommit, onCancel, color }: {
   value: string; onChange: (v: string) => void
@@ -126,6 +205,36 @@ function RenameInput({ value, onChange, onCommit, onCancel, color }: {
   )
 }
 
+function TagChips({ tags, archetypes, classType }: { tags?: string[]; archetypes: string[]; classType: ClassType }) {
+  if (!tags?.length && !archetypes.length) return null
+  return (
+    <div className="flex flex-wrap gap-1 mt-1.5">
+      {archetypes.map(arch => {
+        const color = ARCHETYPE_COLORS[arch] ?? CLASS_COLORS[classType]
+        return (
+          <span
+            key={arch}
+            className="px-1.5 py-0.5 rounded-full text-[10px] font-medium border"
+            style={{ color, borderColor: `${color}44`, background: `${color}12` }}
+          >
+            {arch}
+          </span>
+        )
+      })}
+      {tags?.map(tag => (
+        <span
+          key={tag}
+          className="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
+          style={{ backgroundColor: `${TAG_COLORS[tag] ?? '#666'}22`, color: TAG_COLORS[tag] ?? '#AAA', border: `1px solid ${TAG_COLORS[tag] ?? '#666'}44` }}
+        >
+          {tag}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+// ── Main Component ────────────────────────────────────────────────────────────
 
 export function LibraryPage() {
   const [tab, setTab] = useState<Tab>('builds')
@@ -135,28 +244,105 @@ export function LibraryPage() {
   const [renameValue, setRenameValue] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [importError, setImportError] = useState<string | null>(null)
+
+  // Import/export menus
   const [showExportMenu, setShowExportMenu] = useState(false)
   const [showImportMenu, setShowImportMenu] = useState(false)
   const [showSelExportMenu, setShowSelExportMenu] = useState(false)
   const [exportCopied, setExportCopied] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const exportMenuRef = useRef<HTMLDivElement>(null)
   const importMenuRef = useRef<HTMLDivElement>(null)
   const selExportMenuRef = useRef<HTMLDivElement>(null)
+
+  // Import build
+  const importBuildRef = useRef<HTMLDivElement>(null)
+  const [showImportBuild, setShowImportBuild] = useState(false)
+  const [importBuildUrl, setImportBuildUrl] = useState('')
+  const [importBuildStatus, setImportBuildStatus] = useState<'idle' | 'success' | 'error'>('idle')
+
+  // Filters (builds tab)
+  const [filterClass, setFilterClass] = useState<ClassType | 'all'>('all')
+  const [filterTags, setFilterTags] = useState<Set<string>>(new Set())
+  const [filterArchetypes, setFilterArchetypes] = useState<Set<string>>(new Set())
+
+  // Tag editor
+  const [editingTagsBuildId, setEditingTagsBuildId] = useState<string | null>(null)
+
+  // Publish modal
+  const [publishBuildId, setPublishBuildId] = useState<string | null>(null)
+  const [publishName, setPublishName] = useState('')
+  const [publishDesc, setPublishDesc] = useState('')
+  const [publishTags, setPublishTags] = useState<string[]>([])
+  const [publishArchetypes, setPublishArchetypes] = useState<string[]>([])
+  const [publishing, setPublishing] = useState(false)
+  const [publishDone, setPublishDone] = useState(false)
+  const [publishError, setPublishError] = useState<string | null>(null)
+
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
 
+  // Store
   const builds   = useFavoritesStore((s) => s.builds)
   const items    = useFavoritesStore((s) => s.items)
   const recipes  = useFavoritesStore((s) => s.recipes)
-  const removeBuild  = useFavoritesStore((s) => s.removeBuild)
-  const removeItem   = useFavoritesStore((s) => s.removeItem)
-  const toggleRecipe = useFavoritesStore((s) => s.toggleRecipe)
-  const renameItem   = useFavoritesStore((s) => s.renameItem)
-  const renameBuild  = useFavoritesStore((s) => s.renameBuild)
-  const renameRecipe = useFavoritesStore((s) => s.renameRecipe)
-  const addBuild     = useFavoritesStore((s) => s.addBuild)
-  const userId = useProfileStore((s) => s.userId)
+  const removeBuild     = useFavoritesStore((s) => s.removeBuild)
+  const removeItem      = useFavoritesStore((s) => s.removeItem)
+  const toggleRecipe    = useFavoritesStore((s) => s.toggleRecipe)
+  const renameItem      = useFavoritesStore((s) => s.renameItem)
+  const renameBuild     = useFavoritesStore((s) => s.renameBuild)
+  const renameRecipe    = useFavoritesStore((s) => s.renameRecipe)
+  const addBuild        = useFavoritesStore((s) => s.addBuild)
+  const updateBuildMeta = useFavoritesStore((s) => s.updateBuildMeta)
+  const userId   = useProfileStore((s) => s.userId)
+  const username = useProfileStore((s) => s.username)
+  const getItemById = useDataStore((s) => s.getItemById)
+  const atreeData = useDataStore((s) => s.atreeData)
 
+  // Decode weapon names from build hashes (cached)
+  const buildWeaponNames = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const build of builds) {
+      if (build.weaponName) { map.set(build.id, build.weaponName); continue }
+      try {
+        if (build.hash.startsWith('WPB1:')) continue
+        const raw = build.hash.includes('#') ? build.hash.split('#').pop()! : build.hash
+        const r = decodeWynnBuilderHash(raw)
+        const wid = r?.itemIds[4]
+        if (wid !== null && wid !== undefined) {
+          const w = getItemById(wid)
+          if (w) map.set(build.id, w.displayName ?? w.name)
+        }
+      } catch {}
+    }
+    return map
+  }, [builds, getItemById])
+
+  // Auto-detect archetypes from ability tree (cached per build)
+  const buildAutoArchetypes = useMemo(() => {
+    const map = new Map<string, string[]>()
+    for (const build of builds) {
+      try {
+        let nodeIds: number[] = []
+        if (build.hash.startsWith('WPB1:')) {
+          const r = decodeWPBHash(build.hash)
+          nodeIds = r?.activeAbilityNodes ?? []
+        } else {
+          const raw = build.hash.includes('#') ? build.hash.split('#').pop()! : build.hash
+          const r = decodeWynnBuilderHash(raw)
+          if (r?.atreeBits) {
+            nodeIds = decodeWBAtreeBits(r.atreeBits, build.classType, atreeData)
+          }
+        }
+        if (nodeIds.length > 0) {
+          const archs = computeArchetypesFromNodeIds(nodeIds, build.classType, atreeData)
+          if (archs.length > 0) map.set(build.id, archs)
+        }
+      } catch {}
+    }
+    return map
+  }, [builds, atreeData])
+
+  // Click-outside for menus
   useEffect(() => {
     function handler(e: MouseEvent) {
       if (showExportMenu && exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node))
@@ -165,32 +351,131 @@ export function LibraryPage() {
         setShowImportMenu(false)
       if (showSelExportMenu && selExportMenuRef.current && !selExportMenuRef.current.contains(e.target as Node))
         setShowSelExportMenu(false)
+      if (showImportBuild && importBuildRef.current && !importBuildRef.current.contains(e.target as Node))
+        setShowImportBuild(false)
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
-  }, [showExportMenu, showImportMenu, showSelExportMenu])
+  }, [showExportMenu, showImportMenu, showSelExportMenu, showImportBuild])
+
+  // ── Functions ───────────────────────────────────────────────────────────────
+
+  function toggleFilterTag(tag: string) {
+    setFilterTags(prev => {
+      const next = new Set(prev)
+      if (next.has(tag)) next.delete(tag)
+      else next.add(tag)
+      return next
+    })
+  }
+
+  function toggleFilterArchetype(arch: string) {
+    setFilterArchetypes(prev => {
+      const next = new Set(prev)
+      if (next.has(arch)) next.delete(arch)
+      else next.add(arch)
+      return next
+    })
+  }
+
+  function resetFilters() {
+    setFilterClass('all')
+    setFilterTags(new Set())
+    setFilterArchetypes(new Set())
+  }
+
+  function handleImportBuild() {
+    const input = importBuildUrl.trim()
+    if (!input) return
+
+    const wpbHash = input.includes('#') ? input.split('#').pop()! : input
+    if (wpbHash.startsWith('WPB1:')) {
+      const r = decodeWPBHash(wpbHash)
+      if (r) {
+        addBuild({ hash: wpbHash, name: r.buildName, classType: r.classType, level: r.level }, userId)
+        setImportBuildStatus('success')
+        setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
+        return
+      }
+    }
+
+    const hash = extractWynnBuilderHash(input)
+    if (hash) {
+      const r = decodeWynnBuilderHash(hash)
+      if (r) {
+        let detectedClass: ClassType = 'warrior'
+        let buildName = 'Imported Build'
+        const weaponId = r.itemIds[4]
+        if (weaponId !== null) {
+          const weapon = getItemById(weaponId)
+          if (weapon?.classReq) detectedClass = weapon.classReq
+          if (weapon) buildName = weapon.displayName ?? weapon.name
+        }
+        addBuild({ hash, name: buildName, classType: detectedClass, level: r.level }, userId)
+        setImportBuildStatus('success')
+        setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
+        return
+      }
+    }
+
+    setImportBuildStatus('error')
+  }
+
+  function openPublish(build: { id: string; name: string; tags?: string[]; archetypes?: string[]; description?: string }) {
+    const effectiveArchs = build.archetypes ?? buildAutoArchetypes.get(build.id) ?? []
+    setPublishBuildId(build.id)
+    setPublishName(build.name)
+    setPublishTags(build.tags ?? [])
+    setPublishArchetypes(effectiveArchs)
+    setPublishDesc(build.description ?? '')
+    setPublishDone(false)
+    setPublishError(null)
+    setPublishing(false)
+  }
+
+  async function handlePublish() {
+    if (!userId) { setPublishError('Sign in to publish builds.'); return }
+    if (!publishBuildId) return
+    const build = builds.find(b => b.id === publishBuildId)
+    if (!build) return
+    setPublishing(true)
+    setPublishError(null)
+    const result = await publishBuild(userId, username ?? 'Anonymous', {
+      authorName: username ?? 'Anonymous',
+      name: publishName || build.name,
+      hash: build.hash,
+      classType: build.classType,
+      level: build.level,
+      tags: publishTags,
+      description: publishDesc,
+      archetypes: publishArchetypes.length ? publishArchetypes : undefined,
+      weaponName: buildWeaponNames.get(build.id),
+    })
+    if (result) {
+      setPublishDone(true)
+      setTimeout(() => { setPublishBuildId(null); setPublishDone(false); setPublishing(false) }, 2000)
+    } else {
+      setPublishError('Failed to publish. Make sure the database table exists.')
+      setPublishing(false)
+    }
+  }
 
   async function exportToClipboard(ids?: Set<string>) {
     const toExport = ids ? builds.filter(b => ids.has(b.id)) : builds
     const json = JSON.stringify({ version: 1, builds: toExport }, null, 2)
     try { await navigator.clipboard.writeText(json) } catch {
       const el = document.createElement('textarea')
-      el.value = json
-      document.body.appendChild(el)
-      el.select()
-      document.execCommand('copy')
-      document.body.removeChild(el)
+      el.value = json; document.body.appendChild(el); el.select()
+      document.execCommand('copy'); document.body.removeChild(el)
     }
     setExportCopied(true)
-    setShowExportMenu(false)
-    setShowSelExportMenu(false)
+    setShowExportMenu(false); setShowSelExportMenu(false)
     setTimeout(() => setExportCopied(false), 2000)
     clearSelection()
   }
 
   async function handleImportClipboard() {
-    setShowImportMenu(false)
-    setImportError(null)
+    setShowImportMenu(false); setImportError(null)
     try {
       const text = await navigator.clipboard.readText()
       const data = JSON.parse(text)
@@ -206,9 +491,7 @@ export function LibraryPage() {
         }
       }
       setImportError(imported > 0 ? null : 'No valid builds found in clipboard.')
-    } catch {
-      setImportError('Failed to read or parse clipboard.')
-    }
+    } catch { setImportError('Failed to read or parse clipboard.') }
   }
 
   function startRename(id: string, currentName: string) {
@@ -231,36 +514,25 @@ export function LibraryPage() {
     })
   }
 
-  function clearSelection() {
-    setSelectedIds(new Set())
-  }
+  function clearSelection() { setSelectedIds(new Set()) }
 
   function deselect(id: string) {
     setSelectedIds(prev => { const next = new Set(prev); next.delete(id); return next })
   }
 
   function switchTab(t: Tab) {
-    setTab(t)
-    setQuery('')
-    setSelectedIds(new Set())
+    setTab(t); setQuery(''); setSelectedIds(new Set())
   }
 
-  // ── Export library (all or selected) ──
   function exportBuilds(ids?: Set<string>) {
-    const toExport = ids
-      ? builds.filter(b => ids.has(b.id))
-      : builds
+    const toExport = ids ? builds.filter(b => ids.has(b.id)) : builds
     const blob = new Blob([JSON.stringify({ version: 1, builds: toExport }, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    a.href = url
-    a.download = `wynnpalace-builds-${Date.now()}.json`
-    a.click()
-    URL.revokeObjectURL(url)
-    clearSelection()
+    a.href = url; a.download = `wynnpalace-builds-${Date.now()}.json`; a.click()
+    URL.revokeObjectURL(url); clearSelection()
   }
 
-  // ── Import library ──
   function handleImportFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
@@ -268,10 +540,7 @@ export function LibraryPage() {
     reader.onload = (ev) => {
       try {
         const data = JSON.parse(ev.target?.result as string)
-        if (!data?.builds || !Array.isArray(data.builds)) {
-          setImportError('Invalid file format.')
-          return
-        }
+        if (!data?.builds || !Array.isArray(data.builds)) { setImportError('Invalid file format.'); return }
         let imported = 0
         for (const b of data.builds) {
           if (b.hash && b.name && b.classType) {
@@ -280,15 +549,12 @@ export function LibraryPage() {
           }
         }
         setImportError(imported > 0 ? null : 'No valid builds found in file.')
-      } catch {
-        setImportError('Failed to parse file.')
-      }
+      } catch { setImportError('Failed to parse file.') }
     }
     reader.readAsText(file)
     e.target.value = ''
   }
 
-  // ── Delete selected ──
   function deleteSelected() {
     if (tab === 'builds') {
       selectedIds.forEach(id => removeBuild(id, userId))
@@ -301,8 +567,36 @@ export function LibraryPage() {
     clearSelection()
   }
 
+  async function handleShare(hash: string, id: string) {
+    const url = `${window.location.origin}/builder#${hash}`
+    try { await navigator.clipboard.writeText(url) } catch {
+      const inp = document.createElement('input')
+      inp.value = url; document.body.appendChild(inp); inp.select()
+      document.execCommand('copy'); document.body.removeChild(inp)
+    }
+    setCopiedId(id)
+    setTimeout(() => setCopiedId(null), 2000)
+  }
+
+  // ── Filtered data ──────────────────────────────────────────────────────────
+
   const q = query.toLowerCase()
-  const filteredBuilds  = builds.filter((b) => b.name.toLowerCase().includes(q))
+
+  const filteredBuilds = useMemo(() => {
+    let result = builds
+    if (filterClass !== 'all') result = result.filter(b => b.classType === filterClass)
+    if (filterTags.size > 0) result = result.filter(b => (b.tags ?? []).some(t => filterTags.has(t)))
+    if (filterArchetypes.size > 0) result = result.filter(b => {
+      const effectiveArchs = b.archetypes ?? buildAutoArchetypes.get(b.id) ?? []
+      return effectiveArchs.some(a => filterArchetypes.has(a))
+    })
+    if (q) result = result.filter(b => {
+      const wName = buildWeaponNames.get(b.id) ?? ''
+      return b.name.toLowerCase().includes(q) || wName.toLowerCase().includes(q)
+    })
+    return result
+  }, [builds, filterClass, filterTags, filterArchetypes, q, buildWeaponNames, buildAutoArchetypes])
+
   const filteredItems   = items.filter((i) => (i.displayName ?? i.name).toLowerCase().includes(q))
   const filteredRecipes = recipes.filter(
     (r) => r.name.toLowerCase().includes(q) || (SKILL_LABELS[r.skill] ?? r.skill).toLowerCase().includes(q),
@@ -314,27 +608,17 @@ export function LibraryPage() {
     { key: 'recipes', label: 'Recipes', count: recipes.length },
   ]
 
-  async function handleShare(hash: string, id: string) {
-    const url = `${window.location.origin}/builder#${hash}`
-    try { await navigator.clipboard.writeText(url) } catch {
-      const inp = document.createElement('input')
-      inp.value = url
-      document.body.appendChild(inp)
-      inp.select()
-      document.execCommand('copy')
-      document.body.removeChild(inp)
-    }
-    setCopiedId(id)
-    setTimeout(() => setCopiedId(null), 2000)
-  }
-
   const selCount = selectedIds.size
+  const hasActiveFilters = filterClass !== 'all' || filterTags.size > 0 || filterArchetypes.size > 0
+
+  // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
+
       {/* Header */}
       <motion.div
-        className="mb-6 flex items-start justify-between gap-4"
+        className="mb-6 flex items-start justify-between gap-4 flex-wrap"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: 'easeOut' }}
@@ -343,11 +627,52 @@ export function LibraryPage() {
           <h1 className="text-2xl font-bold text-text-primary mb-1">Library</h1>
           <p className="text-sm text-text-muted">Your saved builds, items, and crafting recipes</p>
         </div>
-        {/* Import / Export Library */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
           <input ref={fileInputRef} type="file" accept=".json" className="hidden" onChange={handleImportFile} />
 
-          {/* Import dropdown */}
+          {/* Browse Builds */}
+          <button
+            onClick={() => navigate('/browse')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/25 transition-all cursor-pointer"
+          >
+            <GlobeIcon /> Browse Builds
+          </button>
+
+          {/* Import Build popover */}
+          <div ref={importBuildRef} className="relative">
+            <button
+              onClick={() => { setShowImportBuild(v => !v); setShowImportMenu(false); setShowExportMenu(false); setImportBuildStatus('idle') }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+            >
+              <WrenchIcon /> Import Build
+            </button>
+            {showImportBuild && (
+              <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl shadow-lg p-2.5 min-w-[272px]">
+                <p className="text-xs text-text-muted mb-1.5 px-0.5">Paste a WynnBuilder URL or hash</p>
+                <div className="flex gap-1.5">
+                  <input
+                    autoFocus
+                    type="text"
+                    value={importBuildUrl}
+                    onChange={e => { setImportBuildUrl(e.target.value); setImportBuildStatus('idle') }}
+                    onKeyDown={e => { if (e.key === 'Enter') handleImportBuild(); if (e.key === 'Escape') setShowImportBuild(false) }}
+                    placeholder="https://wynnbuilder.github.io/..."
+                    className="flex-1 rounded-lg text-xs text-text-primary bg-bg-base border border-border placeholder-text-dim outline-none focus:border-glow-purple/50 px-2 py-1.5"
+                  />
+                  <button
+                    onClick={handleImportBuild}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 transition-all cursor-pointer"
+                  >
+                    Save
+                  </button>
+                </div>
+                {importBuildStatus === 'success' && <p className="text-xs text-green-400 mt-1.5 px-0.5">Build saved to library!</p>}
+                {importBuildStatus === 'error' && <p className="text-xs text-red-400 mt-1.5 px-0.5">Invalid URL or hash. Try a WynnBuilder link.</p>}
+              </div>
+            )}
+          </div>
+
+          {/* Import Library dropdown */}
           <div ref={importMenuRef} className="relative">
             <button
               onClick={() => { setImportError(null); setShowImportMenu(v => !v); setShowExportMenu(false) }}
@@ -373,7 +698,7 @@ export function LibraryPage() {
             )}
           </div>
 
-          {/* Export dropdown */}
+          {/* Export Library dropdown */}
           <div ref={exportMenuRef} className="relative">
             <button
               onClick={() => { setShowExportMenu(v => !v); setShowImportMenu(false) }}
@@ -391,9 +716,7 @@ export function LibraryPage() {
                 </button>
                 <button
                   onClick={() => exportToClipboard()}
-                  className={`w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${
-                    exportCopied ? 'text-green-400' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'
-                  }`}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${exportCopied ? 'text-green-400' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
                 >
                   <ClipboardIcon /> {exportCopied ? 'Copied!' : 'Copy to Clipboard'}
                 </button>
@@ -411,7 +734,7 @@ export function LibraryPage() {
 
       {/* Tabs */}
       <motion.div
-        className="flex gap-1 bg-surface border border-border rounded-full p-1 w-fit mb-5"
+        className="flex gap-1 bg-surface border border-border rounded-full p-1 w-fit mb-4"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.1, ease: 'easeOut' }}
@@ -421,20 +744,99 @@ export function LibraryPage() {
             key={key}
             onClick={() => switchTab(key)}
             className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-medium transition-all cursor-pointer ${
-              tab === key
-                ? 'bg-glow-purple/20 text-glow-purple'
-                : 'text-text-muted hover:text-text-primary'
+              tab === key ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-muted hover:text-text-primary'
             }`}
           >
             {label}
-            <span className={`text-xs px-1.5 py-0.5 rounded-full ${
-              tab === key ? 'bg-glow-purple/20 text-glow-purple' : 'bg-surface-hover text-text-dim'
-            }`}>
+            <span className={`text-xs px-1.5 py-0.5 rounded-full ${tab === key ? 'bg-glow-purple/20 text-glow-purple' : 'bg-surface-hover text-text-dim'}`}>
               {count}
             </span>
           </button>
         ))}
       </motion.div>
+
+      {/* Build Filters (builds tab only) */}
+      <AnimatePresence>
+        {tab === 'builds' && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden mb-3"
+          >
+            <div className="flex flex-wrap gap-1.5 items-center pb-1">
+              {/* Class chips */}
+              {(['all', 'warrior', 'archer', 'mage', 'assassin', 'shaman'] as const).map(c => (
+                <button
+                  key={c}
+                  onClick={() => { setFilterClass(c); setFilterArchetypes(new Set()) }}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                    filterClass === c
+                      ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple'
+                      : 'bg-surface border-border text-text-muted hover:text-text-secondary hover:border-border/80'
+                  }`}
+                >
+                  {c !== 'all' && <ClassIcon classType={c} size={13} />}
+                  {c === 'all' ? 'All' : c[0].toUpperCase() + c.slice(1)}
+                </button>
+              ))}
+
+              <div className="w-px h-4 bg-border/60 mx-0.5" />
+
+              {/* Tag filter chips */}
+              {PREDEFINED_TAGS.map(tag => (
+                <button
+                  key={tag}
+                  onClick={() => toggleFilterTag(tag)}
+                  className="px-2 py-0.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer"
+                  style={
+                    filterTags.has(tag)
+                      ? { backgroundColor: TAG_COLORS[tag], borderColor: TAG_COLORS[tag], color: 'white', boxShadow: `0 0 8px ${TAG_COLORS[tag]}55` }
+                      : { borderColor: `${TAG_COLORS[tag]}55`, color: TAG_COLORS[tag], background: `${TAG_COLORS[tag]}12` }
+                  }
+                >
+                  {tag}
+                </button>
+              ))}
+
+              {/* Archetype chips (only when class is selected) */}
+              {filterClass !== 'all' && CLASS_ARCHETYPES[filterClass] && (
+                <>
+                  <div className="w-px h-4 bg-border/60 mx-0.5" />
+                  {CLASS_ARCHETYPES[filterClass].map(arch => {
+                    const color = ARCHETYPE_COLORS[arch]
+                    const active = filterArchetypes.has(arch)
+                    return (
+                      <button
+                        key={arch}
+                        onClick={() => toggleFilterArchetype(arch)}
+                        className="px-2.5 py-0.5 rounded-full text-xs border transition-all cursor-pointer"
+                        style={active
+                          ? { backgroundColor: `${color}33`, borderColor: `${color}77`, color }
+                          : { borderColor: `${color}33`, color: `${color}99`, background: 'transparent' }
+                        }
+                      >
+                        {arch}
+                      </button>
+                    )
+                  })}
+                </>
+              )}
+
+              {/* Reset */}
+              {hasActiveFilters && (
+                <button
+                  onClick={resetFilters}
+                  className="px-2 py-0.5 rounded-full text-[11px] text-text-dim border border-border/50 hover:border-border hover:text-text-muted cursor-pointer transition-all"
+                >
+                  × Clear
+                </button>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Filter + Selection bar */}
       <motion.div
@@ -450,12 +852,11 @@ export function LibraryPage() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Filter ${tab}…`}
+            placeholder={tab === 'builds' ? 'Filter by name or weapon…' : `Filter ${tab}…`}
             className="w-full bg-surface border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
           />
         </div>
 
-        {/* Selection action bar */}
         <AnimatePresence>
           {selCount > 0 && (
             <motion.div
@@ -465,9 +866,7 @@ export function LibraryPage() {
               transition={{ duration: 0.18 }}
               className="flex items-center gap-2 px-3 py-2 rounded-xl bg-glow-purple/10 border border-glow-purple/20"
             >
-              <span className="text-xs text-glow-purple font-medium flex-1">
-                {selCount} selected
-              </span>
+              <span className="text-xs text-glow-purple font-medium flex-1">{selCount} selected</span>
               {tab === 'builds' && (
                 <div ref={selExportMenuRef} className="relative">
                   <button
@@ -486,9 +885,7 @@ export function LibraryPage() {
                       </button>
                       <button
                         onClick={() => exportToClipboard(selectedIds)}
-                        className={`w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${
-                          exportCopied ? 'text-green-400' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'
-                        }`}
+                        className={`w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${exportCopied ? 'text-green-400' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
                       >
                         <ClipboardIcon /> {exportCopied ? 'Copied!' : 'Copy to Clipboard'}
                       </button>
@@ -519,7 +916,7 @@ export function LibraryPage() {
           {filteredBuilds.length === 0 && (
             <EmptyState
               empty={builds.length === 0}
-              emptyMsg='No saved builds yet. Click the star in the builder to save a build.'
+              emptyMsg="No saved builds yet. Click the star in the builder to save a build."
               filteredMsg="No builds match your filter."
             />
           )}
@@ -528,74 +925,179 @@ export function LibraryPage() {
             const copied = copiedId === build.id
             const isRenaming = renamingId === build.id
             const isSelected = selectedIds.has(build.id)
+            const weaponName = buildWeaponNames.get(build.id)
+            const isEditingTags = editingTagsBuildId === build.id
             return (
               <motion.div
                 key={build.id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
+                transition={{ duration: 0.35, delay: 0.24 + i * 0.05, ease: 'easeOut' }}
               >
-              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
-                <div
-                  className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors"
-                  onClick={() => !isRenaming && navigate(`/builder#${build.hash}`)}
-                >
-                  <button
-                    onClick={e => { e.stopPropagation(); toggleSelect(build.id) }}
-                    className="cursor-pointer"
-                    title="Select"
-                  >
-                    <CheckCircleIcon checked={isSelected} />
-                  </button>
+                <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
+                  {/* Navigation row */}
                   <div
-                    className="w-12 h-12 rounded-lg flex items-center justify-center shrink-0"
-                    style={{ background: `${cc}18`, color: cc, border: `1px solid ${cc}33` }}
+                    className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors"
+                    onClick={() => !isRenaming && navigate(`/builder#${build.hash}`)}
                   >
-                    <ClassIcon classType={build.classType} size={42} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    {isRenaming ? (
-                      <RenameInput
-                        value={renameValue}
-                        onChange={setRenameValue}
-                        onCommit={() => commitRename((name) => renameBuild(build.id, name, userId))}
-                        onCancel={() => setRenamingId(null)}
-                      />
-                    ) : (
-                      <div className="text-sm font-semibold text-text-primary truncate">{build.name}</div>
-                    )}
-                    <div className="text-xs text-text-muted mt-0.5">
-                      Lv.&nbsp;{build.level} · {build.classType.charAt(0).toUpperCase() + build.classType.slice(1)} · {timeAgo(build.savedAt)}
+                    <button
+                      onClick={e => { e.stopPropagation(); toggleSelect(build.id) }}
+                      className="cursor-pointer shrink-0"
+                      title="Select"
+                    >
+                      <CheckCircleIcon checked={isSelected} />
+                    </button>
+                    <div
+                      className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0"
+                      style={{ background: `${cc}18`, color: cc, border: `1px solid ${cc}33` }}
+                    >
+                      <ClassIcon classType={build.classType} size={38} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      {isRenaming ? (
+                        <RenameInput
+                          value={renameValue}
+                          onChange={setRenameValue}
+                          onCommit={() => commitRename((name) => renameBuild(build.id, name, userId))}
+                          onCancel={() => setRenamingId(null)}
+                        />
+                      ) : (
+                        <div className="text-sm font-semibold text-text-primary truncate">{build.name}</div>
+                      )}
+                      <div className="text-xs text-text-muted mt-0.5">
+                        Lv.&nbsp;{build.level}
+                        {' · '}{build.classType[0].toUpperCase() + build.classType.slice(1)}
+                        {weaponName && <>{' · '}<span className="text-text-secondary">{weaponName}</span></>}
+                        {' · '}{timeAgo(build.savedAt)}
+                      </div>
+                      <TagChips tags={build.tags} archetypes={build.archetypes ?? buildAutoArchetypes.get(build.id) ?? []} classType={build.classType} />
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                      <button
+                        onClick={() => handleShare(build.hash, build.id)}
+                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                          copied
+                            ? 'bg-green-500/15 text-green-400 border-green-500/25'
+                            : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'
+                        }`}
+                        title="Copy share link"
+                      >
+                        {copied
+                          ? <><svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Copied</>
+                          : <><ShareIcon />Share</>}
+                      </button>
+                      <button
+                        onClick={() => setEditingTagsBuildId(isEditingTags ? null : build.id)}
+                        className={`p-1.5 transition-colors cursor-pointer rounded-lg ${isEditingTags ? 'text-glow-purple bg-glow-purple/10' : 'text-text-muted hover:text-glow-purple hover:bg-glow-purple/10'}`}
+                        title="Edit tags & archetype"
+                      >
+                        <TagIcon />
+                      </button>
+                      <button
+                        onClick={() => startRename(build.id, build.name)}
+                        className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                        title="Rename"
+                      >
+                        <PencilIcon />
+                      </button>
+                      <button
+                        onClick={() => openPublish(build)}
+                        className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                        title="Publish build"
+                      >
+                        <GlobeIcon />
+                      </button>
+                      <button
+                        onClick={() => { removeBuild(build.id, userId); deselect(build.id) }}
+                        className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
+                      >
+                        <TrashIcon />
+                      </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
-                    <button
-                      onClick={() => handleShare(build.hash, build.id)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
-                        copied
-                          ? 'bg-green-500/15 text-green-400 border-green-500/25'
-                          : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'
-                      }`}
-                      title="Copy share link"
-                    >
-                      {copied ? (<><svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Copied</>) : (<><ShareIcon />Share</>)}
-                    </button>
-                    <button
-                      onClick={() => startRename(build.id, build.name)}
-                      className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
-                      title="Rename"
-                    >
-                      <PencilIcon />
-                    </button>
-                    <button
-                      onClick={() => { removeBuild(build.id, userId); deselect(build.id) }}
-                      className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
-                    >
-                      <TrashIcon />
-                    </button>
-                  </div>
-                </div>
-              </GlassCard>
+
+                  {/* Tag editor panel */}
+                  <AnimatePresence>
+                    {isEditingTags && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.15 }}
+                        className="overflow-hidden"
+                        onClick={e => e.stopPropagation()}
+                      >
+                        <div className="mt-2 pt-2 border-t border-border/50 space-y-2.5">
+                          <div>
+                            <span className="text-[10px] text-text-dim uppercase tracking-wider block mb-1.5">Tags</span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {PREDEFINED_TAGS.map(tag => {
+                                const active = build.tags?.includes(tag)
+                                return (
+                                  <button
+                                    key={tag}
+                                    onClick={() => {
+                                      const curr = build.tags ?? []
+                                      updateBuildMeta(build.id, { tags: active ? curr.filter(t => t !== tag) : [...curr, tag] }, userId)
+                                    }}
+                                    className="px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-all"
+                                    style={
+                                      active
+                                        ? { backgroundColor: TAG_COLORS[tag], borderColor: TAG_COLORS[tag], color: 'white' }
+                                        : { borderColor: `${TAG_COLORS[tag]}55`, color: TAG_COLORS[tag], background: `${TAG_COLORS[tag]}12` }
+                                    }
+                                  >
+                                    {tag}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </div>
+                          {CLASS_ARCHETYPES[build.classType]?.length > 0 && (() => {
+                            const autoArchs = buildAutoArchetypes.get(build.id) ?? []
+                            const hasExplicit = (build.archetypes?.length ?? 0) > 0
+                            const effectiveArchs = hasExplicit ? (build.archetypes ?? []) : autoArchs
+                            return (
+                              <div>
+                                <span className="text-[10px] text-text-dim uppercase tracking-wider block mb-1.5">
+                                  Archetypes
+                                  {autoArchs.length > 0 && !hasExplicit && (
+                                    <span className="ml-1 text-glow-purple/50 normal-case font-normal">(auto-detected)</span>
+                                  )}
+                                </span>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {CLASS_ARCHETYPES[build.classType].map(arch => {
+                                    const isActive = effectiveArchs.includes(arch)
+                                    const isAutoOnly = !hasExplicit && autoArchs.includes(arch)
+                                    const color = ARCHETYPE_COLORS[arch] ?? '#B026FF'
+                                    return (
+                                      <button
+                                        key={arch}
+                                        onClick={() => {
+                                          const base = hasExplicit ? (build.archetypes ?? []) : [...autoArchs]
+                                          updateBuildMeta(build.id, {
+                                            archetypes: isActive ? base.filter(a => a !== arch) : [...base, arch]
+                                          }, userId)
+                                        }}
+                                        className="px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all"
+                                        style={isActive
+                                          ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color, borderStyle: isAutoOnly ? 'dashed' : 'solid' }
+                                          : { borderColor: 'rgba(100,100,100,0.3)', color: '#777', background: 'transparent', borderStyle: 'solid' }
+                                        }
+                                      >
+                                        {arch}
+                                      </button>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                            )
+                          })()}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </GlassCard>
               </motion.div>
             )
           })}
@@ -625,62 +1127,58 @@ export function LibraryPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.24 + i * 0.05, ease: 'easeOut' }}
               >
-              <GlassCard padding="sm" style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
-                <div
-                  className="flex items-center gap-3 rounded-lg transition-colors"
-                  style={{ borderLeft: `3px solid ${color}`, paddingLeft: '10px' }}
-                >
-                  <button
-                    onClick={() => toggleSelect(item.name)}
-                    className="cursor-pointer"
-                    title="Select"
+                <GlassCard padding="sm" style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
+                  <div
+                    className="flex items-center gap-3 rounded-lg transition-colors"
+                    style={{ borderLeft: `3px solid ${color}`, paddingLeft: '10px' }}
                   >
-                    <CheckCircleIcon checked={isSelected} />
-                  </button>
-                  <div className="flex-1 min-w-0">
-                    {isRenaming ? (
-                      <RenameInput
-                        value={renameValue}
-                        onChange={setRenameValue}
-                        onCommit={() => commitRename((name) => renameItem(item.name, name, userId))}
-                        onCancel={() => setRenamingId(null)}
-                        color={color}
-                      />
-                    ) : (
-                      <div className="text-sm font-medium truncate" style={{ color }}>
-                        {item.displayName ?? item.name}
+                    <button onClick={() => toggleSelect(item.name)} className="cursor-pointer" title="Select">
+                      <CheckCircleIcon checked={isSelected} />
+                    </button>
+                    <div className="flex-1 min-w-0">
+                      {isRenaming ? (
+                        <RenameInput
+                          value={renameValue}
+                          onChange={setRenameValue}
+                          onCommit={() => commitRename((name) => renameItem(item.name, name, userId))}
+                          onCancel={() => setRenamingId(null)}
+                          color={color}
+                        />
+                      ) : (
+                        <div className="text-sm font-medium truncate" style={{ color }}>
+                          {item.displayName ?? item.name}
+                        </div>
+                      )}
+                      <div className="text-xs text-text-muted capitalize mt-0.5">
+                        {item.type.replace(/_/g, ' ')} · Lv.&nbsp;{item.level} · {timeAgo(item.savedAt)}
                       </div>
-                    )}
-                    <div className="text-xs text-text-muted capitalize mt-0.5">
-                      {item.type.replace(/_/g, ' ')} · Lv.&nbsp;{item.level} · {timeAgo(item.savedAt)}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                      {item.crHash && (
+                        <button
+                          onClick={() => navigate(`/crafter?import=${encodeURIComponent(item.crHash!)}`)}
+                          className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                          title="Show recipe"
+                        >
+                          <WrenchIcon />
+                        </button>
+                      )}
+                      <button
+                        onClick={() => startRename(item.name, item.displayName ?? item.name)}
+                        className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                        title="Rename"
+                      >
+                        <PencilIcon />
+                      </button>
+                      <button
+                        onClick={() => { removeItem(item.name, userId); deselect(item.name) }}
+                        className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
+                      >
+                        <TrashIcon />
+                      </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
-                    {item.crHash && (
-                      <button
-                        onClick={() => navigate(`/crafter?import=${encodeURIComponent(item.crHash!)}`)}
-                        className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
-                        title="Show recipe"
-                      >
-                        <WrenchIcon />
-                      </button>
-                    )}
-                    <button
-                      onClick={() => startRename(item.name, item.displayName ?? item.name)}
-                      className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
-                      title="Rename"
-                    >
-                      <PencilIcon />
-                    </button>
-                    <button
-                      onClick={() => { removeItem(item.name, userId); deselect(item.name) }}
-                      className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
-                    >
-                      <TrashIcon />
-                    </button>
-                  </div>
-                </div>
-              </GlassCard>
+                </GlassCard>
               </motion.div>
             )
           })}
@@ -708,64 +1206,193 @@ export function LibraryPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
               >
-              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
-                <div
-                  className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors"
-                  onClick={() => !isRenaming && recipe.crHash && navigate(`/crafter?import=${encodeURIComponent(recipe.crHash)}`)}
-                >
-                  <button
-                    onClick={e => { e.stopPropagation(); toggleSelect(key) }}
-                    className="cursor-pointer"
-                    title="Select"
+                <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
+                  <div
+                    className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors"
+                    onClick={() => !isRenaming && recipe.crHash && navigate(`/crafter?import=${encodeURIComponent(recipe.crHash)}`)}
                   >
-                    <CheckCircleIcon checked={isSelected} />
-                  </button>
-                  <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
-                    <CraftingIcon />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    {isRenaming ? (
-                      <RenameInput
-                        value={renameValue}
-                        onChange={setRenameValue}
-                        onCommit={() => commitRename((name) => renameRecipe(recipe.crHash, name, userId))}
-                        onCancel={() => setRenamingId(null)}
-                      />
-                    ) : (
-                      <div className="text-sm font-semibold text-text-primary truncate">
-                        {recipe.name}
-                        {recipe.skill && (
-                          <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-surface-hover text-text-muted font-normal">
-                            {SKILL_LABELS[recipe.skill] ?? recipe.skill}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <div className="text-xs text-text-muted mt-0.5">{timeAgo(recipe.savedAt)}</div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
-                    {/* View button removed — row click navigates */}
                     <button
-                      onClick={() => startRename(key, recipe.name)}
-                      className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
-                      title="Rename"
+                      onClick={e => { e.stopPropagation(); toggleSelect(key) }}
+                      className="cursor-pointer" title="Select"
                     >
-                      <PencilIcon />
+                      <CheckCircleIcon checked={isSelected} />
                     </button>
-                    <button
-                      onClick={() => { toggleRecipe(recipe, userId); deselect(key) }}
-                      className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
-                    >
-                      <TrashIcon />
-                    </button>
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
+                      <CraftingIcon />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      {isRenaming ? (
+                        <RenameInput
+                          value={renameValue}
+                          onChange={setRenameValue}
+                          onCommit={() => commitRename((name) => renameRecipe(recipe.crHash, name, userId))}
+                          onCancel={() => setRenamingId(null)}
+                        />
+                      ) : (
+                        <div className="text-sm font-semibold text-text-primary truncate">
+                          {recipe.name}
+                          {recipe.skill && (
+                            <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-surface-hover text-text-muted font-normal">
+                              {SKILL_LABELS[recipe.skill] ?? recipe.skill}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div className="text-xs text-text-muted mt-0.5">{timeAgo(recipe.savedAt)}</div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
+                      <button
+                        onClick={() => startRename(key, recipe.name)}
+                        className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                        title="Rename"
+                      >
+                        <PencilIcon />
+                      </button>
+                      <button
+                        onClick={() => { toggleRecipe(recipe, userId); deselect(key) }}
+                        className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
+                      >
+                        <TrashIcon />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </GlassCard>
+                </GlassCard>
               </motion.div>
             )
           })}
         </div>
       )}
+
+      {/* ── Publish Modal ── */}
+      <AnimatePresence>
+        {publishBuildId !== null && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-bg-base/80 backdrop-blur-sm p-4"
+            onClick={() => setPublishBuildId(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 12 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 12 }}
+              transition={{ duration: 0.2 }}
+              className="glass-strong rounded-2xl w-full max-w-md p-6 space-y-4"
+              style={{ boxShadow: 'var(--shadow-glow-md)' }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold text-text-primary flex items-center gap-2">
+                  <GlobeIcon /> Publish Build
+                </h3>
+                <button onClick={() => setPublishBuildId(null)} className="text-text-muted hover:text-text-primary transition-colors cursor-pointer text-lg leading-none">×</button>
+              </div>
+
+              {/* Name */}
+              <div>
+                <label className="text-xs text-text-muted block mb-1">Name</label>
+                <input
+                  value={publishName}
+                  onChange={e => setPublishName(e.target.value)}
+                  className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-sm text-text-primary outline-none focus:border-glow-purple/50 transition-colors"
+                />
+              </div>
+
+              {/* Tags */}
+              <div>
+                <label className="text-xs text-text-muted block mb-1.5">Tags</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {PREDEFINED_TAGS.map(tag => {
+                    const active = publishTags.includes(tag)
+                    return (
+                      <button
+                        key={tag}
+                        onClick={() => setPublishTags(prev => active ? prev.filter(t => t !== tag) : [...prev, tag])}
+                        className="px-2.5 py-1 rounded-full text-xs font-bold border cursor-pointer transition-all"
+                        style={
+                          active
+                            ? { backgroundColor: TAG_COLORS[tag], borderColor: TAG_COLORS[tag], color: 'white', boxShadow: `0 0 8px ${TAG_COLORS[tag]}44` }
+                            : { borderColor: `${TAG_COLORS[tag]}55`, color: TAG_COLORS[tag], background: `${TAG_COLORS[tag]}12` }
+                        }
+                      >
+                        {tag}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Archetypes */}
+              {(() => {
+                const build = builds.find(b => b.id === publishBuildId)
+                const archs = build ? (CLASS_ARCHETYPES[build.classType] ?? []) : []
+                if (!archs.length) return null
+                return (
+                  <div>
+                    <label className="text-xs text-text-muted block mb-1.5">Archetypes</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {archs.map(arch => {
+                        const active = publishArchetypes.includes(arch)
+                        const color = ARCHETYPE_COLORS[arch] ?? '#B026FF'
+                        return (
+                          <button
+                            key={arch}
+                            onClick={() => setPublishArchetypes(prev => active ? prev.filter(a => a !== arch) : [...prev, arch])}
+                            className="px-2.5 py-1 rounded-full text-xs border cursor-pointer transition-all"
+                            style={active
+                              ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color }
+                              : { borderColor: 'rgba(100,100,100,0.3)', color: '#888', background: 'transparent' }
+                            }
+                          >
+                            {arch}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })()}
+
+              {/* Description */}
+              <div>
+                <label className="text-xs text-text-muted block mb-1">Description</label>
+                <textarea
+                  value={publishDesc}
+                  onChange={e => setPublishDesc(e.target.value)}
+                  rows={3}
+                  placeholder="Describe your build — playstyle, gear choices, tips..."
+                  className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors resize-none"
+                />
+              </div>
+
+              {publishError && <p className="text-xs text-red-400">{publishError}</p>}
+
+              <div className="flex gap-2 justify-end pt-1">
+                <button
+                  onClick={() => setPublishBuildId(null)}
+                  className="px-4 py-2 rounded-full text-sm text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handlePublish}
+                  disabled={publishing || publishDone}
+                  className={`px-5 py-2 rounded-full text-sm font-medium border transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                    publishDone
+                      ? 'bg-green-500/20 text-green-400 border-green-500/30'
+                      : 'bg-glow-purple/20 border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30'
+                  }`}
+                >
+                  {publishDone ? '✓ Published!' : publishing ? 'Publishing...' : 'Publish'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
     </div>
   )
 }
@@ -773,9 +1400,7 @@ export function LibraryPage() {
 function EmptyState({ empty, emptyMsg, filteredMsg }: { empty: boolean; emptyMsg: string; filteredMsg: string }) {
   return (
     <div className="text-center py-16 text-text-muted text-sm">
-      <div className="flex justify-center mb-3">
-        <EmptyFolderIcon />
-      </div>
+      <div className="flex justify-center mb-3"><EmptyFolderIcon /></div>
       {empty ? emptyMsg : filteredMsg}
     </div>
   )

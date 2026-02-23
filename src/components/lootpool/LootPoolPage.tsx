@@ -167,20 +167,15 @@ export function LootPoolPage() {
         ))}
       </motion.div>
 
-      {/* Content */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.24 }}
-      >
-        <GlassCard>
-          {view === 'raids' ? (
-            <RaidPoolView playerAspects={playerAspects} />
-          ) : (
-            <LootrunPoolView />
-          )}
-        </GlassCard>
-      </motion.div>
+      {/* Content — both always mounted so state/data survives tab switches */}
+      <GlassCard>
+        <div style={{ display: view === 'raids' ? 'block' : 'none' }}>
+          <RaidPoolView playerAspects={playerAspects} />
+        </div>
+        <div style={{ display: view === 'lootruns' ? 'block' : 'none' }}>
+          <LootrunPoolView />
+        </div>
+      </GlassCard>
     </div>
   )
 }
