@@ -8,7 +8,7 @@ import { useProfileStore } from '../../store/profileStore'
 import {
   encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash,
   decodeWPBHash, extractWynnBuilderHash, decodeWynnBuilderHash,
-  decodeWBAtreeBits,
+  decodeWBAtreeBits, decodeCraftedWBHash,
 } from '../../calc/encoding'
 import type { WPBDecodeResult } from '../../calc/encoding'
 import { reconstructCraftedItem } from '../../calc/crafting'
@@ -305,12 +305,46 @@ export function BuildShareBar() {
     }))
   }
 
+  // Map crafted item type → equipment slot (ring fills ring1 first, then ring2)
+  function crafterTypeToSlot(type: string): EquipmentSlot | null {
+    switch (type) {
+      case 'helmet':    return 'helmet'
+      case 'chestplate': return 'chestplate'
+      case 'leggings':  return 'leggings'
+      case 'boots':     return 'boots'
+      case 'spear': case 'bow': case 'wand': case 'dagger': case 'relik': return 'weapon'
+      case 'ring':      return !equipment.ring1 ? 'ring1' : 'ring2'
+      case 'bracelet':  return 'bracelet'
+      case 'necklace':  return 'necklace'
+      default:          return null
+    }
+  }
+
   // Shared import logic — returns true if successfully imported
   function doImport(input: string): boolean {
     if (!input) return false
     if (input.startsWith('WPB1:')) {
       const wpbResult = decodeWPBHash(input)
       if (wpbResult) { applyWPBResult(wpbResult); return true }
+    }
+    // WynnBuilder crafter URL (wynnbuilder.github.io/crafter/#HASH) or bare CR- hash
+    const crafterUrlMatch = input.match(/crafter\/#([A-Za-z0-9+\-]+)/)
+    const crafterHash = crafterUrlMatch?.[1] ?? (input.startsWith('CR-') ? input : null)
+    if (crafterHash) {
+      const { recipes, ingredients } = useDataStore.getState()
+      const src = decodeCraftedWBHash(crafterHash)
+      if (src) {
+        const item = reconstructCraftedItem(src, recipes, ingredients)
+        if (item) {
+          saveCraftedItem(item)
+          const slot = crafterTypeToSlot(item.type)
+          if (slot) {
+            setEquipment(slot, item)
+            setCraftedSource(slot, src)
+          }
+          return true
+        }
+      }
     }
     const hash = extractWynnBuilderHash(input)
     if (hash) {
