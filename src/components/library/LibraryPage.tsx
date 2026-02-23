@@ -223,6 +223,10 @@ export function LibraryPage() {
     setSelectedIds(new Set())
   }
 
+  function deselect(id: string) {
+    setSelectedIds(prev => { const next = new Set(prev); next.delete(id); return next })
+  }
+
   function switchTab(t: Tab) {
     setTab(t)
     setQuery('')
@@ -550,7 +554,7 @@ export function LibraryPage() {
                       onClick={() => navigate(`/builder#${build.hash}`)}
                       className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer"
                     >
-                      Load
+                      View
                     </button>
                     <button
                       onClick={() => handleShare(build.hash, build.id)}
@@ -571,7 +575,7 @@ export function LibraryPage() {
                       <PencilIcon />
                     </button>
                     <button
-                      onClick={() => removeBuild(build.id)}
+                      onClick={() => { removeBuild(build.id); deselect(build.id) }}
                       className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
                     >
                       <TrashIcon />
@@ -650,7 +654,7 @@ export function LibraryPage() {
                       <PencilIcon />
                     </button>
                     <button
-                      onClick={() => removeItem(item.name)}
+                      onClick={() => { removeItem(item.name); deselect(item.name) }}
                       className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
                     >
                       <TrashIcon />
@@ -719,7 +723,7 @@ export function LibraryPage() {
                         onClick={() => navigate(`/crafter?import=${encodeURIComponent(recipe.crHash)}`)}
                         className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer"
                       >
-                        Load
+                        View
                       </button>
                     )}
                     <button
@@ -730,7 +734,7 @@ export function LibraryPage() {
                       <PencilIcon />
                     </button>
                     <button
-                      onClick={() => toggleRecipe(recipe)}
+                      onClick={() => { toggleRecipe(recipe); deselect(key) }}
                       className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
                     >
                       <TrashIcon />
