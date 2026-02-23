@@ -1,6 +1,6 @@
-// In dev, route through Vite proxy to avoid CORS (/wynnextras → https://wynnextras.com)
-// In production, direct requests require CORS headers on the wynnextras server
-const WYNNEXTRAS_BASE = import.meta.env.DEV ? '/wynnextras' : 'https://wynnextras.com'
+// In dev, Vite proxies /wynnextras → https://wynnextras.com (vite.config.ts)
+// In production, requests go through /api/wynnextras Vercel serverless proxy
+const WYNNEXTRAS_BASE = import.meta.env.DEV ? '/wynnextras' : '/api/wynnextras'
 
 export interface Gambit {
   name: string

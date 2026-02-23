@@ -403,7 +403,7 @@ const FEATURE_SECTIONS = [
     title: 'Track Every Weekly Lootpool.',
     subtitle:
       'Monitor this week\'s raid aspect pools, loot run item pools, and daily gambit status from one interface. Link your account for personalized aspect scoring and tier progress — synced with WynnExtras\'s raid tracker.',
-    ctaText: 'View Systems',
+    ctaText: 'View Lootpools',
     ctaLink: '/lootpool',
     reverse: true,
     mockup: <LootPoolMockup />,

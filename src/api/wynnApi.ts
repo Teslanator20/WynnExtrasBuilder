@@ -1,4 +1,4 @@
-const WYNN_BASE = import.meta.env.DEV ? '/wynncraft/v3' : 'https://api.wynncraft.com/v3'
+const WYNN_BASE = import.meta.env.DEV ? '/wynncraft/v3' : '/api/wynncraft/v3'
 
 export interface WynnGuild {
   name: string
