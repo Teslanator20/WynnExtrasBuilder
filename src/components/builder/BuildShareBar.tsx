@@ -208,6 +208,7 @@ export function BuildShareBar() {
       const craftedItem = result.craftedItems[i]
       const itemId = result.itemIds[i]
       if (craftedItem) {
+        saveCraftedItem(craftedItem)
         setEquipment(slot, craftedItem)
         if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i])
       } else if (itemId !== null) {
@@ -241,8 +242,10 @@ export function BuildShareBar() {
     const weaponId = result.itemIds[4]
     const weaponCraftedSrc = result.craftedSourceData?.[4]
     if (weaponCraftedSrc) {
-      const weaponItem = reconstructCraftedItem(weaponCraftedSrc, recipes, ingredients)
-      weaponName = weaponItem?.displayName ?? weaponItem?.name
+      try {
+        const weaponItem = reconstructCraftedItem(weaponCraftedSrc, recipes, ingredients)
+        weaponName = weaponItem?.displayName ?? weaponItem?.name
+      } catch { /* ignore */ }
     } else if (weaponId !== null) {
       const weaponItem = getItemById(weaponId)
       if (weaponItem?.classReq) detectedClass = weaponItem.classReq
@@ -257,16 +260,18 @@ export function BuildShareBar() {
       const craftedSrc = result.craftedSourceData?.[i]
       const itemId = result.itemIds[i]
       if (craftedSrc) {
-        // Non-weapon crafteds use the weapon name as prefix; weapon uses ingredient fallback
-        const prefix = i !== 4 ? weaponName : undefined
-        const item = reconstructCraftedItem(craftedSrc, recipes, ingredients, prefix)
-        if (item) {
-          saveCraftedItem(item)
-          setEquipment(slot, item)
-          // Store source data so we can re-encode back to WB format
-          setCraftedSource(slot, craftedSrc)
-          if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i] as { element: import('../../data/items').Element; tier: number }[])
-        }
+        try {
+          // Non-weapon crafteds use the weapon name as prefix; weapon uses ingredient fallback
+          const prefix = i !== 4 ? weaponName : undefined
+          const item = reconstructCraftedItem(craftedSrc, recipes, ingredients, prefix)
+          if (item) {
+            saveCraftedItem(item)
+            setEquipment(slot, item)
+            // Store source data so we can re-encode back to WB format
+            setCraftedSource(slot, craftedSrc)
+            if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i] as { element: import('../../data/items').Element; tier: number }[])
+          }
+        } catch { /* skip crafted items that fail to reconstruct */ }
       } else if (itemId !== null) {
         const item = getItemById(itemId)
         if (item) {

@@ -437,15 +437,70 @@ export function reconstructCraftedItem(
 
   const attackSpeed = CRAFT_SPD_INDEX_TO_CRAFT_SPD[data.attackSpeedIndex] ?? 'NORMAL'
   const result = calculateCraft(recipe, slots, data.materialTiers, attackSpeed)
-  const prefix = namePrefix ?? slots.find(s => s.ingredient !== null)?.ingredient?.name
-  return craftedResultToItem(result, craftedItemName(recipe, prefix), data)
+  const ingredientName = namePrefix ?? slots.find(s => s.ingredient !== null)?.ingredient?.name
+  // When no ingredient name is available, fall back to stat-based naming from the calculated result
+  const name = craftedItemName(recipe, ingredientName, ingredientName === undefined ? result.identifications : undefined)
+  return craftedResultToItem(result, name, data)
 }
 
-/** Standard crafted item name: "{FirstIngredient} {Type}" e.g. "Divzer Ring" */
-export function craftedItemName(recipe: CraftingRecipe, firstIngredientName?: string): string {
-  const prefix = firstIngredientName ?? 'Crafted'
+// Short display names for crafted item auto-naming when no ingredient is found
+const STAT_SHORT: Record<string, string> = {
+  spellDamage:         'SpD%',
+  rawSpellDamage:      'SpD+',
+  mainAttackDamage:    'MAD%',
+  rawMainAttackDamage: 'MAD+',
+  walkSpeed:           'Spd',
+  manaRegen:           'MR',
+  manaSteal:           'MS',
+  lifeSteal:           'LS',
+  healthRegen:         'HR%',
+  rawHealthRegen:      'HR+',
+  healthBonus:         'HP',
+  xpBonus:             'XP',
+  lootBonus:           'Loot',
+  exploding:           'Expl',
+  poison:              'Psn',
+  thorns:              'Thrn',
+  reflection:          'Refl',
+  criticalDamageBonus: 'Crit',
+  healingBonus:        'Heal',
+  rawNeutralDamage:    'NDmg',
+  rawStrength:         'Str',
+  rawDexterity:        'Dex',
+  rawIntelligence:     'Int',
+  rawDefence:          'Def',
+  rawAgility:          'Agi',
+  earthDamage:         'EDmg',
+  thunderDamage:       'TDmg',
+  waterDamage:         'WDmg',
+  fireDamage:          'FDmg',
+  airDamage:           'ADmg',
+  damageBonus:         'Dmg%',
+}
+
+/**
+ * Generate a crafted item name.
+ * - If `firstIngredientName` is provided: "{ingredient} {Type}" e.g. "Divzer Ring"
+ * - If `identifications` is provided (no ingredient): top 2 stats + type e.g. "SpD% Int Wand"
+ * - Fallback: "Crafted {Type}"
+ */
+export function craftedItemName(
+  recipe: CraftingRecipe,
+  firstIngredientName?: string,
+  identifications?: import('../data/items').Identification[],
+): string {
   const type = recipe.type.charAt(0) + recipe.type.slice(1).toLowerCase()
-  return `${prefix} ${type}`
+  if (firstIngredientName) return `${firstIngredientName} ${type}`
+  if (identifications && identifications.length > 0) {
+    const top = [...identifications]
+      .filter(id => Math.abs(id.max) > 0)
+      .sort((a, b) => Math.abs(b.max) - Math.abs(a.max))
+      .slice(0, 2)
+      .map(id => STAT_SHORT[id.name])
+      .filter(Boolean)
+    if (top.length > 0) return `${top.join(' ')} ${type}`
+  }
+  return `Crafted ${type}`
 }
 
 // Ingredient tier XP multipliers (t0–t3): from prof calculator spreadsheet
