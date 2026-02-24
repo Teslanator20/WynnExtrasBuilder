@@ -246,7 +246,7 @@ export function AtlasPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: 'easeOut' }}
       >
-        <h1 className="text-2xl font-bold text-white mb-1">Item Atlas</h1>
+        <h1 className="text-2xl font-bold text-white mb-1">Item Database</h1>
         <p className="text-sm text-text-muted">{filtered.length.toLocaleString()} items</p>
       </motion.div>
 

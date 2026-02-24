@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 
 export interface DarkSelectOption {
   value: string
@@ -17,7 +18,9 @@ interface DarkSelectProps {
 
 export function DarkSelect({ value, onChange, options, placeholder, className = '' }: DarkSelectProps) {
   const [open, setOpen] = useState(false)
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({})
   const ref = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const selected = options.find(o => o.value === value)
 
   useEffect(() => {
@@ -29,11 +32,26 @@ export function DarkSelect({ value, onChange, options, placeholder, className = 
     return () => document.removeEventListener('mousedown', handle)
   }, [open])
 
+  function handleOpen() {
+    if (!open && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect()
+      setDropdownStyle({
+        position: 'fixed',
+        top: rect.bottom + 4,
+        left: rect.left,
+        minWidth: rect.width,
+        zIndex: 99999,
+      })
+    }
+    setOpen(v => !v)
+  }
+
   return (
     <div ref={ref} className={`relative ${className}`}>
       <button
+        ref={buttonRef}
         type="button"
-        onClick={() => setOpen(v => !v)}
+        onClick={handleOpen}
         className={`flex items-center gap-2 bg-surface border rounded-lg px-3 py-1.5 text-xs outline-none transition-all cursor-pointer whitespace-nowrap ${
           open ? 'border-glow-purple/60 text-text-primary' : 'border-border hover:border-glow-purple/40 text-text-primary'
         }`}
@@ -49,10 +67,10 @@ export function DarkSelect({ value, onChange, options, placeholder, className = 
         </svg>
       </button>
 
-      {open && (
+      {open && createPortal(
         <div
-          className="absolute top-full left-0 mt-1 rounded-lg border border-border overflow-hidden z-50 min-w-full max-h-60 overflow-y-auto shadow-xl"
-          style={{ background: 'rgb(10,4,20)' }}
+          className="rounded-lg border border-border overflow-hidden max-h-60 overflow-y-auto shadow-xl"
+          style={{ ...dropdownStyle, background: 'rgb(10,4,20)' }}
         >
           <button
             type="button"
@@ -75,7 +93,8 @@ export function DarkSelect({ value, onChange, options, placeholder, className = 
               {o.label}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
