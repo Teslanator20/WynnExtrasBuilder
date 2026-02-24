@@ -68,6 +68,28 @@ export function SkillPointPanel() {
     [equipment, maxSP, totalTomeSP]
   )
 
+  // Direct validity check: for each skill, the max gap across all items where
+  // (effectiveSP - item's own bonus on that skill) < item's requirement.
+  // This correctly catches items you can't actually equip (including circular
+  // dependencies), unlike comparing manual SP against the scaled-down idealSP.
+  const skillUnmetGap = useMemo<SkillPoints>(() => {
+    const gap = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
+    const skKeys = ['strength', 'dexterity', 'intelligence', 'defense', 'agility'] as (keyof SkillPoints)[]
+    for (const slot of Object.keys(equipment) as (keyof typeof equipment)[]) {
+      const item = equipment[slot]
+      if (!item) continue
+      for (const sk of skKeys) {
+        const req = item.skillReqs[sk] ?? 0
+        if (req <= 0) continue
+        const ownBonus = item.skillBonuses[sk] ?? 0
+        const effectiveWithoutSelf = effectiveSP[sk] - ownBonus
+        const g = req - effectiveWithoutSelf
+        if (g > gap[sk]) gap[sk] = g
+      }
+    }
+    return gap as SkillPoints
+  }, [equipment, effectiveSP])
+
   function handleAutoAssign() {
     const result = optimizeSkillPoints(equipment, maxSP, totalTomeSP)
     setSkillPoints(result)
@@ -102,11 +124,14 @@ export function SkillPointPanel() {
           const value = skillPoints[skill.key]
           const req = skillReqs[skill.key]
           const effective = effectiveSP[skill.key]
-          // isMet: use optimizer result — if current manual >= ideal manual, requirement is covered
+          // Bar marker: where on the slider the optimizer wants manual SP to be
           const needed = idealSP[skill.key]
-          const isMet = !req || value >= needed
+          // isMet: direct check — every item's req must be <= (effectiveSP - item's own bonus).
+          // Does NOT use the optimizer's scaled-down ideal, which can give false positives
+          // when total SP budget is exceeded.
+          const isMet = skillUnmetGap[skill.key] <= 0
           const barColor = isMet ? skill.color : '#FF5555'
-          const needMore = !isMet ? needed - value : 0
+          const needMore = !isMet ? Math.ceil(skillUnmetGap[skill.key]) : 0
           const hasBonus = stats.skillBonuses[skill.key] !== 0 || totalTomeSP[skill.key] !== 0
 
           return (
