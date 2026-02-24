@@ -33,10 +33,10 @@ export function optimizeSkillPoints(
 
   if (items.length === 0) return zeroSP()
 
-  // Step 1: Sum ALL item bonuses unconditionally (skip crafted — their bonuses don't help meet reqs)
+  // Step 1: Sum ALL item bonuses unconditionally (including crafted — their skill bonuses
+  // count toward meeting other items' requirements, same as mergeEquipmentStats)
   const allBonuses = zeroSP()
   for (const item of items) {
-    if (item.isCrafted) continue
     for (const skill of SKILLS) {
       allBonuses[skill] += num(item.skillBonuses[skill])
     }
@@ -117,11 +117,11 @@ export function validateSkillPoints(
   const slots = Object.keys(equipment) as EquipmentSlot[]
   const unmet: { item: string; skill: string; required: number; current: number }[] = []
 
-  // All bonuses apply unconditionally (skip crafted — their bonuses don't help meet reqs)
+  // All bonuses apply unconditionally (including crafted — their skill bonuses count)
   const totalBonuses = zeroSP()
   for (const slot of slots) {
     const item = equipment[slot]
-    if (!item || item.isCrafted) continue
+    if (!item) continue
     for (const skill of SKILLS) {
       totalBonuses[skill] += num(item.skillBonuses[skill])
     }
