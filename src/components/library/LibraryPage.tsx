@@ -351,6 +351,7 @@ export function LibraryPage() {
 
   // Folder share/import
   const [copiedFolderId, setCopiedFolderId] = useState<string | null>(null)
+  const [copiedRecipeFolderId, setCopiedRecipeFolderId] = useState<string | null>(null)
 
   // Folder state
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set())
@@ -523,6 +524,21 @@ export function LibraryPage() {
           setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
           return
         }
+        if (data.wprf && data.name && Array.isArray(data.recipes)) {
+          const newFolderId = createRecipeFolder(data.name as string, userId)
+          for (const r of data.recipes as { crHash: string; name: string; skill: string; type: string }[]) {
+            if (!r.crHash) continue
+            const existing = useFavoritesStore.getState().recipes.find(e => e.crHash === r.crHash)
+            if (!existing) {
+              const decoded = decodeCraftedWBHash(r.crHash)
+              toggleRecipe({ recipeId: decoded?.recipeId ?? 0, name: r.name || 'Crafted', skill: r.skill || '', type: r.type || 'HELMET', crHash: r.crHash }, userId)
+            }
+            setRecipeFolder(r.crHash, newFolderId, userId)
+          }
+          setImportBuildStatus('success')
+          setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
+          return
+        }
       } catch {}
     }
 
@@ -621,6 +637,26 @@ export function LibraryPage() {
     }
     setCopiedFolderId(folder.id)
     setTimeout(() => setCopiedFolderId(null), 2000)
+  }
+
+  async function shareRecipeFolder(folder: { id: string; name: string }, folderRecipes: typeof recipes) {
+    const payload = JSON.stringify({
+      wprf: 1,
+      name: folder.name,
+      recipes: folderRecipes.map(r => ({
+        crHash: r.crHash,
+        name: r.name,
+        skill: r.skill,
+        type: r.type,
+      })),
+    })
+    try { await navigator.clipboard.writeText(payload) } catch {
+      const inp = document.createElement('input')
+      inp.value = payload; document.body.appendChild(inp); inp.select()
+      document.execCommand('copy'); document.body.removeChild(inp)
+    }
+    setCopiedRecipeFolderId(folder.id)
+    setTimeout(() => setCopiedRecipeFolderId(null), 2000)
   }
 
   function processBulkImport() {
@@ -795,14 +831,14 @@ export function LibraryPage() {
   function handleCreateRecipeFolder() {
     const name = newRecipeFolderName.trim()
     if (!name) return
-    createRecipeFolder(name)
+    createRecipeFolder(name, userId)
     setNewRecipeFolderName('')
     setShowNewRecipeFolder(false)
   }
 
   function commitRecipeFolderRename() {
     const trimmed = renamingRecipeFolderValue.trim()
-    if (trimmed && renamingRecipeFolderId) renameRecipeFolder(renamingRecipeFolderId, trimmed)
+    if (trimmed && renamingRecipeFolderId) renameRecipeFolder(renamingRecipeFolderId, trimmed, userId)
     setRenamingRecipeFolderId(null)
   }
 
@@ -1721,7 +1757,7 @@ export function LibraryPage() {
                             {recipeFolders.map(f => (
                               <button
                                 key={f.id}
-                                onClick={() => { setRecipeFolder(recipe.crHash, recipe.folderId === f.id ? undefined : f.id); setRecipeFolderMenuCrHash(null) }}
+                                onClick={() => { setRecipeFolder(recipe.crHash, recipe.folderId === f.id ? undefined : f.id, userId); setRecipeFolderMenuCrHash(null) }}
                                 className={`w-full flex items-center gap-2 px-3 py-2 text-xs text-left transition-colors cursor-pointer ${recipe.folderId === f.id ? 'text-glow-purple bg-glow-purple/10' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
                               >
                                 {recipe.folderId === f.id ? <FolderOpenIcon size={11} /> : <FolderClosedIcon size={11} />}
@@ -1730,7 +1766,7 @@ export function LibraryPage() {
                             ))}
                             {recipe.folderId && (
                               <button
-                                onClick={() => { setRecipeFolder(recipe.crHash, undefined); setRecipeFolderMenuCrHash(null) }}
+                                onClick={() => { setRecipeFolder(recipe.crHash, undefined, userId); setRecipeFolderMenuCrHash(null) }}
                                 className="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-dim hover:text-red-400 hover:bg-red-400/10 transition-colors cursor-pointer border-t border-border"
                               >
                                 Remove from folder
@@ -1815,7 +1851,7 @@ export function LibraryPage() {
                   className="mb-3"
                   onDragOver={(e) => { e.preventDefault(); setDragOverRecipeFolderId(folder.id) }}
                   onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverRecipeFolderId(null) }}
-                  onDrop={(e) => { e.preventDefault(); if (dragRecipeCrHash) { setRecipeFolder(dragRecipeCrHash, folder.id) } setDragOverRecipeFolderId(null) }}
+                  onDrop={(e) => { e.preventDefault(); if (dragRecipeCrHash) { setRecipeFolder(dragRecipeCrHash, folder.id, userId) } setDragOverRecipeFolderId(null) }}
                 >
                   <div className={`group flex items-center gap-2 px-2 py-1.5 mb-1 rounded-lg transition-all ${isDragOver ? 'bg-glow-purple/15 ring-1 ring-glow-purple/40' : 'hover:bg-surface/50'}`}>
                     <button onClick={() => toggleRecipeFolderCollapse(folder.id)} className="flex items-center gap-1 text-glow-purple/70 hover:text-glow-purple transition-colors cursor-pointer shrink-0">
@@ -1835,9 +1871,16 @@ export function LibraryPage() {
                     <button onClick={() => { setRenamingRecipeFolderValue(folder.name); setRenamingRecipeFolderId(folder.id) }} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder">
                       <PencilIcon />
                     </button>
+                    <button
+                      onClick={() => shareRecipeFolder(folder, folderRecipes)}
+                      className={`opacity-0 group-hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedRecipeFolderId === folder.id ? 'text-green-400 opacity-100' : 'text-text-dim hover:text-glow-purple'}`}
+                      title="Copy folder to clipboard"
+                    >
+                      {copiedRecipeFolderId === folder.id ? <ClipboardIcon /> : <ShareIcon />}
+                    </button>
                     {confirmDeleteKey === `rfolder:${folder.id}` ? (
                       <span className="flex items-center gap-1">
-                        <button onClick={() => { deleteRecipeFolder(folder.id); setConfirmDeleteKey(null) }} className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer">Confirm</button>
+                        <button onClick={() => { deleteRecipeFolder(folder.id, userId); setConfirmDeleteKey(null) }} className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer">Confirm</button>
                         <button onClick={() => setConfirmDeleteKey(null)} className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
                       </span>
                     ) : (

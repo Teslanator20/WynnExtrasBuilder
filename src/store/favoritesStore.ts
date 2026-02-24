@@ -14,6 +14,8 @@ import {
   deleteRecipe,
   upsertFolder as upsertRemoteFolder,
   deleteFolder as deleteRemoteFolder,
+  upsertRecipeFolder as upsertRemoteRecipeFolder,
+  deleteRecipeFolder as deleteRemoteRecipeFolder,
 } from '../lib/supabase'
 
 export interface RecentBuild {
@@ -98,10 +100,10 @@ interface FavoritesState {
   mergeFolders: (incoming: Folder[], userId?: string | null) => void
 
   recipeFolders: Folder[]
-  createRecipeFolder: (name: string) => string
-  renameRecipeFolder: (id: string, name: string) => void
-  deleteRecipeFolder: (id: string) => void
-  setRecipeFolder: (crHash: string, folderId: string | undefined) => void
+  createRecipeFolder: (name: string, userId?: string | null) => string
+  renameRecipeFolder: (id: string, name: string, userId?: string | null) => void
+  deleteRecipeFolder: (id: string, userId?: string | null) => void
+  setRecipeFolder: (crHash: string, folderId: string | undefined, userId?: string | null) => void
 
   syncFromSupabase: (userId: string) => Promise<void>
 }
@@ -249,34 +251,43 @@ export const useFavoritesStore = create<FavoritesState>()(
           return toAdd.length > 0 ? { folders: [...s.folders, ...toAdd] } : s
         }),
 
-      createRecipeFolder: (name) => {
+      createRecipeFolder: (name, userId) => {
         const id = crypto.randomUUID()
         const folder = { id, name, createdAt: Date.now() }
         set((s) => ({ recipeFolders: [...s.recipeFolders, folder] }))
+        if (userId) upsertRemoteRecipeFolder(userId, folder)
         return id
       },
 
-      renameRecipeFolder: (id, name) =>
-        set((s) => ({
-          recipeFolders: s.recipeFolders.map((f) => f.id === id ? { ...f, name } : f),
-        })),
+      renameRecipeFolder: (id, name, userId) =>
+        set((s) => {
+          const updated = s.recipeFolders.map((f) => f.id === id ? { ...f, name } : f)
+          const folder = updated.find((f) => f.id === id)
+          if (userId && folder) upsertRemoteRecipeFolder(userId, folder)
+          return { recipeFolders: updated }
+        }),
 
-      deleteRecipeFolder: (id) =>
+      deleteRecipeFolder: (id, userId) => {
+        if (userId) deleteRemoteRecipeFolder(userId, id)
         set((s) => ({
           recipeFolders: s.recipeFolders.filter((f) => f.id !== id),
           recipes: s.recipes.map((r) => r.folderId === id ? { ...r, folderId: undefined } : r),
-        })),
+        }))
+      },
 
-      setRecipeFolder: (crHash, folderId) =>
-        set((s) => ({
-          recipes: s.recipes.map((r) => r.crHash === crHash ? { ...r, folderId } : r),
-        })),
+      setRecipeFolder: (crHash, folderId, userId) =>
+        set((s) => {
+          const updated = s.recipes.map((r) => r.crHash === crHash ? { ...r, folderId } : r)
+          const entry = updated.find((r) => r.crHash === crHash)
+          if (userId && entry) upsertRecipe(userId, entry)
+          return { recipes: updated }
+        }),
 
       syncFromSupabase: async (userId) => {
         set({ syncing: true })
         try {
           const remote = await fetchFavorites(userId)
-          const { builds: localBuilds, items: localItems, recipes: localRecipes, folders: localFolders } = get()
+          const { builds: localBuilds, items: localItems, recipes: localRecipes, folders: localFolders, recipeFolders: localRecipeFolders } = get()
 
           // Push local-only data to Supabase (handles first login, offline adds, etc.)
           // Migrate old Date.now()-style IDs to UUIDs while pushing
@@ -307,6 +318,11 @@ export const useFavoritesStore = create<FavoritesState>()(
             if (!remoteFolderIds.has(folder.id)) upsertRemoteFolder(userId, folder)
           }
 
+          const remoteRecipeFolderIds = new Set(remote.recipeFolders.map((f) => f.id))
+          for (const folder of localRecipeFolders) {
+            if (!remoteRecipeFolderIds.has(folder.id)) upsertRemoteRecipeFolder(userId, folder)
+          }
+
           // Merge: apply ID migrations, then add remote-only items
           set((s) => {
             const localWithNewIds = reIdMap.size > 0
@@ -320,7 +336,9 @@ export const useFavoritesStore = create<FavoritesState>()(
             const mergedRecipes = [...s.recipes, ...remote.recipes.filter((r) => !localRecipeHashes.has(r.crHash))]
             const localFolderIds = new Set(s.folders.map((f) => f.id))
             const mergedFolders = [...s.folders, ...remote.folders.filter((f) => !localFolderIds.has(f.id))]
-            return { builds: mergedBuilds, items: mergedItems, recipes: mergedRecipes, folders: mergedFolders }
+            const localRFolderIds = new Set(s.recipeFolders.map((f) => f.id))
+            const mergedRecipeFolders = [...s.recipeFolders, ...remote.recipeFolders.filter((f) => !localRFolderIds.has(f.id))]
+            return { builds: mergedBuilds, items: mergedItems, recipes: mergedRecipes, folders: mergedFolders, recipeFolders: mergedRecipeFolders }
           })
         } finally {
           set({ syncing: false })

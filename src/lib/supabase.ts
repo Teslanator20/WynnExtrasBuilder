@@ -148,6 +148,7 @@ export async function fetchRecipes(userId: string): Promise<FavoritedRecipe[]> {
     type: r.type,
     crHash: r.cr_hash,
     savedAt: new Date(r.saved_at).getTime(),
+    folderId: r.folder_id ?? undefined,
   }))
 }
 
@@ -161,6 +162,7 @@ export async function upsertRecipe(userId: string, recipe: FavoritedRecipe) {
       type: recipe.type,
       cr_hash: recipe.crHash,
       saved_at: new Date(recipe.savedAt).toISOString(),
+      folder_id: recipe.folderId ?? null,
     },
     { onConflict: 'user_id, cr_hash' },
   )
@@ -202,16 +204,49 @@ export async function deleteFolder(userId: string, folderId: string): Promise<vo
   await supabase.from('saved_folders').delete().eq('user_id', userId).eq('id', folderId)
 }
 
+// --- Recipe Folders ---
+
+export async function fetchRecipeFolders(userId: string): Promise<Folder[]> {
+  const { data } = await supabase
+    .from('saved_recipe_folders')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: true })
+  if (!data) return []
+  return data.map((r: Record<string, any>) => ({
+    id: r.id,
+    name: r.name,
+    createdAt: new Date(r.created_at).getTime(),
+  }))
+}
+
+export async function upsertRecipeFolder(userId: string, folder: Folder): Promise<void> {
+  await supabase.from('saved_recipe_folders').upsert(
+    {
+      id: folder.id,
+      user_id: userId,
+      name: folder.name,
+      created_at: new Date(folder.createdAt).toISOString(),
+    },
+    { onConflict: 'id' },
+  )
+}
+
+export async function deleteRecipeFolder(userId: string, folderId: string): Promise<void> {
+  await supabase.from('saved_recipe_folders').delete().eq('user_id', userId).eq('id', folderId)
+}
+
 // --- Combined fetch ---
 
 export async function fetchFavorites(userId: string) {
-  const [builds, items, recipes, folders] = await Promise.all([
+  const [builds, items, recipes, folders, recipeFolders] = await Promise.all([
     fetchBuilds(userId),
     fetchItems(userId),
     fetchRecipes(userId),
     fetchFolders(userId),
+    fetchRecipeFolders(userId).catch(() => [] as Folder[]),
   ])
-  return { builds, items, recipes, folders }
+  return { builds, items, recipes, folders, recipeFolders }
 }
 
 // --- Published Builds ---
