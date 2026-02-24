@@ -1,7 +1,8 @@
 import type { WynnPlayer } from '../../../api/wynnApi'
 
 // Flatten { A: { B: 123 } } → { A_B: 123 } and keep flat numbers as-is
-function flattenRanking(raw: Record<string, number | Record<string, number>>): Record<string, number> {
+function flattenRanking(raw: Record<string, number | Record<string, number>> | null | undefined): Record<string, number> {
+  if (!raw) return {}
   const result: Record<string, number> = {}
   for (const [key, value] of Object.entries(raw)) {
     if (typeof value === 'number') {
@@ -69,7 +70,7 @@ const ALL_KNOWN_KEYS = new Set(RANKING_GROUPS.flatMap(g => g.keys.map(r => r.key
 interface Props { player: WynnPlayer }
 
 export function RankingsTab({ player }: Props) {
-  const flat = flattenRanking(player.ranking as Record<string, number | Record<string, number>>)
+  const flat = flattenRanking(player.ranking as Record<string, number | Record<string, number>> | null | undefined)
 
   const hasAny = Object.keys(flat).length > 0
 

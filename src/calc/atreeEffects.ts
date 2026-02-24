@@ -624,11 +624,13 @@ function processRawStat(
     if (!toggleState || !toggleState[toggleName]) return
   }
 
-  const bonuses = effect.bonuses as Array<{ type: string; name: string; value: number; abil?: number; mult?: boolean }> | undefined
+  const bonuses = effect.bonuses as Array<{ type: string; name: string; value: number | string; abil?: number; mult?: boolean }> | undefined
   if (!bonuses || !Array.isArray(bonuses)) return
 
   for (const bonus of bonuses) {
-    if (typeof bonus.name !== 'string' || typeof bonus.value !== 'number') continue
+    if (typeof bonus.name !== 'string') continue
+    // Values can be numbers or string property references like "7.lunatic_damage"
+    const resolvedValue = resolveValue(bonus.value, propMap)
 
     if (bonus.type === 'stat') {
       // Skip non-toggle identification bonuses if they're pre-counted in preScaleStats
@@ -636,7 +638,7 @@ function processRawStat(
         const n = bonus.name
         if (!n.startsWith('damMult.') && !n.startsWith('defMult.') && !n.startsWith('healMult.')) continue
       }
-      mergeStatValue(identifications, damMult, defMult, healMult, bonus.name, bonus.value)
+      mergeStatValue(identifications, damMult, defMult, healMult, bonus.name, resolvedValue)
     } else if (bonus.type === 'prop') {
       // Write to target ability's properties (WynnBuilder atree.js lines 723-730)
       // bonus.abil specifies which ability node owns the property
@@ -649,11 +651,11 @@ function processRawStat(
       if (bonus.mult) {
         // Multiplicative: multiply existing value
         const existing = typeof props[bonus.name] === 'number' ? props[bonus.name] as number : 1
-        props[bonus.name] = existing * bonus.value
+        props[bonus.name] = existing * resolvedValue
       } else {
         // Additive: add to existing value
         const existing = typeof props[bonus.name] === 'number' ? props[bonus.name] as number : 0
-        props[bonus.name] = existing + bonus.value
+        props[bonus.name] = existing + resolvedValue
       }
     }
   }

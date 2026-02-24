@@ -357,8 +357,8 @@ export function LibraryPage() {
   const [copiedFolderId, setCopiedFolderId] = useState<string | null>(null)
   const [copiedRecipeFolderId, setCopiedRecipeFolderId] = useState<string | null>(null)
 
-  // Folder state
-  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set())
+  // Folder state (tracks expanded; empty = all closed by default)
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set())
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null)
   const [renameFolderValue, setRenameFolderValue] = useState('')
   const [showNewFolder, setShowNewFolder] = useState(false)
@@ -370,8 +370,8 @@ export function LibraryPage() {
   const [dragRecipeCrHash, setDragRecipeCrHash] = useState<string | null>(null)
   const [dragOverRecipeFolderId, setDragOverRecipeFolderId] = useState<string | null>(null)
 
-  // Recipe folder state
-  const [recipeCollapsedFolders, setRecipeCollapsedFolders] = useState<Set<string>>(new Set())
+  // Recipe folder state (tracks expanded; empty = all closed by default)
+  const [recipeExpandedFolders, setRecipeExpandedFolders] = useState<Set<string>>(new Set())
   const [renamingRecipeFolderId, setRenamingRecipeFolderId] = useState<string | null>(null)
   const [renamingRecipeFolderValue, setRenamingRecipeFolderValue] = useState('')
   const [showNewRecipeFolder, setShowNewRecipeFolder] = useState(false)
@@ -571,7 +571,9 @@ export function LibraryPage() {
               if (idPart) name = `${idPart} ${typePart}`
             } catch {}
           }
-          toggleRecipe({ recipeId: src.recipeId, name, skill: recipe?.skill ?? '', type: recipe?.type ?? 'HELMET', crHash: crafterHash }, userId)
+          if (!useFavoritesStore.getState().hasRecipe(crafterHash)) {
+            toggleRecipe({ recipeId: src.recipeId, name, skill: recipe?.skill ?? '', type: recipe?.type ?? 'HELMET', crHash: crafterHash }, userId)
+          }
           setImportBuildStatus('success')
           setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
           return
@@ -782,7 +784,7 @@ export function LibraryPage() {
   }
 
   function toggleFolderCollapse(id: string) {
-    setCollapsedFolders(prev => {
+    setExpandedFolders(prev => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id); else next.add(id)
       return next
@@ -825,7 +827,7 @@ export function LibraryPage() {
   }
 
   function toggleRecipeFolderCollapse(id: string) {
-    setRecipeCollapsedFolders(prev => {
+    setRecipeExpandedFolders(prev => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id); else next.add(id)
       return next
@@ -938,7 +940,7 @@ export function LibraryPage() {
   }, [selectMode])
 
   function switchTab(t: Tab) {
-    setTab(t); setQuery(''); setSelectedIds(new Set())
+    setTab(t); setQuery(''); setSelectedIds(new Set()); setSelectMode(false)
   }
 
   function exportBuilds(ids?: Set<string>) {
@@ -1385,7 +1387,7 @@ export function LibraryPage() {
               <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
                 <div
                   className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors select-none"
-                  onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(build.id) } else if (!selectMode) navigate(`/builder#${build.hash}`) }}
+                  onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(build.id) } }}
                   onMouseEnter={() => continueDragSelect(build.id)}
                   onClick={() => { if (!selectMode && !isRenaming) navigate(`/builder#${build.hash}`) }}
                 >
@@ -1557,7 +1559,7 @@ export function LibraryPage() {
             {filteredBuilds.length === 0 && builds.length === 0 && <EmptyState empty emptyMsg="No saved builds yet. Click the star in the builder to save a build." filteredMsg="" />}
             {folders.map(folder => {
               const folderBuilds = filteredBuilds.filter(b => getBuildFolderIds(b).includes(folder.id))
-              const isCollapsed = collapsedFolders.has(folder.id)
+              const isCollapsed = !expandedFolders.has(folder.id)
               const isRenamingThisFolder = renamingFolderId === folder.id
               const isDragOver = dragOverFolderId === folder.id
               return (
@@ -1673,12 +1675,16 @@ export function LibraryPage() {
               >
                 <GlassCard padding="sm" style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
                   <div
-                    className="flex items-center gap-3 rounded-lg transition-colors"
+                    className="flex items-center gap-3 rounded-lg transition-colors select-none"
                     style={{ borderLeft: `3px solid ${color}`, paddingLeft: '10px' }}
+                    onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(item.name) } }}
+                    onMouseEnter={() => continueDragSelect(item.name)}
                   >
-                    <button onClick={() => toggleSelect(item.name)} className="cursor-pointer" title="Select">
-                      <CheckCircleIcon checked={isSelected} />
-                    </button>
+                    {selectMode && (
+                      <button onClick={e => { e.stopPropagation(); toggleSelect(item.name) }} className="cursor-pointer shrink-0" title="Select">
+                        <CheckCircleIcon checked={isSelected} />
+                      </button>
+                    )}
                     <div className="flex-1 min-w-0">
                       {isRenaming ? (
                         <RenameInput
@@ -1767,12 +1773,18 @@ export function LibraryPage() {
               >
               <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
                 <div
-                  className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors"
-                  onClick={() => !isRenaming && recipe.crHash && navigate(`/crafter?import=${encodeURIComponent(recipe.crHash)}`)}
+                  className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors select-none"
+                  onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(key) } }}
+                  onMouseEnter={() => continueDragSelect(key)}
+                  onClick={() => {
+                    if (!selectMode && !isRenaming && recipe.crHash) navigate(`/crafter?import=${encodeURIComponent(recipe.crHash)}`)
+                  }}
                 >
-                  <button onClick={e => { e.stopPropagation(); toggleSelect(key) }} className="cursor-pointer" title="Select">
-                    <CheckCircleIcon checked={isSelected} />
-                  </button>
+                  {selectMode && (
+                    <button onClick={e => { e.stopPropagation(); toggleSelect(key) }} className="cursor-pointer shrink-0" title="Select">
+                      <CheckCircleIcon checked={isSelected} />
+                    </button>
+                  )}
                   <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
                     <CraftingIcon />
                   </div>
@@ -1896,7 +1908,7 @@ export function LibraryPage() {
             {filteredRecipes.length === 0 && recipes.length === 0 && <EmptyState empty emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter." filteredMsg="" />}
             {recipeFolders.map(folder => {
               const folderRecipes = filteredRecipes.filter(r => r.folderId === folder.id)
-              const isCollapsed = recipeCollapsedFolders.has(folder.id)
+              const isCollapsed = !recipeExpandedFolders.has(folder.id)
               const isRenamingThisFolder = renamingRecipeFolderId === folder.id
               const isDragOver = dragOverRecipeFolderId === folder.id
               return (

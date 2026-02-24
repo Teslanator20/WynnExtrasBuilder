@@ -12,6 +12,7 @@ import { PowderSpecialsDisplay } from './PowderSpecialsDisplay'
 import { TomePanel } from './TomePanel'
 import { AspectPanel } from './AspectPanel'
 import { ItemSetBonuses } from './ItemSetBonuses'
+import { CostAndRequirements } from './CostAndRequirements'
 import { BuildShareBar } from './BuildShareBar'
 import { AbilityTree } from './AbilityTree'
 import { BuffsPanel } from './BuffsPanel'
@@ -294,6 +295,8 @@ export function BuilderPage() {
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Damage</h2>
             <SpellDisplay />
           </GlassCard>
+
+          <CostAndRequirements />
 
           <ItemSetBonuses />
         </motion.div>

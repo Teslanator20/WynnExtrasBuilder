@@ -6,7 +6,21 @@ import { Tooltip } from '../ui/Tooltip'
 import { fetchRaidPool } from '../../api/wynnExtrasApi'
 import { calculatePoolScore, calculateAspectScore, getTierInfo } from '../../calc/aspectScoring'
 import { useDataStore } from '../../store/dataStore'
+import { sanitizeGameHtml } from '../../utils/sanitize'
 import type { RaidType, RaidAspect, PlayerAspect } from '../../api/wynnExtrasApi'
+
+function sanitizeAspectHtml(html: string): string {
+  const styled = html
+    .replace(/<\/br>/gi, '<br/>')
+    .replace(/class='mc-white'/g, 'style="color:#ffffff"')
+    .replace(/class='nDam'/g,    'style="color:#ffffff"')
+    .replace(/class='eDam'/g,    'style="color:#00AA00"')
+    .replace(/class='tDam'/g,    'style="color:#FFAA00"')
+    .replace(/class='fDam'/g,    'style="color:#FF5555"')
+    .replace(/class='aDam'/g,    'style="color:#EEEEEE"')
+    .replace(/class='wDam'/g,    'style="color:#55AAFF"')
+  return sanitizeGameHtml(styled)
+}
 
 const RARITY_TOOLTIP_COLORS: Record<string, string> = {
   mythic: '#AA00AA',
@@ -31,9 +45,9 @@ function AspectTooltipContent({ name, storeAspects }: {
       {info.tiers.map((tier, i) => (
         <div key={i}>
           <div className="text-[10px] font-bold mb-0.5" style={{ color: '#AAAAAA' }}>
-            Tier {i + 1} <span style={{ color: '#555555' }}>(lv{tier.threshold}+)</span>
+            Tier {i + 1}
           </div>
-          <div className="text-xs text-white leading-snug">{tier.description}</div>
+          <div className="text-xs text-white leading-snug" dangerouslySetInnerHTML={{ __html: sanitizeAspectHtml(tier.description) }} />
         </div>
       ))}
     </div>

@@ -13,6 +13,8 @@ interface TooltipProps {
   children: ReactElement;
   content: ReactNode;
   position?: "top" | "bottom" | "left" | "right";
+  /** Override the wrapper element's className. Defaults to "inline-flex". Use "block" to make the trigger fill its parent. */
+  wrapperClassName?: string;
 }
 
 const OFFSET = 8;
@@ -21,6 +23,7 @@ export function Tooltip({
   children,
   content,
   position = "top",
+  wrapperClassName = "inline-flex",
 }: TooltipProps) {
   const [visible, setVisible] = useState(false);
   const [coords, setCoords] = useState({ x: 0, y: 0 });
@@ -123,7 +126,7 @@ export function Tooltip({
         ref={triggerRef}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        className="inline-flex"
+        className={wrapperClassName}
       >
         {children}
       </div>

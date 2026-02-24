@@ -35,9 +35,10 @@ export async function fetchProfile(userId: string): Promise<ProfileRow | null> {
 }
 
 export async function upsertProfile(userId: string, patch: Partial<Omit<ProfileRow, 'user_id'>>) {
-  await supabase
+  const { error } = await supabase
     .from('profiles')
     .upsert({ user_id: userId, ...patch }, { onConflict: 'user_id' })
+  if (error) console.error('[upsertProfile]', error.message)
 }
 
 // --- Builds ---
@@ -66,7 +67,7 @@ export async function fetchBuilds(userId: string): Promise<FavoritedBuild[]> {
 }
 
 export async function upsertBuild(userId: string, build: FavoritedBuild) {
-  await supabase.from('saved_builds').upsert(
+  const { error } = await supabase.from('saved_builds').upsert(
     {
       id: build.id,
       user_id: userId,
@@ -84,10 +85,12 @@ export async function upsertBuild(userId: string, build: FavoritedBuild) {
     },
     { onConflict: 'id' },
   )
+  if (error) console.error('[upsertBuild]', error.message)
 }
 
 export async function deleteBuild(userId: string, buildId: string) {
-  await supabase.from('saved_builds').delete().eq('user_id', userId).eq('id', buildId)
+  const { error } = await supabase.from('saved_builds').delete().eq('user_id', userId).eq('id', buildId)
+  if (error) console.error('[deleteBuild]', error.message)
 }
 
 // --- Items ---
@@ -112,7 +115,7 @@ export async function fetchItems(userId: string): Promise<FavoritedItem[]> {
 }
 
 export async function upsertItem(userId: string, item: FavoritedItem) {
-  await supabase.from('saved_items').upsert(
+  const { error } = await supabase.from('saved_items').upsert(
     {
       user_id: userId,
       name: item.name,
@@ -126,10 +129,12 @@ export async function upsertItem(userId: string, item: FavoritedItem) {
     },
     { onConflict: 'user_id, name' },
   )
+  if (error) console.error('[upsertItem]', error.message)
 }
 
 export async function deleteItem(userId: string, name: string) {
-  await supabase.from('saved_items').delete().eq('user_id', userId).eq('name', name)
+  const { error } = await supabase.from('saved_items').delete().eq('user_id', userId).eq('name', name)
+  if (error) console.error('[deleteItem]', error.message)
 }
 
 // --- Recipes ---
@@ -153,7 +158,7 @@ export async function fetchRecipes(userId: string): Promise<FavoritedRecipe[]> {
 }
 
 export async function upsertRecipe(userId: string, recipe: FavoritedRecipe) {
-  await supabase.from('saved_recipes').upsert(
+  const { error } = await supabase.from('saved_recipes').upsert(
     {
       user_id: userId,
       recipe_id: String(recipe.recipeId),
@@ -166,10 +171,12 @@ export async function upsertRecipe(userId: string, recipe: FavoritedRecipe) {
     },
     { onConflict: 'user_id, cr_hash' },
   )
+  if (error) console.error('[upsertRecipe]', error.message)
 }
 
 export async function deleteRecipe(userId: string, crHash: string) {
-  await supabase.from('saved_recipes').delete().eq('user_id', userId).eq('cr_hash', crHash)
+  const { error } = await supabase.from('saved_recipes').delete().eq('user_id', userId).eq('cr_hash', crHash)
+  if (error) console.error('[deleteRecipe]', error.message)
 }
 
 // --- Folders ---
@@ -189,7 +196,7 @@ export async function fetchFolders(userId: string): Promise<Folder[]> {
 }
 
 export async function upsertFolder(userId: string, folder: Folder): Promise<void> {
-  await supabase.from('saved_folders').upsert(
+  const { error } = await supabase.from('saved_folders').upsert(
     {
       id: folder.id,
       user_id: userId,
@@ -198,10 +205,12 @@ export async function upsertFolder(userId: string, folder: Folder): Promise<void
     },
     { onConflict: 'id' },
   )
+  if (error) console.error('[upsertFolder]', error.message)
 }
 
 export async function deleteFolder(userId: string, folderId: string): Promise<void> {
-  await supabase.from('saved_folders').delete().eq('user_id', userId).eq('id', folderId)
+  const { error } = await supabase.from('saved_folders').delete().eq('user_id', userId).eq('id', folderId)
+  if (error) console.error('[deleteFolder]', error.message)
 }
 
 // --- Recipe Folders ---
@@ -221,7 +230,7 @@ export async function fetchRecipeFolders(userId: string): Promise<Folder[]> {
 }
 
 export async function upsertRecipeFolder(userId: string, folder: Folder): Promise<void> {
-  await supabase.from('saved_recipe_folders').upsert(
+  const { error } = await supabase.from('saved_recipe_folders').upsert(
     {
       id: folder.id,
       user_id: userId,
@@ -230,10 +239,12 @@ export async function upsertRecipeFolder(userId: string, folder: Folder): Promis
     },
     { onConflict: 'id' },
   )
+  if (error) console.error('[upsertRecipeFolder]', error.message)
 }
 
 export async function deleteRecipeFolder(userId: string, folderId: string): Promise<void> {
-  await supabase.from('saved_recipe_folders').delete().eq('user_id', userId).eq('id', folderId)
+  const { error } = await supabase.from('saved_recipe_folders').delete().eq('user_id', userId).eq('id', folderId)
+  if (error) console.error('[deleteRecipeFolder]', error.message)
 }
 
 // --- Combined fetch ---
@@ -250,27 +261,6 @@ export async function fetchFavorites(userId: string) {
 }
 
 // --- Published Builds ---
-// Requires the following Supabase table:
-//
-// CREATE TABLE published_builds (
-//   id text PRIMARY KEY,
-//   author_id text,
-//   author_name text,
-//   name text NOT NULL,
-//   hash text NOT NULL,
-//   class_type text NOT NULL,
-//   level int DEFAULT 106,
-//   tags text[] DEFAULT '{}',
-//   description text DEFAULT '',
-//   archetype text,
-//   weapon_name text,
-//   upvotes int DEFAULT 0,
-//   published_at timestamptz DEFAULT now()
-// );
-// ALTER TABLE published_builds ENABLE ROW LEVEL SECURITY;
-// CREATE POLICY "Anyone can read" ON published_builds FOR SELECT USING (true);
-// CREATE POLICY "Authors can insert" ON published_builds FOR INSERT WITH CHECK (auth.uid()::text = author_id);
-// CREATE POLICY "Authors can delete" ON published_builds FOR DELETE USING (auth.uid()::text = author_id);
 
 export interface PublishedBuild {
   id: string
@@ -327,7 +317,7 @@ export async function publishBuild(
   authorName: string,
   build: Omit<PublishedBuild, 'id' | 'authorId' | 'upvotes' | 'saves' | 'publishedAt'>,
 ): Promise<{ id: string }> {
-  const id = `${userId.slice(0, 8)}-${Date.now()}`
+  const id = `${crypto.randomUUID()}`
   const { error } = await supabase.from('published_builds').insert({
     id,
     author_id: userId,
@@ -349,13 +339,16 @@ export async function publishBuild(
 }
 
 export async function unpublishBuild(userId: string, buildId: string): Promise<void> {
-  await supabase.from('published_builds').delete().eq('id', buildId).eq('author_id', userId)
+  const { error } = await supabase.from('published_builds').delete().eq('id', buildId).eq('author_id', userId)
+  if (error) console.error('[unpublishBuild]', error.message)
 }
 
 export async function incrementBuildSaves(buildId: string): Promise<void> {
-  await supabase.rpc('increment_build_saves', { build_id: buildId })
+  const { error } = await supabase.rpc('increment_build_saves', { build_id: buildId })
+  if (error) console.error('[incrementBuildSaves]', error.message)
 }
 
 export async function decrementBuildSaves(buildId: string): Promise<void> {
-  await supabase.rpc('decrement_build_saves', { build_id: buildId })
+  const { error } = await supabase.rpc('decrement_build_saves', { build_id: buildId })
+  if (error) console.error('[decrementBuildSaves]', error.message)
 }

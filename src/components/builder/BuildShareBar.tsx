@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
@@ -15,6 +15,7 @@ import { reconstructCraftedItem } from '../../calc/crafting'
 import { optimizeSkillPoints } from '../../calc/skillpoints'
 import { getMaxSkillPoints, getTomeSkillBonuses } from '../../calc/stats'
 import type { EquipmentSlot } from '../../store/buildStore'
+import { publishBuild } from '../../lib/supabase'
 
 const OUR_SLOTS: EquipmentSlot[] = [
   'helmet', 'chestplate', 'leggings', 'boots',
@@ -36,6 +37,14 @@ export function BuildShareBar() {
   const [copied, setCopied] = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [showReset, setShowReset] = useState(false)
+  const [showShareMenu, setShowShareMenu] = useState(false)
+  const [showPublishForm, setShowPublishForm] = useState(false)
+  const [publishDesc, setPublishDesc] = useState('')
+  const [isPublishing, setIsPublishing] = useState(false)
+  const [publishStatus, setPublishStatus] = useState<'idle' | 'success' | 'error'>('idle')
+  const [publishError, setPublishError] = useState<string | null>(null)
+  const shareBtnRef = useRef<HTMLButtonElement>(null)
+  const [shareRect, setShareRect] = useState<DOMRect | null>(null)
 
   const [importUrl, setImportUrl] = useState('')
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle')
@@ -56,6 +65,8 @@ export function BuildShareBar() {
   const removeBuild = useFavoritesStore((s) => s.removeBuild)
   const allBuilds  = useFavoritesStore((s) => s.builds)
   const userId = useProfileStore((s) => s.userId)
+  const username = useProfileStore((s) => s.username)
+  const isLoggedIn = useProfileStore((s) => s.isLoggedIn)
 
   const equipment = useBuildStore((s) => s.equipment)
   const powders = useBuildStore((s) => s.powders)
@@ -323,8 +334,10 @@ export function BuildShareBar() {
   // Shared import logic — returns true if successfully imported
   function doImport(input: string): boolean {
     if (!input) return false
-    if (input.startsWith('WPB1:')) {
-      const wpbResult = decodeWPBHash(input)
+    // Extract fragment from a full URL (e.g. http://localhost:5957/builder/#WPB1:...)
+    const fragment = input.includes('#') ? input.slice(input.indexOf('#') + 1) : input
+    if (fragment.startsWith('WPB1:')) {
+      const wpbResult = decodeWPBHash(fragment)
       if (wpbResult) { applyWPBResult(wpbResult); return true }
     }
     // WynnBuilder crafter URL (wynnbuilder.github.io/crafter/#HASH) or bare CR- hash
@@ -389,6 +402,42 @@ export function BuildShareBar() {
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
+
+  function handleShareToggle() {
+    if (!showShareMenu && shareBtnRef.current) {
+      setShareRect(shareBtnRef.current.getBoundingClientRect())
+    }
+    setShowShareMenu(v => !v)
+    setShowPublishForm(false)
+    setPublishStatus('idle')
+    setPublishError(null)
+    setShowReset(false)
+    setShowImport(false)
+  }
+
+  const handlePublishSubmit = useCallback(async () => {
+    if (!userId) { setPublishError('Sign in to publish.'); return }
+    setIsPublishing(true)
+    setPublishError(null)
+    try {
+      await publishBuild(userId, username ?? 'Anonymous', {
+        authorName: username ?? 'Anonymous',
+        name: buildName,
+        hash: buildHash,
+        classType,
+        level,
+        tags: [],
+        description: publishDesc.trim(),
+        weaponName: equipment.weapon ? (equipment.weapon.displayName ?? equipment.weapon.name) : undefined,
+      })
+      setPublishStatus('success')
+      setTimeout(() => { setShowShareMenu(false); setShowPublishForm(false); setPublishStatus('idle'); setPublishDesc('') }, 2000)
+    } catch (e) {
+      setPublishError(e instanceof Error ? e.message : 'Failed to publish.')
+    } finally {
+      setIsPublishing(false)
+    }
+  }, [userId, username, buildName, buildHash, classType, level, publishDesc, equipment.weapon])
 
   function handleResetToggle() {
     if (!showReset && resetBtnRef.current) {
@@ -496,15 +545,96 @@ export function BuildShareBar() {
       )}
 
       <button
-        onClick={handleCopy}
+        ref={shareBtnRef}
+        onClick={handleShareToggle}
         className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
           copied
             ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+            : publishStatus === 'success'
+            ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+            : showShareMenu
+            ? 'bg-glow-purple/25 text-glow-purple border border-glow-purple/40'
             : 'bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25'
         }`}
       >
-        {copied ? 'Copied!' : 'Share'}
+        {copied ? 'Copied!' : publishStatus === 'success' ? 'Published!' : 'Share'}
       </button>
+      {showShareMenu && shareRect && createPortal(
+        <>
+          <div className="fixed inset-0 z-[9998]" onClick={() => { setShowShareMenu(false); setShowPublishForm(false) }} />
+          <div
+            className="glass-strong rounded-xl border border-border overflow-hidden"
+            style={{
+              position: 'fixed',
+              top: shareRect.bottom + 8,
+              right: window.innerWidth - shareRect.right,
+              zIndex: 9999,
+              minWidth: showPublishForm ? 260 : 160,
+            }}
+          >
+            {!showPublishForm ? (
+              <div className="py-1">
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); handleCopy(); setShowShareMenu(false) }}
+                  className="w-full text-left px-4 py-2 text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors cursor-pointer flex items-center gap-2"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                  Copy link
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setShowPublishForm(true) }}
+                  className="w-full text-left px-4 py-2 text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors cursor-pointer flex items-center gap-2"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                  </svg>
+                  Share publicly
+                </button>
+              </div>
+            ) : (
+              <div className="p-3" onClick={e => e.stopPropagation()}>
+                <div className="text-xs font-medium text-text-primary mb-2.5">Share publicly</div>
+                {!isLoggedIn ? (
+                  <p className="text-xs text-text-muted">Sign in to publish builds to the community.</p>
+                ) : (
+                  <>
+                    <textarea
+                      value={publishDesc}
+                      onChange={e => setPublishDesc(e.target.value)}
+                      placeholder="Description (optional)"
+                      rows={2}
+                      className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors resize-none mb-2"
+                    />
+                    {publishError && <p className="text-[10px] text-error mb-2">{publishError}</p>}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowPublishForm(false)}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg text-xs bg-surface border border-border text-text-secondary hover:bg-surface-hover transition-colors cursor-pointer"
+                      >
+                        Back
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handlePublishSubmit}
+                        disabled={isPublishing}
+                        className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-glow-purple/20 text-glow-purple hover:bg-glow-purple/30 transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {isPublishing ? 'Publishing…' : 'Publish'}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </>,
+        document.body
+      )}
 
       <button
         onClick={() => navigate(`/compare?a=${encodeURIComponent(buildHash)}`)}

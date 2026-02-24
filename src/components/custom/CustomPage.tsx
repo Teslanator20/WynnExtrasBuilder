@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useBuildStore } from '../../store/buildStore'
 import { GlassCard } from '../ui/GlassCard'
+import { DarkSelect } from '../ui/DarkSelect'
 import { IDENTIFICATION_NAMES } from '../../data/items'
 import { getItemCategory } from '../../data/items'
 import type { Item, ItemType, Rarity, AttackSpeed, Element, ClassType } from '../../data/items'
@@ -275,19 +276,14 @@ export function CustomPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Type</label>
-                  <select
+                  <DarkSelect
                     value={type}
-                    onChange={e => setType(e.target.value as ItemType)}
-                    className="bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 cursor-pointer w-full"
-                  >
-                    {['Armor', 'Weapon', 'Accessory'].map(cat => (
-                      <optgroup key={cat} label={cat}>
-                        {ITEM_TYPES.filter(t => t.category === cat).map(t => (
-                          <option key={t.value} value={t.value}>{t.label}</option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
+                    onChange={v => setType(v as ItemType)}
+                    groups={['Armor', 'Weapon', 'Accessory'].map(cat => ({
+                      label: cat,
+                      options: ITEM_TYPES.filter(t => t.category === cat).map(t => ({ value: t.value, label: t.label })),
+                    }))}
+                  />
                 </div>
                 <div>
                   <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Level</label>
@@ -300,44 +296,30 @@ export function CustomPage() {
               </div>
               <div>
                 <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Rarity</label>
-                <select
+                <DarkSelect
                   value={rarity}
-                  onChange={e => setRarity(e.target.value as Rarity)}
-                  className="bg-surface border border-border rounded-lg px-2 py-1.5 text-sm outline-none focus:border-glow-purple/50 cursor-pointer w-full font-medium"
-                  style={{ color: RARITY_COLORS[rarity] }}
-                >
-                  {RARITIES.map(r => (
-                    <option key={r.value} value={r.value} style={{ color: RARITY_COLORS[r.value] }}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={v => setRarity(v as Rarity)}
+                  options={RARITIES.map(r => ({ value: r.value, label: r.label, color: RARITY_COLORS[r.value] }))}
+                  triggerStyle={{ color: RARITY_COLORS[rarity] }}
+                />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Powder Slots</label>
-                  <select
+                  <DarkSelect
                     value={powderSlots}
-                    onChange={e => setPowderSlots(e.target.value)}
-                    className="bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 cursor-pointer w-full"
-                  >
-                    {[0, 1, 2, 3, 4, 5, 6].map(n => (
-                      <option key={n} value={n}>{n}</option>
-                    ))}
-                  </select>
+                    onChange={setPowderSlots}
+                    options={[0, 1, 2, 3, 4, 5, 6].map(n => ({ value: String(n), label: String(n) }))}
+                  />
                 </div>
                 {isWeapon && (
                   <div>
                     <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Attack Speed</label>
-                    <select
+                    <DarkSelect
                       value={attackSpeed}
-                      onChange={e => setAttackSpeed(e.target.value as AttackSpeed)}
-                      className="bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 cursor-pointer w-full"
-                    >
-                      {ATTACK_SPEEDS.map(s => (
-                        <option key={s} value={s}>{s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</option>
-                      ))}
-                    </select>
+                      onChange={v => setAttackSpeed(v as AttackSpeed)}
+                      options={ATTACK_SPEEDS.map(s => ({ value: s, label: s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }))}
+                    />
                   </div>
                 )}
               </div>
@@ -482,16 +464,13 @@ export function CustomPage() {
             <div className="flex flex-col gap-2">
               {idents.map((ident, idx) => (
                 <div key={idx} className="flex items-center gap-2">
-                  <select
+                  <DarkSelect
                     value={ident.name}
-                    onChange={e => updateIdent(idx, 'name', e.target.value)}
-                    className="flex-1 bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 cursor-pointer"
-                  >
-                    <option value="">Select stat...</option>
-                    {IDENTIFICATION_NAMES.map(n => (
-                      <option key={n} value={n}>{ID_LABELS[n] || n}</option>
-                    ))}
-                  </select>
+                    onChange={v => updateIdent(idx, 'name', v)}
+                    placeholder="Select stat..."
+                    options={IDENTIFICATION_NAMES.map(n => ({ value: n, label: ID_LABELS[n] || n }))}
+                    className="flex-1"
+                  />
                   <input
                     type="number" value={ident.min}
                     onChange={e => {

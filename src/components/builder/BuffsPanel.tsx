@@ -1,4 +1,7 @@
+import { useMemo } from 'react'
 import { useBuildStore } from '../../store/buildStore'
+import { useDataStore } from '../../store/dataStore'
+import { getAtreeToggles, getAtreeSliders } from '../../calc/atreeEffects'
 import { GlassCard } from '../ui/GlassCard'
 
 interface BuffToggleProps {
@@ -57,6 +60,25 @@ export function BuffsPanel() {
   const setVengefulSpirit = useBuildStore((s) => s.setVengefulSpirit)
   const setFortitude = useBuildStore((s) => s.setFortitude)
   const setEldritchCall = useBuildStore((s) => s.setEldritchCall)
+
+  const classType = useBuildStore((s) => s.classType)
+  const activeAbilityNodes = useBuildStore((s) => s.activeAbilityNodes)
+  const atreeToggles = useBuildStore((s) => s.atreeToggles)
+  const atreeSliders = useBuildStore((s) => s.atreeSliders)
+  const setAtreeToggle = useBuildStore((s) => s.setAtreeToggle)
+  const setAtreeSlider = useBuildStore((s) => s.setAtreeSlider)
+  const atreeData = useDataStore((s) => s.atreeData)
+
+  // Build active node objects from IDs
+  const activeNodes = useMemo(() => {
+    const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
+    const nodes: import('../../data/atree').AbilityNode[] = (atreeData as Record<string, import('../../data/atree').AbilityNode[]>)[classKey] ?? []
+    const nodeById = new Map(nodes.map(n => [n.id, n]))
+    return activeAbilityNodes.flatMap(id => { const n = nodeById.get(id); return n ? [n] : [] })
+  }, [classType, atreeData, activeAbilityNodes])
+
+  const availableToggles = useMemo(() => getAtreeToggles(activeNodes), [activeNodes])
+  const availableSliders = useMemo(() => getAtreeSliders(activeNodes), [activeNodes])
 
   return (
     <GlassCard padding="sm">
@@ -144,7 +166,7 @@ export function BuffsPanel() {
       </div>
 
       {/* Mage party buffs */}
-      <div>
+      <div className={availableToggles.size > 0 || availableSliders.size > 0 ? 'mb-3' : ''}>
         <div className="text-[9px] uppercase tracking-wider text-text-muted mb-1.5">Mage</div>
         <div className="flex flex-col gap-1">
           <BuffToggle
@@ -159,6 +181,57 @@ export function BuffsPanel() {
           />
         </div>
       </div>
+
+      {/* Ability tree toggles & sliders — only shown when active nodes provide them */}
+      {(availableToggles.size > 0 || availableSliders.size > 0) && (
+        <div>
+          <div className="text-[9px] uppercase tracking-wider text-text-muted mb-1.5">Ability Tree</div>
+          <div className="flex flex-col gap-1.5">
+            {[...availableToggles.entries()].map(([toggleName, displayName]) => {
+              const isOn = atreeToggles[toggleName] || false
+              return (
+                <button
+                  key={toggleName}
+                  type="button"
+                  onClick={() => setAtreeToggle(toggleName, !isOn)}
+                  className="w-full text-left px-2 py-1.5 rounded cursor-pointer transition-all"
+                  style={{
+                    background: isOn ? 'rgba(80,200,120,0.15)' : 'rgba(255,255,255,0.03)',
+                    border: isOn ? '1px solid rgba(80,200,120,0.45)' : '1px solid rgba(255,255,255,0.08)',
+                  }}
+                >
+                  <span
+                    className="text-[11px] font-medium"
+                    style={{ color: isOn ? '#55FF55' : '#666' }}
+                  >
+                    {displayName}
+                  </span>
+                </button>
+              )
+            })}
+            {[...availableSliders.entries()].map(([sliderName, info]) => {
+              const val = atreeSliders[sliderName] ?? info.defaultVal
+              return (
+                <div key={sliderName} className="px-2 py-1.5 rounded" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[11px] text-text-secondary truncate">{sliderName}</span>
+                    <span className="text-[10px] font-mono text-text-muted">{val}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={info.max}
+                    step={info.step || 1}
+                    value={val}
+                    onChange={(e) => setAtreeSlider(sliderName, Number(e.target.value))}
+                    className="w-full h-1 accent-purple-500"
+                  />
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </GlassCard>
   )
 }

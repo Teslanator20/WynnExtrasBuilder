@@ -224,16 +224,13 @@ export function calculateCraft(
   // --- Apply matmult to durability/duration and set hp/nDam per category ---
   // WynnBuilder: consumables get duration scaled, non-consumables get durability scaled
   if (isConsumable) {
-    // Consumable: allNone gets hp and resets duration to basicDuration
     if (allNone) {
+      // allNone: show hp from recipe + recipe.duration as the base (basicDuration = 3s for potions
+      // is meaningless for display — recipe.duration is the practical baseline)
       hp = Math.floor(high * matmult)
       hpLow = Math.floor(low * matmult)
-      duration = {
-        min: recipe.basicDuration.minimum,
-        max: recipe.basicDuration.maximum,
-      }
     }
-    // Duration always scaled by matmult (matches WynnBuilder — applies to both allNone and regular)
+    // Duration always scaled by matmult
     duration = {
       min: Math.round(duration.min * matmult),
       max: Math.round(duration.max * matmult),
@@ -449,6 +446,128 @@ export function craftedItemName(recipe: CraftingRecipe, firstIngredientName?: st
   const prefix = firstIngredientName ?? 'Crafted'
   const type = recipe.type.charAt(0) + recipe.type.slice(1).toLowerCase()
   return `${prefix} ${type}`
+}
+
+// Ingredient tier XP multipliers (t0–t3): from prof calculator spreadsheet
+const ING_TIER_XP_MULT = [1.0, 1.25, 1.75, 2.5]
+
+// Material tier XP multipliers (index = tier 1–3)
+const MAT_TIER_XP_MULT = [0, 1.0, 2.0, 4.0]
+
+/**
+ * Two decay schedules from the prof calculator spreadsheet:
+ *   'dernic' — lv 103–105 recipes (Dernic materials): decay starts at level 114
+ *   'sky'    — lv 100–103 recipes (Voidstone/Sky materials): decay starts at level 111
+ * Both drop 0.04 per level and floor at 0.60.
+ */
+export type CraftMaterialType = 'dernic' | 'sky'
+
+function xpDecayMultiplier(professionLevel: number, matType: CraftMaterialType): number {
+  const decayStart = matType === 'sky' ? 110 : 113
+  if (professionLevel <= decayStart) return 1.0
+  return Math.max(0.6, 1.0 - (professionLevel - decayStart) * 0.04)
+}
+
+/** Auto-detect material type from recipe materials. */
+export function detectCraftMaterialType(recipe: CraftingRecipe): CraftMaterialType {
+  const mat = recipe.materials[0]?.item ?? ''
+  return mat.includes('Dernic') ? 'dernic' : 'sky'
+}
+
+/** Weighted material tier multiplier (matches spreadsheet E11). */
+export function computeMatMult(materialTiers: [number, number], recipe: CraftingRecipe | null): number {
+  const m1 = MAT_TIER_XP_MULT[materialTiers[0]] ?? 1.0
+  if (!recipe || recipe.materials.length < 2) return m1
+  const m2 = MAT_TIER_XP_MULT[materialTiers[1]] ?? 1.0
+  const a1 = recipe.materials[0].amount
+  const a2 = recipe.materials[1].amount
+  return (m1 * a1 + m2 * a2) / (a1 + a2)
+}
+
+/** Sum of per-slot XP base contributions (no decay / mat / bonus applied). */
+export function computeIngBase(slots: CraftingSlot[]): number {
+  let base = 0
+  for (const slot of slots) {
+    if (!slot.ingredient) continue
+    base += (slot.ingredient.level * 648.5 + 19700) / 7.2 * ING_TIER_XP_MULT[slot.ingredient.tier ?? 0]
+  }
+  return base
+}
+
+/** ingBase for 6 full slots all at the same level and tier (for t2/t3 estimates). */
+export function computeIngBaseFullTier(recipeMaxLevel: number, tier: number): number {
+  return 6 * (recipeMaxLevel * 648.5 + 19700) / 7.2 * ING_TIER_XP_MULT[tier]
+}
+
+// Cumulative effective XP tables (from prof calculator spreadsheet, column F/I).
+// cumul_effxp[L] = total effxp accumulated through level L (i.e. cost to reach L+1 from level 1).
+// To go from level A to level B: crafts = ceil((cumul[B] - cumul[A]) / (ingBase * 0.6 * matMult * bonus))
+const CUMUL_EFFXP: Record<CraftMaterialType, Record<number, number>> = {
+  dernic: {
+    99: 10617864, 100: 11839054.2, 101: 13200682.2, 102: 14718898.8,
+    103: 16411711.2, 104: 18299198.4, 105: 20403747.6, 106: 22750321.2,
+    107: 25366752, 108: 28284073.8, 109: 31536888.6, 110: 35163778.2,
+    111: 39207761.4, 112: 43716804, 113: 48744387.6, 114: 54583717.6,
+    115: 61377652.6, 116: 69297220.33, 117: 78548031.04, 118: 89378418.79,
+    119: 102089875.9, 120: 117050556.7, 121: 134712961.4, 122: 155637394.2,
+    123: 180523521.2, 124: 208271555.2, 125: 239210614.2, 126: 273707667.2,
+    127: 312171883.2, 128: 355059486.2, 129: 402879166.2, 130: 456198111.2,
+    131: 515648736.2, 132: 581936185.2,
+  },
+  sky: {
+    99: 6370718.4, 100: 7591908.6, 101: 8953536.6, 102: 10471753.2,
+    103: 12164565.6, 104: 14052052.8, 105: 16156602, 106: 18503175.6,
+    107: 21119606.4, 108: 24036928.2, 109: 27289743, 110: 30916632.6,
+    111: 35129115.1, 112: 40030248.36, 113: 45743411.54, 114: 52416931.54,
+    115: 60229956.79, 116: 69399982.58, 117: 80192595.08, 118: 92934227.73,
+    119: 108029083, 120: 125981900, 121: 145999292, 122: 168318687,
+    123: 193204814, 124: 220952848, 125: 251891907, 126: 286388960,
+    127: 324853176, 128: 367740779, 129: 415560459, 130: 468879404,
+    131: 528330029, 132: 594617478,
+  },
+}
+
+/**
+ * Estimate number of crafts needed to go from fromLevel to toLevel.
+ * Uses the same formula as the prof calculator spreadsheet:
+ *   crafts = ceil((cumul_effxp[to] - cumul_effxp[from]) / (ingBase × 0.6 × matMult × bonus))
+ */
+export function estimateCraftsToLevel(
+  fromLevel: number,
+  toLevel: number,
+  ingBase: number,
+  matMult: number,
+  bonusMult: number,
+  matType: CraftMaterialType,
+): number | null {
+  if (fromLevel >= toLevel || toLevel > 132 || ingBase <= 0) return null
+  const table = CUMUL_EFFXP[matType]
+  const cumFrom = table[fromLevel]
+  const cumTo = table[toLevel]
+  if (cumFrom == null || cumTo == null) return null
+  const maxDecayXpPerCraft = ingBase * 0.6 * matMult * bonusMult
+  if (maxDecayXpPerCraft <= 0) return null
+  return Math.ceil((cumTo - cumFrom) / maxDecayXpPerCraft)
+}
+
+/**
+ * Estimate profession XP gained from a craft.
+ * Formula from the Wynncraft prof calculator spreadsheet (exact for 6 same-level ingredients;
+ * linear scaling assumed for mixed levels — accurate within server-side randomness ~±10%).
+ */
+export function estimateCraftXp(
+  slots: CraftingSlot[],
+  professionLevel = 1,
+  recipe: CraftingRecipe | null = null,
+  materialTiers: [number, number] = [1, 1],
+  matType: CraftMaterialType = 'dernic',
+  bonusMult = 1.0,
+): number {
+  const ingBase = computeIngBase(slots)
+  if (ingBase === 0) return 0
+  const decay = xpDecayMultiplier(professionLevel, matType)
+  const matMult = computeMatMult(materialTiers, recipe)
+  return Math.round(ingBase * decay * matMult * bonusMult)
 }
 
 const CRAFTED_PREFIX = 'crafted:'

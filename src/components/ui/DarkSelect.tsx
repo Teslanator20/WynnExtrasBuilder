@@ -4,29 +4,48 @@ import { createPortal } from 'react-dom'
 export interface DarkSelectOption {
   value: string
   label: string
+  color?: string
+}
+
+export interface DarkSelectGroup {
+  label: string
+  options: DarkSelectOption[]
 }
 
 interface DarkSelectProps {
   value: string
   onChange: (v: string) => void
-  /** Options — do NOT include the empty/all entry; pass that as `placeholder` */
-  options: DarkSelectOption[]
-  /** Label for the empty/"all" option */
-  placeholder: string
+  /** Flat options list. Use `groups` instead for grouped options. */
+  options?: DarkSelectOption[]
+  /** Grouped options. Renders section headers between groups. */
+  groups?: DarkSelectGroup[]
+  /** Label for the empty/"all" option. If omitted, no empty option is shown. */
+  placeholder?: string
   className?: string
+  /** Additional style for the trigger button */
+  triggerStyle?: React.CSSProperties
 }
 
-export function DarkSelect({ value, onChange, options, placeholder, className = '' }: DarkSelectProps) {
+export function DarkSelect({ value, onChange, options, groups, placeholder, className = '', triggerStyle }: DarkSelectProps) {
   const [open, setOpen] = useState(false)
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({})
   const ref = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const selected = options.find(o => o.value === value)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+
+  const allOptions: DarkSelectOption[] = options ?? (groups?.flatMap(g => g.options) ?? [])
+  const selected = allOptions.find(o => o.value === value)
 
   useEffect(() => {
     if (!open) return
     function handle(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+      const target = e.target as Node
+      if (
+        ref.current && !ref.current.contains(target) &&
+        dropdownRef.current && !dropdownRef.current.contains(target)
+      ) {
+        setOpen(false)
+      }
     }
     document.addEventListener('mousedown', handle)
     return () => document.removeEventListener('mousedown', handle)
@@ -39,11 +58,48 @@ export function DarkSelect({ value, onChange, options, placeholder, className = 
         position: 'fixed',
         top: rect.bottom + 4,
         left: rect.left,
-        minWidth: rect.width,
+        width: rect.width,
         zIndex: 99999,
       })
     }
     setOpen(v => !v)
+  }
+
+  function renderOptions() {
+    if (groups) {
+      return groups.map((group, gi) => (
+        <div key={group.label}>
+          {gi > 0 && <div className="border-t border-white/[0.06] my-0.5" />}
+          <div className="px-3 py-1 text-[9px] uppercase tracking-wider text-text-dim">{group.label}</div>
+          {group.options.map(o => (
+            <button
+              key={o.value}
+              type="button"
+              onClick={() => { onChange(o.value); setOpen(false) }}
+              className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
+                value === o.value ? 'bg-glow-purple/20' : 'hover:bg-white/5'
+              }`}
+              style={{ color: value === o.value ? 'var(--color-glow-purple)' : (o.color ?? 'var(--color-text-secondary)') }}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      ))
+    }
+    return (options ?? []).map(o => (
+      <button
+        key={o.value}
+        type="button"
+        onClick={() => { onChange(o.value); setOpen(false) }}
+        className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
+          value === o.value ? 'bg-glow-purple/20' : 'hover:bg-white/5'
+        }`}
+        style={{ color: value === o.value ? 'var(--color-glow-purple)' : (o.color ?? 'var(--color-text-secondary)') }}
+      >
+        {o.label}
+      </button>
+    ))
   }
 
   return (
@@ -52,16 +108,17 @@ export function DarkSelect({ value, onChange, options, placeholder, className = 
         ref={buttonRef}
         type="button"
         onClick={handleOpen}
-        className={`flex items-center gap-2 bg-surface border rounded-lg px-3 py-1.5 text-xs outline-none transition-all cursor-pointer whitespace-nowrap ${
-          open ? 'border-glow-purple/60 text-text-primary' : 'border-border hover:border-glow-purple/40 text-text-primary'
+        className={`flex items-center justify-between gap-2 w-full bg-surface border rounded-lg px-2 py-1.5 text-xs outline-none transition-all cursor-pointer ${
+          open ? 'border-glow-purple/60' : 'border-border hover:border-glow-purple/40'
         }`}
+        style={triggerStyle}
       >
-        <span className={selected ? 'text-text-primary' : 'text-text-muted'}>
-          {selected?.label ?? placeholder}
+        <span style={{ color: selected?.color ?? (selected ? 'var(--color-text-primary)' : 'var(--color-text-muted)') }}>
+          {selected?.label ?? placeholder ?? ''}
         </span>
         <svg
           width="10" height="6" viewBox="0 0 10 6" fill="none"
-          className={`ml-0.5 text-text-muted transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+          className={`shrink-0 text-text-muted transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
         >
           <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -69,30 +126,22 @@ export function DarkSelect({ value, onChange, options, placeholder, className = 
 
       {open && createPortal(
         <div
+          ref={dropdownRef}
           className="rounded-lg border border-border overflow-hidden max-h-60 overflow-y-auto shadow-xl"
-          style={{ ...dropdownStyle, background: 'rgb(10,4,20)' }}
+          style={{ ...dropdownStyle, background: 'var(--color-bg-deep)' }}
         >
-          <button
-            type="button"
-            onClick={() => { onChange(''); setOpen(false) }}
-            className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
-              !value ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-muted hover:bg-white/5 hover:text-text-primary'
-            }`}
-          >
-            {placeholder}
-          </button>
-          {options.map(o => (
+          {placeholder !== undefined && (
             <button
-              key={o.value}
               type="button"
-              onClick={() => { onChange(o.value); setOpen(false) }}
+              onClick={() => { onChange(''); setOpen(false) }}
               className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
-                value === o.value ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-secondary hover:bg-white/5 hover:text-text-primary'
+                !value ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-muted hover:bg-white/5 hover:text-text-primary'
               }`}
             >
-              {o.label}
+              {placeholder}
             </button>
-          ))}
+          )}
+          {renderOptions()}
         </div>,
         document.body
       )}

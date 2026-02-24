@@ -82,9 +82,14 @@ html[data-theme="light"] {
 html {
   background-color: var(--color-bg-base);
   color: var(--color-text-primary);
+  color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
 }
 
 body {

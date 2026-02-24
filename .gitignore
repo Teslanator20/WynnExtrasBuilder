@@ -32,3 +32,6 @@ public/light_hero.mp4
 .claude/launch.json
 .claude/worktrees/
 debug_atree.mjs
+
+# Security scripts (infrastructure details — never commit)
+supabase-security.sql

@@ -24,6 +24,7 @@ export interface LootrunItem {
 export interface PlayerAspect {
   name: string
   amount: number
+  rarity?: string  // Some API versions include rarity
 }
 
 export type RaidType = 'NOTG' | 'NOL' | 'TCC' | 'TNA'
@@ -65,7 +66,8 @@ export function fetchLootrunPool(lootrunType: LootrunType): Promise<{ items: Loo
 
 export async function fetchPlayerAspects(uuid: string): Promise<{ aspects: PlayerAspect[] }> {
   const cleanUuid = uuid.replace(/-/g, '')
-  const res = await fetch(`${WYNNEXTRAS_BASE}/aspects?playerUuid=${cleanUuid}`)
+  if (!/^[0-9a-f]{32}$/i.test(cleanUuid)) throw new Error('Invalid UUID format')
+  const res = await fetch(`${WYNNEXTRAS_BASE}/aspects?playerUuid=${encodeURIComponent(cleanUuid)}`)
   if (!res.ok) throw new Error(`Failed to fetch player aspects: ${res.status}`)
   return res.json()
 }

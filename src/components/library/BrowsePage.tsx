@@ -240,7 +240,7 @@ export function BrowsePage() {
           {(['all', 'warrior', 'archer', 'mage', 'assassin', 'shaman'] as const).map(c => (
             <button
               key={c}
-              onClick={() => { setFilterClass(c); setFilterArchetypes(new Set()) }}
+              onClick={() => { setFilterClass(filterClass === c ? 'all' : c); setFilterArchetypes(new Set()) }}
               className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
                 filterClass === c
                   ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple'

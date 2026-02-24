@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom'
 import { useDataStore } from '../../store/dataStore'
 import { useBuildStore } from '../../store/buildStore'
 import { GlassCard } from '../ui/GlassCard'
+import { sanitizeGameHtml } from '../../utils/sanitize'
 import type { AbilityNode } from '../../data/atree'
-import { getAtreeToggles, getAtreeSliders } from '../../calc/atreeEffects'
 
 interface AbilityTreeProps {
   classType: 'warrior' | 'archer' | 'mage' | 'assassin' | 'shaman'
@@ -268,7 +268,7 @@ function getHighlightString(info: ConnectorInfo): string {
 
 // Desc HTML processor
 function processDescHtml(desc: string): string {
-  return desc
+  const styled = desc
     .replace(/<\/br>/g, '<br/>')
     .replace(/class='nDam'/g, "style='color:#FFFFFF'")
     .replace(/class='eDam'/g, "style='color:#00AA00'")
@@ -284,16 +284,14 @@ function processDescHtml(desc: string): string {
     .replace(/class='mc-gold'/g, "style='color:#FFAA00'")
     .replace(/class='mc-gray'/g, "style='color:#AAAAAA'")
     .replace(/class='mc-dark-gray'/g, "style='color:#555555'")
+  return sanitizeGameHtml(styled)
 }
 
 export function AbilityTree({ classType }: AbilityTreeProps) {
   const atreeData = useDataStore((s) => s.atreeData)
   const setActiveAbilityNodes = useBuildStore((s) => s.setActiveAbilityNodes)
   const storeActiveNodes = useBuildStore((s) => s.activeAbilityNodes)
-  const atreeToggles = useBuildStore((s) => s.atreeToggles)
-  const setAtreeToggle = useBuildStore((s) => s.setAtreeToggle)
-  const atreeSliders = useBuildStore((s) => s.atreeSliders)
-  const setAtreeSlider = useBuildStore((s) => s.setAtreeSlider)
+
   const [activeIds, setActiveIds] = useState<Set<number>>(() => new Set(storeActiveNodes))
   const [hoveredNode, setHoveredNode] = useState<AbilityNode | null>(null)
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null)
@@ -431,15 +429,6 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
     if (!archFilter) return activeAbilities
     return activeAbilities.filter(n => n.archetype === archFilter)
   }, [activeAbilities, archFilter])
-
-  // Discover available toggles and sliders from active ability nodes
-  const availableToggles = useMemo(() => {
-    return getAtreeToggles(activeAbilities)
-  }, [activeAbilities])
-
-  const availableSliders = useMemo(() => {
-    return getAtreeSliders(activeAbilities)
-  }, [activeAbilities])
 
   // B5: Tooltip requirement checks
   const tooltipReqs = useMemo(() => {
@@ -627,52 +616,6 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
           </div>
         )}
 
-        {/* Toggle buttons and sliders for conditional stat effects */}
-        {(availableToggles.size > 0 || availableSliders.size > 0) && (
-          <div className="flex flex-col gap-2 mb-3 pb-2 border-b border-white/[0.06]">
-            <span className="text-[10px] text-text-dim">Boosts</span>
-            {availableToggles.size > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {[...availableToggles.entries()].map(([toggleName]) => {
-                  const isOn = atreeToggles[toggleName] || false
-                  return (
-                    <button
-                      key={toggleName}
-                      type="button"
-                      onClick={() => setAtreeToggle(toggleName, !isOn)}
-                      className="text-[10px] px-2 py-1 rounded cursor-pointer transition-all"
-                      style={{
-                        background: isOn ? 'rgba(80,200,120,0.2)' : 'rgba(255,255,255,0.03)',
-                        border: isOn ? '1px solid rgba(80,200,120,0.5)' : '1px solid rgba(255,255,255,0.1)',
-                        color: isOn ? '#55FF55' : '#888',
-                      }}
-                    >
-                      {toggleName}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-            {[...availableSliders.entries()].map(([sliderName, info]) => {
-              const val = atreeSliders[sliderName] ?? info.defaultVal
-              return (
-                <div key={sliderName} className="flex items-center gap-2">
-                  <span className="text-[10px] text-text-dim shrink-0 w-24 truncate" title={sliderName}>{sliderName}</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={info.max}
-                    step={info.step || 1}
-                    value={val}
-                    onChange={(e) => setAtreeSlider(sliderName, Number(e.target.value))}
-                    className="flex-1 h-1 accent-purple-500"
-                  />
-                  <span className="text-[10px] font-mono text-text-secondary w-8 text-right">{val}</span>
-                </div>
-              )
-            })}
-          </div>
-        )}
 
         <div className="flex flex-col gap-1 max-h-[80vh] overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
           {filteredAbilities.length === 0 ? (

@@ -3,14 +3,17 @@ import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useDataStore } from '../../store/dataStore'
-import { useBuildStore } from '../../store/buildStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { useLoadData } from '../../data/useLoadData'
 import { GlassCard } from '../ui/GlassCard'
 import { DarkSelect } from '../ui/DarkSelect'
-import { calculateCraft, craftedItemName } from '../../calc/crafting'
-import type { AttackSpeedCraft } from '../../calc/crafting'
+import {
+  calculateCraft, craftedItemName, estimateCraftXp,
+  detectCraftMaterialType, computeIngBase, computeIngBaseFullTier,
+  computeMatMult, estimateCraftsToLevel,
+} from '../../calc/crafting'
+import type { AttackSpeedCraft, CraftMaterialType } from '../../calc/crafting'
 import { encodeCraftedWBHash, decodeCraftedWBHash } from '../../calc/encoding'
 import { getStatDisplayName } from '../../calc/stats'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill, CraftingType } from '../../data/crafting'
@@ -267,6 +270,13 @@ function IngredientSlotCard({
   )
 }
 
+const EQUIPMENT_TYPE_ORDER: CraftingType[] = [
+  'HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS',
+  'RING', 'BRACELET', 'NECKLACE',
+]
+const CONSUMABLE_TYPE_ORDER: CraftingType[] = ['FOOD', 'POTION', 'SCROLL']
+const WEAPON_TYPE_ORDER: CraftingType[] = ['SPEAR', 'BOW', 'WAND', 'DAGGER', 'RELIK']
+
 function RecipePicker({
   recipes,
   selected,
@@ -280,75 +290,83 @@ function RecipePicker({
   minLevel: number
   maxLevel: number
 }) {
-  const [typeFilter, setTypeFilter] = useState<CraftingType | ''>('')
   const [skillFilter, setSkillFilter] = useState<CraftingSkill | ''>('')
-  const [query, setQuery] = useState('')
 
-  const filtered = useMemo(() => {
-    return recipes.filter(r => {
-      if (typeFilter && r.type !== typeFilter) return false
-      if (skillFilter && r.skill !== skillFilter) return false
-      if (query && !r.name.toLowerCase().includes(query.toLowerCase())) return false
-      // Strict level filter: recipe level range must be within [minLevel, maxLevel]
-      if (r.level.minimum < minLevel || r.level.maximum > maxLevel) return false
-      return true
-    }).slice(0, 80)
-  }, [recipes, typeFilter, skillFilter, query, minLevel, maxLevel])
-
-  const types = useMemo(() => {
-    const s = new Set(recipes.map(r => r.type))
-    return Array.from(s).sort().map(t => ({ value: t, label: TYPE_LABELS[t as CraftingType] || t }))
-  }, [recipes])
+  // One recipe per type, respecting level range and skill filter
+  const recipeByType = useMemo(() => {
+    const map = new Map<CraftingType, CraftingRecipe>()
+    for (const r of recipes) {
+      if (r.level.minimum < minLevel || r.level.maximum > maxLevel) continue
+      if (skillFilter && r.skill !== skillFilter) continue
+      if (!map.has(r.type)) map.set(r.type, r)
+    }
+    return map
+  }, [recipes, minLevel, maxLevel, skillFilter])
 
   const skills = useMemo(() => {
     const s = new Set(recipes.map(r => r.skill))
-    return Array.from(s).sort().map(s => ({ value: s, label: SKILL_LABELS[s as CraftingSkill] || s }))
+    return Array.from(s).sort().map(sk => ({ value: sk, label: SKILL_LABELS[sk as CraftingSkill] || sk }))
   }, [recipes])
+
+  function renderTypeButton(type: CraftingType) {
+    const recipe = recipeByType.get(type)
+    if (!recipe) return null
+    const isSelected = selected?.type === type
+    return (
+      <button
+        key={type}
+        type="button"
+        onClick={() => onSelect(recipe)}
+        className={`w-full text-left px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
+          isSelected
+            ? 'bg-glow-purple/20 border border-glow-purple/40 text-white'
+            : 'hover:bg-surface-hover text-text-secondary border border-transparent'
+        }`}
+      >
+        {TYPE_LABELS[type]}
+      </button>
+    )
+  }
+
+  const equipmentButtons = EQUIPMENT_TYPE_ORDER.map(renderTypeButton).filter(Boolean)
+  const consumableButtons = CONSUMABLE_TYPE_ORDER.map(renderTypeButton).filter(Boolean)
+  const weaponButtons = WEAPON_TYPE_ORDER.map(renderTypeButton).filter(Boolean)
+  const anyResults = equipmentButtons.length > 0 || consumableButtons.length > 0 || weaponButtons.length > 0
 
   return (
     <GlassCard padding="sm">
-      <h3 className="text-sm font-medium text-text-secondary mb-2.5">Recipe</h3>
-
-      {/* Filters row 1: type + skill */}
-      <div className="flex flex-wrap gap-2 mb-2">
-        <DarkSelect
-          value={typeFilter}
-          onChange={v => setTypeFilter(v as CraftingType | '')}
-          options={types}
-          placeholder="All Types"
-        />
+      <div className="flex items-center justify-between mb-2.5">
+        <h3 className="text-sm font-medium text-text-secondary">Recipe</h3>
         <DarkSelect
           value={skillFilter}
           onChange={v => setSkillFilter(v as CraftingSkill | '')}
           options={skills}
           placeholder="All Skills"
-        />
-        <input
-          type="text"
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          placeholder="Search..."
-          className="flex-1 min-w-[80px] bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
+          className="w-32"
         />
       </div>
 
-      <div className="max-h-[240px] overflow-y-auto flex flex-col gap-0.5">
-        {filtered.map(r => (
-          <button
-            key={r.id}
-            type="button"
-            onClick={() => onSelect(r)}
-            className={`w-full text-left px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
-              selected?.id === r.id
-                ? 'bg-glow-purple/20 border border-glow-purple/40 text-white'
-                : 'hover:bg-surface-hover text-text-secondary border border-transparent'
-            }`}
-          >
-            {r.name.replace(/\s+\d+-\d+$/, '')}
-          </button>
-        ))}
-        {filtered.length === 0 && (
-          <p className="text-xs text-text-muted px-2 py-2">No recipes match</p>
+      <div className="flex flex-col gap-0.5">
+        {equipmentButtons.length > 0 && (
+          <>
+            <div className="text-[9px] uppercase tracking-wider text-text-dim px-2.5 mb-0.5">Equipment</div>
+            {equipmentButtons}
+          </>
+        )}
+        {consumableButtons.length > 0 && (
+          <>
+            <div className="text-[9px] uppercase tracking-wider text-text-dim px-2.5 mt-2 mb-0.5">Consumables</div>
+            {consumableButtons}
+          </>
+        )}
+        {weaponButtons.length > 0 && (
+          <>
+            <div className="text-[9px] uppercase tracking-wider text-text-dim px-2.5 mt-2 mb-0.5">Weapons</div>
+            {weaponButtons}
+          </>
+        )}
+        {!anyResults && (
+          <p className="text-xs text-text-muted px-2 py-2">No recipes at this level</p>
         )}
       </div>
     </GlassCard>
@@ -368,8 +386,10 @@ function CraftResultPanel({
   canFavorite,
   minLevel,
   maxLevel,
-  onMinLevelChange,
-  onMaxLevelChange,
+  onLevelRangeChange,
+  levelRangeOptions,
+  professionLevel,
+  onProfessionLevelChange,
 }: {
   recipe: CraftingRecipe | null
   slots: CraftingSlot[]
@@ -383,29 +403,52 @@ function CraftResultPanel({
   canFavorite?: boolean
   minLevel: number
   maxLevel: number
-  onMinLevelChange: (v: number) => void
-  onMaxLevelChange: (v: number) => void
+  onLevelRangeChange: (min: number, max: number) => void
+  levelRangeOptions: string[]
+  professionLevel: number
+  onProfessionLevelChange: (v: number) => void
 }) {
   const [copiedCR, setCopiedCR] = useState(false)
+  const [xpMultiplier, setXpMultiplier] = useState(2.0)
+  const [targetLevel, setTargetLevel] = useState(110)
+  const [profDraft, setProfDraft] = useState(String(professionLevel))
+  const [targetDraft, setTargetDraft] = useState('110')
+
+  function commitProfLevel(val: string) {
+    const n = parseInt(val)
+    const clamped = isNaN(n) ? professionLevel : Math.max(1, Math.min(132, n))
+    onProfessionLevelChange(clamped)
+    setProfDraft(String(clamped))
+  }
+
+  function commitTargetLevel(val: string) {
+    const n = parseInt(val)
+    const clamped = isNaN(n) ? targetLevel : Math.max(professionLevel + 1, Math.min(132, n))
+    setTargetLevel(clamped)
+    setTargetDraft(String(clamped))
+  }
+
+  const currentRangeValue = levelRangeOptions.includes(`${minLevel}-${maxLevel}`)
+    ? `${minLevel}-${maxLevel}`
+    : ''
 
   const levelInputs = (
     <div className="flex items-center gap-2 mb-3">
       <span className="text-[10px] text-text-muted uppercase tracking-wider shrink-0">Level</span>
-      <input
-        type="number" min={1} max={106} value={minLevel}
-        onChange={e => onMinLevelChange(Math.max(1, Math.min(106, parseInt(e.target.value) || 1)))}
-        className="w-14 bg-surface border border-border rounded-lg px-2 py-1 text-xs text-text-primary text-center outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      <DarkSelect
+        value={currentRangeValue}
+        onChange={(v) => {
+          if (!v) { onLevelRangeChange(1, 106); return }
+          const parts = v.split('-').map(Number)
+          onLevelRangeChange(parts[0], parts[1])
+        }}
+        options={levelRangeOptions.map(lr => {
+          const parts = lr.split('-').map(Number)
+          return { value: lr, label: `Lv. ${parts[0]}–${parts[1]}` }
+        })}
+        placeholder="All Levels"
+        className="flex-1"
       />
-      <span className="text-text-muted text-xs">–</span>
-      <input
-        type="number" min={1} max={106} value={maxLevel}
-        onChange={e => onMaxLevelChange(Math.max(1, Math.min(106, parseInt(e.target.value) || 106)))}
-        className="w-14 bg-surface border border-border rounded-lg px-2 py-1 text-xs text-text-primary text-center outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-      />
-      <button type="button" onClick={() => { onMinLevelChange(1); onMaxLevelChange(106) }}
-        className="text-[10px] text-text-dim hover:text-text-muted transition-colors cursor-pointer">
-        All
-      </button>
     </div>
   )
 
@@ -422,6 +465,8 @@ function CraftResultPanel({
   const result = calculateCraft(recipe, slots, materialTiers, attackSpeed)
   const isEquippable = EQUIPPABLE_TYPES.has(result.type as CraftingType)
   const { category } = result
+  const matType: CraftMaterialType = detectCraftMaterialType(recipe)
+  const estXp = estimateCraftXp(slots, professionLevel, recipe, materialTiers, matType, xpMultiplier)
 
   // Durability color based on percentage of recipe max (only for non-consumables)
   const durPct = category !== 'consumable' && recipe.durability.maximum > 0
@@ -498,6 +543,109 @@ function CraftResultPanel({
           <span className="text-text-muted">Type</span>
           <span className="text-white">{TYPE_LABELS[result.type as CraftingType] || result.type}</span>
         </div>
+
+        {/* Prof XP row */}
+        <div className="pt-1 border-t border-white/[0.06]">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-text-muted flex items-center gap-1.5">
+              Prof XP
+              <span
+                className="text-[9px] px-1 rounded"
+                style={{
+                  background: matType === 'dernic' ? 'rgba(176,38,255,0.15)' : 'rgba(85,255,255,0.1)',
+                  color: matType === 'dernic' ? '#B026FF' : '#55FFFF',
+                }}
+                title={matType === 'dernic' ? 'Dernic materials: XP decay starts at profession level 114' : 'Sky/Voidstone materials: XP decay starts at profession level 111'}
+              >
+                {matType === 'dernic' ? 'Dernic' : 'Sky'}
+              </span>
+            </span>
+            <span
+              className="tabular-nums font-medium"
+              style={{ color: estXp > 0 ? '#FFAA00' : '#555555' }}
+              title="Estimated profession XP per craft — actual gain is slightly random (±~10%)"
+            >
+              {estXp > 0 ? `~${estXp.toLocaleString()} XP` : '—'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-text-dim shrink-0">Prof level</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={profDraft}
+              onChange={e => setProfDraft(e.target.value)}
+              onBlur={() => commitProfLevel(profDraft)}
+              onKeyDown={e => { if (e.key === 'Enter') { commitProfLevel(profDraft); e.currentTarget.blur() } }}
+              title="Your profession level (affects XP decay at high levels)"
+              className="w-12 text-center bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[10px] text-text-secondary outline-none focus:border-glow-purple/40 tabular-nums"
+            />
+            <span className="text-[10px] text-text-dim shrink-0">Bonus</span>
+            <div className="flex gap-0.5 flex-wrap">
+              {[1.0, 1.5, 2.0, 2.5, 3.0, 3.5].map(mult => (
+                <button
+                  key={mult}
+                  type="button"
+                  onClick={() => setXpMultiplier(mult)}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-all cursor-pointer border ${
+                    xpMultiplier === mult
+                      ? 'border-yellow-500/50 bg-yellow-500/15 text-yellow-400'
+                      : 'border-white/8 text-text-dim hover:text-text-muted hover:border-white/20'
+                  }`}
+                >
+                  {mult}×
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Crafts-to-level calculator */}
+        {(() => {
+          const clampedTarget = Math.max(professionLevel + 1, Math.min(132, targetLevel))
+          const matMult = computeMatMult(materialTiers, recipe)
+          const ingBaseT3 = computeIngBaseFullTier(recipe.level.maximum, 3)
+          const ingBaseT2 = computeIngBaseFullTier(recipe.level.maximum, 2)
+          const ingBaseCur = computeIngBase(slots)
+          const craftsT3 = estimateCraftsToLevel(professionLevel, clampedTarget, ingBaseT3, matMult, xpMultiplier, matType)
+          const craftsT2 = estimateCraftsToLevel(professionLevel, clampedTarget, ingBaseT2, matMult, xpMultiplier, matType)
+          const craftsCur = ingBaseCur > 0
+            ? estimateCraftsToLevel(professionLevel, clampedTarget, ingBaseCur, matMult, xpMultiplier, matType)
+            : null
+          const fmtCrafts = (n: number | null) => n == null ? '—' : n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `${(n / 1_000).toFixed(1)}k` : String(n)
+          return (
+            <div className="pt-1 border-t border-white/[0.06]">
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="text-text-muted shrink-0">Crafts to level</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={targetDraft}
+                  onChange={e => setTargetDraft(e.target.value)}
+                  onBlur={() => commitTargetLevel(targetDraft)}
+                  onKeyDown={e => { if (e.key === 'Enter') { commitTargetLevel(targetDraft); e.currentTarget.blur() } }}
+                  className="w-14 text-center bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[10px] text-text-secondary outline-none focus:border-glow-purple/40 tabular-nums"
+                />
+              </div>
+              <div className="space-y-0.5 text-[10px]">
+                <div className="flex justify-between">
+                  <span className="text-text-dim">T3 ingredients (lv {recipe.level.maximum})</span>
+                  <span className="tabular-nums" style={{ color: craftsT3 != null ? '#55FF55' : '#555555' }}>{fmtCrafts(craftsT3)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-text-dim">T2 ingredients (lv {recipe.level.maximum})</span>
+                  <span className="tabular-nums" style={{ color: craftsT2 != null ? '#FFAA00' : '#555555' }}>{fmtCrafts(craftsT2)}</span>
+                </div>
+                {craftsCur != null && (
+                  <div className="flex justify-between">
+                    <span className="text-text-dim">Your recipe</span>
+                    <span className="tabular-nums text-white">{fmtCrafts(craftsCur)}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        })()}
 
         {/* Durability — only non-consumables */}
         {category !== 'consumable' && (
@@ -616,9 +764,6 @@ export function CraftingPage() {
   const savedRecipes    = useFavoritesStore(s => s.recipes)
   const userId          = useProfileStore(s => s.userId)
 
-  const builderWeapon   = useBuildStore(s => s.equipment.weapon)
-  const weaponPrefix    = builderWeapon?.displayName ?? builderWeapon?.name
-
   const [searchParams, setSearchParams] = useSearchParams()
 
   const [selectedRecipe, setSelectedRecipe] = useState<CraftingRecipe | null>(null)
@@ -626,14 +771,22 @@ export function CraftingPage() {
   const [craftMinLevel, setCraftMinLevel] = useState(103)
   const [craftMaxLevel, setCraftMaxLevel] = useState(105)
   const [materialTiers, setMaterialTiers] = useState<[number, number]>([1, 1])
+  const [speedMode, setSpeedMode] = useState(false)
   const [attackSpeed, setAttackSpeed] = useState<AttackSpeedCraft>('NORMAL')
 
   const [itemName, setItemName] = useState('Crafted Item')
-  const [nameIsAuto, setNameIsAuto] = useState(true)
+
+  const [professionLevel, setProfessionLevel] = useState(1)
 
   const [importCROpen, setImportCROpen] = useState(false)
   const [importCRInput, setImportCRInput] = useState('')
   const [importCRError, setImportCRError] = useState<string | null>(null)
+
+  const levelRangeOptions = useMemo(() => {
+    const pairs = new Set<string>()
+    recipes.forEach(r => pairs.add(`${r.level.minimum}-${r.level.maximum}`))
+    return Array.from(pairs).sort((a, b) => parseInt(b) - parseInt(a))
+  }, [recipes])
 
   // Auto-import from URL ?import=HASH (used by Library "Load" button)
   useEffect(() => {
@@ -650,32 +803,24 @@ export function CraftingPage() {
     setSlots(newSlots)
     setMaterialTiers(srcData.materialTiers)
     setAttackSpeed(ATK_SPD_OPTIONS[srcData.attackSpeedIndex] ?? 'NORMAL')
+    setCraftMinLevel(recipe.level.minimum)
+    setCraftMaxLevel(recipe.level.maximum)
     // Restore saved name if this hash is in favorites
     const savedName = savedRecipes.find(r => r.crHash === importHash)?.name
     if (savedName) {
       setItemName(savedName)
-      setNameIsAuto(false)
     } else {
-      setItemName(craftedItemName(recipe, weaponPrefix))
-      setNameIsAuto(true)
+      setItemName(craftedItemName(recipe))
     }
     setSearchParams({}, { replace: true })
   }, [searchParams, recipes, ingredients]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // When the builder weapon changes and name is auto, keep it in sync
-  useEffect(() => {
-    if (nameIsAuto && selectedRecipe) {
-      setItemName(craftedItemName(selectedRecipe, weaponPrefix))
-    }
-  }, [weaponPrefix]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleRecipeSelect(recipe: CraftingRecipe) {
     setSelectedRecipe(recipe)
     setSlots(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
     setMaterialTiers([1, 1])
     setAttackSpeed('NORMAL')
-    setItemName(craftedItemName(recipe, weaponPrefix))
-    setNameIsAuto(true)
+    setItemName(craftedItemName(recipe))
   }
 
   function handleIngredientSelect(slotIdx: number, ing: CraftingIngredient) {
@@ -684,6 +829,26 @@ export function CraftingPage() {
 
   function handleIngredientClear(slotIdx: number) {
     setSlots(prev => prev.map((s, i) => i === slotIdx ? { ingredient: null } : s))
+  }
+
+  function handleLevelChange(min: number, max: number) {
+    setCraftMinLevel(min)
+    setCraftMaxLevel(max)
+    if (selectedRecipe) {
+      const matching = recipes.find(r =>
+        r.type === selectedRecipe.type &&
+        r.level.minimum >= min &&
+        r.level.maximum <= max
+      )
+      if (!matching) {
+        setSelectedRecipe(null)
+        setMaterialTiers([1, 1])
+      } else if (matching.id !== selectedRecipe.id) {
+        setSelectedRecipe(matching)
+        setMaterialTiers([1, 1])
+        setItemName(craftedItemName(matching))
+      }
+    }
   }
 
   // Compute per-slot effectiveness for display (mirrors calcEffectiveness in crafting.ts)
@@ -752,6 +917,8 @@ export function CraftingPage() {
     setSlots(newSlots)
     setMaterialTiers(srcData.materialTiers)
     setAttackSpeed(ATK_SPD_OPTIONS[srcData.attackSpeedIndex] ?? 'NORMAL')
+    setCraftMinLevel(recipe.level.minimum)
+    setCraftMaxLevel(recipe.level.maximum)
     setImportCRInput('')
     setImportCROpen(false)
   }
@@ -916,12 +1083,23 @@ export function CraftingPage() {
           {/* Material tiers */}
           {selectedRecipe && (
             <GlassCard padding="sm">
-              <h3 className="text-sm font-medium text-text-secondary mb-2.5">Material Tiers</h3>
+              <div className="flex items-center justify-between mb-2.5">
+                <h3 className="text-sm font-medium text-text-secondary">Material Tiers</h3>
+                <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={speedMode}
+                    onChange={e => setSpeedMode(e.target.checked)}
+                    className="w-3 h-3 accent-purple-500 cursor-pointer"
+                  />
+                  <span className="text-[10px] text-text-muted">Speed</span>
+                </label>
+              </div>
               <div className="flex flex-col gap-2">
                 {selectedRecipe.materials.map((mat, idx) => (
                   <div key={idx} className="flex items-center gap-2">
                     <span className="text-[10px] text-text-muted flex-1 truncate" title={mat.item}>
-                      ×{mat.amount} {mat.item}
+                      ×{speedMode ? Math.ceil(mat.amount / 2) : mat.amount} {mat.item}
                     </span>
                     <div className="flex gap-1">
                       {[1, 2, 3].map(tier => (
@@ -980,15 +1158,17 @@ export function CraftingPage() {
             materialTiers={materialTiers}
             attackSpeed={attackSpeed}
             itemName={itemName}
-            onItemNameChange={(v) => { setItemName(v); setNameIsAuto(false) }}
+            onItemNameChange={setItemName}
             onCopyCRHash={selectedRecipe ? handleCopyCRHash : undefined}
             onFavoriteRecipe={selectedRecipe ? handleFavoriteRecipe : undefined}
             isRecipeFavorited={isRecipeFavorited}
             canFavorite={!!currentCRHash}
             minLevel={craftMinLevel}
             maxLevel={craftMaxLevel}
-            onMinLevelChange={setCraftMinLevel}
-            onMaxLevelChange={setCraftMaxLevel}
+            onLevelRangeChange={handleLevelChange}
+            levelRangeOptions={levelRangeOptions}
+            professionLevel={professionLevel}
+            onProfessionLevelChange={setProfessionLevel}
           />
         </div>
       </motion.div>
