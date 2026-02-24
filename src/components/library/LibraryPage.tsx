@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react'
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useFavoritesStore } from '../../store/favoritesStore'
@@ -306,6 +306,10 @@ export function LibraryPage() {
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [selectMode, setSelectMode] = useState(false)
+  const [confirmDelistId, setConfirmDelistId] = useState<string | null>(null)
+  const isDragSelecting = useRef(false)
+  const dragSelectValue = useRef(true) // true = selecting, false = deselecting
   const [importError, setImportError] = useState<string | null>(null)
 
   // Import/export menus
@@ -905,6 +909,34 @@ export function LibraryPage() {
     setSelectedIds(prev => { const next = new Set(prev); next.delete(id); return next })
   }
 
+  // Drag-select: mousedown starts, mousemove over cards continues, mouseup ends
+  useEffect(() => {
+    const stop = () => { isDragSelecting.current = false }
+    window.addEventListener('mouseup', stop)
+    return () => window.removeEventListener('mouseup', stop)
+  }, [])
+
+  const startDragSelect = useCallback((id: string) => {
+    if (!selectMode) return
+    const willSelect = !selectedIds.has(id)
+    dragSelectValue.current = willSelect
+    isDragSelecting.current = true
+    setSelectedIds(prev => {
+      const next = new Set(prev)
+      willSelect ? next.add(id) : next.delete(id)
+      return next
+    })
+  }, [selectMode, selectedIds])
+
+  const continueDragSelect = useCallback((id: string) => {
+    if (!isDragSelecting.current || !selectMode) return
+    setSelectedIds(prev => {
+      const next = new Set(prev)
+      dragSelectValue.current ? next.add(id) : next.delete(id)
+      return next
+    })
+  }, [selectMode])
+
   function switchTab(t: Tab) {
     setTab(t); setQuery(''); setSelectedIds(new Set())
   }
@@ -1241,16 +1273,24 @@ export function LibraryPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.18, ease: 'easeOut' }}
       >
-        <div className="relative">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-          </svg>
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={tab === 'builds' ? 'Filter by name or weapon…' : `Filter ${tab}…`}
-            className="w-full bg-surface border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
-          />
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={tab === 'builds' ? 'Filter by name or weapon…' : `Filter ${tab}…`}
+              className="w-full bg-surface border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
+            />
+          </div>
+          <button
+            onClick={() => { setSelectMode(v => !v); if (selectMode) clearSelection() }}
+            className={`px-3 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer shrink-0 ${selectMode ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple' : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
+          >
+            Select
+          </button>
         </div>
 
         <AnimatePresence>
@@ -1343,10 +1383,17 @@ export function LibraryPage() {
                 onDragEnd={() => { setDragBuildId(null); setDragOverFolderId(null) }}
               >
               <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
-                <div className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors" onClick={() => !isRenaming && navigate(`/builder#${build.hash}`)}>
-                  <button onClick={e => { e.stopPropagation(); toggleSelect(build.id) }} className="cursor-pointer shrink-0" title="Select">
-                    <CheckCircleIcon checked={isSelected} />
-                  </button>
+                <div
+                  className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors select-none"
+                  onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(build.id) } else if (!selectMode) navigate(`/builder#${build.hash}`) }}
+                  onMouseEnter={() => continueDragSelect(build.id)}
+                  onClick={() => { if (!selectMode && !isRenaming) navigate(`/builder#${build.hash}`) }}
+                >
+                  {selectMode && (
+                    <button onClick={e => { e.stopPropagation(); toggleSelect(build.id) }} className="cursor-pointer shrink-0" title="Select">
+                      <CheckCircleIcon checked={isSelected} />
+                    </button>
+                  )}
                   <div className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0" style={{ background: `${cc}18`, color: cc, border: `1px solid ${cc}33` }}>
                     <ClassIcon classType={build.classType} size={38} />
                   </div>
@@ -1374,9 +1421,16 @@ export function LibraryPage() {
                       <PencilIcon />
                     </button>
                     {build.publishedId ? (
-                      <button onClick={() => handleDelist({ id: build.id, publishedId: build.publishedId! })} className="px-2 py-1 text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-400/10 transition-colors cursor-pointer rounded-lg" title="Delist from community">
-                        Delist
-                      </button>
+                      confirmDelistId === build.id ? (
+                        <span className="flex items-center gap-1">
+                          <button onClick={() => { handleDelist({ id: build.id, publishedId: build.publishedId! }); setConfirmDelistId(null) }} className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer">Confirm</button>
+                          <button onClick={() => setConfirmDelistId(null)} className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
+                        </span>
+                      ) : (
+                        <button onClick={() => setConfirmDelistId(build.id)} className="px-2 py-1 text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-400/10 transition-colors cursor-pointer rounded-lg" title="Delist from community">
+                          Delist
+                        </button>
+                      )
                     ) : (
                       <button onClick={() => openPublish(build)} className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10" title="Publish build">
                         <GlobeIcon />
@@ -1531,12 +1585,12 @@ export function LibraryPage() {
                     )}
                     <span className="text-xs text-text-dim shrink-0">{folderBuilds.length}</span>
                     {isDragOver && <span className="text-[10px] text-glow-purple/70 shrink-0">Drop to add</span>}
-                    <button onClick={() => startRenameFolder(folder.id, folder.name)} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder">
+                    <button onClick={() => startRenameFolder(folder.id, folder.name)} className="opacity-60 hover:opacity-100 p-1 text-text-dim hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder">
                       <PencilIcon />
                     </button>
                     <button
                       onClick={() => shareFolder(folder, folderBuilds)}
-                      className={`opacity-0 group-hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedFolderId === folder.id ? 'text-green-400 opacity-100' : 'text-text-dim hover:text-glow-purple'}`}
+                      className={`opacity-60 hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedFolderId === folder.id ? 'text-green-400 opacity-100' : 'text-text-dim hover:text-glow-purple'}`}
                       title="Copy folder to clipboard"
                     >
                       {copiedFolderId === folder.id ? <ClipboardIcon /> : <ShareIcon />}
@@ -1553,7 +1607,7 @@ export function LibraryPage() {
                         >Cancel</button>
                       </span>
                     ) : (
-                      <button onClick={() => setConfirmDeleteKey(`folder:${folder.id}`)} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-red-400 transition-all cursor-pointer rounded" title="Delete folder">
+                      <button onClick={() => setConfirmDeleteKey(`folder:${folder.id}`)} className="opacity-60 hover:opacity-100 p-1 text-text-dim hover:text-red-400 transition-all cursor-pointer rounded" title="Delete folder">
                         <TrashIcon />
                       </button>
                     )}
@@ -1868,12 +1922,12 @@ export function LibraryPage() {
                       </span>
                     )}
                     <span className="text-xs text-text-dim shrink-0">{folderRecipes.length}</span>
-                    <button onClick={() => { setRenamingRecipeFolderValue(folder.name); setRenamingRecipeFolderId(folder.id) }} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder">
+                    <button onClick={() => { setRenamingRecipeFolderValue(folder.name); setRenamingRecipeFolderId(folder.id) }} className="opacity-60 hover:opacity-100 p-1 text-text-dim hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder">
                       <PencilIcon />
                     </button>
                     <button
                       onClick={() => shareRecipeFolder(folder, folderRecipes)}
-                      className={`opacity-0 group-hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedRecipeFolderId === folder.id ? 'text-green-400 opacity-100' : 'text-text-dim hover:text-glow-purple'}`}
+                      className={`opacity-60 hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedRecipeFolderId === folder.id ? 'text-green-400 opacity-100' : 'text-text-dim hover:text-glow-purple'}`}
                       title="Copy folder to clipboard"
                     >
                       {copiedRecipeFolderId === folder.id ? <ClipboardIcon /> : <ShareIcon />}
@@ -1884,7 +1938,7 @@ export function LibraryPage() {
                         <button onClick={() => setConfirmDeleteKey(null)} className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
                       </span>
                     ) : (
-                      <button onClick={() => setConfirmDeleteKey(`rfolder:${folder.id}`)} className="opacity-0 group-hover:opacity-100 p-1 text-text-dim hover:text-red-400 transition-all cursor-pointer rounded" title="Delete folder">
+                      <button onClick={() => setConfirmDeleteKey(`rfolder:${folder.id}`)} className="opacity-60 hover:opacity-100 p-1 text-text-dim hover:text-red-400 transition-all cursor-pointer rounded" title="Delete folder">
                         <TrashIcon />
                       </button>
                     )}
