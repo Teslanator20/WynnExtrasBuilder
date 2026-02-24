@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { useDataStore } from '../../store/dataStore'
 import { useLoadData } from '../../data/useLoadData'
@@ -577,8 +578,8 @@ export function AtlasPage() {
         </div>
       )}
 
-      {/* Hover tooltip */}
-      {hoveredItem && (
+      {/* Hover tooltip — portalled to body to escape stacking contexts */}
+      {hoveredItem && createPortal(
         <div
           style={{
             position: 'fixed',
@@ -590,7 +591,8 @@ export function AtlasPage() {
           }}
         >
           <ItemTooltip item={hoveredItem} />
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

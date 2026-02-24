@@ -67,11 +67,13 @@ export function Tooltip({
     };
   }, []);
 
+  // Small slide offsets for the enter/exit animation only.
+  // Centering/flipping is handled by positionStyle.transform on the outer wrapper div.
   const translateMap = {
-    top: { initial: { x: "-50%", y: "4px" }, animate: { x: "-50%", y: "0px" } },
-    bottom: { initial: { x: "-50%", y: "-4px" }, animate: { x: "-50%", y: "0px" } },
-    left: { initial: { x: "4px", y: "-50%" }, animate: { x: "0px", y: "-50%" } },
-    right: { initial: { x: "-4px", y: "-50%" }, animate: { x: "0px", y: "-50%" } },
+    top:    { initial: { y: "4px"  }, animate: { y: "0px" } },
+    bottom: { initial: { y: "-4px" }, animate: { y: "0px" } },
+    left:   { initial: { x: "4px"  }, animate: { x: "0px" } },
+    right:  { initial: { x: "-4px" }, animate: { x: "0px" } },
   };
 
   const positionStyle: Record<string, string | number> = { position: "fixed", zIndex: 99999 };
@@ -128,33 +130,36 @@ export function Tooltip({
       {createPortal(
         <AnimatePresence>
           {visible && (
-            <motion.div
-              style={positionStyle as React.CSSProperties}
-              initial={{ opacity: 0, ...translateMap[position].initial }}
-              animate={{ opacity: 1, ...translateMap[position].animate }}
-              exit={{ opacity: 0, ...translateMap[position].initial }}
-              transition={{ duration: 0.15, ease: "easeOut" }}
-            >
-              <div
-                className="relative rounded-lg px-3 py-2 text-sm text-text-primary"
-                style={{
-                  background: 'rgba(8, 5, 18, 0.92)',
-                  backdropFilter: 'blur(24px)',
-                  WebkitBackdropFilter: 'blur(24px)',
-                  border: '1px solid rgba(255,255,255,0.12)',
-                  boxShadow: '0 8px 32px rgba(0,0,0,0.6), 0 0 0 0.5px rgba(255,255,255,0.06)',
-                }}
+            // Outer div handles all positioning (position:fixed + transform for centering/flipping).
+            // Inner motion.div handles only opacity + a small slide — no transform conflict.
+            <div style={positionStyle as React.CSSProperties}>
+              <motion.div
+                initial={{ opacity: 0, ...translateMap[position].initial }}
+                animate={{ opacity: 1, ...translateMap[position].animate }}
+                exit={{ opacity: 0, ...translateMap[position].initial }}
+                transition={{ duration: 0.15, ease: "easeOut" }}
               >
-                {content}
                 <div
+                  className="relative rounded-lg px-3 py-2 text-sm text-text-primary"
                   style={{
-                    ...arrowPosition as React.CSSProperties,
                     background: 'rgba(8, 5, 18, 0.92)',
+                    backdropFilter: 'blur(24px)',
+                    WebkitBackdropFilter: 'blur(24px)',
                     border: '1px solid rgba(255,255,255,0.12)',
+                    boxShadow: '0 8px 32px rgba(0,0,0,0.6), 0 0 0 0.5px rgba(255,255,255,0.06)',
                   }}
-                />
-              </div>
-            </motion.div>
+                >
+                  {content}
+                  <div
+                    style={{
+                      ...arrowPosition as React.CSSProperties,
+                      background: 'rgba(8, 5, 18, 0.92)',
+                      border: '1px solid rgba(255,255,255,0.12)',
+                    }}
+                  />
+                </div>
+              </motion.div>
+            </div>
           )}
         </AnimatePresence>,
         document.body
