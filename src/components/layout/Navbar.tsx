@@ -15,7 +15,7 @@ const navLinks = [
   { to: "/crafter", label: "Crafter" },
   { to: "/profile", label: "Profile" },
   { to: "/gambits", label: "Gambits" },
-  { to: "/atlas", label: "Atlas" },
+  { to: "/atlas", label: "Items" },
   { to: "/custom", label: "Custom" },
 ] as const;
 

@@ -182,12 +182,12 @@ export function SkillPointPanel() {
                     boxShadow: `0 0 8px ${barColor}66`,
                   }}
                 />
-                {/* Requirement threshold marker */}
-                {req > 0 && req <= 100 && (
+                {/* Requirement threshold marker — at the manual SP you need to assign */}
+                {req > 0 && needed > 0 && needed <= 100 && (
                   <div
                     className="absolute top-0 bottom-0 w-0.5 rounded-full pointer-events-none"
                     style={{
-                      left: `${(req / 100) * 100}%`,
+                      left: `${(needed / 100) * 100}%`,
                       backgroundColor: isMet ? `${skill.color}90` : '#FF555590',
                     }}
                   />

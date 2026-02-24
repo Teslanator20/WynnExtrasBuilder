@@ -172,8 +172,11 @@ export function BuilderPage() {
               onChange={(e) => {
                 const val = e.target.value
                 setBuildName(val)
-                // Empty → revert to auto-naming; any text → lock as custom
-                setCustomBuildName(val || null)
+                setCustomBuildName(val)
+              }}
+              onBlur={(e) => {
+                // Revert to auto-naming only when field is left empty
+                if (!e.target.value) setCustomBuildName(null)
               }}
               placeholder="Build name..."
               className="flex-1 min-w-0 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(176,38,255,0.3)] transition-all placeholder-text-muted"
