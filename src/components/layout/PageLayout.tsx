@@ -1,12 +1,14 @@
 import { type ReactNode } from "react";
 import { Navbar } from "./Navbar";
 import { useTheme } from "../../hooks/useTheme";
+import { useLoadData } from "../../data/useLoadData";
 
 interface PageLayoutProps {
   children: ReactNode;
 }
 
 export function PageLayout({ children }: PageLayoutProps) {
+  useLoadData()
   const { theme } = useTheme();
   const isDark = theme === "dark";
 

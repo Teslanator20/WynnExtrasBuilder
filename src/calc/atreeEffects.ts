@@ -616,6 +616,7 @@ function processRawStat(
   nodeId: number,
   toggleState?: Record<string, boolean>,
   skipNonToggleStatId = false,
+  skipProps = false,
 ): void {
   const isToggle = effect.toggle !== undefined
   // Toggle effects only apply when their named toggle is ON (WynnBuilder atree.js lines 739-744)
@@ -640,6 +641,9 @@ function processRawStat(
       }
       mergeStatValue(identifications, damMult, defMult, healMult, bonus.name, resolvedValue)
     } else if (bonus.type === 'prop') {
+      // Prop bonuses are pre-applied into propMap before replace_spell runs (see pre-pass in
+      // applyAtreeEffects). Skip them here to avoid double-applying.
+      if (skipProps) continue
       // Write to target ability's properties (WynnBuilder atree.js lines 723-730)
       // bonus.abil specifies which ability node owns the property
       const targetAbil = bonus.abil ?? nodeId
@@ -890,6 +894,36 @@ export function applyAtreeEffects(
   // Build property map for atree_translate references
   const propMap = buildPropertyMap(activeNodes)
 
+  // Pre-pass: Apply raw_stat 'prop' bonuses into propMap BEFORE replace_spell resolves hits.
+  // WynnBuilder runs atree_scaling (which writes prop bonuses) before atree_translate (which
+  // resolves hits). Example: Double/Triple Totem write num_totems into Aura's propMap entry
+  // (abil:9) via raw_stat prop, which must be reflected when Aura's replace_spell resolveHits
+  // reads "9.num_totems". Without this pre-pass, Aura always shows 1 totem regardless of
+  // Double/Triple Totem being active.
+  for (const node of activeNodes) {
+    for (const effect of node.effects) {
+      if (effect.type !== 'raw_stat') continue
+      if (effect.toggle !== undefined) {
+        const toggleName = typeof effect.toggle === 'string' ? effect.toggle : `toggle_${node.id}`
+        if (!toggleState?.[toggleName]) continue
+      }
+      const bonuses = effect.bonuses as Array<{ type: string; name: string; value: number | string; abil?: number; mult?: boolean }> | undefined
+      if (!bonuses) continue
+      for (const bonus of bonuses) {
+        if (bonus.type !== 'prop' || typeof bonus.name !== 'string') continue
+        const resolvedValue = resolveValue(bonus.value, propMap)
+        const targetAbil = bonus.abil ?? node.id
+        let props = propMap.get(targetAbil)
+        if (!props) { props = {}; propMap.set(targetAbil, props) }
+        if (bonus.mult) {
+          props[bonus.name] = (typeof props[bonus.name] === 'number' ? props[bonus.name] as number : 1) * resolvedValue
+        } else {
+          props[bonus.name] = (typeof props[bonus.name] === 'number' ? props[bonus.name] as number : 0) + resolvedValue
+        }
+      }
+    }
+  }
+
   // Output accumulators
   const extraIdentifications: Record<string, number> = {}
   const damMult: Record<string, number> = {}
@@ -922,7 +956,8 @@ export function applyAtreeEffects(
       switch (effect.type) {
         case 'raw_stat':
           // skipNonToggleStatId=true: non-toggle id bonuses are pre-counted in preScaleStats (pre-Radiance)
-          processRawStat(effect, extraIdentifications, damMult, defMult, healMult, propMap, node.id, toggleState, true)
+          // skipProps=true: prop bonuses were already applied in the pre-pass above
+          processRawStat(effect, extraIdentifications, damMult, defMult, healMult, propMap, node.id, toggleState, true, true)
           break
         case 'stat_scaling':
           processStatScaling(

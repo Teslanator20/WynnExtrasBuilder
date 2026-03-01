@@ -407,6 +407,7 @@ export function LibraryPage() {
   const username = useProfileStore((s) => s.username)
   const getItemById = useDataStore((s) => s.getItemById)
   const atreeData = useDataStore((s) => s.atreeData)
+  const isDataLoaded = useDataStore((s) => s.isLoaded)
 
   // Decode weapon names from build hashes (cached)
   const buildWeaponNames = useMemo(() => {
@@ -667,7 +668,11 @@ export function LibraryPage() {
 
   function processBulkImport() {
     const result = { buildsAdded: 0, recipesAdded: 0, errors: [] as string[] }
-    const { recipes: dbRecipes, ingredients } = useDataStore.getState()
+    const { recipes: dbRecipes, ingredients, isLoaded } = useDataStore.getState()
+    if (!isLoaded || dbRecipes.length === 0) {
+      setBulkImportResult({ buildsAdded: 0, recipesAdded: 0, errors: ['Game data is still loading — please wait a moment and try again.'] })
+      return
+    }
     const urlRegex = /https?:\/\/wynnbuilder\.github\.io\/(?:(builder|crafter)\/)?#([A-Za-z0-9+\-]+)/g
     let match: RegExpExecArray | null
     while ((match = urlRegex.exec(bulkImportText)) !== null) {
@@ -2005,7 +2010,7 @@ export function LibraryPage() {
         <div className="flex items-center gap-2 mt-3">
           <button
             onClick={processBulkImport}
-            disabled={!bulkImportText.trim()}
+            disabled={!bulkImportText.trim() || !isDataLoaded}
             className="px-4 py-2 rounded-lg text-sm font-medium bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Import
