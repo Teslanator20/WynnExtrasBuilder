@@ -7,7 +7,7 @@ import { useDataStore } from '../../store/dataStore'
 import type { Element } from '../../data/items'
 import type { AbilityNode } from '../../data/atree'
 import { getPowderSpecialPowerIndex, getPowderSpecialForElement } from '../../data/powders'
-import { calculatePowderSpecialDamage } from '../../calc/damage'
+import { calculatePowderSpecialDamage, getCraftedIngredientPowderPids } from '../../calc/damage'
 
 interface ActiveSpecial {
   element: Element
@@ -101,13 +101,14 @@ export function PowderSpecialsDisplay() {
 
   const weaponSpecialDamages = useMemo(() => {
     if (!weapon) return new Map<number, ReturnType<typeof calculatePowderSpecialDamage>>()
+    const ingredPowders = getCraftedIngredientPowderPids(weapon)
     const results = new Map<number, ReturnType<typeof calculatePowderSpecialDamage>>()
     for (let i = 0; i < activeSpecials.length; i++) {
       const s = activeSpecials[i]
       if (!s.isWeapon) continue
       const dmg = calculatePowderSpecialDamage(
         weapon, effectiveSP, mergedIdentifications, powders.weapon,
-        s.element, s.powerIndex, atreeResults.damMult,
+        s.element, s.powerIndex, atreeResults.damMult, ingredPowders,
       )
       if (dmg) results.set(i, dmg)
     }

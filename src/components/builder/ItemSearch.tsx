@@ -10,7 +10,7 @@ import { RARITY_COLORS } from '../../theme/colors'
 import { decodeCraftedId, reconstructCraftedItem } from '../../calc/crafting'
 import { decodeCraftedWBHash } from '../../calc/encoding'
 import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
-import { calculateMeleeDamage, calculateSpellDamage, calculateSpellCost, CLASS_SPELLS } from '../../calc/damage'
+import { calculateMeleeDamage, calculateSpellDamage, calculateSpellCost, CLASS_SPELLS, getCraftedIngredientPowderPids } from '../../calc/damage'
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import type { AbilityNode, AbilityNodeEffect } from '../../data/atree'
 
@@ -202,7 +202,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
     for (const [k, v] of Object.entries(rawStatBonuses)) preScaleForAtree[k] = (preScaleForAtree[k] ?? 0) + v
     applyRadianceBoost(preScaleForAtree, s.radianceEnabled, s.divineHonorEnabled)
 
-    const { spells: atreeSpells, extraIdentifications, damMult: atreeDamMult, defMult: atreeDefMult, healMult: atreeHealMult } =
+    const { spells: atreeSpells, meleeSpell, extraIdentifications, damMult: atreeDamMult, defMult: atreeDefMult, healMult: atreeHealMult } =
       applyAtreeEffects(classType, allNodes, preScaleForAtree, s.atreeToggles, s.atreeSliders)
 
     const damMult = { ...atreeDamMult }
@@ -245,8 +245,9 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
       if (!w) return { fullStats, meleeDmg: null, spellDmgs: null as null, spellCosts: null as null, mergedIds }
 
       const wpPowders = s.powders.weapon || []
-      const meleeDmg = calculateMeleeDamage(w, effSP, mergedIds, wpPowders, damMult)
-      const spellDmgs = spells.map(sp => calculateSpellDamage(sp, w, effSP, mergedIds, wpPowders, damMult, fullStats.health, healMult))
+      const ingredPowders = getCraftedIngredientPowderPids(w)
+      const meleeDmg = calculateMeleeDamage(w, effSP, mergedIds, wpPowders, damMult, ingredPowders, meleeSpell ?? undefined)
+      const spellDmgs = spells.map(sp => calculateSpellDamage(sp, w, effSP, mergedIds, wpPowders, damMult, fullStats.health, healMult, ingredPowders))
       const spellCosts = spells.map(sp => calculateSpellCost(sp.base_spell, classType, effSP, mergedIds, sp.manaCost || undefined))
       return { fullStats, meleeDmg, spellDmgs, spellCosts, mergedIds }
     }

@@ -18,7 +18,7 @@ import {
 import { reconstructCraftedItem } from '../../calc/crafting'
 import {
   calculateMeleeDamage, calculateSpellDamage, calculateSpellCost,
-  CLASS_SPELLS, type DamageResult, type SpellDamageResult,
+  CLASS_SPELLS, getCraftedIngredientPowderPids, type DamageResult, type SpellDamageResult,
 } from '../../calc/damage'
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import type { AbilityNode } from '../../data/atree'
@@ -170,6 +170,7 @@ function computeDamages(build: DecodedBuild, buffs: Buffs, sets: ItemSetArr, atr
   // Step 5: atree effects — empty toggles/sliders (not stored in hash)
   const {
     spells: atreeSpells,
+    meleeSpell,
     extraIdentifications,
     damMult: atreeDamMult = {},
     defMult: atreeDefMult = {},
@@ -202,11 +203,12 @@ function computeDamages(build: DecodedBuild, buffs: Buffs, sets: ItemSetArr, atr
   if (healPct) healMult['item'] = (healMult['item'] ?? 0) + healPct
 
   const wPowders = build.powders.weapon ?? []
+  const ingredPowders = getCraftedIngredientPowderPids(weapon)
   // Use atree-modified spell defs if any, otherwise fall back to class defaults
   const spellDefs = atreeSpells.length > 0 ? atreeSpells : (CLASS_SPELLS[build.classType] ?? [])
-  const melee = weapon ? calculateMeleeDamage(weapon, sp, mergedIds, wPowders, damMult) : null
+  const melee = weapon ? calculateMeleeDamage(weapon, sp, mergedIds, wPowders, damMult, ingredPowders, meleeSpell ?? undefined) : null
   const spells = weapon
-    ? spellDefs.map(spell => calculateSpellDamage(spell, weapon, sp, mergedIds, wPowders, damMult, stats.health, healMult))
+    ? spellDefs.map(spell => calculateSpellDamage(spell, weapon, sp, mergedIds, wPowders, damMult, stats.health, healMult, ingredPowders))
     : spellDefs.map(() => null)
   const spellCosts = spellDefs.map(spell =>
     calculateSpellCost(spell.base_spell, build.classType, sp, mergedIds, spell.manaCost || undefined)
