@@ -7,6 +7,7 @@ import { fetchRaidPool } from '../../api/wynnExtrasApi'
 import { calculatePoolScore, calculateAspectScore, getTierInfo } from '../../calc/aspectScoring'
 import { useDataStore } from '../../store/dataStore'
 import { sanitizeGameHtml } from '../../utils/sanitize'
+import { getAspectIconPath } from '../../utils/aspectIcons'
 import type { RaidType, RaidAspect, PlayerAspect } from '../../api/wynnExtrasApi'
 
 function sanitizeAspectHtml(html: string): string {
@@ -30,15 +31,17 @@ const RARITY_TOOLTIP_COLORS: Record<string, string> = {
 
 function AspectTooltipContent({ name, storeAspects }: {
   name: string
-  storeAspects: Map<string, { rarity: string; tiers: { threshold: number; description: string }[] }>
+  storeAspects: Map<string, { className: string; rarity: string; tiers: { threshold: number; description: string }[] }>
 }) {
-  const info = storeAspects.get(name)
+  const info = storeAspects.get(name) ?? storeAspects.get(name.toLowerCase())
   if (!info || info.tiers.length === 0) return null
+  const iconPath = getAspectIconPath({ className: info.className })
   const color = RARITY_TOOLTIP_COLORS[info.rarity] ?? '#AAAAAA'
   const rarityLabel = info.rarity.charAt(0).toUpperCase() + info.rarity.slice(1)
   return (
     <div className="max-w-xs space-y-2">
       <div className="flex items-center gap-2 pb-1.5 border-b border-white/10">
+        {iconPath && <img src={iconPath} alt="" className="w-4 h-4 rounded-sm shrink-0 aspect-icon-pixel" loading="lazy" />}
         <span className="font-bold text-white text-sm">{name}</span>
         <span className="text-xs font-bold" style={{ color }}>{rarityLabel}</span>
       </div>
@@ -83,9 +86,11 @@ export function RaidPoolView({ playerAspects }: Props) {
 
   const allAspects = useDataStore(s => s.aspects)
   const storeAspects = useMemo(() => {
-    const map = new Map<string, { rarity: string; tiers: { threshold: number; description: string }[] }>()
+    const map = new Map<string, { className: string; rarity: string; tiers: { threshold: number; description: string }[] }>()
     for (const a of allAspects) {
-      map.set(a.name, { rarity: a.rarity, tiers: a.tiers })
+      const entry = { className: a.class, rarity: a.rarity, tiers: a.tiers }
+      map.set(a.name, entry)
+      map.set(a.name.toLowerCase(), entry)
     }
     return map
   }, [allAspects])
@@ -211,6 +216,8 @@ export function RaidPoolView({ playerAspects }: Props) {
               const score = playerAspects ? calculateAspectScore(aspect.rarity, amount) : null
               const color = RARITY_COLORS[aspect.rarity] ?? '#AAAAAA'
               const rarityKey = aspect.rarity.toLowerCase() as 'mythic' | 'fabled' | 'legendary'
+              const storeInfo = storeAspects.get(aspect.name) ?? storeAspects.get(aspect.name.toLowerCase())
+              const iconPath = getAspectIconPath({ className: storeInfo?.className })
 
               return (
                 <div
@@ -223,9 +230,12 @@ export function RaidPoolView({ playerAspects }: Props) {
                   <div className="flex items-center gap-3">
                     {/* Name + badge */}
                     <Tooltip content={<AspectTooltipContent name={aspect.name} storeAspects={storeAspects} />} position="top">
-                      <span className="text-text-primary text-sm font-medium flex-1 min-w-0 truncate cursor-default">
-                        {aspect.name}
-                      </span>
+                      <div className="flex items-center gap-2 flex-1 min-w-0 cursor-default">
+                        {iconPath && <img src={iconPath} alt="" className="w-4 h-4 rounded-sm shrink-0 aspect-icon-pixel" loading="lazy" />}
+                        <span className="text-text-primary text-sm font-medium min-w-0 truncate">
+                          {aspect.name}
+                        </span>
+                      </div>
                     </Tooltip>
                     <Badge variant={rarityKey} size="sm">{aspect.rarity}</Badge>
 

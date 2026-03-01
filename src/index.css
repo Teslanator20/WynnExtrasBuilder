@@ -99,6 +99,10 @@ body {
   overflow-x: hidden;
 }
 
+.aspect-icon-pixel {
+  image-rendering: pixelated;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
