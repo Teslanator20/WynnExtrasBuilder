@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import type React from "react";
 import { motion } from "framer-motion";
-import { rarityGlow } from "../../theme/colors";
+import { hexToRgb } from "../../theme/colors";
 
 interface GlassCardProps {
   children: ReactNode;
@@ -11,7 +11,7 @@ interface GlassCardProps {
   hoverable?: boolean;
   padding?: "sm" | "md" | "lg";
   onClick?: () => void;
-  /** When provided, hover glow uses this hex color instead of default purple */
+  /** When provided, hover shifts border to this color instead of default purple glow */
   glowColor?: string;
 }
 
@@ -41,22 +41,36 @@ export function GlassCard({
   const baseClasses = `glass rounded-xl ${paddingMap[padding]} ${className}`;
 
   if (hoverable) {
-    const restShadow = glowColor
-      ? "none"
-      : glow !== "none" ? glowMap[glow] : "none";
-    const hoverShadow = glowColor
-      ? rarityGlow(glowColor, "sm")
-      : glowMap[glow === "none" ? "medium" : glow];
+    // When glowColor is set: no shadow, just a border-color shift on hover
+    if (glowColor) {
+      const rgb = hexToRgb(glowColor);
+      return (
+        <motion.div
+          className={baseClasses}
+          style={{
+            borderColor: "rgba(255, 255, 255, 0.08)",
+            ...style,
+          }}
+          whileHover={{
+            borderColor: `rgba(${rgb}, 0.18)`,
+          }}
+          transition={{ duration: 0.15, ease: "easeOut" }}
+          onClick={onClick}
+        >
+          {children}
+        </motion.div>
+      );
+    }
 
     return (
       <motion.div
         className={baseClasses}
         style={{
-          boxShadow: restShadow,
+          boxShadow: glow !== "none" ? glowMap[glow] : "none",
           ...style,
         }}
         whileHover={{
-          boxShadow: hoverShadow,
+          boxShadow: glowMap[glow === "none" ? "medium" : glow],
         }}
         transition={{ duration: 0.15, ease: "easeOut" }}
         onClick={onClick}

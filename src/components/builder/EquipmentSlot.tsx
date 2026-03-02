@@ -346,7 +346,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
     <>
       <div ref={slotRef} className="relative">
         <div
-          className="glass-light rounded-xl p-3 border border-dashed border-white/[0.08] cursor-pointer hover:border-glow-purple/30 hover:bg-glow-purple/[0.03] transition-all duration-200"
+          className="glass-light rounded-xl p-3 border border-solid border-white/[0.06] cursor-pointer hover:border-white/[0.12] hover:bg-white/[0.02] transition-all duration-150"
           onClick={handleSlotClick}
           role="button"
           tabIndex={0}
@@ -355,7 +355,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
           }}
         >
           <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">{label}</div>
-          <div className="text-sm text-text-dim italic opacity-60">Empty</div>
+          <div className="text-sm text-text-dim opacity-50">Empty</div>
         </div>
       </div>
       {searchPortal}
