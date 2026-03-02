@@ -407,7 +407,7 @@ export function AtlasPage() {
       {/* Table */}
       <motion.div
         className="glass-light rounded-xl border border-white/[0.06] overflow-hidden"
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.2, ease: 'easeOut' }}
       >

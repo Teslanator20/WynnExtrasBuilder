@@ -404,7 +404,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
                     onClick={() => handleSelect(item)}
                   >
                     <span className="w-[3px] self-stretch rounded-full shrink-0" style={{ backgroundColor: RARITY_COLORS[item.rarity] }} />
-                    <ItemIcon item={item} className="w-5 h-5 shrink-0 rounded-sm" alt="" />
+                    <ItemIcon item={item} className="w-4 h-4 shrink-0 rounded-sm" alt="" />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium truncate" style={{ color: RARITY_COLORS[item.rarity] }}>
                         {item.name}
@@ -456,7 +456,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
                   className="w-[3px] self-stretch rounded-full shrink-0"
                   style={{ backgroundColor: RARITY_COLORS[item.rarity] }}
                 />
-                <ItemIcon item={item} className="w-5 h-5 shrink-0 rounded-sm" alt="" />
+                <ItemIcon item={item} className="w-4 h-4 shrink-0 rounded-sm" alt="" />
                 <div className="min-w-0 flex-1">
                   <div
                     className="text-sm font-medium truncate"

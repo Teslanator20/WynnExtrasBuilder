@@ -191,7 +191,7 @@ export function BuilderPage() {
 
       {/* Equipment + Skills row */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.1, ease: 'easeOut' }}
         className="mb-5 grid grid-cols-1 md:grid-cols-12 gap-5"
