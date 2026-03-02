@@ -13,6 +13,7 @@ import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses, getTomeId
 import { calculateMeleeDamage, calculateSpellDamage, calculateSpellCost, CLASS_SPELLS, getCraftedIngredientPowderPids } from '../../calc/damage'
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import type { AbilityNode, AbilityNodeEffect } from '../../data/atree'
+import { ItemIcon } from '../ui/ItemIcon'
 
 interface ItemSearchProps {
   slot: EquipmentSlot
@@ -403,6 +404,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
                     onClick={() => handleSelect(item)}
                   >
                     <span className="w-[3px] self-stretch rounded-full shrink-0" style={{ backgroundColor: RARITY_COLORS[item.rarity] }} />
+                    <ItemIcon item={item} className="w-5 h-5 shrink-0 rounded-sm" alt="" />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium truncate" style={{ color: RARITY_COLORS[item.rarity] }}>
                         {item.name}
@@ -454,6 +456,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
                   className="w-[3px] self-stretch rounded-full shrink-0"
                   style={{ backgroundColor: RARITY_COLORS[item.rarity] }}
                 />
+                <ItemIcon item={item} className="w-5 h-5 shrink-0 rounded-sm" alt="" />
                 <div className="min-w-0 flex-1">
                   <div
                     className="text-sm font-medium truncate"

@@ -7,6 +7,7 @@ import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
+import { ItemIcon } from '../ui/ItemIcon'
 import { ItemSearch } from './ItemSearch'
 import { ItemTooltip } from './ItemTooltip'
 import { RARITY_COLORS } from '../../theme/colors'
@@ -223,49 +224,52 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
               className="flex items-start gap-2"
               style={{ borderLeft: `3px solid ${borderColor}`, paddingLeft: '8px' }}
             >
-              <div className="flex-1 min-w-0">
-                <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">
-                  {label}
-                </div>
-                {isRenaming ? (
-                  <input
-                    autoFocus
-                    value={renameValue}
-                    onChange={e => setRenameValue(e.target.value)}
-                    onBlur={handleCommitRename}
-                    onKeyDown={handleRenameKeyDown}
-                    onClick={e => e.stopPropagation()}
-                    className="text-sm font-medium w-full bg-transparent border-b border-glow-purple/60 outline-none pb-px"
-                    style={{ color: rarityColor }}
-                  />
-                ) : (
-                  <div className="text-sm font-medium truncate" style={{ color: rarityColor }}>
-                    {item.displayName || item.name}
+              <div className="flex-1 min-w-0 flex items-start gap-2">
+                <ItemIcon item={item} className="w-6 h-6 shrink-0 mt-0.5 rounded-sm" alt="" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">
+                    {label}
                   </div>
-                )}
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-[10px] text-text-muted">Lv. {item.level}</span>
-                  {!reqsMet && (
-                    <span className="text-[10px] text-red-400 font-medium">-{totalMissing}</span>
-                  )}
-                  {maxPowders > 0 && (
-                    <div className="flex items-center gap-0.5">
-                      {Array.from({ length: maxPowders }).map((_, i) => {
-                        const powder = powders?.[i]
-                        return (
-                          <span
-                            key={i}
-                            className="w-1.5 h-1.5 rounded-full"
-                            style={{
-                              backgroundColor: powder
-                                ? POWDER_ELEMENT_COLORS[powder.element]
-                                : 'rgba(255,255,255,0.15)',
-                            }}
-                          />
-                        )
-                      })}
+                  {isRenaming ? (
+                    <input
+                      autoFocus
+                      value={renameValue}
+                      onChange={e => setRenameValue(e.target.value)}
+                      onBlur={handleCommitRename}
+                      onKeyDown={handleRenameKeyDown}
+                      onClick={e => e.stopPropagation()}
+                      className="text-sm font-medium w-full bg-transparent border-b border-glow-purple/60 outline-none pb-px"
+                      style={{ color: rarityColor }}
+                    />
+                  ) : (
+                    <div className="text-sm font-medium truncate" style={{ color: rarityColor }}>
+                      {item.displayName || item.name}
                     </div>
                   )}
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-[10px] text-text-muted">Lv. {item.level}</span>
+                    {!reqsMet && (
+                      <span className="text-[10px] text-red-400 font-medium">-{totalMissing}</span>
+                    )}
+                    {maxPowders > 0 && (
+                      <div className="flex items-center gap-0.5">
+                        {Array.from({ length: maxPowders }).map((_, i) => {
+                          const powder = powders?.[i]
+                          return (
+                            <span
+                              key={i}
+                              className="w-1.5 h-1.5 rounded-full"
+                              style={{
+                                backgroundColor: powder
+                                  ? POWDER_ELEMENT_COLORS[powder.element]
+                                  : 'rgba(255,255,255,0.15)',
+                              }}
+                            />
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
               {isCrafted && (

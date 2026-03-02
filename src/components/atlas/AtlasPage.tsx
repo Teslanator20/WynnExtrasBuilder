@@ -6,6 +6,7 @@ import { useLoadData } from '../../data/useLoadData'
 import { RARITY_COLORS } from '../../theme/colors'
 import { ItemTooltip } from '../builder/ItemTooltip'
 import { DarkSelect } from '../ui/DarkSelect'
+import { ItemIcon } from '../ui/ItemIcon'
 import type { Item, ItemType, Rarity, ClassType } from '../../data/items'
 
 const ALL_TYPES: { value: ItemType | ''; label: string }[] = [
@@ -467,12 +468,15 @@ export function AtlasPage() {
                   onMouseLeave={() => setHoveredItem(null)}
                 >
                   <td className="px-4 py-2">
-                    <span className="font-medium" style={{ color: RARITY_COLORS[item.rarity] || '#FFFFFF' }}>
-                      {item.name}
-                    </span>
-                    {item.classReq && (
-                      <span className="ml-2 text-[10px] text-text-muted capitalize">{item.classReq}</span>
-                    )}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <ItemIcon item={item} className="w-4 h-4 rounded-sm shrink-0" alt="" />
+                      <span className="font-medium truncate" style={{ color: RARITY_COLORS[item.rarity] || '#FFFFFF' }}>
+                        {item.name}
+                      </span>
+                      {item.classReq && (
+                        <span className="text-[10px] text-text-muted capitalize shrink-0">{item.classReq}</span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-3 py-2">
                     <span className="text-xs text-text-secondary capitalize">{item.type}</span>
