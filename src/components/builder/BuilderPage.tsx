@@ -13,6 +13,7 @@ import { TomePanel } from './TomePanel'
 import { AspectPanel } from './AspectPanel'
 import { ItemSetBonuses } from './ItemSetBonuses'
 import { CostAndRequirements } from './CostAndRequirements'
+import { BuildSummary } from './BuildSummary'
 import { BuildShareBar } from './BuildShareBar'
 import { AbilityTree } from './AbilityTree'
 import { BuffsPanel } from './BuffsPanel'
@@ -199,9 +200,9 @@ export function BuilderPage() {
         transition={{ duration: 0.4, delay: 0.08, ease: 'easeOut' }}
         className="mb-5 grid grid-cols-1 md:grid-cols-12 gap-5"
       >
-        {/* Equipment grid */}
-        <div className="md:col-span-7 flex flex-col">
-          <GlassCard padding="sm" className="flex-1">
+        {/* Equipment grid + Summary + Cost */}
+        <div className="md:col-span-7 flex flex-col gap-3">
+          <GlassCard padding="sm">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-xs text-text-muted uppercase tracking-wider">Equipment</h2>
               {equippedCount > 0 && (
@@ -210,6 +211,8 @@ export function BuilderPage() {
             </div>
             <EquipmentGrid />
           </GlassCard>
+          <BuildSummary />
+          <CostAndRequirements />
         </div>
 
         {/* Skill points + Tabs */}
@@ -289,8 +292,6 @@ export function BuilderPage() {
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Damage</h2>
             <SpellDisplay />
           </GlassCard>
-
-          <CostAndRequirements />
 
           <ItemSetBonuses />
         </motion.div>
