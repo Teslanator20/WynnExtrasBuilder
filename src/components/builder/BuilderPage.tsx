@@ -220,17 +220,14 @@ export function BuilderPage() {
         </div>
       </motion.div>
 
-      {/* Main Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
-
-        {/* Left Column: tabbed secondary panel */}
-        <motion.div
-          className="md:col-span-1 lg:col-span-4 flex flex-col gap-5"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.18, ease: 'easeOut' }}
-        >
-          {/* Tabbed: Tomes | Aspects | Powders */}
+      {/* Tabbed secondary panel — Tomes / Aspects / Powders / Buffs */}
+      <motion.div
+        className="mb-5 grid grid-cols-1 md:grid-cols-12 gap-5"
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.18, ease: 'easeOut' }}
+      >
+        <div className="md:col-span-7">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-1">
               {TABS.map((tab) => (
@@ -275,11 +272,15 @@ export function BuilderPage() {
               )
             )}
           </div>
-        </motion.div>
+        </div>
+      </motion.div>
 
-        {/* Center Column: Stats */}
+      {/* Main Layout — Stats + Damage */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+        {/* Left Column: Stats */}
         <motion.div
-          className="md:col-span-1 lg:col-span-4 flex flex-col gap-5"
+          className="flex flex-col gap-5"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.24, ease: 'easeOut' }}
@@ -287,9 +288,9 @@ export function BuilderPage() {
           <StatDisplay />
         </motion.div>
 
-        {/* Right Column: Damage + Sets */}
+        {/* Right Column: Damage + Cost + Sets */}
         <motion.div
-          className="md:col-span-2 lg:col-span-4 flex flex-col gap-5"
+          className="flex flex-col gap-5"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.3, ease: 'easeOut' }}

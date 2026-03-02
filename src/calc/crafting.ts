@@ -365,6 +365,15 @@ const CRAFT_SPD_TO_ITEM_SPD: Record<AttackSpeedCraft, AttackSpeed> = {
   FAST: 'fast',
 }
 
+// Default icon names for crafted items (armor → local textures, others → CDN)
+const CRAFTED_ICON_NAMES: Record<string, string> = {
+  helmet: 'helmet.iron', chestplate: 'chestplate.iron',
+  leggings: 'leggings.iron', boots: 'boots.iron',
+  spear: 'spear.basicWood', bow: 'bow.basicWood',
+  wand: 'wand.basicWood', dagger: 'dagger.basicWood', relik: 'relik.basicWood',
+  ring: 'ring.basicGold', bracelet: 'bracelet.basicGold', necklace: 'necklace.basicIron',
+}
+
 /** Convert a CraftedItemResult into an Item for use in the builder. */
 export function craftedResultToItem(result: CraftedItemResult, name: string, craftSourceData?: CraftedSourceData): Item {
   const typeMap: Record<string, Item['type']> = {
@@ -377,6 +386,8 @@ export function craftedResultToItem(result: CraftedItemResult, name: string, cra
   const isWeapon = result.category === 'weapon'
   const category = isWeapon ? 'weapon'
     : (['ring', 'bracelet', 'necklace'].includes(itemType) ? 'accessory' : 'armor')
+
+  const iconName = CRAFTED_ICON_NAMES[itemType]
 
   return {
     name,
@@ -409,6 +420,7 @@ export function craftedResultToItem(result: CraftedItemResult, name: string, cra
     attackSpeed: isWeapon ? CRAFT_SPD_TO_ITEM_SPD[result.attackSpeed] : undefined,
     identifications: result.identifications,
     powderSlots: result.powderSlots,
+    icon: iconName ? { format: 'attribute', value: { name: iconName } } : undefined,
     id: -1,
     isCrafted: true,
     craftSourceData,
