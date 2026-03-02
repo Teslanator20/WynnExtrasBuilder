@@ -7,6 +7,7 @@ import {
   calculateSpellDamage,
   calculateSpellCost,
   CLASS_SPELLS,
+  getCraftedIngredientPowderPids,
 } from '../../calc/damage'
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import type { DamageResult, SpellDamageResult } from '../../calc/damage'
@@ -31,7 +32,10 @@ const ELEMENTS: ElementConfig[] = [
 
 function formatDamageRange(min: number, max: number): string {
   if (min === 0 && max === 0) return '0'
-  return `${min.toLocaleString()} - ${max.toLocaleString()}`
+  const fmt = (v: number) => Number.isInteger(v)
+    ? v.toLocaleString()
+    : v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return `${fmt(min)} - ${fmt(max)}`
 }
 
 interface ElementDamages {
@@ -274,7 +278,7 @@ export function SpellDisplay() {
     [baseStats.identifications, tomeIds, rawStatIdBonuses, radianceEnabled, divineHonorEnabled]
   )
 
-  const { spells: atreeSpells, extraIdentifications, damMult: atreeDamMult = {}, defMult: atreeDefMult = {}, healMult: atreeHealMult = {} } = useMemo(
+  const { spells: atreeSpells, meleeSpell, extraIdentifications, damMult: atreeDamMult = {}, defMult: atreeDefMult = {}, healMult: atreeHealMult = {} } = useMemo(
     () => applyAtreeEffects(classType, allNodes, preScaleStats, atreeToggles, atreeSliders),
     [classType, allNodes, preScaleStats, atreeToggles, atreeSliders]
   )
@@ -318,18 +322,23 @@ export function SpellDisplay() {
     return combined
   }, [atreeHealMult, mergedIdentifications])
 
+  const ingredientPowders = useMemo(
+    () => getCraftedIngredientPowderPids(weapon),
+    [weapon]
+  )
+
   const meleeDamage: DamageResult | null = useMemo(() => {
     if (!weapon) return null
-    return calculateMeleeDamage(weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult)
-  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult])
+    return calculateMeleeDamage(weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, ingredientPowders, meleeSpell ?? undefined)
+  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, ingredientPowders, meleeSpell])
 
   const spells = atreeSpells.length > 0 ? atreeSpells : (CLASS_SPELLS[classType] || [])
   const spellDamages: (SpellDamageResult | null)[] = useMemo(() => {
     if (!weapon) return spells.map(() => null)
     return spells.map((spell) =>
-      calculateSpellDamage(spell, weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, stats.health, healMult)
+      calculateSpellDamage(spell, weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, stats.health, healMult, ingredientPowders)
     )
-  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, spells, damMult, stats.health, healMult])
+  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, spells, damMult, stats.health, healMult, ingredientPowders])
 
   const spellCosts = useMemo(() => {
     return spells.map((spell) =>

@@ -4,6 +4,7 @@ import { useBuildStore } from "../../store/buildStore"
 import { useDataStore } from "../../store/dataStore"
 import { GlassCard } from "../ui/GlassCard"
 import { RARITY_COLORS } from '../../theme/colors'
+import { getAspectIconPath } from '../../utils/aspectIcons'
 import type { ParsedAspect } from '../../data/parser'
 
 const RARITY_ORDER: Record<string, number> = {
@@ -29,6 +30,9 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
   const getAspectsForClass = useDataStore((s) => s.getAspectsForClass)
 
   const currentAspect = selectedAspects[index]
+  const currentAspectIcon = currentAspect
+    ? getAspectIconPath({ className: currentAspect.class })
+    : null
 
   const classAspects = useMemo(() => {
     const aspects = getAspectsForClass(classType)
@@ -95,9 +99,19 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
         <span className="text-[10px] text-text-muted block mb-0.5">Aspect {index + 1}</span>
         {currentAspect ? (
           <div>
-            <span className="text-xs font-medium block truncate" style={{ color: RARITY_COLORS[currentAspect.rarity] || '#AAAAAA' }}>
-              {currentAspect.name}
-            </span>
+            <div className="flex items-center gap-1.5 min-w-0">
+              {currentAspectIcon && (
+                <img
+                  src={currentAspectIcon}
+                  alt=""
+                  className="w-4 h-4 rounded-sm shrink-0 aspect-icon-pixel"
+                  loading="lazy"
+                />
+              )}
+              <span className="text-xs font-medium block truncate" style={{ color: RARITY_COLORS[currentAspect.rarity] || '#AAAAAA' }}>
+                {currentAspect.name}
+              </span>
+            </div>
             {currentAspect.tiers.length > 0 && (
               <span className="text-[10px] text-text-muted block mt-0.5 truncate">{currentAspect.tiers[0].description}</span>
             )}
@@ -126,6 +140,7 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
             <div className="max-h-[220px] overflow-y-auto">
               {results.map((aspect) => {
                 const isMythicBlocked = aspect.rarity === 'mythic' && mythicSelectedElsewhere
+                const iconPath = getAspectIconPath({ className: aspect.class })
                 return (
                   <button
                     key={aspect.id}
@@ -138,6 +153,14 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
                   >
                     <div className="flex items-center gap-1.5">
                       <span className="w-[2px] self-stretch rounded-full shrink-0" style={{ backgroundColor: RARITY_COLORS[aspect.rarity] || '#AAAAAA' }} />
+                      {iconPath && (
+                        <img
+                          src={iconPath}
+                          alt=""
+                          className="w-4 h-4 rounded-sm shrink-0 aspect-icon-pixel"
+                          loading="lazy"
+                        />
+                      )}
                       <div className="min-w-0">
                         <span style={{ color: RARITY_COLORS[aspect.rarity] || '#AAAAAA' }} className="block truncate">{aspect.name}</span>
                         {aspect.tiers.length > 0 && (

@@ -253,6 +253,25 @@ function applyWeaponPowders(
   return { damages, present }
 }
 
+/**
+ * Extract crafted ingredient powder PIDs (0-29) from a crafted weapon source.
+ * WynnBuilder synthetic powder ingredient IDs are 4001 + pid.
+ */
+export function getCraftedIngredientPowderPids(weapon: Item | null | undefined): number[] | undefined {
+  if (!weapon?.isCrafted) return undefined
+  const ingredientIds = weapon.craftSourceData?.ingredientIds
+  if (!ingredientIds || ingredientIds.length === 0) return undefined
+
+  const pids: number[] = []
+  for (const id of ingredientIds) {
+    if (!Number.isInteger(id)) continue
+    if (id >= 4001 && id <= 4030) {
+      pids.push(id - 4001)
+    }
+  }
+  return pids.length > 0 ? pids : undefined
+}
+
 // Calculate melee damage using exact WynnBuilder pipeline
 export function calculateMeleeDamage(
   weapon: Item,
@@ -261,6 +280,7 @@ export function calculateMeleeDamage(
   powders: PowderAssignment[],
   damMult?: Record<string, number>,
   ingredPowders?: number[],
+  meleeSpell?: SpellDefinition,
 ): DamageResult | null {
   if (!weapon.damage || !weapon.attackSpeed) return null
 
@@ -271,6 +291,47 @@ export function calculateMeleeDamage(
   const adjIdx = Math.max(0, Math.min(6, baseIdx + atkTier))
   const atkSpeed = ATTACK_SPEED_ORDER[adjIdx]
   const speedMultiplier = ATTACK_SPEED_MULTIPLIER[atkSpeed]
+
+  // WynnBuilder computes melee as spell base 0 with attack speed applied only at display time.
+  // This path supports ability-tree edits to base_spell 0 (proficiencies, multi-shots, relik total parts, etc.).
+  const meleeSpellDef = meleeSpell ?? DEFAULT_MELEE_SPELLS[weapon.type || '']
+  if (meleeSpellDef) {
+    const meleeResult = calculateSpellDamage(
+      meleeSpellDef,
+      weapon,
+      skillPoints,
+      identifications,
+      powders,
+      damMult,
+      undefined,
+      undefined,
+      ingredPowders,
+    )
+    if (meleeResult && meleeResult.type === 'damage') {
+      const normAvg = (meleeResult.totalMin + meleeResult.totalMax) / 2
+      const critAvg = (meleeResult.critTotalMin + meleeResult.critTotalMax) / 2
+      return {
+        neutral: meleeResult.neutral,
+        earth: meleeResult.earth,
+        thunder: meleeResult.thunder,
+        water: meleeResult.water,
+        fire: meleeResult.fire,
+        air: meleeResult.air,
+        totalMin: meleeResult.totalMin,
+        totalMax: meleeResult.totalMax,
+        totalAvg: normAvg,
+        critTotalMin: meleeResult.critTotalMin,
+        critTotalMax: meleeResult.critTotalMax,
+        critTotalAvg: critAvg,
+        averageDamage: meleeResult.averageDamage,
+        dps: normAvg * speedMultiplier,
+        critDps: critAvg * speedMultiplier,
+        averageDps: meleeResult.averageDamage * speedMultiplier,
+        attackSpeed: atkSpeed,
+        attackSpeedMultiplier: speedMultiplier,
+      }
+    }
+  }
 
   // 1. Get base weapon damages [neutral, earth, thunder, water, fire, air]
   const baseDamages: [number, number][] = [
@@ -383,8 +444,7 @@ export function calculateMeleeDamage(
   }
 
   // 6. Multiplicative damage (damMult) with part-specific filtering
-  // Melee part filter: "0.{partName}" from DEFAULT_MELEE_SPELLS
-  const meleeSpellDef = DEFAULT_MELEE_SPELLS[weapon.type || '']
+  // Use the resolved melee spell (ability-tree modified base_spell 0 when available).
   const meleePartFilter = meleeSpellDef?.parts[0]?.name ? `0.${meleeSpellDef.parts[0].name}` : undefined
   let damage_mult = 1
   const ele_damage_mult = [1, 1, 1, 1, 1, 1]
@@ -965,7 +1025,7 @@ function evaluateDamagePart(
     const cMin = damages[i][0] * (strBoost + critMult) * damage_mult
     const cMax = damages[i][1] * (strBoost + critMult) * damage_mult
 
-    damagesResult[elemKeys[i]] = { min: Math.round(nMin), max: Math.round(nMax) }
+    damagesResult[elemKeys[i]] = { min: nMin, max: nMax }
     normMin += nMin
     normMax += nMax
     critMinTotal += cMin
@@ -980,10 +1040,10 @@ function evaluateDamagePart(
     water: damagesResult.water,
     fire: damagesResult.fire,
     air: damagesResult.air,
-    totalMin: Math.round(normMin),
-    totalMax: Math.round(normMax),
-    critTotalMin: Math.round(critMinTotal),
-    critTotalMax: Math.round(critMaxTotal),
+    totalMin: normMin,
+    totalMax: normMax,
+    critTotalMin: critMinTotal,
+    critTotalMax: critMaxTotal,
     healAmount: 0 as const,
   }
 }
@@ -1203,10 +1263,10 @@ export function calculateSpellDamage(
     air: displayResult.air,
     totalMin: displayResult.totalMin,
     totalMax: displayResult.totalMax,
-    totalAvg: Math.round(normAvg),
+    totalAvg: normAvg,
     critTotalMin: displayResult.critTotalMin,
     critTotalMax: displayResult.critTotalMax,
-    critTotalAvg: Math.round(critAvg),
+    critTotalAvg: critAvg,
     averageDamage: avgDmg,
     healAmount: displayResult.type === 'heal' ? displayResult.healAmount : 0,
   }

@@ -4,7 +4,7 @@
 
 import type { AbilityNode, AbilityNodeEffect } from '../data/atree'
 import type { SpellDefinition, SpellPart } from './damage'
-import { CLASS_SPELLS, round_near } from './damage'
+import { CLASS_SPELLS, CLASS_TO_WEAPON, DEFAULT_MELEE_SPELLS, round_near } from './damage'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -878,15 +878,21 @@ export function applyAtreeEffects(
   sliderValues?: Record<string, number>,
 ): {
   spells: SpellDefinition[]
+  meleeSpell: SpellDefinition | null
   extraIdentifications: Record<string, number>
   damMult: Record<string, number>
   defMult: Record<string, number>
   healMult: Record<string, number>
 } {
   const baseSpells = CLASS_SPELLS[classType] ?? []
+  const meleeWeaponType = CLASS_TO_WEAPON[classType]
+  const baseMeleeSpell = meleeWeaponType ? DEFAULT_MELEE_SPELLS[meleeWeaponType] : undefined
 
   // Build mutable spell map from base class spells
   const spells = new Map<number, MutableSpell>()
+  if (baseMeleeSpell) {
+    spells.set(baseMeleeSpell.base_spell, spellDefToMutable(baseMeleeSpell))
+  }
   for (const def of baseSpells) {
     spells.set(def.base_spell, spellDefToMutable(def))
   }
@@ -991,13 +997,17 @@ export function applyAtreeEffects(
 
   // Add any spells created by the atree that aren't in the base set
   for (const [bs, mutable] of spells) {
+    if (bs === 0) continue // melee is handled separately in UI/calc
     if (!seen.has(bs)) {
       outputSpells.push(mutableToSpellDef(mutable))
     }
   }
 
+  const meleeSpell = spells.has(0) ? mutableToSpellDef(spells.get(0)!) : null
+
   return {
     spells: outputSpells,
+    meleeSpell,
     extraIdentifications,
     damMult,
     defMult,
