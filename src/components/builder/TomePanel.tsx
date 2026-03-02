@@ -5,6 +5,7 @@ import { getTomeSlotLabel, type TomeSlot } from "../../data/tomes"
 import type { SkillPoints } from "../../data/items"
 import { GlassCard } from "../ui/GlassCard"
 import { RARITY_COLORS } from '../../theme/colors'
+import { ELEMENT_COLORS } from '../../theme/elements'
 
 const WEAPON_TOME_SLOTS: TomeSlot[] = ["weapon_tome_1"]
 const ARMOR_TOME_SLOTS: TomeSlot[] = ["armor_tome_1"]
@@ -125,10 +126,10 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
   return (
     <button
       onClick={() => { if (isFilled) setTome(slot, null); else setSearching(true) }}
-      className={`w-full text-left rounded-md p-1.5 transition-all cursor-pointer
+      className={`w-full text-left rounded-md p-1.5 transition-all duration-100 cursor-pointer
         ${isFilled
           ? "glass-light hover:bg-surface-hover"
-          : "border border-dashed border-border hover:border-glow-purple/30 hover:bg-surface"
+          : "border border-solid border-white/[0.08] hover:border-white/[0.14] hover:bg-white/[0.03]"
         }`}
       title={isFilled ? `${label}: ${tomeName} - Click to remove` : `${label} - Click to select`}
     >
@@ -141,7 +142,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
         </span>
       ) : (
         <div className="flex items-center justify-center h-5">
-          <span className="text-text-dim text-xs">+</span>
+          <span className="text-text-muted text-sm">+</span>
         </div>
       )}
     </button>
@@ -149,11 +150,11 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
 }
 
 const GUILD_SKILLS: { key: keyof SkillPoints; label: string; color: string }[] = [
-  { key: 'strength',     label: 'STR', color: '#00AA00' },
-  { key: 'dexterity',    label: 'DEX', color: '#FFAA00' },
-  { key: 'intelligence', label: 'INT', color: '#55AAFF' },
-  { key: 'defense',      label: 'DEF', color: '#FF5555' },
-  { key: 'agility',      label: 'AGI', color: '#EEEEEE' },
+  { key: 'strength',     label: 'STR', color: ELEMENT_COLORS.earth },
+  { key: 'dexterity',    label: 'DEX', color: ELEMENT_COLORS.thunder },
+  { key: 'intelligence', label: 'INT', color: ELEMENT_COLORS.water },
+  { key: 'defense',      label: 'DEF', color: ELEMENT_COLORS.fire },
+  { key: 'agility',      label: 'AGI', color: ELEMENT_COLORS.air },
 ]
 
 function GuildTomeSelector() {
@@ -181,9 +182,9 @@ function GuildTomeSelector() {
                   className={`w-6 h-6 rounded text-[11px] font-mono transition-all cursor-pointer border ${
                     current === val
                       ? 'border-transparent text-bg-base font-bold'
-                      : 'border-border text-text-dim hover:border-glow-purple/40 hover:text-text-secondary'
+                      : 'border-border text-text-muted hover:border-glow-purple/40 hover:text-text-secondary'
                   }`}
-                  style={current === val ? { backgroundColor: color, boxShadow: `0 0 6px ${color}66` } : {}}
+                  style={current === val ? { backgroundColor: color, boxShadow: `0 0 4px ${color}33` } : {}}
                 >
                   {val}
                 </button>
@@ -202,7 +203,7 @@ function GuildTomeSelector() {
 export function TomePanel() {
   return (
     <GlassCard padding="sm">
-      <h3 className="text-sm font-medium text-text-secondary mb-2.5">Tomes</h3>
+      <h3 className="text-xs text-text-muted uppercase tracking-wider mb-2.5">Tomes</h3>
 
       {/* Weapon Tome */}
       <div className="mb-2">

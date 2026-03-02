@@ -407,7 +407,9 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
             const raw = cursor.read(12) // MAX_SP_BITLEN
             // Sign extend from 12 bits
             const sp = (raw << 20) >> 20
-            skillKeys[i] && (skillPoints[skillKeys[i]] = Math.max(0, sp))
+            if (skillKeys[i]) {
+              skillPoints[skillKeys[i]] = Math.max(0, sp)
+            }
           }
         }
       }

@@ -79,7 +79,7 @@ export function CostAndRequirements() {
       <div className="flex flex-col gap-3">
         {quests.length > 0 && (
           <div>
-            <div className="text-[9px] uppercase tracking-wider text-text-dim mb-1.5">Quests</div>
+            <div className="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Quests</div>
             <div className="flex flex-col gap-0.5">
               {quests.map(q => (
                 <div key={q} className="flex items-center gap-1.5 text-xs text-text-secondary">
@@ -93,7 +93,7 @@ export function CostAndRequirements() {
 
         {materials.length > 0 && (
           <div>
-            <div className="text-[9px] uppercase tracking-wider text-text-dim mb-1.5">Materials</div>
+            <div className="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Materials</div>
             <div className="flex flex-col gap-0.5">
               {materials.map(([name, amount]) => (
                 <div key={name} className="flex items-center justify-between text-xs">
@@ -109,7 +109,7 @@ export function CostAndRequirements() {
 
         {ingredientCounts.length > 0 && (
           <div>
-            <div className="text-[9px] uppercase tracking-wider text-text-dim mb-1.5">Ingredients</div>
+            <div className="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Ingredients</div>
             <div className="flex flex-col gap-0.5">
               {ingredientCounts.map(([name, count]) => (
                 <div key={name} className="flex items-center justify-between text-xs">

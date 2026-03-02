@@ -74,3 +74,21 @@ export const RARITY_COLORS: Record<Rarity, string> = {
   normal: '#AAAAAA',
   crafted: '#00AAAA',
 }
+
+/** Convert "#AA00AA" → "170, 0, 170" for use in rgba() */
+export function hexToRgb(hex: string): string {
+  const h = hex.replace('#', '')
+  return [h.slice(0, 2), h.slice(2, 4), h.slice(4, 6)]
+    .map(c => parseInt(c, 16))
+    .join(', ')
+}
+
+/** Build a subtle box-shadow in a rarity color */
+export function rarityGlow(hex: string, intensity: 'sm' | 'md' | 'lg'): string {
+  const rgb = hexToRgb(hex)
+  switch (intensity) {
+    case 'sm': return `0 0 20px rgba(${rgb}, 0.06)`
+    case 'md': return `0 0 24px rgba(${rgb}, 0.10)`
+    case 'lg': return `0 0 30px rgba(${rgb}, 0.14), 0 0 60px rgba(${rgb}, 0.05)`
+  }
+}

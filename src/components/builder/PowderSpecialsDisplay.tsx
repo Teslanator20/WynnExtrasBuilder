@@ -8,6 +8,7 @@ import type { Element } from '../../data/items'
 import type { AbilityNode } from '../../data/atree'
 import { getPowderSpecialPowerIndex, getPowderSpecialForElement } from '../../data/powders'
 import { calculatePowderSpecialDamage, getCraftedIngredientPowderPids } from '../../calc/damage'
+import { ELEMENT_COLORS } from '../../theme/elements'
 
 interface ActiveSpecial {
   element: Element
@@ -36,14 +37,6 @@ function getActiveSpecials(powders: Record<EquipmentSlot, PowderAssignment[]>): 
   return actives
 }
 
-const ELEMENT_COLORS: Record<Element, string> = {
-  earth: '#00AA00',
-  thunder: '#FFAA00',
-  water: '#55AAFF',
-  fire: '#FF5555',
-  air: '#EEEEEE',
-}
-
 export function PowderSpecialsDisplay() {
   const equipment = useBuildStore((s) => s.equipment)
   const powders = useBuildStore((s) => s.powders)
@@ -57,7 +50,7 @@ export function PowderSpecialsDisplay() {
   const atreeSliders = useBuildStore((s) => s.atreeSliders)
   const radianceEnabled = useBuildStore((s) => s.radianceEnabled)
   const divineHonorEnabled = useBuildStore((s) => s.divineHonorEnabled)
-  const sets = useDataStore((s) => s.sets) || []
+  const sets = useDataStore((s) => s.sets)
   const allTomes = useDataStore((s) => s.tomes)
   const atreeData = useDataStore((s) => s.atreeData)
 
@@ -117,14 +110,14 @@ export function PowderSpecialsDisplay() {
 
   if (activeSpecials.length === 0) {
     return (
-      <p className="text-xs text-text-dim text-center py-4">
+      <p className="text-sm text-text-muted text-center py-4">
         No active powder specials (need 2+ same-element T4+ powders in a slot)
       </p>
     )
   }
 
   return (
-    <div className="flex flex-col gap-2 mt-3 pt-3 border-t border-white/5">
+    <div className="flex flex-col gap-2 mt-3 pt-3 border-t border-white/[0.08]">
       <div className="text-xs text-text-muted uppercase tracking-wider">Powder Specials</div>
       {activeSpecials.map((s, i) => {
         const specialData = getPowderSpecialForElement(s.element)
@@ -150,7 +143,7 @@ export function PowderSpecialsDisplay() {
                 const dmg = weaponSpecialDamages.get(i)
                 if (!dmg) return null
                 return (
-                  <div className="mt-1 pt-1 border-t border-white/5">
+                  <div className="mt-1 pt-1 border-t border-white/[0.08]">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] text-text-dim">Average</span>
                       <span className="text-[10px] font-mono text-yellow-300">{dmg.average.toFixed(0)}</span>

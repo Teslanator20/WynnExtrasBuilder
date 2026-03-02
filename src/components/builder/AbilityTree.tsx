@@ -23,6 +23,19 @@ const NODE_TIER_COLORS: Record<string, string> = {
   node_0: '#FFFFFF', node_1: '#FFAA00', node_2: '#FF55FF', node_3: '#FF5555', node_4: '#55FFFF',
   node_archer: '#55FF55', node_warrior: '#55FF55', node_mage: '#55FF55', node_assassin: '#55FF55', node_shaman: '#55FF55',
 }
+// Tier sort priority: red (node_3) first, then purple (node_2), yellow (node_1), white (node_0), class nodes last.
+const TIER_ORDER: Record<string, number> = {
+  node_3: 0,
+  node_2: 1,
+  node_1: 2,
+  node_0: 3,
+  node_archer: 4,
+  node_warrior: 4,
+  node_mage: 4,
+  node_assassin: 4,
+  node_shaman: 4,
+  node_4: 5,
+}
 
 // WynnBuilder archetype colors (from atree.js switch + wynnstyles.css mc-* classes)
 const ARCHETYPE_COLORS: Record<string, string> = {
@@ -300,11 +313,18 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
   const isLocalUpdate = useRef(false)
   const isFirstRender = useRef(true)
 
+  const syncActiveIdsFromStore = useCallback((nextNodes: number[]) => {
+    if (isLocalUpdate.current) {
+      isLocalUpdate.current = false
+      return
+    }
+    setActiveIds(new Set(nextNodes))
+  }, [])
+
   // Sync store → local
   useEffect(() => {
-    if (isLocalUpdate.current) { isLocalUpdate.current = false; return }
-    setActiveIds(new Set(storeActiveNodes))
-  }, [storeActiveNodes])
+    queueMicrotask(() => syncActiveIdsFromStore(storeActiveNodes))
+  }, [storeActiveNodes, syncActiveIdsFromStore])
 
   // Sync local → store (skip first render to avoid clearing decoded tree state)
   useEffect(() => {
@@ -404,9 +424,6 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
 
   // Archetype filter for right panel
   const [archFilter, setArchFilter] = useState<string | null>(null)
-
-  // Tier sort priority: red (node_3) first, then purple (node_2), yellow (node_1), white (node_0), class nodes last
-  const TIER_ORDER: Record<string, number> = { node_3: 0, node_2: 1, node_1: 2, node_0: 3, node_archer: 4, node_warrior: 4, node_mage: 4, node_assassin: 4, node_shaman: 4, node_4: 5 }
 
   // Active abilities for right panel (B3)
   const activeAbilities = useMemo(() => {

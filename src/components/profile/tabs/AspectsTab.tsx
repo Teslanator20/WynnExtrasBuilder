@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { GlassCard } from '../../ui/GlassCard'
 import { Tooltip } from '../../ui/Tooltip'
@@ -219,17 +219,22 @@ export function AspectsTab({ player }: Props) {
     return map
   }, [allAspects])
 
-  useEffect(() => {
-    if (loadedUuid === player.uuid) return
-    setLoadedUuid(player.uuid)
+  const loadAspectsForPlayer = useCallback((uuid: string) => {
+    if (loadedUuid === uuid) return
+
+    setLoadedUuid(uuid)
     setAspects([])
     setError(null)
     setLoading(true)
-    fetchPlayerAspects(player.uuid)
+    fetchPlayerAspects(uuid)
       .then(data => setAspects(data.aspects ?? []))
       .catch(e => setError(e instanceof Error ? e.message : 'Unknown error'))
       .finally(() => setLoading(false))
-  }, [player.uuid])
+  }, [loadedUuid])
+
+  useEffect(() => {
+    queueMicrotask(() => loadAspectsForPlayer(player.uuid))
+  }, [player.uuid, loadAspectsForPlayer])
 
   if (loading) {
     return (

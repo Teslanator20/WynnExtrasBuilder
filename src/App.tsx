@@ -37,7 +37,7 @@ function App() {
     })
 
     return () => subscription.unsubscribe()
-  }, [])
+  }, [setFromSession])
 
   return (
     <PageLayout>

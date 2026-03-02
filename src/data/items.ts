@@ -56,6 +56,20 @@ export interface PowderSlots {
   count: number
 }
 
+export type ItemIconFormat = 'attribute' | 'legacy' | 'skin'
+
+export interface AttributeItemIconValue {
+  name?: string
+  id?: string
+}
+
+export type ItemIconValue = string | AttributeItemIconValue
+
+export interface ItemIcon {
+  format: ItemIconFormat
+  value: ItemIconValue
+}
+
 // Main item interface
 export interface Item {
   name: string
@@ -106,6 +120,9 @@ export interface Item {
 
   // Major IDs
   majorIds?: string[]
+
+  // Raw icon metadata from Wynn item data (normalized for UI resolution)
+  icon?: ItemIcon
 
   // Fixed identifications (no rolling variance)
   fixedID?: boolean

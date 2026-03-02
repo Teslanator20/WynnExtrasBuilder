@@ -4,6 +4,7 @@ import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost, getTomeSki
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
+import { ELEMENT_COLORS } from '../../theme/elements'
 import type { Element } from '../../data/items'
 import type { AbilityNode, AbilityNodeEffect } from '../../data/atree'
 import { getAdjustedAttackSpeedMultiplier } from '../../calc/damage'
@@ -16,11 +17,11 @@ interface DefenseStat {
 }
 
 const DEFENSE_STATS: DefenseStat[] = [
-  { element: 'earth', label: 'Earth', color: '#00AA00', key: 'earthDefense' },
-  { element: 'thunder', label: 'Thunder', color: '#FFAA00', key: 'thunderDefense' },
-  { element: 'water', label: 'Water', color: '#55AAFF', key: 'waterDefense' },
-  { element: 'fire', label: 'Fire', color: '#FF5555', key: 'fireDefense' },
-  { element: 'air', label: 'Air', color: '#EEEEEE', key: 'airDefense' },
+  { element: 'earth', label: 'Earth', color: ELEMENT_COLORS.earth, key: 'earthDefense' },
+  { element: 'thunder', label: 'Thunder', color: ELEMENT_COLORS.thunder, key: 'thunderDefense' },
+  { element: 'water', label: 'Water', color: ELEMENT_COLORS.water, key: 'waterDefense' },
+  { element: 'fire', label: 'Fire', color: ELEMENT_COLORS.fire, key: 'fireDefense' },
+  { element: 'air', label: 'Air', color: ELEMENT_COLORS.air, key: 'airDefense' },
 ]
 
 // Stats where negative values are beneficial (e.g. spell cost reduction)
@@ -71,7 +72,7 @@ export function StatDisplay() {
   const skillPoints = useBuildStore((s) => s.skillPoints)
   const guildTomeSP = useBuildStore((s) => s.guildTomeSkillPoints)
   const tomes = useBuildStore((s) => s.tomes)
-  const sets = useDataStore((s) => s.sets) || []
+  const sets = useDataStore((s) => s.sets)
   const allTomes = useDataStore((s) => s.tomes)
 
   const classType = useBuildStore((s) => s.classType)
@@ -269,7 +270,7 @@ export function StatDisplay() {
           </div>
         </div>
         {(stats.hpr !== 0) && (
-          <div className="flex items-center justify-between mt-1 pt-1 border-t border-white/5">
+          <div className="flex items-center justify-between mt-1 pt-1 border-t border-white/[0.08]">
             <div className="flex items-center gap-2">
               <span className="text-xs text-text-muted">HPR</span>
               <span className="text-xs font-mono" style={{ color: stats.hpr > 0 ? '#55FF55' : '#FF5555' }}>
@@ -289,37 +290,39 @@ export function StatDisplay() {
       {/* Defense + EHP */}
       <GlassCard padding="sm">
         <div className="text-xs text-text-muted uppercase tracking-wider mb-2">Defense / EHP</div>
-        <div className="grid grid-cols-1 gap-1.5">
-          {DEFENSE_STATS.map((def) => {
-            const value = stats[def.key]
-            const elem = def.element as string
-            const ehpKey = `ehp${elem.charAt(0).toUpperCase()}${elem.slice(1)}` as keyof typeof stats
-            const elemEhp = stats[ehpKey] as number
-            return (
-              <div key={def.element} className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: def.color }}
-                  />
-                  <span className="text-xs text-text-secondary">{def.label}</span>
+        <div className="bg-white/[0.02] rounded-lg p-2">
+          <div className="grid grid-cols-1 gap-1.5">
+            {DEFENSE_STATS.map((def) => {
+              const value = stats[def.key]
+              const elem = def.element as string
+              const ehpKey = `ehp${elem.charAt(0).toUpperCase()}${elem.slice(1)}` as keyof typeof stats
+              const elemEhp = stats[ehpKey] as number
+              return (
+                <div key={def.element} className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: def.color }}
+                    />
+                    <span className="text-xs text-text-secondary">{def.label}</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="text-xs font-mono"
+                      style={{
+                        color: value > 0 ? '#55FF55' : value < 0 ? '#FF5555' : 'var(--color-text-muted)',
+                      }}
+                    >
+                      {value > 0 ? '+' : ''}{value}
+                    </span>
+                    <span className="text-[10px] font-mono text-text-dim w-14 text-right">
+                      {elemEhp.toLocaleString()}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span
-                    className="text-xs font-mono"
-                    style={{
-                      color: value > 0 ? '#55FF55' : value < 0 ? '#FF5555' : 'var(--color-text-muted)',
-                    }}
-                  >
-                    {value > 0 ? '+' : ''}{value}
-                  </span>
-                  <span className="text-[10px] font-mono text-text-dim w-14 text-right">
-                    {elemEhp.toLocaleString()}
-                  </span>
-                </div>
-              </div>
-            )
-          })}
+              )
+            })}
+          </div>
         </div>
       </GlassCard>
 
@@ -329,10 +332,10 @@ export function StatDisplay() {
           Identifications
         </div>
         {identifications.length === 0 ? (
-          <div className="text-xs text-text-dim py-2">No identifications active</div>
+          <div className="text-sm text-text-muted text-center py-6">Equip items to see identifications</div>
         ) : (
-          <div className="max-h-[300px] overflow-y-auto space-y-0.5 pr-1">
-            {identifications.map(({ name, min, max, isRaw }) => {
+          <div className="max-h-[300px] overflow-y-auto pr-1">
+            {identifications.map(({ name, min, max, isRaw }, index) => {
               const displayName = getStatDisplayName(name)
               const invertColor = NEGATIVE_IS_GOOD_STATS.has(name)
               const isGood = invertColor ? max < 0 : max > 0
@@ -360,8 +363,8 @@ export function StatDisplay() {
               }
 
               return (
-                <div key={name}>
-                  <div className="flex items-center justify-between py-0.5">
+                <div key={name} className={index % 2 === 0 ? 'bg-white/[0.02] rounded-sm' : ''}>
+                  <div className="flex items-center justify-between py-1 px-1.5">
                     <span className="text-xs text-text-secondary truncate mr-2">
                       {displayName}
                     </span>
@@ -386,7 +389,7 @@ export function StatDisplay() {
                     </div>
                   </div>
                   {derivedLines.map((d) => (
-                    <div key={d.label} className="flex items-center justify-between py-0.5 pl-2">
+                    <div key={d.label} className="flex items-center justify-between py-1 px-1.5 pl-3">
                       <span className="text-[10px] text-text-dim truncate mr-2">{d.label}</span>
                       <span
                         className="text-[10px] font-mono font-semibold"
@@ -405,4 +408,3 @@ export function StatDisplay() {
     </div>
   )
 }
-

@@ -7,20 +7,14 @@ import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
+import { ItemIcon } from '../ui/ItemIcon'
 import { ItemSearch } from './ItemSearch'
 import { ItemTooltip } from './ItemTooltip'
 import { RARITY_COLORS } from '../../theme/colors'
+import { ELEMENT_COLORS } from '../../theme/elements'
 import { encodeCraftedWBHash } from '../../calc/encoding'
 import { getTomeSkillBonuses } from '../../calc/stats'
-import type { SkillPoints, Element } from '../../data/items'
-
-const POWDER_ELEMENT_COLORS: Record<Element, string> = {
-  earth: '#00AA00',
-  thunder: '#FFAA00',
-  water: '#55AAFF',
-  fire: '#FF5555',
-  air: '#EEEEEE',
-}
+import type { SkillPoints } from '../../data/items'
 
 interface EquipmentSlotProps {
   slot: EquipmentSlotType
@@ -209,70 +203,71 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
       <>
         <div
           ref={slotRef}
-          className="relative"
+          className="group relative"
           onMouseEnter={handleMouseEnter}
           onMouseLeave={() => setIsHovered(false)}
         >
           <GlassCard
             hoverable
             padding="sm"
-            className={`cursor-pointer transition-all duration-200 ${!reqsMet ? 'ring-1 ring-red-500/40' : ''}`}
+            className={`cursor-pointer ${!reqsMet ? 'ring-1 ring-red-500/40' : ''}`}
             onClick={isRenaming ? undefined : handleSlotClick}
+            glowColor={borderColor}
           >
-            <div
-              className="flex items-start gap-2"
-              style={{ borderLeft: `3px solid ${borderColor}`, paddingLeft: '8px' }}
-            >
-              <div className="flex-1 min-w-0">
-                <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">
-                  {label}
-                </div>
-                {isRenaming ? (
-                  <input
-                    autoFocus
-                    value={renameValue}
-                    onChange={e => setRenameValue(e.target.value)}
-                    onBlur={handleCommitRename}
-                    onKeyDown={handleRenameKeyDown}
-                    onClick={e => e.stopPropagation()}
-                    className="text-sm font-medium w-full bg-transparent border-b border-glow-purple/60 outline-none pb-px"
-                    style={{ color: rarityColor }}
-                  />
-                ) : (
-                  <div className="text-sm font-medium truncate" style={{ color: rarityColor }}>
-                    {item.displayName || item.name}
+            <div className="flex items-start gap-2">
+              <div className="flex-1 min-w-0 flex items-start gap-2">
+                <ItemIcon item={item} className="w-6 h-6 shrink-0 mt-0.5 rounded-sm" alt="" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">
+                    {label}
                   </div>
-                )}
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-[10px] text-text-muted">Lv. {item.level}</span>
-                  {!reqsMet && (
-                    <span className="text-[10px] text-red-400 font-medium">-{totalMissing}</span>
-                  )}
-                  {maxPowders > 0 && (
-                    <div className="flex items-center gap-0.5">
-                      {Array.from({ length: maxPowders }).map((_, i) => {
-                        const powder = powders?.[i]
-                        return (
-                          <span
-                            key={i}
-                            className="w-1.5 h-1.5 rounded-full"
-                            style={{
-                              backgroundColor: powder
-                                ? POWDER_ELEMENT_COLORS[powder.element]
-                                : 'rgba(255,255,255,0.15)',
-                            }}
-                          />
-                        )
-                      })}
+                  {isRenaming ? (
+                    <input
+                      autoFocus
+                      value={renameValue}
+                      onChange={e => setRenameValue(e.target.value)}
+                      onBlur={handleCommitRename}
+                      onKeyDown={handleRenameKeyDown}
+                      onClick={e => e.stopPropagation()}
+                      className="text-sm font-medium w-full bg-transparent border-b border-glow-purple/60 outline-none pb-px"
+                      style={{ color: rarityColor }}
+                    />
+                  ) : (
+                    <div className="text-sm font-medium truncate" style={{ color: rarityColor }}>
+                      {item.displayName || item.name}
                     </div>
                   )}
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-[10px] text-text-muted">Lv. {item.level}</span>
+                    {!reqsMet && (
+                      <span className="text-[10px] text-red-400 font-medium">-{totalMissing}</span>
+                    )}
+                    {maxPowders > 0 && (
+                      <div className="flex items-center gap-0.5">
+                        {Array.from({ length: maxPowders }).map((_, i) => {
+                          const powder = powders?.[i]
+                          return (
+                            <span
+                              key={i}
+                              className="w-1.5 h-1.5 rounded-full"
+                              style={{
+                                backgroundColor: powder
+                                  ? ELEMENT_COLORS[powder.element]
+                                  : 'rgba(255,255,255,0.15)',
+                              }}
+                            />
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
               {isCrafted && (
                 <button
                   type="button"
                   onClick={handleStartRename}
-                  className="p-1 text-text-muted hover:text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
+                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
                   aria-label="Rename item"
                   title="Rename item"
                 >
@@ -286,7 +281,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleLoadRecipe}
-                  className="p-1 text-text-muted hover:text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
+                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
                   aria-label="Load recipe in Crafter"
                   title="Load recipe in Crafter"
                 >
@@ -300,7 +295,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 type="button"
                 onClick={handleFavToggle}
                 className={`p-1 transition-colors duration-150 cursor-pointer shrink-0 text-sm leading-none ${
-                  isFavItem ? 'text-yellow-400' : 'text-text-muted hover:text-yellow-400'
+                  isFavItem ? 'text-yellow-400' : 'text-text-dim group-hover:text-text-muted hover:!text-yellow-400'
                 }`}
                 aria-label={isFavItem ? 'Remove from Library' : 'Save to Library'}
                 title={isFavItem ? 'Remove from Library' : 'Save to Library'}
@@ -312,7 +307,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
               <button
                 type="button"
                 onClick={handleClear}
-                className="p-1 text-text-muted hover:text-red-400 transition-colors duration-150 cursor-pointer shrink-0"
+                className="p-1 text-text-dim group-hover:text-text-muted hover:!text-red-400 transition-colors duration-150 cursor-pointer shrink-0"
                 aria-label="Remove item"
               >
                 <svg
@@ -339,19 +334,22 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
 
   return (
     <>
-      <div ref={slotRef} className="relative">
-        <div
-          className="glass-light rounded-xl p-3 border border-dashed border-border cursor-pointer hover:border-glow-purple/30 hover:bg-surface transition-all duration-200"
-          onClick={handleSlotClick}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSlotClick()
-          }}
-        >
+      <div
+        ref={slotRef}
+        className="relative"
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') handleSlotClick()
+        }}
+      >
+        <GlassCard hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick} style={{ borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.12)' }}>
           <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">{label}</div>
-          <div className="text-sm text-text-dim">Empty</div>
-        </div>
+          <div className="text-sm text-text-muted opacity-50 flex items-center gap-1">
+            <span className="text-base leading-none">+</span>
+            <span>Empty</span>
+          </div>
+        </GlassCard>
       </div>
       {searchPortal}
     </>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { ItemTooltip } from './ItemTooltip'
 import type { ItemCompareData } from './ItemTooltip'
@@ -6,13 +6,14 @@ import type { EquipmentSlot } from '../../store/buildStore'
 import { useBuildStore, slotToItemType, classToWeaponType } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import type { Item, ClassType, SkillPoints } from '../../data/items'
-import { RARITY_COLORS } from '../../theme/colors'
+import { RARITY_COLORS, hexToRgb } from '../../theme/colors'
 import { decodeCraftedId, reconstructCraftedItem } from '../../calc/crafting'
 import { decodeCraftedWBHash } from '../../calc/encoding'
 import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
 import { calculateMeleeDamage, calculateSpellDamage, calculateSpellCost, CLASS_SPELLS, getCraftedIngredientPowderPids } from '../../calc/damage'
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import type { AbilityNode, AbilityNodeEffect } from '../../data/atree'
+import { ItemIcon } from '../ui/ItemIcon'
 
 interface ItemSearchProps {
   slot: EquipmentSlot
@@ -83,11 +84,11 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
     }
   }, [skillPoints, allEquipment])
 
-  function canEquip(item: Item): boolean {
+  const canEquip = useCallback((item: Item): boolean => {
     return Object.entries(item.skillReqs).every(
       ([skill, req]) => !req || req < 0 || effectiveSP[skill as keyof SkillPoints] >= req
     )
-  }
+  }, [effectiveSP])
 
   // For weapon slot, only show the class-appropriate weapon type
   const validTypes = useMemo(() => {
@@ -137,11 +138,9 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
       if (aOk === bOk) return 0
       return aOk ? -1 : 1
     })
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, validTypes, searchItems, getItemsByType, effectiveSP])
+  }, [query, validTypes, searchItems, getItemsByType, canEquip])
 
   // Build-level comparison for hovered item: compute EHP/damage deltas vs currently equipped item
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const hoveredBuildCompare = useMemo((): ItemCompareData | null => {
     if (!hoveredItem) return null
 
@@ -276,7 +275,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
     })
 
     return { ehpDelta, manaRegenDelta, manaStealDelta, spells: spellEntries }
-  }, [hoveredItem, slot, classType]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hoveredItem, slot, classType])
 
   useEffect(() => {
     const timer = setTimeout(() => inputRef.current?.focus(), 50)
@@ -395,7 +394,8 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
               return (
                 <div
                   key={`crafted-${item.name}`}
-                  className={`flex items-center hover:bg-surface-hover transition-colors duration-150 ${!equippable ? 'opacity-55' : ''}`}
+                  className={`flex items-center rarity-hover-row ${!equippable ? 'opacity-55' : ''}`}
+                  style={{ '--rarity-rgb': hexToRgb(RARITY_COLORS[item.rarity]) } as React.CSSProperties}
                 >
                   <button
                     type="button"
@@ -403,6 +403,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
                     onClick={() => handleSelect(item)}
                   >
                     <span className="w-[3px] self-stretch rounded-full shrink-0" style={{ backgroundColor: RARITY_COLORS[item.rarity] }} />
+                    <ItemIcon item={item} className="w-4 h-4 shrink-0 rounded-sm" alt="" />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium truncate" style={{ color: RARITY_COLORS[item.rarity] }}>
                         {item.name}
@@ -443,9 +444,10 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
               <button
                 key={item.name}
                 type="button"
-                className={`w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-hover cursor-pointer transition-colors duration-150 text-left ${
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rarity-hover-row cursor-pointer text-left ${
                   !equippable ? 'opacity-55' : ''
                 }`}
+                style={{ '--rarity-rgb': hexToRgb(RARITY_COLORS[item.rarity]) } as React.CSSProperties}
                 onClick={() => handleSelect(item)}
                 onMouseEnter={() => showTooltip(item)}
                 onMouseLeave={scheduleHide}
@@ -454,6 +456,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
                   className="w-[3px] self-stretch rounded-full shrink-0"
                   style={{ backgroundColor: RARITY_COLORS[item.rarity] }}
                 />
+                <ItemIcon item={item} className="w-4 h-4 shrink-0 rounded-sm" alt="" />
                 <div className="min-w-0 flex-1">
                   <div
                     className="text-sm font-medium truncate"

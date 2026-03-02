@@ -6,6 +6,7 @@ import { useLoadData } from '../../data/useLoadData'
 import { RARITY_COLORS } from '../../theme/colors'
 import { ItemTooltip } from '../builder/ItemTooltip'
 import { DarkSelect } from '../ui/DarkSelect'
+import { ItemIcon } from '../ui/ItemIcon'
 import type { Item, ItemType, Rarity, ClassType } from '../../data/items'
 
 const ALL_TYPES: { value: ItemType | ''; label: string }[] = [
@@ -212,11 +213,13 @@ export function AtlasPage() {
     setPowderSlotsMin(''); setPage(0)
   }
 
-  const SortArrow = ({ k }: { k: SortKey }) => (
-    <span className="ml-1 text-[10px] opacity-50">
-      {sortKey === k ? (sortAsc ? '↑' : '↓') : '↕'}
-    </span>
-  )
+  function renderSortArrow(k: SortKey) {
+    return (
+      <span className="ml-1 text-[10px] opacity-50">
+        {sortKey === k ? (sortAsc ? '↑' : '↓') : '↕'}
+      </span>
+    )
+  }
 
   // When a stat is selected in the filter, allow sorting by it
   function handleStatSort() {
@@ -406,7 +409,7 @@ export function AtlasPage() {
       {/* Table */}
       <motion.div
         className="glass-light rounded-xl border border-white/[0.06] overflow-hidden"
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.2, ease: 'easeOut' }}
       >
@@ -418,25 +421,25 @@ export function AtlasPage() {
                   className="px-4 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
                   onClick={() => handleSort('name')}
                 >
-                  Name <SortArrow k="name" />
+                  Name {renderSortArrow('name')}
                 </th>
                 <th
                   className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
                   onClick={() => handleSort('type')}
                 >
-                  Type <SortArrow k="type" />
+                  Type {renderSortArrow('type')}
                 </th>
                 <th
                   className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
                   onClick={() => handleSort('level')}
                 >
-                  Lv. <SortArrow k="level" />
+                  Lv. {renderSortArrow('level')}
                 </th>
                 <th
                   className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
                   onClick={() => handleSort('rarity')}
                 >
-                  Rarity <SortArrow k="rarity" />
+                  Rarity {renderSortArrow('rarity')}
                 </th>
                 <th className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider">
                   Base Stats
@@ -445,7 +448,7 @@ export function AtlasPage() {
                   className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider hidden md:table-cell cursor-pointer hover:text-text-primary select-none"
                   onClick={() => handleSort('powderSlots')}
                 >
-                  Slots <SortArrow k="powderSlots" />
+                  Slots {renderSortArrow('powderSlots')}
                 </th>
                 <th className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider hidden lg:table-cell">
                   {sortKey === 'stat' && statName
@@ -467,12 +470,15 @@ export function AtlasPage() {
                   onMouseLeave={() => setHoveredItem(null)}
                 >
                   <td className="px-4 py-2">
-                    <span className="font-medium" style={{ color: RARITY_COLORS[item.rarity] || '#FFFFFF' }}>
-                      {item.name}
-                    </span>
-                    {item.classReq && (
-                      <span className="ml-2 text-[10px] text-text-muted capitalize">{item.classReq}</span>
-                    )}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <ItemIcon item={item} className="w-4 h-4 rounded-sm shrink-0" alt="" />
+                      <span className="font-medium truncate" style={{ color: RARITY_COLORS[item.rarity] || '#FFFFFF' }}>
+                        {item.name}
+                      </span>
+                      {item.classReq && (
+                        <span className="text-[10px] text-text-muted capitalize shrink-0">{item.classReq}</span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-3 py-2">
                     <span className="text-xs text-text-secondary capitalize">{item.type}</span>
@@ -485,7 +491,9 @@ export function AtlasPage() {
                       className="text-[11px] px-1.5 py-0.5 rounded capitalize"
                       style={{
                         color: RARITY_COLORS[item.rarity] || '#FFFFFF',
-                        background: `${RARITY_COLORS[item.rarity]}18` || 'transparent',
+                        background: RARITY_COLORS[item.rarity]
+                          ? `${RARITY_COLORS[item.rarity]}18`
+                          : 'transparent',
                       }}
                     >
                       {item.rarity}

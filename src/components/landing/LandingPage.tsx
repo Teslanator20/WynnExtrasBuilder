@@ -1,5 +1,4 @@
-import { useRef, useState, useEffect, useMemo } from 'react'
-import { useTheme } from '../../hooks/useTheme'
+import { useRef, useState, useEffect, useMemo, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { FeatureSection } from './FeatureSection'
@@ -186,10 +185,10 @@ function LootPoolMockup() {
     return map
   }, [allAspects])
 
-  useEffect(() => {
+  const loadRaidPool = useCallback((raid: RaidType) => {
     setLoading(true)
     setError(false)
-    fetchRaidPool(activeRaid)
+    fetchRaidPool(raid)
       .then(data => {
         const sorted = [...(data.aspects ?? [])].sort(
           (a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity)
@@ -198,7 +197,11 @@ function LootPoolMockup() {
       })
       .catch(() => setError(true))
       .finally(() => setLoading(false))
-  }, [activeRaid])
+  }, [])
+
+  useEffect(() => {
+    queueMicrotask(() => loadRaidPool(activeRaid))
+  }, [activeRaid, loadRaidPool])
 
   return (
     <div style={{ padding: '24px', minHeight: 360 }}>
@@ -488,7 +491,6 @@ function FinalCTA() {
 export function LandingPage() {
   const heroRef = useRef<HTMLDivElement>(null)
   const featuresRef = useRef<HTMLDivElement>(null)
-  const { theme: _theme } = useTheme()
   const [videoTheme, setVideoTheme] = useState<'dark' | 'light'>(() =>
     (document.documentElement.dataset.theme as 'dark' | 'light') || 'dark'
   )

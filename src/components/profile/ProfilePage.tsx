@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useParams, useNavigate } from 'react-router-dom'
 import { GlassCard } from '../ui/GlassCard'
@@ -54,7 +54,7 @@ export function ProfilePage() {
 
   const didAutoLoad = useRef(false)
 
-  async function search(nameOrUuid: string) {
+  const search = useCallback(async (nameOrUuid: string) => {
     const name = nameOrUuid.trim()
     if (!name) return
     setLoading(true)
@@ -72,7 +72,7 @@ export function ProfilePage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [navigate])
 
   // Auto-load from URL param or linked player on mount
   useEffect(() => {
@@ -83,14 +83,14 @@ export function ProfilePage() {
     } else if (linked) {
       search(linked)
     }
-  }, [])
+  }, [linked, paramUsername, search])
 
   // Re-search when URL param changes (e.g. navigating from /profile/A to /profile/B)
   useEffect(() => {
     if (!paramUsername) return
     if (player?.username?.toLowerCase() === paramUsername.toLowerCase()) return
     search(paramUsername)
-  }, [paramUsername])
+  }, [paramUsername, player?.username, search])
 
   const rankKey = player?.supportRank ?? player?.rank
   const rankColor = getRankColor(rankKey)

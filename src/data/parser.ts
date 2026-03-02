@@ -3,6 +3,7 @@
 import type {
   Item, ItemType, Rarity, AttackSpeed,
   Identification, DamageRange, ElementalDamage,
+  ItemIcon, AttributeItemIconValue,
 } from './items'
 import { getItemCategory } from './items'
 import type { ItemSet, SetBonus } from './sets'
@@ -125,6 +126,32 @@ function parseDamageString(str?: string): DamageRange | undefined {
   const max = parseInt(parts[1])
   if (isNaN(min) || isNaN(max) || (min === 0 && max === 0)) return undefined
   return { min, max }
+}
+
+function parseItemIcon(rawIcon: unknown): ItemIcon | undefined {
+  if (!rawIcon || typeof rawIcon !== 'object') return undefined
+
+  const iconRecord = rawIcon as Record<string, unknown>
+  const format = iconRecord.format
+  if (format !== 'attribute' && format !== 'legacy' && format !== 'skin') return undefined
+
+  const value = iconRecord.value
+  if (typeof value === 'string') {
+    return { format, value }
+  }
+
+  if (format === 'attribute' && value && typeof value === 'object') {
+    const valueRecord = value as Record<string, unknown>
+    const normalized: AttributeItemIconValue = {}
+    if (typeof valueRecord.name === 'string') normalized.name = valueRecord.name
+    if (typeof valueRecord.id === 'string') normalized.id = valueRecord.id
+
+    if (normalized.name || normalized.id) {
+      return { format, value: normalized }
+    }
+  }
+
+  return undefined
 }
 
 // Normalize type string
@@ -411,6 +438,7 @@ export function parseItem(raw: RawItem): Item {
     restriction: raw.restrict as Item['restriction'],
     lore: raw.lore,
     majorIds: raw.majorIds,
+    icon: parseItemIcon(raw.icon),
     fixedID: raw.fixID === true ? true : undefined,
     id: raw.id || 0,
   }

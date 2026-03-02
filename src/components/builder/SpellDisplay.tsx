@@ -12,6 +12,7 @@ import {
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import type { DamageResult, SpellDamageResult } from '../../calc/damage'
 import { GlassCard } from '../ui/GlassCard'
+import { ELEMENT_COLORS } from '../../theme/elements'
 import { getAttackSpeedDisplay } from '../../data/items'
 import type { Element, SkillPoints } from '../../data/items'
 
@@ -23,11 +24,11 @@ interface ElementConfig {
 
 const ELEMENTS: ElementConfig[] = [
   { key: 'neutral', label: 'Neutral', color: '#DDDDDD' },
-  { key: 'earth', label: 'Earth', color: '#00AA00' },
-  { key: 'thunder', label: 'Thunder', color: '#FFAA00' },
-  { key: 'water', label: 'Water', color: '#55AAFF' },
-  { key: 'fire', label: 'Fire', color: '#FF5555' },
-  { key: 'air', label: 'Air', color: '#EEEEEE' },
+  { key: 'earth', label: 'Earth', color: ELEMENT_COLORS.earth },
+  { key: 'thunder', label: 'Thunder', color: ELEMENT_COLORS.thunder },
+  { key: 'water', label: 'Water', color: ELEMENT_COLORS.water },
+  { key: 'fire', label: 'Fire', color: ELEMENT_COLORS.fire },
+  { key: 'air', label: 'Air', color: ELEMENT_COLORS.air },
 ]
 
 function formatDamageRange(min: number, max: number): string {
@@ -81,7 +82,7 @@ function ExpandedDamageDetail({
   averageDamage: number
 }) {
   return (
-    <div className="mt-2 pt-2 border-t border-border/30 space-y-2">
+    <div className="mt-2 pt-2 border-t border-white/[0.08] space-y-2">
       {/* Average */}
       <div className="flex items-center justify-between">
         <span className="text-xs text-text-muted">Average</span>
@@ -169,7 +170,7 @@ export function SpellDisplay() {
   const eldritchCallEnabled = useBuildStore((s) => s.eldritchCallEnabled)
   const warScreamEnabled = useBuildStore((s) => s.warScreamEnabled)
   const atreeData = useDataStore((s) => s.atreeData)
-  const sets = useDataStore((s) => s.sets) || []
+  const sets = useDataStore((s) => s.sets)
 
   const [expandedSpells, setExpandedSpells] = useState<Set<string>>(new Set())
 
@@ -332,7 +333,10 @@ export function SpellDisplay() {
     return calculateMeleeDamage(weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, ingredientPowders, meleeSpell ?? undefined)
   }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, ingredientPowders, meleeSpell])
 
-  const spells = atreeSpells.length > 0 ? atreeSpells : (CLASS_SPELLS[classType] || [])
+  const spells = useMemo(
+    () => (atreeSpells.length > 0 ? atreeSpells : (CLASS_SPELLS[classType] || [])),
+    [atreeSpells, classType]
+  )
   const spellDamages: (SpellDamageResult | null)[] = useMemo(() => {
     if (!weapon) return spells.map(() => null)
     return spells.map((spell) =>
@@ -352,14 +356,14 @@ export function SpellDisplay() {
     <div className="flex flex-col gap-3">
       {!weapon ? (
         <GlassCard padding="sm">
-          <div className="text-sm text-text-dim py-4 text-center">
+          <div className="text-sm text-text-muted text-center py-6">
             Equip a weapon to see damage calculations
           </div>
         </GlassCard>
       ) : (
         <>
           {/* Melee — collapsed: Average DPS, Attack Speed, Per Hit */}
-          <GlassCard padding="sm">
+          <GlassCard padding="sm" hoverable>
             <div
               className="flex items-center justify-between cursor-pointer select-none"
               onClick={() => toggleExpand('__melee__')}
@@ -402,7 +406,7 @@ export function SpellDisplay() {
               />
             )}
             {!meleeDamage && (
-              <div className="text-xs text-text-dim mt-1">No damage data available</div>
+              <div className="text-sm text-text-muted text-center py-4">No damage data available</div>
             )}
           </GlassCard>
 
@@ -414,7 +418,7 @@ export function SpellDisplay() {
             const isHeal = sd && sd.type === 'heal' && sd.healAmount > 0
 
             return (
-              <GlassCard key={spell.name} padding="sm">
+              <GlassCard key={spell.name} padding="sm" hoverable>
                 <div
                   className="flex items-center justify-between cursor-pointer select-none"
                   onClick={() => toggleExpand(spell.name)}
@@ -458,7 +462,7 @@ export function SpellDisplay() {
                   />
                 )}
                 {isExpanded && isHeal && (
-                  <div className="mt-2 pt-2 border-t border-border/30">
+                  <div className="mt-2 pt-2 border-t border-white/[0.08]">
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-text-muted">Heal Amount</span>
                       <span className="text-xs font-mono text-green-400">

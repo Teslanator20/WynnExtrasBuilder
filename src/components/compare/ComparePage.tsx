@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
@@ -246,14 +246,13 @@ function SlotSearch({
     return all.filter(i => { if (seen.has(i.name)) return false; seen.add(i.name); return true }).slice(0, 50)
   }, [query, validTypes, searchItems, getItemsByType])
 
-  const handleClose = useCallback(onClose, [onClose])
   useEffect(() => {
     function handler(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) handleClose()
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
-  }, [handleClose])
+  }, [onClose])
 
   return (
     <div ref={ref} className="absolute z-50 left-0 right-0 rounded-xl border border-border bg-bg-deep shadow-2xl overflow-hidden" style={{ top: '100%', marginTop: '4px' }}>
@@ -454,11 +453,11 @@ export function ComparePage() {
   const decodedA = useMemo(() => {
     if (!hashA || !items.length) return null
     return decodeBuild(hashA, getItemById, recipes, ingredients, atreeData)
-  }, [hashA, items, atreeData, getItemById, recipes, ingredients]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hashA, items, atreeData, getItemById, recipes, ingredients])
   const decodedB = useMemo(() => {
     if (!hashB || !items.length) return null
     return decodeBuild(hashB, getItemById, recipes, ingredients, atreeData)
-  }, [hashB, items, atreeData, getItemById, recipes, ingredients]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hashB, items, atreeData, getItemById, recipes, ingredients])
 
   // Mutable build state — initialized from decode, updated on slot click
   const [buildA, setBuildA] = useState<DecodedBuild | null>(null)
