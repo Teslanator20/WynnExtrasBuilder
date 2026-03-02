@@ -26,15 +26,16 @@ function BuffToggle({ label, detail, enabled, onToggle, activeColor, activeBorde
         border: enabled ? `1px solid ${activeBorder}` : '1px solid rgba(255,255,255,0.08)',
       }}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2 min-w-0">
         <span
-          className="text-[11px] font-medium"
+          className="text-[11px] font-medium truncate"
           style={{ color: enabled ? activeText : '#666' }}
+          title={label}
         >
           {label}
         </span>
         <span
-          className="text-[9px] font-mono"
+          className="text-[9px] font-mono shrink-0"
           style={{ color: enabled ? activeText : '#444' }}
         >
           {detail}

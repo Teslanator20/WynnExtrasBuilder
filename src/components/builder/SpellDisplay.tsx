@@ -12,6 +12,7 @@ import {
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import type { DamageResult, SpellDamageResult } from '../../calc/damage'
 import { GlassCard } from '../ui/GlassCard'
+import { ELEMENT_COLORS } from '../../theme/elements'
 import { getAttackSpeedDisplay } from '../../data/items'
 import type { Element, SkillPoints } from '../../data/items'
 
@@ -23,11 +24,11 @@ interface ElementConfig {
 
 const ELEMENTS: ElementConfig[] = [
   { key: 'neutral', label: 'Neutral', color: '#DDDDDD' },
-  { key: 'earth', label: 'Earth', color: '#00AA00' },
-  { key: 'thunder', label: 'Thunder', color: '#FFAA00' },
-  { key: 'water', label: 'Water', color: '#55AAFF' },
-  { key: 'fire', label: 'Fire', color: '#FF5555' },
-  { key: 'air', label: 'Air', color: '#EEEEEE' },
+  { key: 'earth', label: 'Earth', color: ELEMENT_COLORS.earth },
+  { key: 'thunder', label: 'Thunder', color: ELEMENT_COLORS.thunder },
+  { key: 'water', label: 'Water', color: ELEMENT_COLORS.water },
+  { key: 'fire', label: 'Fire', color: ELEMENT_COLORS.fire },
+  { key: 'air', label: 'Air', color: ELEMENT_COLORS.air },
 ]
 
 function formatDamageRange(min: number, max: number): string {

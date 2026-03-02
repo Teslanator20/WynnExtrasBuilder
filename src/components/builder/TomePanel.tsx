@@ -5,6 +5,7 @@ import { getTomeSlotLabel, type TomeSlot } from "../../data/tomes"
 import type { SkillPoints } from "../../data/items"
 import { GlassCard } from "../ui/GlassCard"
 import { RARITY_COLORS } from '../../theme/colors'
+import { ELEMENT_COLORS } from '../../theme/elements'
 
 const WEAPON_TOME_SLOTS: TomeSlot[] = ["weapon_tome_1"]
 const ARMOR_TOME_SLOTS: TomeSlot[] = ["armor_tome_1"]
@@ -149,11 +150,11 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
 }
 
 const GUILD_SKILLS: { key: keyof SkillPoints; label: string; color: string }[] = [
-  { key: 'strength',     label: 'STR', color: '#00AA00' },
-  { key: 'dexterity',    label: 'DEX', color: '#FFAA00' },
-  { key: 'intelligence', label: 'INT', color: '#55AAFF' },
-  { key: 'defense',      label: 'DEF', color: '#FF5555' },
-  { key: 'agility',      label: 'AGI', color: '#EEEEEE' },
+  { key: 'strength',     label: 'STR', color: ELEMENT_COLORS.earth },
+  { key: 'dexterity',    label: 'DEX', color: ELEMENT_COLORS.thunder },
+  { key: 'intelligence', label: 'INT', color: ELEMENT_COLORS.water },
+  { key: 'defense',      label: 'DEF', color: ELEMENT_COLORS.fire },
+  { key: 'agility',      label: 'AGI', color: ELEMENT_COLORS.air },
 ]
 
 function GuildTomeSelector() {

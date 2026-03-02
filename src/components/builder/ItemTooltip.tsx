@@ -1,5 +1,6 @@
 import type { Item, Element, SkillPoints } from '../../data/items'
 import { RARITY_COLORS } from '../../theme/colors'
+import { ELEMENT_COLORS } from '../../theme/elements'
 import { getAttackSpeedDisplay } from '../../data/items'
 import { isPercentageStat, getStatDisplayName } from '../../calc/stats'
 import { useDataStore } from '../../store/dataStore'
@@ -11,13 +12,9 @@ export interface ItemCompareData {
   spells: { name: string; costCand: number; costDelta: number; avgDmgDelta: number; isHeal: boolean }[]
 }
 
-const ELEMENT_COLORS: Record<Element | 'neutral', string> = {
+const ELEMENT_COLORS_EXT: Record<Element | 'neutral', string> = {
   neutral: '#DDDDDD',
-  earth: '#00AA00',
-  thunder: '#FFAA00',
-  water: '#55AAFF',
-  fire: '#FF5555',
-  air: '#EEEEEE',
+  ...ELEMENT_COLORS,
 }
 
 const ELEMENT_SYMBOLS: Record<Element, string> = {
@@ -29,11 +26,11 @@ const ELEMENT_SYMBOLS: Record<Element, string> = {
 }
 
 const SKILL_LABELS: Record<string, { label: string; color: string }> = {
-  strength: { label: 'Str', color: '#00AA00' },
-  dexterity: { label: 'Dex', color: '#FFAA00' },
-  intelligence: { label: 'Int', color: '#55AAFF' },
-  defense: { label: 'Def', color: '#FF5555' },
-  agility: { label: 'Agi', color: '#EEEEEE' },
+  strength: { label: 'Str', color: ELEMENT_COLORS.earth },
+  dexterity: { label: 'Dex', color: ELEMENT_COLORS.thunder },
+  intelligence: { label: 'Int', color: ELEMENT_COLORS.water },
+  defense: { label: 'Def', color: ELEMENT_COLORS.fire },
+  agility: { label: 'Agi', color: ELEMENT_COLORS.air },
 }
 
 interface ItemTooltipProps {
@@ -80,7 +77,7 @@ export function ItemTooltip({ item, effectiveSP, compareWith, buildCompare }: It
       {item.damage && (
         <div className="mb-2 space-y-0.5">
           {item.damage.neutral && (
-            <DamageRow label="Neutral" color={ELEMENT_COLORS.neutral} min={item.damage.neutral.min} max={item.damage.neutral.max} />
+            <DamageRow label="Neutral" color={ELEMENT_COLORS_EXT.neutral} min={item.damage.neutral.min} max={item.damage.neutral.max} />
           )}
           {(['earth', 'thunder', 'water', 'fire', 'air'] as Element[]).map(elem => {
             const dmg = item.damage?.[elem]
@@ -89,7 +86,7 @@ export function ItemTooltip({ item, effectiveSP, compareWith, buildCompare }: It
               <DamageRow
                 key={elem}
                 label={`${ELEMENT_SYMBOLS[elem]} ${elem.charAt(0).toUpperCase() + elem.slice(1)}`}
-                color={ELEMENT_COLORS[elem]}
+                color={ELEMENT_COLORS_EXT[elem]}
                 min={dmg.min}
                 max={dmg.max}
               />
@@ -117,7 +114,7 @@ export function ItemTooltip({ item, effectiveSP, compareWith, buildCompare }: It
             if (!val) return null
             return (
               <div key={elem} className="flex justify-between">
-                <span style={{ color: ELEMENT_COLORS[elem] }}>
+                <span style={{ color: ELEMENT_COLORS_EXT[elem] }}>
                   {ELEMENT_SYMBOLS[elem]} {elem.charAt(0).toUpperCase() + elem.slice(1)} Def
                 </span>
                 <span style={{ color: val > 0 ? '#55FF55' : '#FF5555' }}>

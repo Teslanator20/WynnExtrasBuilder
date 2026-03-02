@@ -2,22 +2,15 @@ import { useState } from "react"
 import { useBuildStore, type EquipmentSlot } from "../../store/buildStore"
 import type { PowderAssignment } from "../../store/buildStore"
 import type { Element } from "../../data/items"
+import { ELEMENT_COLORS } from "../../theme/elements"
 
 const ELEMENTS: { element: Element; label: string; color: string }[] = [
-  { element: "earth", label: "E", color: "#00AA00" },
-  { element: "thunder", label: "T", color: "#FFAA00" },
-  { element: "water", label: "W", color: "#55AAFF" },
-  { element: "fire", label: "F", color: "#FF5555" },
-  { element: "air", label: "A", color: "#EEEEEE" },
+  { element: "earth", label: "E", color: ELEMENT_COLORS.earth },
+  { element: "thunder", label: "T", color: ELEMENT_COLORS.thunder },
+  { element: "water", label: "W", color: ELEMENT_COLORS.water },
+  { element: "fire", label: "F", color: ELEMENT_COLORS.fire },
+  { element: "air", label: "A", color: ELEMENT_COLORS.air },
 ]
-
-const ELEMENT_COLORS: Record<Element, string> = {
-  earth: "#00AA00",
-  thunder: "#FFAA00",
-  water: "#55AAFF",
-  fire: "#FF5555",
-  air: "#EEEEEE",
-}
 
 const TIER_LABELS = ["I", "II", "III", "IV", "V", "VI"]
 

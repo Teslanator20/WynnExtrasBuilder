@@ -13,7 +13,6 @@ import { TomePanel } from './TomePanel'
 import { AspectPanel } from './AspectPanel'
 import { ItemSetBonuses } from './ItemSetBonuses'
 import { CostAndRequirements } from './CostAndRequirements'
-import { BuildSummary } from './BuildSummary'
 import { BuildShareBar } from './BuildShareBar'
 import { AbilityTree } from './AbilityTree'
 import { BuffsPanel } from './BuffsPanel'
@@ -211,13 +210,13 @@ export function BuilderPage() {
             </div>
             <EquipmentGrid />
           </GlassCard>
-          <BuildSummary />
           <CostAndRequirements />
+          <ItemSetBonuses />
         </div>
 
         {/* Skill points + Tabs */}
         <div className="md:col-span-5 flex flex-col gap-3">
-          <GlassCard padding="sm" className="flex-1">
+          <GlassCard padding="sm">
             <SkillPointPanel />
           </GlassCard>
 
@@ -269,11 +268,11 @@ export function BuilderPage() {
       </motion.div>
 
       {/* Main Layout — Stats + Damage */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
 
         {/* Left Column: Stats */}
         <motion.div
-          className="flex flex-col gap-5"
+          className="md:col-span-7 flex flex-col gap-5"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.16, ease: 'easeOut' }}
@@ -281,9 +280,9 @@ export function BuilderPage() {
           <StatDisplay />
         </motion.div>
 
-        {/* Right Column: Damage + Cost + Sets */}
+        {/* Right Column: Damage */}
         <motion.div
-          className="flex flex-col gap-5"
+          className="md:col-span-5 flex flex-col gap-5"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.2, ease: 'easeOut' }}
@@ -292,8 +291,6 @@ export function BuilderPage() {
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Damage</h2>
             <SpellDisplay />
           </GlassCard>
-
-          <ItemSetBonuses />
         </motion.div>
       </div>
 

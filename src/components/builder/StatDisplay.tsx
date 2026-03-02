@@ -4,6 +4,7 @@ import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost, getTomeSki
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
+import { ELEMENT_COLORS } from '../../theme/elements'
 import type { Element } from '../../data/items'
 import type { AbilityNode, AbilityNodeEffect } from '../../data/atree'
 import { getAdjustedAttackSpeedMultiplier } from '../../calc/damage'
@@ -16,11 +17,11 @@ interface DefenseStat {
 }
 
 const DEFENSE_STATS: DefenseStat[] = [
-  { element: 'earth', label: 'Earth', color: '#00AA00', key: 'earthDefense' },
-  { element: 'thunder', label: 'Thunder', color: '#FFAA00', key: 'thunderDefense' },
-  { element: 'water', label: 'Water', color: '#55AAFF', key: 'waterDefense' },
-  { element: 'fire', label: 'Fire', color: '#FF5555', key: 'fireDefense' },
-  { element: 'air', label: 'Air', color: '#EEEEEE', key: 'airDefense' },
+  { element: 'earth', label: 'Earth', color: ELEMENT_COLORS.earth, key: 'earthDefense' },
+  { element: 'thunder', label: 'Thunder', color: ELEMENT_COLORS.thunder, key: 'thunderDefense' },
+  { element: 'water', label: 'Water', color: ELEMENT_COLORS.water, key: 'waterDefense' },
+  { element: 'fire', label: 'Fire', color: ELEMENT_COLORS.fire, key: 'fireDefense' },
+  { element: 'air', label: 'Air', color: ELEMENT_COLORS.air, key: 'airDefense' },
 ]
 
 // Stats where negative values are beneficial (e.g. spell cost reduction)
