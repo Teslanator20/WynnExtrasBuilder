@@ -14,38 +14,9 @@ import { calculateCraft } from '../../calc/crafting'
 import type { CraftingSlot } from '../../calc/crafting'
 import { Modal } from '../ui/Modal'
 import { publishBuild, unpublishBuild, incrementBuildSaves } from '../../lib/supabase'
+import { PREDEFINED_TAGS, TAG_COLORS, CLASS_ARCHETYPES, ARCHETYPE_COLORS } from './constants'
 
 // ── Constants ────────────────────────────────────────────────────────────────
-
-export const PREDEFINED_TAGS = ['NOTG', 'NOL', 'TCC', 'TNA', 'RAIDS', 'LOOTRUN', 'WAR', 'LEVELING'] as const
-export type BuildTag = (typeof PREDEFINED_TAGS)[number]
-
-export const TAG_COLORS: Record<string, string> = {
-  NOTG:    '#FF8C00',
-  NOL:     '#AA44FF',
-  TCC:     '#FF4444',
-  TNA:     '#00CCFF',
-  RAIDS:   '#FFCC00',
-  LOOTRUN: '#44BB44',
-  WAR:     '#FF5533',
-  LEVELING:'#4488FF',
-}
-
-export const CLASS_ARCHETYPES: Record<string, string[]> = {
-  warrior:  ['Battle Monk', 'Fallen', 'Paladin'],
-  archer:   ['Boltslinger', 'Trapper', 'Sharpshooter'],
-  mage:     ['Riftwalker', 'Light Bender', 'Arcanist'],
-  assassin: ['Acrobat', 'Shadestepper', 'Trickster'],
-  shaman:   ['Summoner', 'Ritualist', 'Acolyte'],
-}
-
-export const ARCHETYPE_COLORS: Record<string, string> = {
-  Boltslinger: '#FFFF55', Sharpshooter: '#FF55FF', Trapper: '#00AA00',
-  'Battle Monk': '#FFFF55', Fallen: '#FF5555', Paladin: '#55FFFF',
-  Riftwalker: '#55FFFF', 'Light Bender': '#FFFFFF', Arcanist: '#AA00AA',
-  Shadestepper: '#AA0000', Trickster: '#FF55FF', Acrobat: '#FFFFFF',
-  Summoner: '#FFFFFF', Acolyte: '#55FFFF', Ritualist: '#FF55FF',
-}
 
 const CLASS_COLORS: Record<ClassType, string> = {
   warrior:  '#FF5555',
@@ -239,7 +210,9 @@ function detectClassFromAtreeBits(
     try {
       const nodes = decodeWBAtreeBits(atreeBits, c, atreeData)
       if (nodes.length > bestCount) { bestCount = nodes.length; bestClass = c }
-    } catch {}
+    } catch {
+      // Ignore decode errors while probing candidate classes.
+    }
   }
   return bestCount > 0 ? bestClass : null
 }
@@ -423,7 +396,9 @@ export function LibraryPage() {
           const w = getItemById(wid)
           if (w) map.set(build.id, w.displayName ?? w.name)
         }
-      } catch {}
+      } catch {
+        // Ignore malformed or legacy hashes in local storage.
+      }
     }
     return map
   }, [builds, getItemById])
@@ -457,7 +432,9 @@ export function LibraryPage() {
           const archs = computeArchetypesFromNodeIds(nodeIds, effectiveClass, atreeData)
           if (archs.length > 0) map.set(build.id, archs)
         }
-      } catch {}
+      } catch {
+        // Ignore malformed or incompatible build data.
+      }
     }
     return map
   }, [builds, atreeData])
@@ -544,11 +521,13 @@ export function LibraryPage() {
           setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
           return
         }
-      } catch {}
+      } catch {
+        // Ignore invalid import payloads and continue with other formats.
+      }
     }
 
     // WynnBuilder crafter URL or bare CR- hash → save to recipes tab
-    const crafterUrlMatch = input.match(/crafter\/#([A-Za-z0-9+\-]+)/)
+    const crafterUrlMatch = input.match(/crafter\/#([A-Za-z0-9+-]+)/)
     const crafterHash = crafterUrlMatch?.[1] ?? (input.startsWith('CR-') ? input : null)
     if (crafterHash) {
       try {
@@ -570,7 +549,9 @@ export function LibraryPage() {
                 .slice(0, 3)
               const idPart = top3.map(id => ID_SHORT[id.name] ?? id.name).join('/')
               if (idPart) name = `${idPart} ${typePart}`
-            } catch {}
+            } catch {
+              // Ignore naming derivation failures and keep fallback name.
+            }
           }
           if (!useFavoritesStore.getState().hasRecipe(crafterHash)) {
             toggleRecipe({ recipeId: src.recipeId, name, skill: recipe?.skill ?? '', type: recipe?.type ?? 'HELMET', crHash: crafterHash }, userId)
@@ -579,7 +560,9 @@ export function LibraryPage() {
           setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
           return
         }
-      } catch {}
+      } catch {
+        // Ignore crafter decode failures for this input.
+      }
     }
 
     const wpbHash = input.includes('#') ? input.split('#').pop()! : input
@@ -673,7 +656,7 @@ export function LibraryPage() {
       setBulkImportResult({ buildsAdded: 0, recipesAdded: 0, errors: ['Game data is still loading — please wait a moment and try again.'] })
       return
     }
-    const urlRegex = /https?:\/\/wynnbuilder\.github\.io\/(?:(builder|crafter)\/)?#([A-Za-z0-9+\-]+)/g
+    const urlRegex = /https?:\/\/wynnbuilder\.github\.io\/(?:(builder|crafter)\/)?#([A-Za-z0-9+-]+)/g
     let match: RegExpExecArray | null
     while ((match = urlRegex.exec(bulkImportText)) !== null) {
       const mode = match[1]
@@ -721,7 +704,9 @@ export function LibraryPage() {
             try {
               const nodeIds = decodeWBAtreeBits(r.atreeBits, detectedClass, atreeData)
               archetypes = computeArchetypesFromNodeIds(nodeIds, detectedClass, atreeData)
-            } catch {}
+            } catch {
+              // Ignore malformed atree bit payloads and keep empty archetypes.
+            }
           }
           const className = detectedClass.charAt(0).toUpperCase() + detectedClass.slice(1)
           const name = archetypes.length > 0 ? `${className} - ${archetypes[0]}` : className
@@ -930,7 +915,8 @@ export function LibraryPage() {
     isDragSelecting.current = true
     setSelectedIds(prev => {
       const next = new Set(prev)
-      willSelect ? next.add(id) : next.delete(id)
+      if (willSelect) next.add(id)
+      else next.delete(id)
       return next
     })
   }, [selectMode, selectedIds])
@@ -939,7 +925,8 @@ export function LibraryPage() {
     if (!isDragSelecting.current || !selectMode) return
     setSelectedIds(prev => {
       const next = new Set(prev)
-      dragSelectValue.current ? next.add(id) : next.delete(id)
+      if (dragSelectValue.current) next.add(id)
+      else next.delete(id)
       return next
     })
   }, [selectMode])

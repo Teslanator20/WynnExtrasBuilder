@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
@@ -788,32 +788,36 @@ export function CraftingPage() {
     return Array.from(pairs).sort((a, b) => parseInt(b) - parseInt(a))
   }, [recipes])
 
-  // Auto-import from URL ?import=HASH (used by Library "Load" button)
-  useEffect(() => {
-    const importHash = searchParams.get('import')
+  const applyImportedCraftHash = useCallback((importHash: string) => {
     if (!importHash || recipes.length === 0 || ingredients.length === 0) return
     const srcData = decodeCraftedWBHash(importHash)
     if (!srcData) return
     const recipe = recipes.find(r => r.id === srcData.recipeId)
     if (!recipe) return
+
     const newSlots: CraftingSlot[] = srcData.ingredientIds.map(id => ({
       ingredient: id === 4000 ? null : (ingredients.find(i => i.id === id) ?? null),
     }))
+
     setSelectedRecipe(recipe)
     setSlots(newSlots)
     setMaterialTiers(srcData.materialTiers)
     setAttackSpeed(ATK_SPD_OPTIONS[srcData.attackSpeedIndex] ?? 'NORMAL')
     setCraftMinLevel(recipe.level.minimum)
     setCraftMaxLevel(recipe.level.maximum)
+
     // Restore saved name if this hash is in favorites
     const savedName = savedRecipes.find(r => r.crHash === importHash)?.name
-    if (savedName) {
-      setItemName(savedName)
-    } else {
-      setItemName(craftedItemName(recipe))
-    }
+    setItemName(savedName || craftedItemName(recipe))
     setSearchParams({}, { replace: true })
-  }, [searchParams, recipes, ingredients]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [recipes, ingredients, savedRecipes, setSearchParams])
+
+  // Auto-import from URL ?import=HASH (used by Library "Load" button)
+  useEffect(() => {
+    const importHash = searchParams.get('import')
+    if (!importHash) return
+    queueMicrotask(() => applyImportedCraftHash(importHash))
+  }, [searchParams, applyImportedCraftHash])
 
   function handleRecipeSelect(recipe: CraftingRecipe) {
     setSelectedRecipe(recipe)

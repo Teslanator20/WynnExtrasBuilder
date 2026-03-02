@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Item, ItemType } from '../../data/items'
 import {
   getNavigatorConnection,
@@ -49,10 +49,18 @@ export function ItemIcon({
 
   const candidateKey = useMemo(() => candidates.map((candidate) => candidate.src).join('|'), [candidates])
 
-  useEffect(() => {
+  const resetLoadingState = useCallback(() => {
     setCandidateIndex(0)
     setLoaded(null)
-  }, [candidateKey])
+  }, [])
+
+  const advanceCandidate = useCallback((index: number) => {
+    setCandidateIndex(index)
+  }, [])
+
+  useEffect(() => {
+    queueMicrotask(resetLoadingState)
+  }, [candidateKey, resetLoadingState])
 
   useEffect(() => {
     if (!candidates.length) return
@@ -65,7 +73,7 @@ export function ItemIcon({
 
     if (nextIndex >= candidates.length) return
     if (nextIndex !== candidateIndex) {
-      setCandidateIndex(nextIndex)
+      queueMicrotask(() => advanceCandidate(nextIndex))
       return
     }
 
@@ -77,7 +85,7 @@ export function ItemIcon({
       BROKEN_ICON_URLS.add(candidate.src)
       if (canceled) return
       setLoaded(null)
-      setCandidateIndex(nextIndex + 1)
+      advanceCandidate(nextIndex + 1)
     }
 
     image.onerror = fail
@@ -100,7 +108,7 @@ export function ItemIcon({
       image.onerror = null
       image.onload = null
     }
-  }, [candidates, candidateIndex, loaded])
+  }, [candidates, candidateIndex, loaded, advanceCandidate])
 
   if (!loaded) return null
 
@@ -115,7 +123,7 @@ export function ItemIcon({
       onError={() => {
         BROKEN_ICON_URLS.add(loaded.src)
         setLoaded(null)
-        setCandidateIndex(loaded.index + 1)
+        advanceCandidate(loaded.index + 1)
       }}
     />
   )

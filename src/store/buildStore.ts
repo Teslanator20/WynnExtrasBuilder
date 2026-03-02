@@ -235,7 +235,8 @@ export const useBuildStore = create<BuildState>()(
   setClass: (classType) => set({ classType, aspects: Array(5).fill(null), aspectTiers: Array(5).fill(0), activeAbilityNodes: [], atreeToggles: {}, atreeSliders: {} }),
 
   setEquipment: (slot, item) => set((state) => {
-    const { [slot]: _, ...rest } = state.craftedSources
+    const rest = { ...state.craftedSources }
+    delete rest[slot]
     return {
       equipment: { ...state.equipment, [slot]: item },
       powders: { ...state.powders, [slot]: [] }, // reset powders when changing item
@@ -341,7 +342,8 @@ export const useBuildStore = create<BuildState>()(
 
   setCraftedSource: (slot, data) => set((state) => {
     if (data === null) {
-      const { [slot]: _, ...rest } = state.craftedSources
+      const rest = { ...state.craftedSources }
+      delete rest[slot]
       return { craftedSources: rest }
     }
     return { craftedSources: { ...state.craftedSources, [slot]: data } }

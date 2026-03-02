@@ -213,11 +213,13 @@ export function AtlasPage() {
     setPowderSlotsMin(''); setPage(0)
   }
 
-  const SortArrow = ({ k }: { k: SortKey }) => (
-    <span className="ml-1 text-[10px] opacity-50">
-      {sortKey === k ? (sortAsc ? '↑' : '↓') : '↕'}
-    </span>
-  )
+  function renderSortArrow(k: SortKey) {
+    return (
+      <span className="ml-1 text-[10px] opacity-50">
+        {sortKey === k ? (sortAsc ? '↑' : '↓') : '↕'}
+      </span>
+    )
+  }
 
   // When a stat is selected in the filter, allow sorting by it
   function handleStatSort() {
@@ -419,25 +421,25 @@ export function AtlasPage() {
                   className="px-4 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
                   onClick={() => handleSort('name')}
                 >
-                  Name <SortArrow k="name" />
+                  Name {renderSortArrow('name')}
                 </th>
                 <th
                   className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
                   onClick={() => handleSort('type')}
                 >
-                  Type <SortArrow k="type" />
+                  Type {renderSortArrow('type')}
                 </th>
                 <th
                   className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
                   onClick={() => handleSort('level')}
                 >
-                  Lv. <SortArrow k="level" />
+                  Lv. {renderSortArrow('level')}
                 </th>
                 <th
                   className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
                   onClick={() => handleSort('rarity')}
                 >
-                  Rarity <SortArrow k="rarity" />
+                  Rarity {renderSortArrow('rarity')}
                 </th>
                 <th className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider">
                   Base Stats
@@ -446,7 +448,7 @@ export function AtlasPage() {
                   className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider hidden md:table-cell cursor-pointer hover:text-text-primary select-none"
                   onClick={() => handleSort('powderSlots')}
                 >
-                  Slots <SortArrow k="powderSlots" />
+                  Slots {renderSortArrow('powderSlots')}
                 </th>
                 <th className="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider hidden lg:table-cell">
                   {sortKey === 'stat' && statName
@@ -489,7 +491,9 @@ export function AtlasPage() {
                       className="text-[11px] px-1.5 py-0.5 rounded capitalize"
                       style={{
                         color: RARITY_COLORS[item.rarity] || '#FFFFFF',
-                        background: `${RARITY_COLORS[item.rarity]}18` || 'transparent',
+                        background: RARITY_COLORS[item.rarity]
+                          ? `${RARITY_COLORS[item.rarity]}18`
+                          : 'transparent',
                       }}
                     >
                       {item.rarity}

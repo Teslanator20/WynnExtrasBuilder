@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../../hooks/useTheme";
@@ -38,7 +38,7 @@ export function Navbar() {
   // - landing page: true only when hero badge has scrolled out of view
   const [showNavDownload, setShowNavDownload] = useState(!isLanding);
 
-  useEffect(() => {
+  const syncNavDownloadVisibility = useCallback(() => {
     if (!isLanding) { setShowNavDownload(true); return; }
     setShowNavDownload(false);
     const badge = document.querySelector('.hero-dl-badge');
@@ -49,10 +49,26 @@ export function Navbar() {
     );
     obs.observe(badge);
     return () => obs.disconnect();
-  }, [isLanding]);
+  }, [isLanding])
+
+  useEffect(() => {
+    let cleanup: (() => void) | void
+    queueMicrotask(() => {
+      cleanup = syncNavDownloadVisibility()
+    })
+    return () => {
+      if (cleanup) cleanup()
+    }
+  }, [syncNavDownloadVisibility]);
+
+  const closeMobileMenu = useCallback(() => {
+    setMenuOpen(false)
+  }, [])
 
   // Close menu when route changes
-  useEffect(() => { setMenuOpen(false) }, [location.pathname]);
+  useEffect(() => {
+    queueMicrotask(() => closeMobileMenu())
+  }, [location.pathname, closeMobileMenu]);
 
   function isActive(to: string) {
     return location.pathname === to || location.pathname.startsWith(to + "/");

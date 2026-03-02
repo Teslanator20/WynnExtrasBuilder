@@ -39,7 +39,8 @@ export function SkillPointPanel() {
   const isOverBudget = totalUsed > maxSP
 
   const skillReqs = useMemo(() => {
-    return getTotalSkillReqs(useBuildStore.getState())
+    const state = useBuildStore.getState()
+    return getTotalSkillReqs({ ...state, equipment })
   }, [equipment])
 
   // Effective SP = manual + item skill bonuses + guild tomes + weapon/armor tome bonuses

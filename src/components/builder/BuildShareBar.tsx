@@ -348,7 +348,7 @@ export function BuildShareBar() {
       if (wpbResult) { applyWPBResult(wpbResult); return true }
     }
     // WynnBuilder crafter URL (wynnbuilder.github.io/crafter/#HASH) or bare CR- hash
-    const crafterUrlMatch = input.match(/crafter\/#([A-Za-z0-9+\-]+)/)
+    const crafterUrlMatch = input.match(/crafter\/#([A-Za-z0-9+-]+)/)
     const crafterHash = crafterUrlMatch?.[1] ?? (input.startsWith('CR-') ? input : null)
     if (crafterHash) {
       const { recipes, ingredients } = useDataStore.getState()

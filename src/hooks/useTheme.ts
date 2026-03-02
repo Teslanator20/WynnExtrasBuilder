@@ -7,7 +7,9 @@ function getStoredTheme(): Theme {
   try {
     const stored = localStorage.getItem('theme')
     if (stored === 'light' || stored === 'dark') return stored
-  } catch {}
+  } catch {
+    // Ignore storage access issues (e.g. privacy mode).
+  }
   return 'dark'
 }
 
@@ -15,7 +17,9 @@ function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme
   try {
     localStorage.setItem('theme', theme)
-  } catch {}
+  } catch {
+    // Ignore storage access issues (e.g. privacy mode).
+  }
 }
 
 export function useTheme() {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { GlassCard } from '../ui/GlassCard'
 import { Badge } from '../ui/Badge'
 import { ProgressBar } from '../ui/ProgressBar'
@@ -95,14 +95,18 @@ export function RaidPoolView({ playerAspects }: Props) {
     return map
   }, [allAspects])
 
-  useEffect(() => {
+  const loadRaidPool = useCallback((raid: RaidType) => {
     setLoading(true)
     setError(null)
-    fetchRaidPool(activeRaid)
+    fetchRaidPool(raid)
       .then(data => setAspects(data.aspects ?? []))
       .catch(e => setError(e.message))
       .finally(() => setLoading(false))
-  }, [activeRaid])
+  }, [])
+
+  useEffect(() => {
+    queueMicrotask(() => loadRaidPool(activeRaid))
+  }, [activeRaid, loadRaidPool])
 
   const playerMap = new Map(playerAspects?.map(a => [a.name, a.amount]) ?? [])
 

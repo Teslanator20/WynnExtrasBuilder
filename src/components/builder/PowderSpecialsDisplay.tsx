@@ -50,7 +50,7 @@ export function PowderSpecialsDisplay() {
   const atreeSliders = useBuildStore((s) => s.atreeSliders)
   const radianceEnabled = useBuildStore((s) => s.radianceEnabled)
   const divineHonorEnabled = useBuildStore((s) => s.divineHonorEnabled)
-  const sets = useDataStore((s) => s.sets) || []
+  const sets = useDataStore((s) => s.sets)
   const allTomes = useDataStore((s) => s.tomes)
   const atreeData = useDataStore((s) => s.atreeData)
 

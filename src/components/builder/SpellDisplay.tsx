@@ -170,7 +170,7 @@ export function SpellDisplay() {
   const eldritchCallEnabled = useBuildStore((s) => s.eldritchCallEnabled)
   const warScreamEnabled = useBuildStore((s) => s.warScreamEnabled)
   const atreeData = useDataStore((s) => s.atreeData)
-  const sets = useDataStore((s) => s.sets) || []
+  const sets = useDataStore((s) => s.sets)
 
   const [expandedSpells, setExpandedSpells] = useState<Set<string>>(new Set())
 
@@ -333,7 +333,10 @@ export function SpellDisplay() {
     return calculateMeleeDamage(weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, ingredientPowders, meleeSpell ?? undefined)
   }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, ingredientPowders, meleeSpell])
 
-  const spells = atreeSpells.length > 0 ? atreeSpells : (CLASS_SPELLS[classType] || [])
+  const spells = useMemo(
+    () => (atreeSpells.length > 0 ? atreeSpells : (CLASS_SPELLS[classType] || [])),
+    [atreeSpells, classType]
+  )
   const spellDamages: (SpellDamageResult | null)[] = useMemo(() => {
     if (!weapon) return spells.map(() => null)
     return spells.map((spell) =>

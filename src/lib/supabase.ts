@@ -10,7 +10,6 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     // Bypass the Web Locks API — avoids 10s timeout when multiple tabs compete
     // for the auth token lock or when the browser (e.g. incognito) doesn't
     // release stale locks cleanly.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     lock: async <R>(_name: string, _timeout: number, fn: () => Promise<R>): Promise<R> => fn(),
   },
 })
@@ -23,6 +22,65 @@ export interface ProfileRow {
   minecraft_username: string | null
   library_public: boolean
   share_aspects: boolean
+}
+
+interface SavedBuildRow {
+  id: string
+  name: string
+  hash: string
+  class_type: ClassType
+  level: number
+  saved_at: string
+  tags: string[] | null
+  archetypes: string[] | null
+  description: string | null
+  weapon_name: string | null
+  folder_ids: string[] | null
+  published_id: string | null
+}
+
+interface SavedItemRow {
+  name: string
+  display_name: string | null
+  rarity: FavoritedItem['rarity']
+  type: FavoritedItem['type']
+  level: number
+  is_crafted: boolean
+  cr_hash: string | null
+  saved_at: string
+}
+
+interface SavedRecipeRow {
+  recipe_id: number | string
+  name: string
+  skill: string
+  type: string
+  cr_hash: string
+  saved_at: string
+  folder_id: string | null
+}
+
+interface FolderRow {
+  id: string
+  name: string
+  created_at: string
+}
+
+interface PublishedBuildRow {
+  id: string
+  author_id: string | null
+  author_name: string | null
+  name: string
+  hash: string
+  class_type: string
+  level: number | null
+  tags: string[] | null
+  description: string | null
+  archetypes: string[] | null
+  weapon_name: string | null
+  upvotes: number | null
+  saves: number | null
+  published_at: string
 }
 
 export async function fetchProfile(userId: string): Promise<ProfileRow | null> {
@@ -50,7 +108,8 @@ export async function fetchBuilds(userId: string): Promise<FavoritedBuild[]> {
     .eq('user_id', userId)
     .order('saved_at', { ascending: false })
   if (!data) return []
-  return data.map((r: Record<string, any>) => ({
+  const rows = data as SavedBuildRow[]
+  return rows.map((r) => ({
     id: r.id,
     name: r.name,
     hash: r.hash,
@@ -102,7 +161,8 @@ export async function fetchItems(userId: string): Promise<FavoritedItem[]> {
     .eq('user_id', userId)
     .order('saved_at', { ascending: false })
   if (!data) return []
-  return data.map((r: Record<string, any>) => ({
+  const rows = data as SavedItemRow[]
+  return rows.map((r) => ({
     name: r.name,
     displayName: r.display_name ?? undefined,
     rarity: r.rarity,
@@ -146,8 +206,9 @@ export async function fetchRecipes(userId: string): Promise<FavoritedRecipe[]> {
     .eq('user_id', userId)
     .order('saved_at', { ascending: false })
   if (!data) return []
-  return data.map((r: Record<string, any>) => ({
-    recipeId: r.recipe_id,
+  const rows = data as SavedRecipeRow[]
+  return rows.map((r) => ({
+    recipeId: Number(r.recipe_id),
     name: r.name,
     skill: r.skill,
     type: r.type,
@@ -188,7 +249,8 @@ export async function fetchFolders(userId: string): Promise<Folder[]> {
     .eq('user_id', userId)
     .order('created_at', { ascending: true })
   if (!data) return []
-  return data.map((r: Record<string, any>) => ({
+  const rows = data as FolderRow[]
+  return rows.map((r) => ({
     id: r.id,
     name: r.name,
     createdAt: new Date(r.created_at).getTime(),
@@ -222,7 +284,8 @@ export async function fetchRecipeFolders(userId: string): Promise<Folder[]> {
     .eq('user_id', userId)
     .order('created_at', { ascending: true })
   if (!data) return []
-  return data.map((r: Record<string, any>) => ({
+  const rows = data as FolderRow[]
+  return rows.map((r) => ({
     id: r.id,
     name: r.name,
     createdAt: new Date(r.created_at).getTime(),
@@ -294,7 +357,8 @@ export async function fetchPublishedBuilds(filter?: { classType?: string }): Pro
   if (error) throw new Error(error.message)
   if (!data) return []
 
-  return data.map((r: Record<string, any>) => ({
+  const rows = data as PublishedBuildRow[]
+  return rows.map((r) => ({
     id: r.id,
     authorId: r.author_id ?? '',
     authorName: r.author_name ?? 'Unknown',

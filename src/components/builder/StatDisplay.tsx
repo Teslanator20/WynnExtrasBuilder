@@ -72,7 +72,7 @@ export function StatDisplay() {
   const skillPoints = useBuildStore((s) => s.skillPoints)
   const guildTomeSP = useBuildStore((s) => s.guildTomeSkillPoints)
   const tomes = useBuildStore((s) => s.tomes)
-  const sets = useDataStore((s) => s.sets) || []
+  const sets = useDataStore((s) => s.sets)
   const allTomes = useDataStore((s) => s.tomes)
 
   const classType = useBuildStore((s) => s.classType)
@@ -408,4 +408,3 @@ export function StatDisplay() {
     </div>
   )
 }
-

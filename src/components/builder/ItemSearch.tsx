@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { ItemTooltip } from './ItemTooltip'
 import type { ItemCompareData } from './ItemTooltip'
@@ -84,11 +84,11 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
     }
   }, [skillPoints, allEquipment])
 
-  function canEquip(item: Item): boolean {
+  const canEquip = useCallback((item: Item): boolean => {
     return Object.entries(item.skillReqs).every(
       ([skill, req]) => !req || req < 0 || effectiveSP[skill as keyof SkillPoints] >= req
     )
-  }
+  }, [effectiveSP])
 
   // For weapon slot, only show the class-appropriate weapon type
   const validTypes = useMemo(() => {
@@ -138,11 +138,9 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
       if (aOk === bOk) return 0
       return aOk ? -1 : 1
     })
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, validTypes, searchItems, getItemsByType, effectiveSP])
+  }, [query, validTypes, searchItems, getItemsByType, canEquip])
 
   // Build-level comparison for hovered item: compute EHP/damage deltas vs currently equipped item
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const hoveredBuildCompare = useMemo((): ItemCompareData | null => {
     if (!hoveredItem) return null
 
@@ -277,7 +275,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
     })
 
     return { ehpDelta, manaRegenDelta, manaStealDelta, spells: spellEntries }
-  }, [hoveredItem, slot, classType]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hoveredItem, slot, classType])
 
   useEffect(() => {
     const timer = setTimeout(() => inputRef.current?.focus(), 50)
