@@ -42,10 +42,10 @@ export function GlassCard({
 
   if (hoverable) {
     const restShadow = glowColor
-      ? rarityGlow(glowColor, glow === "none" ? "sm" : glow === "subtle" ? "sm" : glow === "medium" ? "md" : "lg")
+      ? "none"
       : glow !== "none" ? glowMap[glow] : "none";
     const hoverShadow = glowColor
-      ? rarityGlow(glowColor, "md")
+      ? rarityGlow(glowColor, "sm")
       : glowMap[glow === "none" ? "medium" : glow];
 
     return (
@@ -56,10 +56,9 @@ export function GlassCard({
           ...style,
         }}
         whileHover={{
-          scale: 1.01,
           boxShadow: hoverShadow,
         }}
-        transition={{ duration: 0.2, ease: "easeOut" }}
+        transition={{ duration: 0.15, ease: "easeOut" }}
         onClick={onClick}
       >
         {children}

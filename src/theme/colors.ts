@@ -83,12 +83,12 @@ export function hexToRgb(hex: string): string {
     .join(', ')
 }
 
-/** Build a box-shadow string in a rarity color at sm/md/lg intensity */
+/** Build a subtle box-shadow in a rarity color */
 export function rarityGlow(hex: string, intensity: 'sm' | 'md' | 'lg'): string {
   const rgb = hexToRgb(hex)
   switch (intensity) {
-    case 'sm': return `0 0 30px rgba(${rgb}, 0.1)`
-    case 'md': return `0 0 40px rgba(${rgb}, 0.2), 0 0 80px rgba(${rgb}, 0.1)`
-    case 'lg': return `0 0 60px rgba(${rgb}, 0.3), 0 0 120px rgba(${rgb}, 0.1)`
+    case 'sm': return `0 0 20px rgba(${rgb}, 0.06)`
+    case 'md': return `0 0 24px rgba(${rgb}, 0.10)`
+    case 'lg': return `0 0 30px rgba(${rgb}, 0.14), 0 0 60px rgba(${rgb}, 0.05)`
   }
 }

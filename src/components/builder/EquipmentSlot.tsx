@@ -220,7 +220,6 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
             className={`cursor-pointer transition-all duration-200 ${!reqsMet ? 'ring-1 ring-red-500/40' : ''}`}
             onClick={isRenaming ? undefined : handleSlotClick}
             glowColor={rarityColor}
-            style={{ background: `linear-gradient(135deg, ${rarityColor}08 0%, transparent 60%)` }}
           >
             <div
               className="flex items-start gap-2"
