@@ -37,7 +37,7 @@ export function EquipmentGrid() {
       </div>
 
       {/* Weapon: full width at bottom */}
-      <div className={weapon === null ? 'animate-pulse-glow' : ''}>
+      <div>
         <EquipmentSlot slot="weapon" label="Weapon" />
       </div>
     </div>

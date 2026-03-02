@@ -352,7 +352,7 @@ export function SpellDisplay() {
     <div className="flex flex-col gap-3">
       {!weapon ? (
         <GlassCard padding="sm">
-          <div className="text-sm text-text-dim py-4 text-center">
+          <div className="text-xs text-text-dim text-center py-4">
             Equip a weapon to see damage calculations
           </div>
         </GlassCard>
@@ -402,7 +402,7 @@ export function SpellDisplay() {
               />
             )}
             {!meleeDamage && (
-              <div className="text-xs text-text-dim mt-1">No damage data available</div>
+              <div className="text-xs text-text-dim text-center py-4">No damage data available</div>
             )}
           </GlassCard>
 

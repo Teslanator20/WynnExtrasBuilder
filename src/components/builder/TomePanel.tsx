@@ -125,10 +125,10 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
   return (
     <button
       onClick={() => { if (isFilled) setTome(slot, null); else setSearching(true) }}
-      className={`w-full text-left rounded-md p-1.5 transition-all cursor-pointer
+      className={`w-full text-left rounded-md p-1.5 transition-all duration-100 cursor-pointer
         ${isFilled
           ? "glass-light hover:bg-surface-hover"
-          : "border border-dashed border-border hover:border-glow-purple/30 hover:bg-surface"
+          : "border border-solid border-white/[0.08] hover:border-white/[0.14] hover:bg-white/[0.03]"
         }`}
       title={isFilled ? `${label}: ${tomeName} - Click to remove` : `${label} - Click to select`}
     >
@@ -141,7 +141,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
         </span>
       ) : (
         <div className="flex items-center justify-center h-5">
-          <span className="text-text-dim text-xs">+</span>
+          <span className="text-text-muted text-sm">+</span>
         </div>
       )}
     </button>
@@ -183,7 +183,7 @@ function GuildTomeSelector() {
                       ? 'border-transparent text-bg-base font-bold'
                       : 'border-border text-text-dim hover:border-glow-purple/40 hover:text-text-secondary'
                   }`}
-                  style={current === val ? { backgroundColor: color, boxShadow: `0 0 6px ${color}66` } : {}}
+                  style={current === val ? { backgroundColor: color, boxShadow: `0 0 4px ${color}33` } : {}}
                 >
                   {val}
                 </button>

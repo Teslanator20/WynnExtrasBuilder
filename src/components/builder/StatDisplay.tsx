@@ -329,7 +329,7 @@ export function StatDisplay() {
           Identifications
         </div>
         {identifications.length === 0 ? (
-          <div className="text-xs text-text-dim py-2">No identifications active</div>
+          <div className="text-xs text-text-dim text-center py-4">Equip items to see identifications</div>
         ) : (
           <div className="max-h-[300px] overflow-y-auto space-y-0.5 pr-1">
             {identifications.map(({ name, min, max, isRaw }) => {
