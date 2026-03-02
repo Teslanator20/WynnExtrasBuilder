@@ -124,7 +124,7 @@ export function BuilderPage() {
                 <button
                   key={cls.type}
                   onClick={() => setClass(cls.type)}
-                  className={`px-3 py-1.5 text-sm rounded-full transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 text-sm rounded-full transition-all duration-100 cursor-pointer flex items-center gap-1.5 ${
                     classType === cls.type
                       ? 'bg-glow-purple/20 text-text-primary font-medium border border-glow-purple/30'
                       : 'text-text-muted hover:text-text-primary hover:bg-surface-hover'
@@ -192,11 +192,11 @@ export function BuilderPage() {
         </GlassCard>
       </motion.div>
 
-      {/* Equipment + Skills row */}
+      {/* Equipment + Skills / Tabs row */}
       <motion.div
         initial={{ opacity: 0, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.1, ease: 'easeOut' }}
+        transition={{ duration: 0.4, delay: 0.08, ease: 'easeOut' }}
         className="mb-5 grid grid-cols-1 md:grid-cols-12 gap-5"
       >
         {/* Equipment grid */}
@@ -212,66 +212,56 @@ export function BuilderPage() {
           </GlassCard>
         </div>
 
-        {/* Skill points */}
-        <div className="md:col-span-5 flex flex-col">
+        {/* Skill points + Tabs */}
+        <div className="md:col-span-5 flex flex-col gap-3">
           <GlassCard padding="sm" className="flex-1">
             <SkillPointPanel />
           </GlassCard>
-        </div>
-      </motion.div>
 
-      {/* Tabbed secondary panel — Tomes / Aspects / Powders / Buffs */}
-      <motion.div
-        className="mb-5 grid grid-cols-1 md:grid-cols-12 gap-5"
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.18, ease: 'easeOut' }}
-      >
-        <div className="md:col-span-7">
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-1">
-              {TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-all duration-200 cursor-pointer border ${
-                    activeTab === tab.id
-                      ? 'bg-glow-purple/15 text-text-primary font-medium border-glow-purple/30'
-                      : 'text-text-muted border-transparent hover:text-text-secondary hover:bg-surface-hover'
-                  }`}
-                >
-                  {tab.label}
-                  {tab.badge !== undefined && (
-                    <span className="w-4 h-4 rounded-full bg-glow-purple/20 text-glow-purple text-[10px] flex items-center justify-center font-mono leading-none">
-                      {tab.badge}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-
-            {activeTab === 'tomes' && <TomePanel />}
-            {activeTab === 'aspects' && <AspectPanel />}
-            {activeTab === 'buffs' && <BuffsPanel />}
-            {activeTab === 'powders' && (
-              slotsWithPowders.length > 0 ? (
-                <GlassCard padding="sm">
-                  <div className="flex flex-col gap-2">
-                    {slotsWithPowders.map(slot => (
-                      <PowderSelector key={slot} slot={slot} />
-                    ))}
-                  </div>
-                  <PowderSpecialsDisplay />
-                </GlassCard>
-              ) : (
-                <GlassCard padding="sm">
-                  <p className="text-sm text-text-muted text-center py-6">
-                    Equip items with powder slots to add powders
-                  </p>
-                </GlassCard>
-              )
-            )}
+          {/* Tab buttons */}
+          <div className="flex items-center gap-1">
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-all duration-100 cursor-pointer border ${
+                  activeTab === tab.id
+                    ? 'bg-glow-purple/15 text-text-primary font-medium border-glow-purple/30'
+                    : 'text-text-muted border-transparent hover:text-text-secondary hover:bg-surface-hover'
+                }`}
+              >
+                {tab.label}
+                {tab.badge !== undefined && (
+                  <span className="w-4 h-4 rounded-full bg-glow-purple/20 text-glow-purple text-[10px] flex items-center justify-center font-mono leading-none">
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
+
+          {/* Active tab content */}
+          {activeTab === 'tomes' && <TomePanel />}
+          {activeTab === 'aspects' && <AspectPanel />}
+          {activeTab === 'buffs' && <BuffsPanel />}
+          {activeTab === 'powders' && (
+            slotsWithPowders.length > 0 ? (
+              <GlassCard padding="sm">
+                <div className="flex flex-col gap-2">
+                  {slotsWithPowders.map(slot => (
+                    <PowderSelector key={slot} slot={slot} />
+                  ))}
+                </div>
+                <PowderSpecialsDisplay />
+              </GlassCard>
+            ) : (
+              <GlassCard padding="sm">
+                <p className="text-sm text-text-muted text-center py-6">
+                  Equip items with powder slots to add powders
+                </p>
+              </GlassCard>
+            )
+          )}
         </div>
       </motion.div>
 
@@ -283,7 +273,7 @@ export function BuilderPage() {
           className="flex flex-col gap-5"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.24, ease: 'easeOut' }}
+          transition={{ duration: 0.4, delay: 0.16, ease: 'easeOut' }}
         >
           <StatDisplay />
         </motion.div>
@@ -293,7 +283,7 @@ export function BuilderPage() {
           className="flex flex-col gap-5"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.3, ease: 'easeOut' }}
+          transition={{ duration: 0.4, delay: 0.2, ease: 'easeOut' }}
         >
           <GlassCard padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Damage</h2>
@@ -311,7 +301,7 @@ export function BuilderPage() {
         className="mt-6"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.36, ease: 'easeOut' }}
+        transition={{ duration: 0.4, delay: 0.28, ease: 'easeOut' }}
       >
         <AbilityTree classType={classType} />
       </motion.div>

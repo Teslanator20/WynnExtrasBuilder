@@ -4,6 +4,7 @@ import { useDataStore } from '../../store/dataStore'
 import { getTotalAssignedPoints, getMaxSkillPoints, mergeEquipmentStats, getTomeSkillBonuses } from '../../calc/stats'
 import { optimizeSkillPoints } from '../../calc/skillpoints'
 import { PillButton } from '../ui/PillButton'
+import { ELEMENT_COLORS } from '../../theme/elements'
 import type { SkillPoints } from '../../data/items'
 
 interface SkillConfig {
@@ -14,11 +15,11 @@ interface SkillConfig {
 }
 
 const SKILLS: SkillConfig[] = [
-  { key: 'strength', label: 'Strength', short: 'STR', color: '#00AA00' },
-  { key: 'dexterity', label: 'Dexterity', short: 'DEX', color: '#FFAA00' },
-  { key: 'intelligence', label: 'Intelligence', short: 'INT', color: '#55AAFF' },
-  { key: 'defense', label: 'Defense', short: 'DEF', color: '#FF5555' },
-  { key: 'agility', label: 'Agility', short: 'AGI', color: '#EEEEEE' },
+  { key: 'strength', label: 'Strength', short: 'STR', color: ELEMENT_COLORS.earth },
+  { key: 'dexterity', label: 'Dexterity', short: 'DEX', color: ELEMENT_COLORS.thunder },
+  { key: 'intelligence', label: 'Intelligence', short: 'INT', color: ELEMENT_COLORS.water },
+  { key: 'defense', label: 'Defense', short: 'DEF', color: ELEMENT_COLORS.fire },
+  { key: 'agility', label: 'Agility', short: 'AGI', color: ELEMENT_COLORS.air },
 ]
 
 export function SkillPointPanel() {

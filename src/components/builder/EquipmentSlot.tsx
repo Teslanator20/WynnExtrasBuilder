@@ -11,17 +11,10 @@ import { ItemIcon } from '../ui/ItemIcon'
 import { ItemSearch } from './ItemSearch'
 import { ItemTooltip } from './ItemTooltip'
 import { RARITY_COLORS } from '../../theme/colors'
+import { ELEMENT_COLORS } from '../../theme/elements'
 import { encodeCraftedWBHash } from '../../calc/encoding'
 import { getTomeSkillBonuses } from '../../calc/stats'
-import type { SkillPoints, Element } from '../../data/items'
-
-const POWDER_ELEMENT_COLORS: Record<Element, string> = {
-  earth: '#00AA00',
-  thunder: '#FFAA00',
-  water: '#55AAFF',
-  fire: '#FF5555',
-  air: '#EEEEEE',
-}
+import type { SkillPoints } from '../../data/items'
 
 interface EquipmentSlotProps {
   slot: EquipmentSlotType
@@ -262,7 +255,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                               className="w-1.5 h-1.5 rounded-full"
                               style={{
                                 backgroundColor: powder
-                                  ? POWDER_ELEMENT_COLORS[powder.element]
+                                  ? ELEMENT_COLORS[powder.element]
                                   : 'rgba(255,255,255,0.15)',
                               }}
                             />
@@ -277,7 +270,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleStartRename}
-                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
+                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-100 cursor-pointer shrink-0"
                   aria-label="Rename item"
                   title="Rename item"
                 >
@@ -291,7 +284,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleLoadRecipe}
-                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
+                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-100 cursor-pointer shrink-0"
                   aria-label="Load recipe in Crafter"
                   title="Load recipe in Crafter"
                 >
@@ -304,7 +297,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
               <button
                 type="button"
                 onClick={handleFavToggle}
-                className={`p-1 transition-colors duration-150 cursor-pointer shrink-0 text-sm leading-none ${
+                className={`p-1 transition-colors duration-100 cursor-pointer shrink-0 text-sm leading-none ${
                   isFavItem ? 'text-yellow-400' : 'text-text-dim group-hover:text-text-muted hover:!text-yellow-400'
                 }`}
                 aria-label={isFavItem ? 'Remove from Library' : 'Save to Library'}
@@ -317,7 +310,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
               <button
                 type="button"
                 onClick={handleClear}
-                className="p-1 text-text-dim group-hover:text-text-muted hover:!text-red-400 transition-colors duration-150 cursor-pointer shrink-0"
+                className="p-1 text-text-dim group-hover:text-text-muted hover:!text-red-400 transition-colors duration-100 cursor-pointer shrink-0"
                 aria-label="Remove item"
               >
                 <svg
@@ -344,22 +337,22 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
 
   return (
     <>
-      <div ref={slotRef} className="relative">
-        <div
-          className="bg-white/[0.04] rounded-xl p-3 border border-solid border-white/[0.08] cursor-pointer hover:border-white/[0.14] hover:bg-white/[0.05] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-100"
-          onClick={handleSlotClick}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSlotClick()
-          }}
-        >
+      <div
+        ref={slotRef}
+        className="relative"
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') handleSlotClick()
+        }}
+      >
+        <GlassCard hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick}>
           <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">{label}</div>
           <div className="text-sm text-text-muted opacity-40 flex items-center gap-1">
             <span>+</span>
             <span>Empty</span>
           </div>
-        </div>
+        </GlassCard>
       </div>
       {searchPortal}
     </>

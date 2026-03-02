@@ -8,6 +8,7 @@ import type { Element } from '../../data/items'
 import type { AbilityNode } from '../../data/atree'
 import { getPowderSpecialPowerIndex, getPowderSpecialForElement } from '../../data/powders'
 import { calculatePowderSpecialDamage, getCraftedIngredientPowderPids } from '../../calc/damage'
+import { ELEMENT_COLORS } from '../../theme/elements'
 
 interface ActiveSpecial {
   element: Element
@@ -34,14 +35,6 @@ function getActiveSpecials(powders: Record<EquipmentSlot, PowderAssignment[]>): 
     }
   }
   return actives
-}
-
-const ELEMENT_COLORS: Record<Element, string> = {
-  earth: '#00AA00',
-  thunder: '#FFAA00',
-  water: '#55AAFF',
-  fire: '#FF5555',
-  air: '#EEEEEE',
 }
 
 export function PowderSpecialsDisplay() {

@@ -229,7 +229,7 @@ export function AspectPanel() {
                       key={ti}
                       type="button"
                       onClick={() => setAspectTier(i, ti + 1)}
-                      className="text-[9px] px-1.5 py-0.5 rounded cursor-pointer transition-all"
+                      className="text-[9px] px-1.5 py-0.5 rounded cursor-pointer transition-all duration-100"
                       style={{
                         background: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
                           ? 'rgba(176,38,255,0.25)' : 'rgba(255,255,255,0.04)',
