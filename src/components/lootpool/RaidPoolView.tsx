@@ -8,6 +8,7 @@ import { calculatePoolScore, calculateAspectScore, getTierInfo } from '../../cal
 import { useDataStore } from '../../store/dataStore'
 import { sanitizeGameHtml } from '../../utils/sanitize'
 import { getAspectIconPath } from '../../utils/aspectIcons'
+import { DarkSelect } from '../ui/DarkSelect'
 import type { RaidType, RaidAspect, PlayerAspect } from '../../api/wynnExtrasApi'
 
 function sanitizeAspectHtml(html: string): string {
@@ -73,6 +74,14 @@ const RARITY_COLORS: Record<string, string> = {
 
 type AspectFilter = 'all' | 'nonMaxed' | 'maxed'
 
+const CLASS_OPTIONS = [
+  { value: 'warrior',  label: 'Warrior'  },
+  { value: 'archer',   label: 'Archer'   },
+  { value: 'mage',     label: 'Mage'     },
+  { value: 'assassin', label: 'Assassin' },
+  { value: 'shaman',   label: 'Shaman'   },
+]
+
 interface Props {
   playerAspects: PlayerAspect[] | null
 }
@@ -83,6 +92,7 @@ export function RaidPoolView({ playerAspects }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<AspectFilter>('all')
+  const [classFilter, setClassFilter] = useState('')
 
   const allAspects = useDataStore(s => s.aspects)
   const storeAspects = useMemo(() => {
@@ -111,10 +121,14 @@ export function RaidPoolView({ playerAspects }: Props) {
   )
 
   const filtered = sorted.filter(aspect => {
+    if (classFilter) {
+      const cls = storeAspects.get(aspect.name) ?? storeAspects.get(aspect.name.toLowerCase())
+      if (!cls || cls.className.toLowerCase() !== classFilter) return false
+    }
     if (filter === 'all' || !playerAspects) return true
     const amount = playerMap.get(aspect.name) ?? 0
-    const info = getTierInfo(aspect.rarity, amount)
-    return filter === 'maxed' ? info.maxed : !info.maxed
+    const tierInfo = getTierInfo(aspect.rarity, amount)
+    return filter === 'maxed' ? tierInfo.maxed : !tierInfo.maxed
   })
 
   const poolScore = playerAspects ? calculatePoolScore(aspects, playerAspects) : null
@@ -122,30 +136,39 @@ export function RaidPoolView({ playerAspects }: Props) {
 
   return (
     <div>
-      {/* Raid selector tabs */}
-      <div className="flex gap-1.5 mb-5 flex-wrap">
-        {RAIDS.map(r => (
-          <button
-            key={r.id}
-            onClick={() => setActiveRaid(r.id)}
-            className={[
-              'px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 cursor-pointer',
-              activeRaid === r.id
-                ? 'text-white'
-                : 'text-text-muted hover:text-text-secondary',
-            ].join(' ')}
-            style={activeRaid === r.id ? {
-              background: 'rgba(176,38,255,0.2)',
-              border: '1px solid rgba(176,38,255,0.5)',
-              boxShadow: '0 0 16px rgba(176,38,255,0.15)',
-            } : {
-              background: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(255,255,255,0.08)',
-            }}
-          >
-            {r.short}
-          </button>
-        ))}
+      {/* Raid selector tabs + class filter */}
+      <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
+        <div className="flex gap-1.5 flex-wrap">
+          {RAIDS.map(r => (
+            <button
+              key={r.id}
+              onClick={() => setActiveRaid(r.id)}
+              className={[
+                'px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 cursor-pointer',
+                activeRaid === r.id
+                  ? 'text-white'
+                  : 'text-text-muted hover:text-text-secondary',
+              ].join(' ')}
+              style={activeRaid === r.id ? {
+                background: 'rgba(176,38,255,0.2)',
+                border: '1px solid rgba(176,38,255,0.5)',
+                boxShadow: '0 0 16px rgba(176,38,255,0.15)',
+              } : {
+                background: 'rgba(255,255,255,0.04)',
+                border: '1px solid rgba(255,255,255,0.08)',
+              }}
+            >
+              {r.short}
+            </button>
+          ))}
+        </div>
+        <DarkSelect
+          value={classFilter}
+          onChange={setClassFilter}
+          options={CLASS_OPTIONS}
+          placeholder="All classes"
+          className="w-36"
+        />
       </div>
 
       {/* Active raid label + pool score row */}
