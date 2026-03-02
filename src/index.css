@@ -160,9 +160,11 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
 }
 
 /* Rarity-tinted hover for search dropdown rows */
-.rarity-hover-row { transition: background-color 0.15s ease; }
-.rarity-hover-row:hover { background-color: rgba(var(--rarity-rgb), 0.06); }
+.rarity-hover-row { transition: background-color 0.15s ease, padding-left 0.15s ease; }
+.rarity-hover-row:hover { background-color: rgba(var(--rarity-rgb), 0.06); padding-left: 2px; }
+.rarity-hover-row:active { background-color: rgba(var(--rarity-rgb), 0.10); }
 html[data-theme="light"] .rarity-hover-row:hover { background-color: rgba(var(--rarity-rgb), 0.05); }
+html[data-theme="light"] .rarity-hover-row:active { background-color: rgba(var(--rarity-rgb), 0.08); }
 
 html[data-theme="light"] .glass {
   background: rgba(255, 255, 255, 0.6);
