@@ -41,23 +41,24 @@ export function GlassCard({
   const baseClasses = `glass rounded-xl ${paddingMap[padding]} ${className}`;
 
   if (hoverable) {
-    // When glowColor is set: no shadow, just a border-color shift on hover
+    // Rarity-tinted cards: directional gradient + outer glow for equipped items
     if (glowColor) {
       const rgb = hexToRgb(glowColor);
       return (
         <motion.div
           className={baseClasses}
           style={{
-            borderColor: "rgba(255, 255, 255, 0.08)",
+            borderColor: `rgba(${rgb}, 0.22)`,
+            background: `linear-gradient(to right, rgba(${rgb}, 0.14), rgba(${rgb}, 0.04) 70%, rgba(255,255,255,0.02))`,
+            boxShadow: `0 0 12px rgba(${rgb}, 0.08), inset 0 1px 0 rgba(${rgb}, 0.06)`,
             ...style,
           }}
           whileHover={{
-            borderColor: `rgba(${rgb}, 0.35)`,
-            boxShadow: `0 4px 16px rgba(${rgb}, 0.12)`,
+            borderColor: `rgba(${rgb}, 0.38)`,
+            boxShadow: `0 0 20px rgba(${rgb}, 0.18), 0 4px 12px rgba(${rgb}, 0.10), inset 0 1px 0 rgba(${rgb}, 0.08)`,
             y: -2,
           }}
-          whileTap={{ scale: 0.98, y: 0 }}
-          transition={{ duration: 0.1, ease: "easeOut" }}
+          transition={{ duration: 0.15, ease: "easeOut" }}
           onClick={onClick}
         >
           {children}
@@ -73,11 +74,11 @@ export function GlassCard({
           ...style,
         }}
         whileHover={{
-          boxShadow: glowMap[glow === "none" ? "medium" : glow],
+          borderColor: "rgba(255, 255, 255, 0.16)",
+          boxShadow: `0 0 14px rgba(176, 38, 255, 0.06), inset 0 0 0 40px rgba(176, 38, 255, 0.04)`,
           y: -2,
         }}
-        whileTap={{ scale: 0.98, y: 0 }}
-        transition={{ duration: 0.1, ease: "easeOut" }}
+        transition={{ duration: 0.15, ease: "easeOut" }}
         onClick={onClick}
       >
         {children}

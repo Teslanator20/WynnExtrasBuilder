@@ -210,16 +210,13 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
           <GlassCard
             hoverable
             padding="sm"
-            className={`cursor-pointer transition-all duration-200 ${!reqsMet ? 'ring-1 ring-red-500/40' : ''}`}
+            className={`cursor-pointer ${!reqsMet ? 'ring-1 ring-red-500/40' : ''}`}
             onClick={isRenaming ? undefined : handleSlotClick}
-            glowColor={rarityColor}
+            glowColor={borderColor}
           >
-            <div
-              className="flex items-start gap-2"
-              style={{ borderLeft: `3px solid ${borderColor}`, paddingLeft: '8px' }}
-            >
+            <div className="flex items-start gap-2">
               <div className="flex-1 min-w-0 flex items-start gap-2">
-                <ItemIcon item={item} className="w-4 h-4 shrink-0 mt-0.5 rounded-sm" alt="" />
+                <ItemIcon item={item} className="w-6 h-6 shrink-0 mt-0.5 rounded-sm" alt="" />
                 <div className="min-w-0 flex-1">
                   <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">
                     {label}
@@ -270,7 +267,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleStartRename}
-                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-100 cursor-pointer shrink-0"
+                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
                   aria-label="Rename item"
                   title="Rename item"
                 >
@@ -284,7 +281,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleLoadRecipe}
-                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-100 cursor-pointer shrink-0"
+                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
                   aria-label="Load recipe in Crafter"
                   title="Load recipe in Crafter"
                 >
@@ -297,7 +294,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
               <button
                 type="button"
                 onClick={handleFavToggle}
-                className={`p-1 transition-colors duration-100 cursor-pointer shrink-0 text-sm leading-none ${
+                className={`p-1 transition-colors duration-150 cursor-pointer shrink-0 text-sm leading-none ${
                   isFavItem ? 'text-yellow-400' : 'text-text-dim group-hover:text-text-muted hover:!text-yellow-400'
                 }`}
                 aria-label={isFavItem ? 'Remove from Library' : 'Save to Library'}
@@ -310,7 +307,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
               <button
                 type="button"
                 onClick={handleClear}
-                className="p-1 text-text-dim group-hover:text-text-muted hover:!text-red-400 transition-colors duration-100 cursor-pointer shrink-0"
+                className="p-1 text-text-dim group-hover:text-text-muted hover:!text-red-400 transition-colors duration-150 cursor-pointer shrink-0"
                 aria-label="Remove item"
               >
                 <svg
@@ -346,10 +343,10 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
           if (e.key === 'Enter') handleSlotClick()
         }}
       >
-        <GlassCard hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick}>
+        <GlassCard hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick} style={{ borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.12)' }}>
           <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">{label}</div>
-          <div className="text-sm text-text-muted opacity-40 flex items-center gap-1">
-            <span>+</span>
+          <div className="text-sm text-text-muted opacity-50 flex items-center gap-1">
+            <span className="text-base leading-none">+</span>
             <span>Empty</span>
           </div>
         </GlassCard>
