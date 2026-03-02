@@ -346,7 +346,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
     <>
       <div ref={slotRef} className="relative">
         <div
-          className="glass-light rounded-xl p-3 border border-solid border-white/[0.06] cursor-pointer hover:border-white/[0.12] hover:bg-white/[0.02] active:scale-[0.997] transition-all duration-150"
+          className="glass-light rounded-xl p-3 border border-solid border-white/[0.06] cursor-pointer hover:border-white/[0.14] hover:bg-white/[0.03] active:scale-[0.995] transition-all duration-150"
           onClick={handleSlotClick}
           role="button"
           tabIndex={0}
