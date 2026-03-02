@@ -57,7 +57,7 @@ export function GlassCard({
             y: -2,
           }}
           whileTap={{ scale: 0.98, y: 0 }}
-          transition={{ duration: 0.15, ease: "easeOut" }}
+          transition={{ duration: 0.1, ease: "easeOut" }}
           onClick={onClick}
         >
           {children}
@@ -77,7 +77,7 @@ export function GlassCard({
           y: -2,
         }}
         whileTap={{ scale: 0.98, y: 0 }}
-        transition={{ duration: 0.15, ease: "easeOut" }}
+        transition={{ duration: 0.1, ease: "easeOut" }}
         onClick={onClick}
       >
         {children}
