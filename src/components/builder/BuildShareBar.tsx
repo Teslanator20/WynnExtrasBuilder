@@ -144,11 +144,13 @@ export function BuildShareBar() {
 
   // Auto-sync URL with current build — only fires after initial decode to avoid
   // overwriting the original URL hash before we've had a chance to decode it.
+  // Uses replaceState directly (not navigate) to avoid React Router's hash-scroll
+  // behavior, which was causing the page to jump on every equipment change.
   useEffect(() => {
     if (!isLoaded || !hasDecoded) return
     autoSyncedHash.current = buildHash
-    navigate(`/builder/#${buildHash}`, { replace: true })
-  }, [buildHash, isLoaded, hasDecoded, navigate])
+    window.history.replaceState(null, '', `/builder/#${buildHash}`)
+  }, [buildHash, isLoaded, hasDecoded])
 
   // Initial URL decode — fires exactly once when data is ready.
   // Does NOT depend on urlBuildHash so URL changes from auto-sync can't re-trigger it.
