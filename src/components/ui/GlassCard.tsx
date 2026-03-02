@@ -52,11 +52,11 @@ export function GlassCard({
             ...style,
           }}
           whileHover={{
-            borderColor: `rgba(${rgb}, 0.25)`,
-            boxShadow: `0 2px 12px rgba(${rgb}, 0.08)`,
-            y: -1,
+            borderColor: `rgba(${rgb}, 0.35)`,
+            boxShadow: `0 4px 16px rgba(${rgb}, 0.12)`,
+            y: -2,
           }}
-          whileTap={{ scale: 0.99, y: 0 }}
+          whileTap={{ scale: 0.98, y: 0 }}
           transition={{ duration: 0.15, ease: "easeOut" }}
           onClick={onClick}
         >
@@ -74,9 +74,9 @@ export function GlassCard({
         }}
         whileHover={{
           boxShadow: glowMap[glow === "none" ? "medium" : glow],
-          y: -1,
+          y: -2,
         }}
-        whileTap={{ scale: 0.99, y: 0 }}
+        whileTap={{ scale: 0.98, y: 0 }}
         transition={{ duration: 0.15, ease: "easeOut" }}
         onClick={onClick}
       >
