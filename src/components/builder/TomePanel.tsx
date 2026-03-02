@@ -181,7 +181,7 @@ function GuildTomeSelector() {
                   className={`w-6 h-6 rounded text-[11px] font-mono transition-all cursor-pointer border ${
                     current === val
                       ? 'border-transparent text-bg-base font-bold'
-                      : 'border-border text-text-dim hover:border-glow-purple/40 hover:text-text-secondary'
+                      : 'border-border text-text-muted hover:border-glow-purple/40 hover:text-text-secondary'
                   }`}
                   style={current === val ? { backgroundColor: color, boxShadow: `0 0 4px ${color}33` } : {}}
                 >
@@ -202,7 +202,7 @@ function GuildTomeSelector() {
 export function TomePanel() {
   return (
     <GlassCard padding="sm">
-      <h3 className="text-sm font-medium text-text-secondary mb-2.5">Tomes</h3>
+      <h3 className="text-xs text-text-muted uppercase tracking-wider mb-2.5">Tomes</h3>
 
       {/* Weapon Tome */}
       <div className="mb-2">

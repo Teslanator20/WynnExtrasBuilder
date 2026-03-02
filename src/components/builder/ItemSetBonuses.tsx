@@ -44,7 +44,7 @@ export function ItemSetBonuses() {
 
   return (
     <GlassCard padding="sm">
-      <h3 className="text-sm font-medium text-text-secondary mb-2.5">
+      <h3 className="text-xs text-text-muted uppercase tracking-wider mb-2.5">
         Set Bonuses
       </h3>
 

@@ -89,10 +89,10 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
       <button
         ref={buttonRef}
         onClick={() => { if (currentAspect) { onSelect(index, null) } else { openSearch() } }}
-        className={`w-full text-left rounded-md p-2 transition-all cursor-pointer ${
+        className={`w-full text-left rounded-md p-2 transition-all duration-100 cursor-pointer ${
           currentAspect
             ? "glass-light hover:bg-surface-hover"
-            : "border border-dashed border-border hover:border-glow-purple/30 hover:bg-surface"
+            : "border border-solid border-white/[0.08] hover:border-white/[0.14] hover:bg-white/[0.03]"
         }`}
         title={currentAspect ? `${currentAspect.name} - Click to remove` : `Aspect ${index + 1} - Click to select`}
       >
@@ -117,7 +117,7 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
             )}
           </div>
         ) : (
-          <span className="text-xs text-text-dim">Select Aspect</span>
+          <span className="text-xs text-text-muted">Select Aspect</span>
         )}
       </button>
 
@@ -213,7 +213,7 @@ export function AspectPanel() {
   return (
     <GlassCard padding="sm">
       <div className="flex items-center justify-between mb-2.5">
-        <h3 className="text-sm font-medium text-text-secondary">Aspects</h3>
+        <h3 className="text-xs text-text-muted uppercase tracking-wider">Aspects</h3>
         <span className="text-[10px] text-text-muted">{classLabel}</span>
       </div>
       <div className="flex flex-col gap-1.5">

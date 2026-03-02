@@ -210,7 +210,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
       <>
         <div
           ref={slotRef}
-          className="relative"
+          className="group relative"
           onMouseEnter={handleMouseEnter}
           onMouseLeave={() => setIsHovered(false)}
         >
@@ -277,7 +277,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleStartRename}
-                  className="p-1 text-text-muted hover:text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
+                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
                   aria-label="Rename item"
                   title="Rename item"
                 >
@@ -291,7 +291,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleLoadRecipe}
-                  className="p-1 text-text-muted hover:text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
+                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
                   aria-label="Load recipe in Crafter"
                   title="Load recipe in Crafter"
                 >
@@ -305,7 +305,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 type="button"
                 onClick={handleFavToggle}
                 className={`p-1 transition-colors duration-150 cursor-pointer shrink-0 text-sm leading-none ${
-                  isFavItem ? 'text-yellow-400' : 'text-text-muted hover:text-yellow-400'
+                  isFavItem ? 'text-yellow-400' : 'text-text-dim group-hover:text-text-muted hover:!text-yellow-400'
                 }`}
                 aria-label={isFavItem ? 'Remove from Library' : 'Save to Library'}
                 title={isFavItem ? 'Remove from Library' : 'Save to Library'}
@@ -317,7 +317,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
               <button
                 type="button"
                 onClick={handleClear}
-                className="p-1 text-text-muted hover:text-red-400 transition-colors duration-150 cursor-pointer shrink-0"
+                className="p-1 text-text-dim group-hover:text-text-muted hover:!text-red-400 transition-colors duration-150 cursor-pointer shrink-0"
                 aria-label="Remove item"
               >
                 <svg

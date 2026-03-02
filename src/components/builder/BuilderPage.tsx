@@ -17,6 +17,7 @@ import { BuildShareBar } from './BuildShareBar'
 import { AbilityTree } from './AbilityTree'
 import { BuffsPanel } from './BuffsPanel'
 import { GlassCard } from '../ui/GlassCard'
+import { GlowOrb } from '../landing/GlowOrb'
 import { ClassIcon } from '../ui/ClassIcon'
 import type { ClassType } from '../../data/items'
 
@@ -105,7 +106,9 @@ export function BuilderPage() {
   ]
 
   return (
-    <div className="max-w-[1400px] mx-auto px-4 py-6">
+    <div className="relative overflow-hidden max-w-[1400px] mx-auto px-4 py-6">
+      <GlowOrb x="75%" y="-5%" size={700} color="rgba(124,92,255,0.08)" />
+      <GlowOrb x="-8%" y="55%" size={600} color="rgba(92,174,255,0.06)" />
       {/* Header Bar — single flex-wrap row */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -265,7 +268,7 @@ export function BuilderPage() {
                 </GlassCard>
               ) : (
                 <GlassCard padding="sm">
-                  <p className="text-xs text-text-dim text-center py-6">
+                  <p className="text-sm text-text-muted text-center py-6">
                     Equip items with powder slots to add powders
                   </p>
                 </GlassCard>

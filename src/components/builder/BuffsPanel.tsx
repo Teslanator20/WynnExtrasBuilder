@@ -82,11 +82,11 @@ export function BuffsPanel() {
 
   return (
     <GlassCard padding="sm">
-      <h3 className="text-sm font-medium text-text-secondary mb-3">Active Buffs</h3>
+      <h3 className="text-xs text-text-muted uppercase tracking-wider mb-3">Active Buffs</h3>
 
       {/* Major IDs (own character) */}
       <div className="mb-3">
-        <div className="text-[9px] uppercase tracking-wider text-text-muted mb-1.5">Major IDs</div>
+        <div className="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Major IDs</div>
         <div className="flex flex-col gap-1">
           <BuffToggle
             label="Radiance"
@@ -113,7 +113,7 @@ export function BuffsPanel() {
 
       {/* Warrior party buffs */}
       <div className="mb-3">
-        <div className="text-[9px] uppercase tracking-wider text-text-muted mb-1.5">Warrior</div>
+        <div className="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Warrior</div>
         <div className="flex flex-col gap-1">
           <BuffToggle
             label="War Scream"
@@ -140,7 +140,7 @@ export function BuffsPanel() {
 
       {/* Shaman party buffs */}
       <div className="mb-3">
-        <div className="text-[9px] uppercase tracking-wider text-text-muted mb-1.5">Shaman</div>
+        <div className="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Shaman</div>
         <div className="flex flex-col gap-1">
           <BuffToggle
             label="Vengeful Spirit"
@@ -167,7 +167,7 @@ export function BuffsPanel() {
 
       {/* Mage party buffs */}
       <div className={availableToggles.size > 0 || availableSliders.size > 0 ? 'mb-3' : ''}>
-        <div className="text-[9px] uppercase tracking-wider text-text-muted mb-1.5">Mage</div>
+        <div className="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Mage</div>
         <div className="flex flex-col gap-1">
           <BuffToggle
             label="Fortitude"
@@ -185,7 +185,7 @@ export function BuffsPanel() {
       {/* Ability tree toggles & sliders — only shown when active nodes provide them */}
       {(availableToggles.size > 0 || availableSliders.size > 0) && (
         <div>
-          <div className="text-[9px] uppercase tracking-wider text-text-muted mb-1.5">Ability Tree</div>
+          <div className="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Ability Tree</div>
           <div className="flex flex-col gap-1.5">
             {[...availableToggles.entries()].map(([toggleName, displayName]) => {
               const isOn = atreeToggles[toggleName] || false

@@ -117,14 +117,14 @@ export function PowderSpecialsDisplay() {
 
   if (activeSpecials.length === 0) {
     return (
-      <p className="text-xs text-text-dim text-center py-4">
+      <p className="text-sm text-text-muted text-center py-4">
         No active powder specials (need 2+ same-element T4+ powders in a slot)
       </p>
     )
   }
 
   return (
-    <div className="flex flex-col gap-2 mt-3 pt-3 border-t border-white/5">
+    <div className="flex flex-col gap-2 mt-3 pt-3 border-t border-white/[0.08]">
       <div className="text-xs text-text-muted uppercase tracking-wider">Powder Specials</div>
       {activeSpecials.map((s, i) => {
         const specialData = getPowderSpecialForElement(s.element)
@@ -150,7 +150,7 @@ export function PowderSpecialsDisplay() {
                 const dmg = weaponSpecialDamages.get(i)
                 if (!dmg) return null
                 return (
-                  <div className="mt-1 pt-1 border-t border-white/5">
+                  <div className="mt-1 pt-1 border-t border-white/[0.08]">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] text-text-dim">Average</span>
                       <span className="text-[10px] font-mono text-yellow-300">{dmg.average.toFixed(0)}</span>

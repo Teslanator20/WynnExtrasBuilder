@@ -81,7 +81,7 @@ function ExpandedDamageDetail({
   averageDamage: number
 }) {
   return (
-    <div className="mt-2 pt-2 border-t border-border/30 space-y-2">
+    <div className="mt-2 pt-2 border-t border-white/[0.08] space-y-2">
       {/* Average */}
       <div className="flex items-center justify-between">
         <span className="text-xs text-text-muted">Average</span>
@@ -352,14 +352,14 @@ export function SpellDisplay() {
     <div className="flex flex-col gap-3">
       {!weapon ? (
         <GlassCard padding="sm">
-          <div className="text-xs text-text-dim text-center py-4">
+          <div className="text-sm text-text-muted text-center py-6">
             Equip a weapon to see damage calculations
           </div>
         </GlassCard>
       ) : (
         <>
           {/* Melee — collapsed: Average DPS, Attack Speed, Per Hit */}
-          <GlassCard padding="sm">
+          <GlassCard padding="sm" hoverable>
             <div
               className="flex items-center justify-between cursor-pointer select-none"
               onClick={() => toggleExpand('__melee__')}
@@ -402,7 +402,7 @@ export function SpellDisplay() {
               />
             )}
             {!meleeDamage && (
-              <div className="text-xs text-text-dim text-center py-4">No damage data available</div>
+              <div className="text-sm text-text-muted text-center py-4">No damage data available</div>
             )}
           </GlassCard>
 
@@ -414,7 +414,7 @@ export function SpellDisplay() {
             const isHeal = sd && sd.type === 'heal' && sd.healAmount > 0
 
             return (
-              <GlassCard key={spell.name} padding="sm">
+              <GlassCard key={spell.name} padding="sm" hoverable>
                 <div
                   className="flex items-center justify-between cursor-pointer select-none"
                   onClick={() => toggleExpand(spell.name)}
@@ -458,7 +458,7 @@ export function SpellDisplay() {
                   />
                 )}
                 {isExpanded && isHeal && (
-                  <div className="mt-2 pt-2 border-t border-border/30">
+                  <div className="mt-2 pt-2 border-t border-white/[0.08]">
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-text-muted">Heal Amount</span>
                       <span className="text-xs font-mono text-green-400">
