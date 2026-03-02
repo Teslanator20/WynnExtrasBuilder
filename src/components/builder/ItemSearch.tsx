@@ -6,7 +6,7 @@ import type { EquipmentSlot } from '../../store/buildStore'
 import { useBuildStore, slotToItemType, classToWeaponType } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import type { Item, ClassType, SkillPoints } from '../../data/items'
-import { RARITY_COLORS } from '../../theme/colors'
+import { RARITY_COLORS, hexToRgb } from '../../theme/colors'
 import { decodeCraftedId, reconstructCraftedItem } from '../../calc/crafting'
 import { decodeCraftedWBHash } from '../../calc/encoding'
 import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
@@ -396,7 +396,8 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
               return (
                 <div
                   key={`crafted-${item.name}`}
-                  className={`flex items-center hover:bg-surface-hover transition-colors duration-150 ${!equippable ? 'opacity-55' : ''}`}
+                  className={`flex items-center rarity-hover-row ${!equippable ? 'opacity-55' : ''}`}
+                  style={{ '--rarity-rgb': hexToRgb(RARITY_COLORS[item.rarity]) } as React.CSSProperties}
                 >
                   <button
                     type="button"
@@ -445,9 +446,10 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
               <button
                 key={item.name}
                 type="button"
-                className={`w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-hover cursor-pointer transition-colors duration-150 text-left ${
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rarity-hover-row cursor-pointer text-left ${
                   !equippable ? 'opacity-55' : ''
                 }`}
+                style={{ '--rarity-rgb': hexToRgb(RARITY_COLORS[item.rarity]) } as React.CSSProperties}
                 onClick={() => handleSelect(item)}
                 onMouseEnter={() => showTooltip(item)}
                 onMouseLeave={scheduleHide}

@@ -219,6 +219,8 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
             padding="sm"
             className={`cursor-pointer transition-all duration-200 ${!reqsMet ? 'ring-1 ring-red-500/40' : ''}`}
             onClick={isRenaming ? undefined : handleSlotClick}
+            glowColor={rarityColor}
+            style={{ background: `linear-gradient(135deg, ${rarityColor}08 0%, transparent 60%)` }}
           >
             <div
               className="flex items-start gap-2"
@@ -345,7 +347,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
     <>
       <div ref={slotRef} className="relative">
         <div
-          className="glass-light rounded-xl p-3 border border-dashed border-border cursor-pointer hover:border-glow-purple/30 hover:bg-surface transition-all duration-200"
+          className="glass-light rounded-xl p-3 border border-dashed border-white/[0.08] cursor-pointer hover:border-glow-purple/30 hover:bg-glow-purple/[0.03] transition-all duration-200"
           onClick={handleSlotClick}
           role="button"
           tabIndex={0}
@@ -354,7 +356,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
           }}
         >
           <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">{label}</div>
-          <div className="text-sm text-text-dim">Empty</div>
+          <div className="text-sm text-text-dim italic opacity-60">Empty</div>
         </div>
       </div>
       {searchPortal}
