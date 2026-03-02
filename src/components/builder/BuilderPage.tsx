@@ -192,15 +192,16 @@ export function BuilderPage() {
         </GlassCard>
       </motion.div>
 
-      {/* Equipment + Skills / Tabs row */}
-      <motion.div
-        initial={{ opacity: 0, y: 0 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.08, ease: 'easeOut' }}
-        className="mb-5 grid grid-cols-1 md:grid-cols-12 gap-5"
-      >
-        {/* Equipment grid + Summary + Cost */}
-        <div className="md:col-span-7 flex flex-col gap-3">
+      {/* Main two-column layout — everything flows within each column */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+
+        {/* Left Column: Equipment → Cost → Sets → Stats */}
+        <motion.div
+          className="md:col-span-7 flex flex-col gap-3"
+          initial={{ opacity: 0, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.08, ease: 'easeOut' }}
+        >
           <GlassCard padding="sm">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-xs text-text-muted uppercase tracking-wider">Equipment</h2>
@@ -212,10 +213,16 @@ export function BuilderPage() {
           </GlassCard>
           <CostAndRequirements />
           <ItemSetBonuses />
-        </div>
+          <StatDisplay />
+        </motion.div>
 
-        {/* Skill points + Tabs */}
-        <div className="md:col-span-5 flex flex-col gap-3">
+        {/* Right Column: Skills → Tabs → Damage */}
+        <motion.div
+          className="md:col-span-5 flex flex-col gap-3"
+          initial={{ opacity: 0, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.12, ease: 'easeOut' }}
+        >
           <GlassCard padding="sm">
             <SkillPointPanel />
           </GlassCard>
@@ -264,29 +271,7 @@ export function BuilderPage() {
               </GlassCard>
             )
           )}
-        </div>
-      </motion.div>
 
-      {/* Main Layout — Stats + Damage */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-
-        {/* Left Column: Stats */}
-        <motion.div
-          className="md:col-span-7 flex flex-col gap-5"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.16, ease: 'easeOut' }}
-        >
-          <StatDisplay />
-        </motion.div>
-
-        {/* Right Column: Damage */}
-        <motion.div
-          className="md:col-span-5 flex flex-col gap-5"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.2, ease: 'easeOut' }}
-        >
           <GlassCard padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Damage</h2>
             <SpellDisplay />
