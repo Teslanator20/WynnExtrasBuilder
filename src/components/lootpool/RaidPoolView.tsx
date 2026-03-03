@@ -7,7 +7,6 @@ import { fetchRaidPool } from '../../api/wynnExtrasApi'
 import { calculatePoolScore, calculateAspectScore, getTierInfo } from '../../calc/aspectScoring'
 import { useDataStore } from '../../store/dataStore'
 import { sanitizeGameHtml } from '../../utils/sanitize'
-import { getAspectIconPath } from '../../utils/aspectIcons'
 import { ClassIcon } from '../ui/ClassIcon'
 import type { RaidType, RaidAspect, PlayerAspect } from '../../api/wynnExtrasApi'
 import type { ClassType } from '../../data/items'
@@ -37,13 +36,13 @@ function AspectTooltipContent({ name, storeAspects }: {
 }) {
   const info = storeAspects.get(name) ?? storeAspects.get(name.toLowerCase())
   if (!info || info.tiers.length === 0) return null
-  const iconPath = getAspectIconPath({ className: info.className })
+  const classType = info.className?.toLowerCase() as import('../../data/items').ClassType | undefined
   const color = RARITY_TOOLTIP_COLORS[info.rarity] ?? '#AAAAAA'
   const rarityLabel = info.rarity.charAt(0).toUpperCase() + info.rarity.slice(1)
   return (
     <div className="max-w-xs space-y-2">
       <div className="flex items-center gap-2 pb-1.5 border-b border-white/10">
-        {iconPath && <img src={iconPath} alt="" className="w-4 h-4 rounded-sm shrink-0 aspect-icon-pixel" loading="lazy" />}
+        {classType && <ClassIcon classType={classType} size={40} />}
         <span className="font-bold text-white text-sm">{name}</span>
         <span className="text-xs font-bold" style={{ color }}>{rarityLabel}</span>
       </div>
@@ -167,14 +166,14 @@ export function RaidPoolView({ playerAspects }: Props) {
               key={cls}
               type="button"
               onClick={() => setClassFilter(classFilter === cls ? '' : cls)}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer border ${
+              className={`w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden transition-all cursor-pointer border ${
                 classFilter === cls
                   ? 'bg-glow-purple/20 border-glow-purple/50'
                   : 'bg-white/[0.04] border-white/[0.08] hover:bg-white/[0.08] opacity-60 hover:opacity-100'
               }`}
               title={cls.charAt(0).toUpperCase() + cls.slice(1)}
             >
-              <ClassIcon classType={cls} size={18} />
+              <ClassIcon classType={cls} size={28} />
             </button>
           ))}
         </div>
@@ -249,12 +248,12 @@ export function RaidPoolView({ playerAspects }: Props) {
               const color = RARITY_COLORS[aspect.rarity] ?? '#AAAAAA'
               const rarityKey = aspect.rarity.toLowerCase() as 'mythic' | 'fabled' | 'legendary'
               const storeInfo = storeAspects.get(aspect.name) ?? storeAspects.get(aspect.name.toLowerCase())
-              const iconPath = getAspectIconPath({ className: storeInfo?.className })
+              const classType = storeInfo?.className?.toLowerCase() as import('../../data/items').ClassType | undefined
 
               return (
                 <div
                   key={`${activeRaid}-${aspect.name}`}
-                  className="glass rounded-xl px-4 py-3"
+                  className="glass rounded-lg px-2 py-0.5"
                   style={{
                     borderLeft: `3px solid ${color}66`,
                   }}
@@ -263,7 +262,7 @@ export function RaidPoolView({ playerAspects }: Props) {
                     {/* Name + badge */}
                     <Tooltip content={<AspectTooltipContent name={aspect.name} storeAspects={storeAspects} />} position="top">
                       <div className="flex items-center gap-2 flex-1 min-w-0 cursor-default">
-                        {iconPath && <img src={iconPath} alt="" className="w-4 h-4 rounded-sm shrink-0 aspect-icon-pixel" loading="lazy" />}
+                        {classType && <ClassIcon classType={classType} size={40} />}
                         <span className="text-text-primary text-sm font-medium min-w-0 truncate">
                           {aspect.name}
                         </span>
