@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLoadData } from '../../data/useLoadData'
+import { useDataSource } from '../../store/DataSourceContext'
 import { useBuildStore } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { EquipmentGrid } from './EquipmentGrid'
@@ -32,7 +33,8 @@ const CLASSES: { type: ClassType; label: string }[] = [
 type SecondaryTab = 'tomes' | 'aspects' | 'powders' | 'buffs'
 
 export function BuilderPage() {
-  const { isLoading, error } = useLoadData()
+  const source = useDataSource()
+  const { isLoading, error } = useLoadData(source)
   const classType = useBuildStore((s) => s.classType)
   const setClass = useBuildStore((s) => s.setClass)
   const level = useBuildStore((s) => s.level)

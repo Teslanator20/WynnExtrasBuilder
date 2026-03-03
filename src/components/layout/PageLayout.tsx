@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { Navbar } from "./Navbar";
 import { useTheme } from "../../hooks/useTheme";
 import { useLoadData } from "../../data/useLoadData";
@@ -8,7 +9,10 @@ interface PageLayoutProps {
 }
 
 export function PageLayout({ children }: PageLayoutProps) {
-  useLoadData()
+  const location = useLocation();
+  // Don't preload production data on /beta — BetaBuilderPage loads beta data itself
+  const isBeta = location.pathname.startsWith('/beta');
+  useLoadData(isBeta ? 'beta' : 'production')
   const { theme } = useTheme();
   const isDark = theme === "dark";
 

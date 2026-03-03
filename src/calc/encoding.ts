@@ -920,8 +920,8 @@ export function decodeWynnBuilderHash(hash: string): WynnBuilderImportResult | n
 
 // Extract hash from a WynnBuilder URL
 export function extractWynnBuilderHash(input: string): string | null {
-  // Accept full URLs or just the hash
-  const urlMatch = input.match(/wynnbuilder\.github\.io\/(?:builder\/)?#(.+)/)
+  // Accept full URLs or just the hash (including beta WynnBuilder)
+  const urlMatch = input.match(/wynnbuilder(?:-beta)?\.github\.io\/(?:builder\/)?#(.+)/)
   if (urlMatch) return urlMatch[1]
 
   // Accept raw hash starting with a WB Base64 char

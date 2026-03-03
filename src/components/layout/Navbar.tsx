@@ -7,8 +7,9 @@ import { SettingsModal } from "../settings/SettingsModal";
 import { useBuildStore } from "../../store/buildStore";
 import { useFavoritesStore } from "../../store/favoritesStore";
 
-const navLinks = [
+const navLinks: readonly { to: string; label: string; accent?: boolean }[] = [
   { to: "/builder", label: "Builder" },
+  { to: "/beta", label: "Beta", accent: true },
   { to: "/library", label: "Library" },
   { to: "/browse", label: "Browse" },
   { to: "/lootpool", label: "Loot Pool" },
@@ -17,7 +18,7 @@ const navLinks = [
   { to: "/gambits", label: "Gambits" },
   { to: "/atlas", label: "Items" },
   { to: "/custom", label: "Custom" },
-] as const;
+];
 
 export function Navbar() {
   const location = useLocation();
@@ -147,7 +148,9 @@ export function Navbar() {
                 onClick={link.to === '/builder' ? handleBuilderClick : undefined}
                 className={[
                   "px-3 py-1.5 text-sm rounded-full transition-all duration-200 no-underline whitespace-nowrap",
-                  isActive(link.to) ? "bg-surface-hover text-text-primary" : "text-text-muted hover:text-text-primary",
+                  isActive(link.to)
+                    ? link.accent ? "bg-amber-500/15 text-amber-300" : "bg-surface-hover text-text-primary"
+                    : link.accent ? "text-amber-400/70 hover:text-amber-300" : "text-text-muted hover:text-text-primary",
                 ].join(" ")}
               >
                 {link.label}

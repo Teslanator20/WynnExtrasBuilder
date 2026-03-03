@@ -7,11 +7,14 @@ import type { AbilityNode } from '../data/atree'
 import type { ItemSet } from '../data/sets'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill } from '../data/crafting'
 
+export type DataSource = 'production' | 'beta'
+
 interface DataState {
   // Loading state
   isLoading: boolean
   error: string | null
   isLoaded: boolean
+  dataSource: DataSource | null
 
   // Data
   items: Item[]
@@ -32,6 +35,7 @@ interface DataState {
   // Actions
   setLoading: (loading: boolean) => void
   setError: (error: string | null) => void
+  setDataSource: (source: DataSource | null) => void
   setItems: (items: Item[]) => void
   setTomes: (tomes: ParsedTome[]) => void
   setAspects: (aspects: ParsedAspect[]) => void
@@ -55,6 +59,7 @@ export const useDataStore = create<DataState>((set, get) => ({
   isLoading: false,
   error: null,
   isLoaded: false,
+  dataSource: null,
 
   items: [],
   itemsByName: new Map(),
@@ -74,6 +79,7 @@ export const useDataStore = create<DataState>((set, get) => ({
   // isLoaded is set to true only when setLoading(false) is called (after ALL data is loaded)
   setLoading: (isLoading) => set(isLoading ? { isLoading } : { isLoading, isLoaded: true }),
   setError: (error) => set({ error }),
+  setDataSource: (dataSource) => set({ dataSource }),
 
   setItems: (items) => {
     const itemsByName = new Map<string, Item>()

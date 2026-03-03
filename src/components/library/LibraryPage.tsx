@@ -982,7 +982,9 @@ export function LibraryPage() {
   }
 
   async function handleShare(hash: string, id: string) {
-    const url = `${window.location.origin}/builder#${hash}`
+    const build = builds.find(b => b.id === id)
+    const route = build?.dataSource === 'beta' ? 'beta' : 'builder'
+    const url = `${window.location.origin}/${route}#${hash}`
     try { await navigator.clipboard.writeText(url) } catch {
       const inp = document.createElement('input')
       inp.value = url; document.body.appendChild(inp); inp.select()
@@ -1381,7 +1383,7 @@ export function LibraryPage() {
                   className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors select-none"
                   onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(build.id) } }}
                   onMouseEnter={() => continueDragSelect(build.id)}
-                  onClick={() => { if (!selectMode && !isRenaming) navigate(`/builder#${build.hash}`) }}
+                  onClick={() => { if (!selectMode && !isRenaming) navigate(`/${build.dataSource === 'beta' ? 'beta' : 'builder'}#${build.hash}`) }}
                 >
                   {selectMode && (
                     <button onClick={e => { e.stopPropagation(); toggleSelect(build.id) }} className="cursor-pointer shrink-0" title="Select">

@@ -4,6 +4,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ClassType, Item } from '../data/items'
+import type { DataSource } from './dataStore'
 import {
   fetchFavorites,
   upsertBuild,
@@ -24,6 +25,7 @@ export interface RecentBuild {
   classType: ClassType
   level: number
   viewedAt: number
+  dataSource?: DataSource
 }
 
 export interface FavoritedBuild {
@@ -40,6 +42,7 @@ export interface FavoritedBuild {
   publishedId?: string
   folderId?: string    // kept for backwards-compat with persisted data
   folderIds?: string[] // multi-folder support (builds can belong to many folders)
+  dataSource?: DataSource
 }
 
 export interface Folder {

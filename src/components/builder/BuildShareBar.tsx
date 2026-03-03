@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useLocation } from 'react-router-dom'
+import { useDataSource } from '../../store/DataSourceContext'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
@@ -32,6 +33,8 @@ const TOME_SLOT_KEYS = [
 export function BuildShareBar() {
   const navigate = useNavigate()
   const location = useLocation()
+  const dataSource = useDataSource()
+  const routePath = dataSource === 'beta' ? '/beta' : '/builder'
   // Hash-based URL: /builder#HASH  (same style as WynnBuilder's /builder/#HASH)
   const urlBuildHash = location.hash.slice(1)
   const [copied, setCopied] = useState(false)
@@ -149,8 +152,8 @@ export function BuildShareBar() {
   useEffect(() => {
     if (!isLoaded || !hasDecoded) return
     autoSyncedHash.current = buildHash
-    window.history.replaceState(null, '', `/builder/#${buildHash}`)
-  }, [buildHash, isLoaded, hasDecoded])
+    window.history.replaceState(null, '', `${routePath}/#${buildHash}`)
+  }, [buildHash, isLoaded, hasDecoded, routePath])
 
   // Initial URL decode — fires exactly once when data is ready.
   // Does NOT depend on urlBuildHash so URL changes from auto-sync can't re-trigger it.
@@ -380,7 +383,7 @@ export function BuildShareBar() {
       const found = allBuilds.find((b) => b.hash === buildHash)
       if (found) removeBuild(found.id, userId)
     } else {
-      addBuild({ name: buildName, hash: buildHash, classType, level }, userId)
+      addBuild({ name: buildName, hash: buildHash, classType, level, dataSource: dataSource === 'beta' ? 'beta' : undefined }, userId)
     }
   }
 
@@ -397,7 +400,7 @@ export function BuildShareBar() {
       tomes: TOME_SLOT_KEYS.map(slot => tomes[slot]),
       activeAbilityNodes,
     })
-    const shareUrl = `${window.location.origin}/builder/#${namedHash}`
+    const shareUrl = `${window.location.origin}${routePath}/#${namedHash}`
     try { await navigator.clipboard.writeText(shareUrl) } catch {
       const input = document.createElement('input')
       input.value = shareUrl
@@ -455,7 +458,10 @@ export function BuildShareBar() {
   }
 
   function handleExportWB() {
-    window.open(`https://wynnbuilder.github.io/builder/#${buildHash}`, '_blank', 'noopener,noreferrer')
+    const wbUrl = dataSource === 'beta'
+      ? `https://wynnbuilder-beta.github.io/builder/#${buildHash}`
+      : `https://wynnbuilder.github.io/builder/#${buildHash}`
+    window.open(wbUrl, '_blank', 'noopener,noreferrer')
   }
 
   // Click Import → try clipboard first; fall back to input panel

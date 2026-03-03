@@ -15,6 +15,7 @@ import { GambitsPage } from './components/gambits/GambitsPage'
 import { LibraryPage } from './components/library/LibraryPage'
 import { BrowsePage } from './components/library/BrowsePage'
 import { ComparePage } from './components/compare/ComparePage'
+import { BetaBuilderPage } from './components/beta/BetaBuilderPage'
 
 function App() {
   const setFromSession = useProfileStore((s) => s.setFromSession)
@@ -47,6 +48,8 @@ function App() {
         <Route path="/browse" element={<BrowsePage />} />
         <Route path="/builder" element={<BuilderPage />} />
         <Route path="/builder/" element={<BuilderPage />} />
+        <Route path="/beta" element={<BetaBuilderPage />} />
+        <Route path="/beta/" element={<BetaBuilderPage />} />
         <Route path="/crafter" element={<CraftingPage />} />
         <Route path="/atlas" element={<AtlasPage />} />
         <Route path="/custom" element={<CustomPage />} />
