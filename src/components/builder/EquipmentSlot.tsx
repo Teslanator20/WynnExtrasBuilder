@@ -344,8 +344,8 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
         }}
       >
         <GlassCard hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick} style={{ borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.12)' }}>
-          <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">{label}</div>
-          <div className="text-sm text-text-muted opacity-50 flex items-center gap-1">
+          <div className="text-[10px] text-text-dim uppercase tracking-wider">{label}</div>
+          <div className="text-sm text-text-muted opacity-50 flex items-center gap-1 mt-5">
             <span className="text-base leading-none">+</span>
             <span>Empty</span>
           </div>
