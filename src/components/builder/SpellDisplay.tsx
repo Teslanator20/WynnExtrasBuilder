@@ -11,6 +11,7 @@ import {
 } from '../../calc/damage'
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import type { DamageResult, SpellDamageResult } from '../../calc/damage'
+import { POWDER_SPECIAL_DATA, getPowderSpecialPowerIndex } from '../../data/powders'
 import { GlassCard } from '../ui/GlassCard'
 import { ELEMENT_COLORS } from '../../theme/elements'
 import { getAttackSpeedDisplay } from '../../data/items'
@@ -169,6 +170,8 @@ export function SpellDisplay() {
   const fortitudeEnabled = useBuildStore((s) => s.fortitudeEnabled)
   const eldritchCallEnabled = useBuildStore((s) => s.eldritchCallEnabled)
   const warScreamEnabled = useBuildStore((s) => s.warScreamEnabled)
+  const powderSpecialToggles = useBuildStore((s) => s.powderSpecialToggles)
+  const armorPowderBoosts = useBuildStore((s) => s.armorPowderBoosts)
   const atreeData = useDataStore((s) => s.atreeData)
   const sets = useDataStore((s) => s.sets)
 
@@ -284,21 +287,45 @@ export function SpellDisplay() {
     [classType, allNodes, preScaleStats, atreeToggles, atreeSliders]
   )
 
-  // Party buff damage multipliers added on top of atree damMult
+  // Party buff + powder special damage multipliers added on top of atree damMult
+  // WB key names: Potion (MAX for Fortitude/VengefulSpirit), Strength (additive for EmboldCry), Vulnerability (MAX for EldritchCall)
   const damMult = useMemo(() => {
     const m = { ...atreeDamMult }
-    if (emboldCryEnabled)      m['EmboldCry']      = (m['EmboldCry']      ?? 0) + 8
-    if (vengefulSpiritEnabled) m['VengefulSpirit']  = (m['VengefulSpirit']  ?? 0) + 20
-    if (fortitudeEnabled)      m['Fortitude']       = (m['Fortitude']       ?? 0) + 40
-    if (eldritchCallEnabled)   m['EldritchCall']    = (m['EldritchCall']    ?? 0) + 15
+    if (emboldCryEnabled)  m['Strength'] = (m['Strength'] ?? 0) + 8
+    // Fortitude + Vengeful Spirit → damMult.Potion (MAX semantics, same as WB)
+    if (vengefulSpiritEnabled || fortitudeEnabled) {
+      const potionVal = Math.max(m['Potion'] ?? 0, vengefulSpiritEnabled ? 20 : 0, fortitudeEnabled ? 40 : 0)
+      m['Potion'] = potionVal
+    }
+    if (eldritchCallEnabled) m['Vulnerability'] = Math.max(m['Vulnerability'] ?? 0, 15)
+    // Weapon powder specials with "Damage Boost" (Courage, Curse, Wind Prison)
+    // WB: damMult.Courage, damMult.Curse, damMult.Wind Prison
+    const WEAPON_NAME_TO_ELEM_IDX: Record<string, number> = { Courage: 3, Curse: 2, 'Wind Prison': 4 }
+    const ELEM_ORDER_PS: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
+    for (const [name, enabled] of Object.entries(powderSpecialToggles)) {
+      if (!enabled) continue
+      const elemIdx = WEAPON_NAME_TO_ELEM_IDX[name]
+      if (elemIdx === undefined) continue
+      const special = POWDER_SPECIAL_DATA[elemIdx]
+      if (!special) continue
+      const boostEffect = special.weaponEffects.find(e => e.label === 'Damage Boost')
+      if (!boostEffect) continue
+      const weaponPowders = powders.weapon || []
+      const elem = ELEM_ORDER_PS[elemIdx]
+      const elemPowders = weaponPowders.filter(p => p.element === elem).map(p => p.tier).sort((a, b) => b - a)
+      if (elemPowders.length < 2) continue
+      const powerIdx = getPowderSpecialPowerIndex(elemPowders[0], elemPowders[1])
+      if (powerIdx < 0) continue
+      m[name] = (m[name] ?? 0) + boostEffect.values[powerIdx]
+    }
     return m
-  }, [atreeDamMult, emboldCryEnabled, vengefulSpiritEnabled, fortitudeEnabled, eldritchCallEnabled])
+  }, [atreeDamMult, emboldCryEnabled, vengefulSpiritEnabled, fortitudeEnabled, eldritchCallEnabled, powderSpecialToggles, powders.weapon])
 
-  // Party defense buffs for war scream / emboldening cry (affect stats.health for heal calcs)
+  // Party defense buffs — WB keys: Potion (MAX for WarScream), Strength (additive for EmboldCry)
   const defMult = useMemo(() => {
     const m = { ...atreeDefMult }
-    if (warScreamEnabled)  m['WarScream']   = (m['WarScream']   ?? 0) + 20
-    if (emboldCryEnabled)  m['EmboldCryDef'] = (m['EmboldCryDef'] ?? 0) + 5
+    if (warScreamEnabled)  m['Potion']   = Math.max(m['Potion'] ?? 0, 20)
+    if (emboldCryEnabled)  m['Strength'] = (m['Strength'] ?? 0) + 5
     return m
   }, [atreeDefMult, warScreamEnabled, emboldCryEnabled])
 
@@ -313,8 +340,17 @@ export function SpellDisplay() {
     for (const [key, val] of Object.entries(extraIdentifications)) {
       merged[key] = (merged[key] || 0) + val
     }
+    // Armor powder special boosts: adds element-specific damage % (WB: {e}DamPct → our human-readable names)
+    const ELEM_DAM_NAMES: Record<string, string> = {
+      earth: 'earthDamage', thunder: 'thunderDamage', water: 'waterDamage', fire: 'fireDamage', air: 'airDamage',
+    }
+    for (const [elem, val] of Object.entries(armorPowderBoosts)) {
+      if (!val) continue
+      const idName = ELEM_DAM_NAMES[elem]
+      if (idName) merged[idName] = (merged[idName] || 0) + val
+    }
     return merged
-  }, [preScaleStats, extraIdentifications])
+  }, [preScaleStats, extraIdentifications, armorPowderBoosts])
 
   const healMult = useMemo(() => {
     const combined = { ...atreeHealMult }

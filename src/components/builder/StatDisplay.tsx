@@ -120,8 +120,9 @@ export function StatDisplay() {
   // Defense multiplier from party buffs (reduces ehpDivisor = higher EHP)
   const buffDefMult = useMemo(() => {
     const m: Record<string, number> = {}
-    if (warScreamEnabled) m['WarScream'] = 20
-    if (emboldCryEnabled) m['EmboldCryDef'] = 5
+    // WB keys: Potion (MAX for WarScream), Strength (additive for EmboldCry)
+    if (warScreamEnabled) m['Potion'] = 20
+    if (emboldCryEnabled) m['Strength'] = 5
     return m
   }, [warScreamEnabled, emboldCryEnabled])
 

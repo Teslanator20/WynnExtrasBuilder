@@ -1,7 +1,11 @@
 import { useMemo } from 'react'
-import { useBuildStore } from '../../store/buildStore'
+import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
+import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { getAtreeToggles, getAtreeSliders } from '../../calc/atreeEffects'
+import { getPowderSpecialPowerIndex, getPowderSpecialForElement, POWDER_SPECIAL_DATA } from '../../data/powders'
+import type { Element } from '../../data/items'
+import { ELEMENT_COLORS } from '../../theme/elements'
 import { GlassCard } from '../ui/GlassCard'
 
 interface BuffToggleProps {
@@ -45,6 +49,54 @@ function BuffToggle({ label, detail, enabled, onToggle, activeColor, activeBorde
   )
 }
 
+// Weapon specials that have a "Damage Boost" effect (toggleable buffs)
+const WEAPON_BOOST_SPECIALS = ['Courage', 'Curse', 'Wind Prison'] as const
+
+// Element order matching POWDER_SPECIAL_DATA indexing
+const ELEM_ORDER: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
+
+interface ActiveSpecialInfo {
+  element: Element
+  powerIndex: number
+  isWeapon: boolean
+  specialName: string
+  damageBoost?: number // the "Damage Boost" value at this power level (weapon only)
+}
+
+function getActiveSpecialsForBuffs(powders: Record<EquipmentSlot, PowderAssignment[]>): ActiveSpecialInfo[] {
+  const actives: ActiveSpecialInfo[] = []
+  const seen = new Set<string>() // avoid duplicates per element/type
+  for (const slot of EQUIPMENT_SLOTS) {
+    const slotPowders = powders[slot]
+    if (!slotPowders || slotPowders.length < 2) continue
+    const byElement: Record<string, PowderAssignment[]> = {}
+    for (const p of slotPowders) {
+      ;(byElement[p.element] ??= []).push(p)
+    }
+    for (const [element, ps] of Object.entries(byElement) as [Element, PowderAssignment[]][]) {
+      if (ps.length < 2) continue
+      const sorted = ps.map(p => p.tier).sort((a, b) => b - a)
+      const powerIdx = getPowderSpecialPowerIndex(sorted[0], sorted[1])
+      if (powerIdx < 0) continue
+      const isWeapon = slot === 'weapon'
+      const specialData = getPowderSpecialForElement(element)
+      if (!specialData) continue
+      const name = isWeapon ? specialData.weaponName : specialData.armorName
+      const key = `${name}-${isWeapon}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      // Find damage boost for weapon specials
+      let damageBoost: number | undefined
+      if (isWeapon) {
+        const boostEffect = specialData.weaponEffects.find(e => e.label === 'Damage Boost')
+        if (boostEffect) damageBoost = boostEffect.values[powerIdx]
+      }
+      actives.push({ element, powerIndex: powerIdx, isWeapon, specialName: name, damageBoost })
+    }
+  }
+  return actives
+}
+
 export function BuffsPanel() {
   const radianceEnabled = useBuildStore((s) => s.radianceEnabled)
   const divineHonorEnabled = useBuildStore((s) => s.divineHonorEnabled)
@@ -70,6 +122,13 @@ export function BuffsPanel() {
   const setAtreeSlider = useBuildStore((s) => s.setAtreeSlider)
   const atreeData = useDataStore((s) => s.atreeData)
 
+  // Powder special state
+  const powders = useBuildStore((s) => s.powders)
+  const powderSpecialToggles = useBuildStore((s) => s.powderSpecialToggles)
+  const setPowderSpecialToggle = useBuildStore((s) => s.setPowderSpecialToggle)
+  const armorPowderBoosts = useBuildStore((s) => s.armorPowderBoosts)
+  const setArmorPowderBoost = useBuildStore((s) => s.setArmorPowderBoost)
+
   // Build active node objects from IDs
   const activeNodes = useMemo(() => {
     const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
@@ -80,6 +139,19 @@ export function BuffsPanel() {
 
   const availableToggles = useMemo(() => getAtreeToggles(activeNodes), [activeNodes])
   const availableSliders = useMemo(() => getAtreeSliders(activeNodes), [activeNodes])
+
+  // Detect active powder specials
+  const activeSpecials = useMemo(() => getActiveSpecialsForBuffs(powders), [powders])
+  const weaponBoostSpecials = useMemo(
+    () => activeSpecials.filter(s => s.isWeapon && WEAPON_BOOST_SPECIALS.includes(s.specialName as typeof WEAPON_BOOST_SPECIALS[number])),
+    [activeSpecials]
+  )
+  const armorSpecials = useMemo(
+    () => activeSpecials.filter(s => !s.isWeapon),
+    [activeSpecials]
+  )
+
+  const hasPowderSpecials = weaponBoostSpecials.length > 0 || armorSpecials.length > 0
 
   return (
     <GlassCard padding="sm">
@@ -167,7 +239,7 @@ export function BuffsPanel() {
       </div>
 
       {/* Mage party buffs */}
-      <div className={availableToggles.size > 0 || availableSliders.size > 0 ? 'mb-3' : ''}>
+      <div className={hasPowderSpecials || availableToggles.size > 0 || availableSliders.size > 0 ? 'mb-3' : ''}>
         <div className="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Mage</div>
         <div className="flex flex-col gap-1">
           <BuffToggle
@@ -182,6 +254,62 @@ export function BuffsPanel() {
           />
         </div>
       </div>
+
+      {/* Powder Specials — weapon toggles + armor sliders */}
+      {hasPowderSpecials && (
+        <div className={availableToggles.size > 0 || availableSliders.size > 0 ? 'mb-3' : ''}>
+          <div className="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Powder Specials</div>
+          <div className="flex flex-col gap-1.5">
+            {/* Weapon special toggles (Courage, Curse, Wind Prison) */}
+            {weaponBoostSpecials.map(s => {
+              const color = ELEMENT_COLORS[s.element]
+              const isOn = powderSpecialToggles[s.specialName] || false
+              const powerLabel = `Lv${s.powerIndex + 1}`
+              return (
+                <BuffToggle
+                  key={s.specialName}
+                  label={`${s.specialName} (${powerLabel})`}
+                  detail={`+${s.damageBoost}% dmg`}
+                  enabled={isOn}
+                  onToggle={() => setPowderSpecialToggle(s.specialName, !isOn)}
+                  color={`${color}20`}
+                  activeColor={`${color}20`}
+                  activeBorder={`${color}77`}
+                  activeText={color}
+                />
+              )
+            })}
+            {/* Armor special sliders — direct element damage boost % (matches WB: slider = eDamPct) */}
+            {armorSpecials.map(s => {
+              const color = ELEMENT_COLORS[s.element]
+              const elemIdx = ELEM_ORDER.indexOf(s.element)
+              const cap = POWDER_SPECIAL_DATA[elemIdx].cap
+              const val = armorPowderBoosts[s.element] ?? 0
+              const elemName = s.element.charAt(0).toUpperCase() + s.element.slice(1)
+              return (
+                <div key={s.element} className="px-2 py-1.5 rounded" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[11px] truncate" style={{ color }}>{s.specialName}</span>
+                    <span className="text-[10px] font-mono" style={{ color: val > 0 ? color : '#444' }}>
+                      +{val}% {elemName} Dmg
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={cap}
+                    step={1}
+                    value={val}
+                    onChange={(e) => setArmorPowderBoost(s.element, Number(e.target.value))}
+                    className="w-full h-1"
+                    style={{ accentColor: color }}
+                  />
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Ability tree toggles & sliders — only shown when active nodes provide them */}
       {(availableToggles.size > 0 || availableSliders.size > 0) && (

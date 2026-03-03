@@ -12,6 +12,7 @@ import { decodeCraftedWBHash } from '../../calc/encoding'
 import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
 import { calculateMeleeDamage, calculateSpellDamage, calculateSpellCost, CLASS_SPELLS, getCraftedIngredientPowderPids } from '../../calc/damage'
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
+import { POWDER_SPECIAL_DATA, getPowderSpecialPowerIndex } from '../../data/powders'
 import type { AbilityNode, AbilityNodeEffect } from '../../data/atree'
 import { ItemIcon } from '../ui/ItemIcon'
 
@@ -205,13 +206,31 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
       applyAtreeEffects(classType, allNodes, preScaleForAtree, s.atreeToggles, s.atreeSliders)
 
     const damMult = { ...atreeDamMult }
-    if (s.emboldCryEnabled)      damMult['EmboldCry']      = (damMult['EmboldCry']      ?? 0) + 8
-    if (s.vengefulSpiritEnabled) damMult['VengefulSpirit']  = (damMult['VengefulSpirit']  ?? 0) + 20
-    if (s.fortitudeEnabled)      damMult['Fortitude']       = (damMult['Fortitude']       ?? 0) + 40
-    if (s.eldritchCallEnabled)   damMult['EldritchCall']    = (damMult['EldritchCall']    ?? 0) + 15
+    // WB key names: Strength (additive), Potion (MAX for Fortitude/VengefulSpirit), Vulnerability (MAX)
+    if (s.emboldCryEnabled)  damMult['Strength'] = (damMult['Strength'] ?? 0) + 8
+    if (s.vengefulSpiritEnabled || s.fortitudeEnabled) {
+      damMult['Potion'] = Math.max(damMult['Potion'] ?? 0, s.vengefulSpiritEnabled ? 20 : 0, s.fortitudeEnabled ? 40 : 0)
+    }
+    if (s.eldritchCallEnabled) damMult['Vulnerability'] = Math.max(damMult['Vulnerability'] ?? 0, 15)
+    // Weapon powder special toggles
+    const WEAPON_ELEM_IDX: Record<string, number> = { Courage: 3, Curse: 2, 'Wind Prison': 4 }
+    const ELEMS = ['earth', 'thunder', 'water', 'fire', 'air'] as const
+    for (const [name, enabled] of Object.entries(s.powderSpecialToggles || {})) {
+      if (!enabled) continue
+      const ei = WEAPON_ELEM_IDX[name]
+      if (ei === undefined) continue
+      const sp = POWDER_SPECIAL_DATA[ei]
+      const boost = sp?.weaponEffects.find(e => e.label === 'Damage Boost')
+      if (!boost) continue
+      const wp = (s.powders.weapon || []).filter(p => p.element === ELEMS[ei]).map(p => p.tier).sort((a: number, b: number) => b - a)
+      if (wp.length < 2) continue
+      const pi = getPowderSpecialPowerIndex(wp[0], wp[1])
+      if (pi >= 0) damMult[name] = (damMult[name] ?? 0) + boost.values[pi]
+    }
     const defMult = { ...atreeDefMult }
-    if (s.warScreamEnabled)  defMult['WarScream']    = (defMult['WarScream']    ?? 0) + 20
-    if (s.emboldCryEnabled)  defMult['EmboldCryDef'] = (defMult['EmboldCryDef'] ?? 0) + 5
+    // WB keys: Potion (MAX for WarScream), Strength (additive for EmboldCry)
+    if (s.warScreamEnabled)  defMult['Potion']   = Math.max(defMult['Potion'] ?? 0, 20)
+    if (s.emboldCryEnabled)  defMult['Strength'] = (defMult['Strength'] ?? 0) + 5
 
     const spells = atreeSpells.length > 0 ? atreeSpells : spellDefs
 
@@ -234,6 +253,13 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
       applyRadianceBoost(preScale, s.radianceEnabled, s.divineHonorEnabled)
       const mergedIds: Record<string, number> = { ...preScale }
       for (const [k, v] of Object.entries(extraIdentifications)) mergedIds[k] = (mergedIds[k] || 0) + v
+      // Armor powder boosts
+      const ELEM_DAM: Record<string, string> = { earth: 'earthDamage', thunder: 'thunderDamage', water: 'waterDamage', fire: 'fireDamage', air: 'airDamage' }
+      for (const [elem, val] of Object.entries(s.armorPowderBoosts || {})) {
+        if (!val) continue
+        const n = ELEM_DAM[elem]
+        if (n) mergedIds[n] = (mergedIds[n] || 0) + val
+      }
 
       const healMult = { ...atreeHealMult }
       const healPct = mergedIds['healingBonus'] || 0

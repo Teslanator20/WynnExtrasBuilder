@@ -148,6 +148,14 @@ interface BuildState {
   // Ability tree slider values (keyed by slider name string)
   atreeSliders: Record<string, number>
   setAtreeSlider: (sliderName: string, value: number) => void
+
+  // Powder special toggles (weapon specials with "Damage Boost": Courage, Curse, Wind Prison)
+  powderSpecialToggles: Record<string, boolean>
+  setPowderSpecialToggle: (name: string, enabled: boolean) => void
+  // Armor powder boost sliders — element-specific damage % from armor specials (keyed by element)
+  armorPowderBoosts: Record<string, number>
+  setArmorPowderBoost: (element: string, value: number) => void
+
   renameCraftedInSlot: (slot: EquipmentSlot, newName: string) => void
   resetBuild: () => void
 }
@@ -229,6 +237,8 @@ export const useBuildStore = create<BuildState>()(
   eldritchCallEnabled: false,
   atreeToggles: {},
   atreeSliders: {},
+  powderSpecialToggles: {},
+  armorPowderBoosts: {},
 
   setLevel: (level) => set({ level: Math.max(1, Math.min(106, level)) }),
 
@@ -368,6 +378,14 @@ export const useBuildStore = create<BuildState>()(
     atreeSliders: { ...state.atreeSliders, [sliderName]: value },
   })),
 
+  setPowderSpecialToggle: (name, enabled) => set((state) => ({
+    powderSpecialToggles: { ...state.powderSpecialToggles, [name]: enabled },
+  })),
+
+  setArmorPowderBoost: (element, value) => set((state) => ({
+    armorPowderBoosts: { ...state.armorPowderBoosts, [element]: value },
+  })),
+
   renameCraftedInSlot: (slot, newName) => set((state) => {
     const item = state.equipment[slot]
     if (!item || !item.isCrafted) return state
@@ -402,6 +420,8 @@ export const useBuildStore = create<BuildState>()(
     activeAbilityNodes: [],
     atreeToggles: {},
     atreeSliders: {},
+    powderSpecialToggles: {},
+    armorPowderBoosts: {},
   }),
   }),
   {
@@ -433,6 +453,8 @@ export const useBuildStore = create<BuildState>()(
       eldritchCallEnabled: state.eldritchCallEnabled,
       atreeToggles: state.atreeToggles,
       atreeSliders: state.atreeSliders,
+      powderSpecialToggles: state.powderSpecialToggles,
+      armorPowderBoosts: state.armorPowderBoosts,
     }),
   }
 ))

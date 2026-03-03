@@ -214,9 +214,9 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
             onClick={isRenaming ? undefined : handleSlotClick}
             glowColor={borderColor}
           >
-            <div className="flex items-start gap-2">
-              <div className="flex-1 min-w-0 flex items-start gap-2">
-                <ItemIcon item={item} className="w-6 h-6 shrink-0 mt-0.5 rounded-sm" alt="" />
+            <div className="flex items-center gap-2">
+              <div className="flex-1 min-w-0 flex items-center gap-2">
+                <ItemIcon item={item} className="w-6 h-6 shrink-0 rounded-sm" alt="" />
                 <div className="min-w-0 flex-1">
                   <div className="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">
                     {label}

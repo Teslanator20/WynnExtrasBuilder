@@ -106,7 +106,7 @@ export function BuilderPage() {
   ]
 
   return (
-    <div className="relative overflow-hidden max-w-[1400px] mx-auto px-4 py-6">
+    <div className="relative overflow-hidden max-w-[1400px] mx-auto px-3 sm:px-4 py-4 sm:py-6">
       <GlowOrb x="75%" y="-5%" size={700} color="rgba(124,92,255,0.08)" />
       <GlowOrb x="-8%" y="55%" size={600} color="rgba(92,174,255,0.06)" />
       {/* Header Bar — single flex-wrap row */}
@@ -192,8 +192,8 @@ export function BuilderPage() {
         </GlassCard>
       </motion.div>
 
-      {/* Main two-column layout — everything flows within each column */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+      {/* Main two-column layout — stacks on mobile, 7/5 split from md (768px) */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5">
 
         {/* Left Column: Equipment → Cost → Sets → Stats */}
         <motion.div
@@ -211,9 +211,9 @@ export function BuilderPage() {
             </div>
             <EquipmentGrid />
           </GlassCard>
-          <CostAndRequirements />
           <ItemSetBonuses />
           <StatDisplay />
+          <CostAndRequirements />
         </motion.div>
 
         {/* Right Column: Skills → Damage → Tabs */}

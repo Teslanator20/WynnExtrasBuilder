@@ -8,8 +8,9 @@ import { calculatePoolScore, calculateAspectScore, getTierInfo } from '../../cal
 import { useDataStore } from '../../store/dataStore'
 import { sanitizeGameHtml } from '../../utils/sanitize'
 import { getAspectIconPath } from '../../utils/aspectIcons'
-import { DarkSelect } from '../ui/DarkSelect'
+import { ClassIcon } from '../ui/ClassIcon'
 import type { RaidType, RaidAspect, PlayerAspect } from '../../api/wynnExtrasApi'
+import type { ClassType } from '../../data/items'
 
 function sanitizeAspectHtml(html: string): string {
   const styled = html
@@ -74,13 +75,7 @@ const RARITY_COLORS: Record<string, string> = {
 
 type AspectFilter = 'all' | 'nonMaxed' | 'maxed'
 
-const CLASS_OPTIONS = [
-  { value: 'warrior',  label: 'Warrior'  },
-  { value: 'archer',   label: 'Archer'   },
-  { value: 'mage',     label: 'Mage'     },
-  { value: 'assassin', label: 'Assassin' },
-  { value: 'shaman',   label: 'Shaman'   },
-]
+const CLASS_TYPES: ClassType[] = ['warrior', 'archer', 'mage', 'assassin', 'shaman']
 
 interface Props {
   playerAspects: PlayerAspect[] | null
@@ -166,13 +161,23 @@ export function RaidPoolView({ playerAspects }: Props) {
             </button>
           ))}
         </div>
-        <DarkSelect
-          value={classFilter}
-          onChange={setClassFilter}
-          options={CLASS_OPTIONS}
-          placeholder="All classes"
-          className="w-36"
-        />
+        <div className="flex items-center gap-1">
+          {CLASS_TYPES.map(cls => (
+            <button
+              key={cls}
+              type="button"
+              onClick={() => setClassFilter(classFilter === cls ? '' : cls)}
+              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer border ${
+                classFilter === cls
+                  ? 'bg-glow-purple/20 border-glow-purple/50'
+                  : 'bg-white/[0.04] border-white/[0.08] hover:bg-white/[0.08] opacity-60 hover:opacity-100'
+              }`}
+              title={cls.charAt(0).toUpperCase() + cls.slice(1)}
+            >
+              <ClassIcon classType={cls} size={18} />
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Active raid label + pool score row */}

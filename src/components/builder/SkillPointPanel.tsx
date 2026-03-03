@@ -1,11 +1,12 @@
-import { useMemo, useCallback, useEffect } from 'react'
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { useBuildStore, getTotalSkillReqs } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { getTotalAssignedPoints, getMaxSkillPoints, mergeEquipmentStats, getTomeSkillBonuses } from '../../calc/stats'
-import { optimizeSkillPoints } from '../../calc/skillpoints'
+import { optimizeSkillPoints, computeEquipOrder } from '../../calc/skillpoints'
 import { PillButton } from '../ui/PillButton'
 import { ELEMENT_COLORS } from '../../theme/elements'
-import type { SkillPoints } from '../../data/items'
+import type { Item, SkillPoints } from '../../data/items'
+import type { EquipmentSlot } from '../../store/buildStore'
 
 interface SkillConfig {
   key: keyof SkillPoints
@@ -69,6 +70,8 @@ export function SkillPointPanel() {
     () => optimizeSkillPoints(equipment, maxSP, totalTomeSP),
     [equipment, maxSP, totalTomeSP]
   )
+  const idealTotal = Object.values(idealSP).reduce((a, b) => a + b, 0)
+  const overflowSP = idealTotal - maxSP
 
   // Direct validity check: for each skill, the max gap across all items where
   // (effectiveSP - item's own bonus on that skill) < item's requirement.
@@ -103,13 +106,38 @@ export function SkillPointPanel() {
     setSkillPoints(result)
   }, [equipment, maxSP, totalTomeSP]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleSliderClick = useCallback((skill: keyof SkillPoints, e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const pct = x / rect.width
-    const newVal = Math.round(pct * 100)
-    setSkillPoint(skill, Math.max(0, Math.min(100, newVal)))
-  }, [setSkillPoint])
+  const draggingRef = useRef<{ skill: keyof SkillPoints; el: HTMLDivElement } | null>(null)
+
+  const calcSliderValue = useCallback((el: HTMLDivElement, clientX: number) => {
+    const rect = el.getBoundingClientRect()
+    const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
+    return Math.round(pct * 100)
+  }, [])
+
+  const handleSliderDown = useCallback((skill: keyof SkillPoints, e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const el = e.currentTarget
+    draggingRef.current = { skill, el }
+    setSkillPoint(skill, calcSliderValue(el, e.clientX))
+  }, [setSkillPoint, calcSliderValue])
+
+  useEffect(() => {
+    function onMove(e: MouseEvent) {
+      const d = draggingRef.current
+      if (!d) return
+      e.preventDefault()
+      setSkillPoint(d.skill, calcSliderValue(d.el, e.clientX))
+    }
+    function onUp() {
+      draggingRef.current = null
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    return () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+  }, [setSkillPoint, calcSliderValue])
 
   return (
     <div>
@@ -120,6 +148,14 @@ export function SkillPointPanel() {
           {isOverBudget && <span className="ml-1 text-[10px]">!</span>}
         </span>
       </div>
+
+      {overflowSP > 0 && (
+        <div className={`text-[10px] mb-2 px-2 py-1.5 rounded ${overflowSP <= 4 ? 'bg-yellow-500/10 text-yellow-400' : 'bg-red-500/10 text-red-400'}`}>
+          {overflowSP <= 4
+            ? `Needs Guild Tome (+${overflowSP} SP over budget)`
+            : `Build requires ${idealTotal} SP — ${overflowSP} over the ${maxSP} limit`}
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         {SKILLS.map((skill) => {
@@ -196,13 +232,13 @@ export function SkillPointPanel() {
                 </div>
               </div>
 
-              {/* Clickable slider bar with req threshold marker */}
+              {/* Draggable slider bar with req threshold marker */}
               <div
-                className="w-full h-2 bg-surface rounded-full cursor-pointer relative"
-                onClick={(e) => handleSliderClick(skill.key, e)}
+                className="w-full h-2 bg-surface rounded-full cursor-pointer relative select-none"
+                onMouseDown={(e) => handleSliderDown(skill.key, e)}
               >
                 <div
-                  className="h-full rounded-full transition-[width,background-color] duration-150"
+                  className="h-full rounded-full transition-colors duration-150"
                   style={{
                     width: `${(value / 100) * 100}%`,
                     backgroundColor: barColor,
@@ -254,6 +290,58 @@ export function SkillPointPanel() {
           Reset
         </PillButton>
       </div>
+
+      {/* Equip order suggestion */}
+      <EquipOrderDisplay equipment={equipment} skillPoints={skillPoints} guildTomeSP={totalTomeSP} />
+    </div>
+  )
+}
+
+const SLOT_LABELS: Record<EquipmentSlot, string> = {
+  helmet: 'Helmet', chestplate: 'Chest', leggings: 'Legs', boots: 'Boots',
+  weapon: 'Weapon', ring1: 'Ring 1', ring2: 'Ring 2', bracelet: 'Bracelet', necklace: 'Necklace',
+}
+
+function EquipOrderDisplay({ equipment, skillPoints, guildTomeSP }: {
+  equipment: Record<EquipmentSlot, Item | null>
+  skillPoints: SkillPoints
+  guildTomeSP: SkillPoints
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const order = useMemo(
+    () => computeEquipOrder(equipment, skillPoints, guildTomeSP),
+    [equipment, skillPoints, guildTomeSP]
+  )
+
+  if (order.length < 2) return null
+
+  return (
+    <div className="mt-3 pt-3 border-t border-white/[0.06]">
+      <button
+        type="button"
+        onClick={() => setExpanded(!expanded)}
+        className="text-[10px] uppercase tracking-wider text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
+      >
+        <svg
+          width="10" height="10" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+          className="transition-transform" style={{ transform: expanded ? 'rotate(90deg)' : 'rotate(0deg)' }}
+        >
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+        Equip Order
+      </button>
+      {expanded && (
+        <div className="mt-1.5 flex flex-col gap-0.5">
+          {order.map(({ slot, item }, i) => (
+            <div key={slot} className="flex items-center gap-1.5 text-[10px]">
+              <span className="text-text-dim font-mono w-3 text-right">{i + 1}.</span>
+              <span className="text-text-secondary truncate">{item.name}</span>
+              <span className="text-text-dim ml-auto shrink-0">{SLOT_LABELS[slot]}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

@@ -71,7 +71,7 @@ export function CostAndRequirements() {
               onChange={e => setSpeedMode(e.target.checked)}
               className="w-3 h-3 accent-purple-500 cursor-pointer"
             />
-            <span className="text-[10px] text-text-muted">Speed?</span>
+            <span className="text-[10px] text-text-muted">Profession Speed</span>
           </label>
         )}
       </div>

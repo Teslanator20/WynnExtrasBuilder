@@ -45,6 +45,13 @@ export function useLoadData() {
         setAtreeData(rawAtree)
 
         const sets = parseSetsData(rawSets)
+        // Assign set membership to items (items.json doesn't have set fields)
+        for (const itemSet of sets) {
+          for (const itemName of itemSet.items) {
+            const item = items.find(i => i.name === itemName)
+            if (item) item.set = itemSet.name
+          }
+        }
         setSets(sets)
 
         const recipes = parseRecipesData(rawRecipes)
