@@ -1,8 +1,10 @@
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { useBuildStore, type EquipmentSlot } from "../../store/buildStore"
 import type { PowderAssignment } from "../../store/buildStore"
 import type { Element } from "../../data/items"
 import { ELEMENT_COLORS } from "../../theme/elements"
+import { useDataSource } from "../../store/DataSourceContext"
+import { getGameConstants } from "../../data/powders"
 
 const ELEMENTS: { element: Element; label: string; color: string }[] = [
   { element: "earth", label: "E", color: ELEMENT_COLORS.earth },
@@ -12,19 +14,22 @@ const ELEMENTS: { element: Element; label: string; color: string }[] = [
   { element: "air", label: "A", color: ELEMENT_COLORS.air },
 ]
 
-const TIER_LABELS = ["I", "II", "III", "IV", "V", "VI"]
+const ALL_TIER_LABELS = ["I", "II", "III", "IV", "V", "VI", "VII"]
 
 interface PowderSelectorProps {
   slot: EquipmentSlot
 }
 
 export function PowderSelector({ slot }: PowderSelectorProps) {
+  const source = useDataSource()
+  const maxTiers = getGameConstants(source).powderTiers
+  const tierLabels = useMemo(() => ALL_TIER_LABELS.slice(0, maxTiers), [maxTiers])
   const item = useBuildStore((s) => s.equipment[slot])
   const powders = useBuildStore((s) => s.powders[slot])
   const addPowder = useBuildStore((s) => s.addPowder)
   const removePowder = useBuildStore((s) => s.removePowder)
 
-  const [selectedTier, setSelectedTier] = useState<number>(6)
+  const [selectedTier, setSelectedTier] = useState<number>(maxTiers)
 
   if (!item || item.powderSlots <= 0) return null
 
@@ -92,7 +97,7 @@ export function PowderSelector({ slot }: PowderSelectorProps) {
       {filledCount < maxSlots && (
         <>
           <div className="flex gap-0.5 mb-1.5">
-            {TIER_LABELS.map((label, idx) => {
+            {tierLabels.map((label, idx) => {
               const tier = idx + 1
               return (
                 <button

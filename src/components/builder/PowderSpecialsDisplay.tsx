@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
-import { mergeEquipmentStats, getTomeSkillBonuses, applyRadianceBoost } from '../../calc/stats'
+import { mergeEquipmentStats, getTomeSkillBonuses, getTomeIdentifications, applyRadianceBoost } from '../../calc/stats'
 import { applyAtreeEffects } from '../../calc/atreeEffects'
 import { useDataStore } from '../../store/dataStore'
+import type { DataSource } from '../../store/dataStore'
+import { useDataSource } from '../../store/DataSourceContext'
 import type { Element } from '../../data/items'
 import type { AbilityNode } from '../../data/atree'
 import { getPowderSpecialPowerIndex, getPowderSpecialForElement } from '../../data/powders'
@@ -17,7 +19,7 @@ interface ActiveSpecial {
   isWeapon: boolean
 }
 
-function getActiveSpecials(powders: Record<EquipmentSlot, PowderAssignment[]>): ActiveSpecial[] {
+function getActiveSpecials(powders: Record<EquipmentSlot, PowderAssignment[]>, source?: DataSource): ActiveSpecial[] {
   const actives: ActiveSpecial[] = []
   for (const slot of EQUIPMENT_SLOTS) {
     const slotPowders = powders[slot]
@@ -29,7 +31,7 @@ function getActiveSpecials(powders: Record<EquipmentSlot, PowderAssignment[]>): 
     for (const [element, ps] of Object.entries(byElement) as [Element, PowderAssignment[]][]) {
       if (ps.length < 2) continue
       const sorted = ps.map(p => p.tier).sort((a, b) => b - a)
-      const powerIdx = getPowderSpecialPowerIndex(sorted[0], sorted[1])
+      const powerIdx = getPowderSpecialPowerIndex(sorted[0], sorted[1], source)
       if (powerIdx < 0) continue
       actives.push({ element, slot, powerIndex: powerIdx, isWeapon: slot === 'weapon' })
     }
@@ -38,6 +40,7 @@ function getActiveSpecials(powders: Record<EquipmentSlot, PowderAssignment[]>): 
 }
 
 export function PowderSpecialsDisplay() {
+  const source = useDataSource()
   const equipment = useBuildStore((s) => s.equipment)
   const powders = useBuildStore((s) => s.powders)
   const level = useBuildStore((s) => s.level)
@@ -58,11 +61,12 @@ export function PowderSpecialsDisplay() {
   const weaponType = weapon?.type
 
   const baseStats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level, undefined, weaponType, undefined, sets),
-    [equipment, powders, level, weaponType, sets]
+    () => mergeEquipmentStats(equipment, powders, level, undefined, weaponType, undefined, sets, undefined, undefined, undefined, source),
+    [equipment, powders, level, weaponType, sets, source]
   )
 
   const tomeBonusSP = useMemo(() => getTomeSkillBonuses(tomes, allTomes), [tomes, allTomes])
+  const tomeIds = useMemo(() => getTomeIdentifications(tomes, allTomes), [tomes, allTomes])
   const effectiveSP = useMemo(() => ({
     strength: skillPoints.strength + baseStats.skillBonuses.strength + guildTomeSP.strength + tomeBonusSP.strength,
     dexterity: skillPoints.dexterity + baseStats.skillBonuses.dexterity + guildTomeSP.dexterity + tomeBonusSP.dexterity,
@@ -77,20 +81,24 @@ export function PowderSpecialsDisplay() {
     const nodeById = new Map(nodes.map((n: AbilityNode) => [n.id, n]))
     const activeNodes = activeAbilityNodeIds.map(id => nodeById.get(id)).filter(Boolean) as AbilityNode[]
     const preScaleStats: Record<string, number> = { ...baseStats.identifications }
+    // Tome IDs go before Radiance (matching SpellDisplay pipeline order)
+    for (const [k, v] of Object.entries(tomeIds)) {
+      preScaleStats[k] = (preScaleStats[k] ?? 0) + v
+    }
     applyRadianceBoost(preScaleStats, radianceEnabled, divineHonorEnabled)
     return applyAtreeEffects(classType, activeNodes, preScaleStats, atreeToggles, atreeSliders)
-  }, [classType, activeAbilityNodeIds, atreeData, baseStats.identifications, atreeToggles, atreeSliders, radianceEnabled, divineHonorEnabled])
+  }, [classType, activeAbilityNodeIds, atreeData, baseStats.identifications, tomeIds, atreeToggles, atreeSliders, radianceEnabled, divineHonorEnabled])
 
   const mergedIdentifications = useMemo(() => {
-    const stats = mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, atreeResults.defMult, sets, radianceEnabled, divineHonorEnabled)
+    const stats = mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, atreeResults.defMult, sets, radianceEnabled, divineHonorEnabled, tomeIds, source)
     const merged = { ...stats.identifications }
     for (const [key, val] of Object.entries(atreeResults.extraIdentifications || {})) {
       merged[key] = (merged[key] || 0) + val
     }
     return merged
-  }, [equipment, powders, level, effectiveSP, weaponType, atreeResults, sets, radianceEnabled, divineHonorEnabled])
+  }, [equipment, powders, level, effectiveSP, weaponType, atreeResults, sets, radianceEnabled, divineHonorEnabled, tomeIds])
 
-  const activeSpecials = useMemo(() => getActiveSpecials(powders), [powders])
+  const activeSpecials = useMemo(() => getActiveSpecials(powders, source), [powders, source])
 
   const weaponSpecialDamages = useMemo(() => {
     if (!weapon) return new Map<number, ReturnType<typeof calculatePowderSpecialDamage>>()
@@ -101,12 +109,12 @@ export function PowderSpecialsDisplay() {
       if (!s.isWeapon) continue
       const dmg = calculatePowderSpecialDamage(
         weapon, effectiveSP, mergedIdentifications, powders.weapon,
-        s.element, s.powerIndex, atreeResults.damMult, ingredPowders,
+        s.element, s.powerIndex, atreeResults.damMult, ingredPowders, source,
       )
       if (dmg) results.set(i, dmg)
     }
     return results
-  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, activeSpecials, atreeResults.damMult])
+  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, activeSpecials, atreeResults.damMult, source])
 
   if (activeSpecials.length === 0) {
     return (
@@ -120,7 +128,7 @@ export function PowderSpecialsDisplay() {
     <div className="flex flex-col gap-2 mt-3 pt-3 border-t border-white/[0.08]">
       <div className="text-xs text-text-muted uppercase tracking-wider">Powder Specials</div>
       {activeSpecials.map((s, i) => {
-        const specialData = getPowderSpecialForElement(s.element)
+        const specialData = getPowderSpecialForElement(s.element, source)
         if (!specialData) return null
         const color = ELEMENT_COLORS[s.element]
         const name = s.isWeapon ? specialData.weaponName : specialData.armorName

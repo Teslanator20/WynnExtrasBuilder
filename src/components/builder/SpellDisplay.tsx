@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useBuildStore } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
+import { useDataSource } from '../../store/DataSourceContext'
 import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
 import {
   calculateMeleeDamage,
@@ -11,7 +12,7 @@ import {
 } from '../../calc/damage'
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import type { DamageResult, SpellDamageResult } from '../../calc/damage'
-import { POWDER_SPECIAL_DATA, getPowderSpecialPowerIndex } from '../../data/powders'
+import { getPowderSpecialDataForSource, getPowderSpecialPowerIndex } from '../../data/powders'
 import { GlassCard } from '../ui/GlassCard'
 import { ELEMENT_COLORS } from '../../theme/elements'
 import { getAttackSpeedDisplay } from '../../data/items'
@@ -121,40 +122,24 @@ function ExpandedDamageDetail({
       </div>
 
       {/* Crit */}
-      <div>
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-text-muted">Crit Average</span>
-          <span className="text-xs font-mono text-yellow-400">
-            {((critTotalMin + critTotalMax) / 2).toFixed(2)}
-          </span>
-        </div>
-        <div className="ml-2 mt-1 space-y-0.5">
-          {ELEMENTS.map((elem) => {
-            const dmg = damages[elem.key as keyof ElementDamages]
-            if (!dmg || (dmg.min === 0 && dmg.max === 0)) return null
-            return (
-              <div key={elem.key} className="flex items-center gap-2">
-                <span
-                  className="w-1.5 h-1.5 rounded-full shrink-0"
-                  style={{ backgroundColor: elem.color }}
-                />
-                <span className="text-[11px] shrink-0" style={{ color: elem.color }}>
-                  {elem.label}
-                </span>
-                <span className="text-[11px] font-mono text-text-secondary ml-auto">
-                  {/* Crit per-element: scale each element proportionally */}
-                  {formatDamageRange(dmg.min, dmg.max)}
-                </span>
-              </div>
-            )
-          })}
-        </div>
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-text-muted">Crit Average</span>
+        <span className="text-xs font-mono text-yellow-400">
+          {((critTotalMin + critTotalMax) / 2).toFixed(2)}
+        </span>
+      </div>
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-text-muted">Crit Range</span>
+        <span className="text-xs font-mono text-yellow-400">
+          {formatDamageRange(critTotalMin, critTotalMax)}
+        </span>
       </div>
     </div>
   )
 }
 
 export function SpellDisplay() {
+  const source = useDataSource()
   const classType = useBuildStore((s) => s.classType)
   const equipment = useBuildStore((s) => s.equipment)
   const skillPoints = useBuildStore((s) => s.skillPoints)
@@ -190,8 +175,8 @@ export function SpellDisplay() {
   const weaponType = weapon?.type
 
   const baseStats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level, undefined, weaponType, undefined, sets),
-    [equipment, powders, level, weaponType, sets]
+    () => mergeEquipmentStats(equipment, powders, level, undefined, weaponType, undefined, sets, undefined, undefined, undefined, source),
+    [equipment, powders, level, weaponType, sets, source]
   )
 
   const guildTomeSP = useBuildStore((s) => s.guildTomeSkillPoints)
@@ -306,7 +291,7 @@ export function SpellDisplay() {
       if (!enabled) continue
       const elemIdx = WEAPON_NAME_TO_ELEM_IDX[name]
       if (elemIdx === undefined) continue
-      const special = POWDER_SPECIAL_DATA[elemIdx]
+      const special = getPowderSpecialDataForSource(source)[elemIdx]
       if (!special) continue
       const boostEffect = special.weaponEffects.find(e => e.label === 'Damage Boost')
       if (!boostEffect) continue
@@ -314,12 +299,12 @@ export function SpellDisplay() {
       const elem = ELEM_ORDER_PS[elemIdx]
       const elemPowders = weaponPowders.filter(p => p.element === elem).map(p => p.tier).sort((a, b) => b - a)
       if (elemPowders.length < 2) continue
-      const powerIdx = getPowderSpecialPowerIndex(elemPowders[0], elemPowders[1])
+      const powerIdx = getPowderSpecialPowerIndex(elemPowders[0], elemPowders[1], source)
       if (powerIdx < 0) continue
       m[name] = (m[name] ?? 0) + boostEffect.values[powerIdx]
     }
     return m
-  }, [atreeDamMult, emboldCryEnabled, vengefulSpiritEnabled, fortitudeEnabled, eldritchCallEnabled, powderSpecialToggles, powders.weapon])
+  }, [atreeDamMult, emboldCryEnabled, vengefulSpiritEnabled, fortitudeEnabled, eldritchCallEnabled, powderSpecialToggles, powders.weapon, source])
 
   // Party defense buffs — WB keys: Potion (MAX for WarScream), Strength (additive for EmboldCry)
   const defMult = useMemo(() => {
@@ -330,7 +315,7 @@ export function SpellDisplay() {
   }, [atreeDefMult, warScreamEnabled, emboldCryEnabled])
 
   const stats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, defMult, sets, radianceEnabled, divineHonorEnabled, tomeIds),
+    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, defMult, sets, radianceEnabled, divineHonorEnabled, tomeIds, source),
     [equipment, powders, level, effectiveSP, weaponType, defMult, sets, radianceEnabled, divineHonorEnabled, tomeIds]
   )
 
@@ -366,8 +351,8 @@ export function SpellDisplay() {
 
   const meleeDamage: DamageResult | null = useMemo(() => {
     if (!weapon) return null
-    return calculateMeleeDamage(weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, ingredientPowders, meleeSpell ?? undefined)
-  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, ingredientPowders, meleeSpell])
+    return calculateMeleeDamage(weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, ingredientPowders, meleeSpell ?? undefined, source)
+  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, ingredientPowders, meleeSpell, source])
 
   const spells = useMemo(
     () => (atreeSpells.length > 0 ? atreeSpells : (CLASS_SPELLS[classType] || [])),
@@ -376,9 +361,9 @@ export function SpellDisplay() {
   const spellDamages: (SpellDamageResult | null)[] = useMemo(() => {
     if (!weapon) return spells.map(() => null)
     return spells.map((spell) =>
-      calculateSpellDamage(spell, weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, stats.health, healMult, ingredientPowders)
+      calculateSpellDamage(spell, weapon, effectiveSP, mergedIdentifications, powders.weapon, damMult, stats.health, healMult, ingredientPowders, source)
     )
-  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, spells, damMult, stats.health, healMult, ingredientPowders])
+  }, [weapon, effectiveSP, mergedIdentifications, powders.weapon, spells, damMult, stats.health, healMult, ingredientPowders, source])
 
   const spellCosts = useMemo(() => {
     return spells.map((spell) =>

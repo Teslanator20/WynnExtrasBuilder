@@ -101,7 +101,7 @@ interface BuildState {
   setCraftedSource: (slot: EquipmentSlot, data: CraftedSourceData | null) => void
 
   // Actions
-  setLevel: (level: number) => void
+  setLevel: (level: number, maxLevel?: number) => void
   setClass: (classType: ClassType) => void
   setEquipment: (slot: EquipmentSlot, item: Item | null) => void
   clearEquipment: (slot: EquipmentSlot) => void
@@ -240,7 +240,7 @@ export const useBuildStore = create<BuildState>()(
   powderSpecialToggles: {},
   armorPowderBoosts: {},
 
-  setLevel: (level) => set({ level: Math.max(1, Math.min(106, level)) }),
+  setLevel: (level, maxLevel = 106) => set({ level: Math.max(1, Math.min(maxLevel, level)) }),
 
   setClass: (classType) => set({ classType, aspects: Array(5).fill(null), aspectTiers: Array(5).fill(0), activeAbilityNodes: [], atreeToggles: {}, atreeSliders: {} }),
 
@@ -426,6 +426,8 @@ export const useBuildStore = create<BuildState>()(
   }),
   {
     name: 'wynnextras-build',
+    version: 1,
+    migrate: (s) => s as any,
     // Persist everything except function actions
     partialize: (state) => ({
       level: state.level,

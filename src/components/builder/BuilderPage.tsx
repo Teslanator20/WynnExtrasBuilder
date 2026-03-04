@@ -21,6 +21,7 @@ import { GlassCard } from '../ui/GlassCard'
 import { GlowOrb } from '../landing/GlowOrb'
 import { ClassIcon } from '../ui/ClassIcon'
 import type { ClassType } from '../../data/items'
+import { getGameConstants } from '../../data/powders'
 
 const CLASSES: { type: ClassType; label: string }[] = [
   { type: 'warrior', label: 'Warrior' },
@@ -46,6 +47,7 @@ export function BuilderPage() {
   const setCustomBuildName = useBuildStore((s) => s.setCustomBuildName)
   const activeAbilityNodes = useBuildStore((s) => s.activeAbilityNodes)
   const atreeData = useDataStore((s) => s.atreeData)
+  const maxLevel = getGameConstants(source).maxLevel
 
   // Auto-generated name: "{weapon} - {topArchetype}" (or just weapon / archetype / "Unnamed Build")
   const autoName = useMemo(() => {
@@ -155,15 +157,15 @@ export function BuilderPage() {
                 <input
                   type="number"
                   min={1}
-                  max={106}
+                  max={maxLevel}
                   value={level}
-                  onChange={(e) => setLevel(parseInt(e.target.value) || 1)}
+                  onChange={(e) => setLevel(parseInt(e.target.value) || 1, maxLevel)}
                   className="w-10 bg-transparent text-sm text-text-primary text-center outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
                 <button
                   type="button"
-                  onClick={() => setLevel(Math.min(106, level + 1))}
-                  disabled={level >= 106}
+                  onClick={() => setLevel(Math.min(maxLevel, level + 1))}
+                  disabled={level >= maxLevel}
                   className="px-2 py-1.5 text-text-muted hover:text-text-primary hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm leading-none"
                 >
                   +

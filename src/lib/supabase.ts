@@ -37,6 +37,7 @@ interface SavedBuildRow {
   weapon_name: string | null
   folder_ids: string[] | null
   published_id: string | null
+  data_source: string | null
 }
 
 interface SavedItemRow {
@@ -122,6 +123,7 @@ export async function fetchBuilds(userId: string): Promise<FavoritedBuild[]> {
     weaponName: r.weapon_name ?? undefined,
     folderIds: r.folder_ids ?? [],
     publishedId: r.published_id ?? undefined,
+    dataSource: r.data_source === 'beta' ? 'beta' : undefined,
   }))
 }
 
@@ -141,6 +143,7 @@ export async function upsertBuild(userId: string, build: FavoritedBuild) {
       weapon_name: build.weaponName ?? null,
       folder_ids: build.folderIds ?? [],
       published_id: build.publishedId ?? null,
+      data_source: build.dataSource ?? null,
     },
     { onConflict: 'id' },
   )

@@ -57,6 +57,7 @@ interface DecodedBuild {
   skillPoints: SkillPoints
   aspects: (string | null)[]
   activeAbilityNodes: number[]
+  dataSource?: import('../../store/dataStore').DataSource
 }
 interface BuildDamages {
   stats: MergedStats
@@ -103,7 +104,7 @@ function decodeBuild(
       else if (r.itemIds[i] !== null) { equipment[slot] = getItemById(r.itemIds[i]!) ?? null }
       if (r.powders[i]?.length > 0) powders[slot] = r.powders[i] as PowderAssignment[]
     }
-    return { classType: r.classType, level: r.level, buildName: r.buildName || 'Build', equipment, powders, skillPoints: optimizeSkillPoints(equipment, getMaxSkillPoints(r.level)), aspects: r.aspects ?? [], activeAbilityNodes: r.activeAbilityNodes ?? [] }
+    return { classType: r.classType, level: r.level, buildName: r.buildName || 'Build', equipment, powders, skillPoints: optimizeSkillPoints(equipment, getMaxSkillPoints(r.level)), aspects: r.aspects ?? [], activeAbilityNodes: r.activeAbilityNodes ?? [], dataSource: r.dataSource }
   }
 
   const extracted = extractWynnBuilderHash(hash) ?? hash
@@ -132,7 +133,7 @@ function decodeBuild(
   }
   const weaponItem = equipment[OUR_SLOTS[4]]
   const weaponName = weaponItem ? (weaponItem.displayName ?? weaponItem.name) : undefined
-  return { classType, level: r.level, buildName: weaponName ?? classType, equipment, powders, skillPoints: optimizeSkillPoints(equipment, getMaxSkillPoints(r.level)), aspects: [], activeAbilityNodes }
+  return { classType, level: r.level, buildName: weaponName ?? classType, equipment, powders, skillPoints: optimizeSkillPoints(equipment, getMaxSkillPoints(r.level)), aspects: [], activeAbilityNodes, dataSource: r.dataSource }
 }
 
 type ItemSetArr = Parameters<typeof mergeEquipmentStats>[6]
@@ -540,16 +541,16 @@ export function ComparePage() {
         <div className="flex gap-3 mb-5">
           {buildA && (
             <button onClick={() => {
-              const h = encodeWPBHash({ buildName: buildA.buildName, classType: buildA.classType, level: buildA.level, items: OUR_SLOTS.map(s => buildA.equipment[s]), powders: OUR_SLOTS.map(s => buildA.powders[s] ?? []), skillPoints: buildA.skillPoints, aspects: buildA.aspects })
-              navigate(`/builder/#${h}`)
+              const h = encodeWPBHash({ buildName: buildA.buildName, classType: buildA.classType, level: buildA.level, items: OUR_SLOTS.map(s => buildA.equipment[s]), powders: OUR_SLOTS.map(s => buildA.powders[s] ?? []), skillPoints: buildA.skillPoints, aspects: buildA.aspects, dataSource: buildA.dataSource })
+              navigate(`/${buildA.dataSource === 'beta' ? 'beta' : 'builder'}/#${h}`)
             }} className="px-4 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer">
               Load Build A in Builder
             </button>
           )}
           {buildB && (
             <button onClick={() => {
-              const h = encodeWPBHash({ buildName: buildB.buildName, classType: buildB.classType, level: buildB.level, items: OUR_SLOTS.map(s => buildB.equipment[s]), powders: OUR_SLOTS.map(s => buildB.powders[s] ?? []), skillPoints: buildB.skillPoints, aspects: buildB.aspects })
-              navigate(`/builder/#${h}`)
+              const h = encodeWPBHash({ buildName: buildB.buildName, classType: buildB.classType, level: buildB.level, items: OUR_SLOTS.map(s => buildB.equipment[s]), powders: OUR_SLOTS.map(s => buildB.powders[s] ?? []), skillPoints: buildB.skillPoints, aspects: buildB.aspects, dataSource: buildB.dataSource })
+              navigate(`/${buildB.dataSource === 'beta' ? 'beta' : 'builder'}/#${h}`)
             }} className="px-4 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer">
               Load Build B in Builder
             </button>

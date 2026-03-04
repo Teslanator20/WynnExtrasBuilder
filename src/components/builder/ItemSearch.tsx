@@ -5,6 +5,7 @@ import type { ItemCompareData } from './ItemTooltip'
 import type { EquipmentSlot } from '../../store/buildStore'
 import { useBuildStore, slotToItemType, classToWeaponType } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
+import { useDataSource } from '../../store/DataSourceContext'
 import type { Item, ClassType, SkillPoints } from '../../data/items'
 import { RARITY_COLORS, hexToRgb } from '../../theme/colors'
 import { decodeCraftedId, reconstructCraftedItem } from '../../calc/crafting'
@@ -12,7 +13,7 @@ import { decodeCraftedWBHash } from '../../calc/encoding'
 import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
 import { calculateMeleeDamage, calculateSpellDamage, calculateSpellCost, CLASS_SPELLS, getCraftedIngredientPowderPids } from '../../calc/damage'
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
-import { POWDER_SPECIAL_DATA, getPowderSpecialPowerIndex } from '../../data/powders'
+import { getPowderSpecialDataForSource, getPowderSpecialPowerIndex } from '../../data/powders'
 import type { AbilityNode, AbilityNodeEffect } from '../../data/atree'
 import { ItemIcon } from '../ui/ItemIcon'
 
@@ -39,6 +40,7 @@ const WEAPON_TO_CLASS: Record<string, ClassType> = {
 }
 
 export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
+  const source = useDataSource()
   const [query, setQuery] = useState('')
   const [hoveredItem, setHoveredItem] = useState<Item | null>(null)
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -196,7 +198,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
     }
 
     // Compute atree effects using current equipment's base stats
-    const baseForAtree = mergeEquipmentStats(s.equipment, s.powders, s.level)
+    const baseForAtree = mergeEquipmentStats(s.equipment, s.powders, s.level, undefined, undefined, undefined, undefined, undefined, undefined, undefined, source)
     const preScaleForAtree: Record<string, number> = { ...baseForAtree.identifications }
     for (const [k, v] of Object.entries(tomeIds)) preScaleForAtree[k] = (preScaleForAtree[k] ?? 0) + v
     for (const [k, v] of Object.entries(rawStatBonuses)) preScaleForAtree[k] = (preScaleForAtree[k] ?? 0) + v
@@ -219,12 +221,12 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
       if (!enabled) continue
       const ei = WEAPON_ELEM_IDX[name]
       if (ei === undefined) continue
-      const sp = POWDER_SPECIAL_DATA[ei]
+      const sp = getPowderSpecialDataForSource(source)[ei]
       const boost = sp?.weaponEffects.find(e => e.label === 'Damage Boost')
       if (!boost) continue
       const wp = (s.powders.weapon || []).filter(p => p.element === ELEMS[ei]).map(p => p.tier).sort((a: number, b: number) => b - a)
       if (wp.length < 2) continue
-      const pi = getPowderSpecialPowerIndex(wp[0], wp[1])
+      const pi = getPowderSpecialPowerIndex(wp[0], wp[1], source)
       if (pi >= 0) damMult[name] = (damMult[name] ?? 0) + boost.values[pi]
     }
     const defMult = { ...atreeDefMult }
@@ -238,7 +240,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
     function computeBuildData(equip: Record<EquipmentSlot, Item | null>) {
       const w = equip.weapon
 
-      const baseS = mergeEquipmentStats(equip, s.powders, s.level)
+      const baseS = mergeEquipmentStats(equip, s.powders, s.level, undefined, undefined, undefined, undefined, undefined, undefined, undefined, source)
       const effSP: SkillPoints = {
         strength:     s.skillPoints.strength     + baseS.skillBonuses.strength     + totalTomeSP.strength,
         dexterity:    s.skillPoints.dexterity    + baseS.skillBonuses.dexterity    + totalTomeSP.dexterity,
@@ -265,14 +267,14 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
       const healPct = mergedIds['healingBonus'] || 0
       if (healPct) healMult['item'] = (healMult['item'] ?? 0) + healPct
 
-      const fullStats = mergeEquipmentStats(equip, s.powders, s.level, effSP, w?.type, defMult, ds.sets || [], s.radianceEnabled, s.divineHonorEnabled, tomeIds)
+      const fullStats = mergeEquipmentStats(equip, s.powders, s.level, effSP, w?.type, defMult, ds.sets || [], s.radianceEnabled, s.divineHonorEnabled, tomeIds, source)
 
       if (!w) return { fullStats, meleeDmg: null, spellDmgs: null as null, spellCosts: null as null, mergedIds }
 
       const wpPowders = s.powders.weapon || []
       const ingredPowders = getCraftedIngredientPowderPids(w)
-      const meleeDmg = calculateMeleeDamage(w, effSP, mergedIds, wpPowders, damMult, ingredPowders, meleeSpell ?? undefined)
-      const spellDmgs = spells.map(sp => calculateSpellDamage(sp, w, effSP, mergedIds, wpPowders, damMult, fullStats.health, healMult, ingredPowders))
+      const meleeDmg = calculateMeleeDamage(w, effSP, mergedIds, wpPowders, damMult, ingredPowders, meleeSpell ?? undefined, source)
+      const spellDmgs = spells.map(sp => calculateSpellDamage(sp, w, effSP, mergedIds, wpPowders, damMult, fullStats.health, healMult, ingredPowders, source))
       const spellCosts = spells.map(sp => calculateSpellCost(sp.base_spell, classType, effSP, mergedIds, sp.manaCost || undefined))
       return { fullStats, meleeDmg, spellDmgs, spellCosts, mergedIds }
     }
@@ -301,7 +303,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
     })
 
     return { ehpDelta, manaRegenDelta, manaStealDelta, spells: spellEntries }
-  }, [hoveredItem, slot, classType])
+  }, [hoveredItem, slot, classType, source])
 
   useEffect(() => {
     const timer = setTimeout(() => inputRef.current?.focus(), 50)

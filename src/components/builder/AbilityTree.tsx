@@ -395,7 +395,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
   const connectors = useMemo(() => buildConnectors(nodes, nodeById), [nodes, nodeById])
 
   // Compute highlights based on active state
-  useMemo(() => {
+  useEffect(() => {
     computeHighlights(connectors, nodes, nodeById, activeIds)
   }, [connectors, nodes, nodeById, activeIds])
 

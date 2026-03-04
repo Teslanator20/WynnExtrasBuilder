@@ -349,6 +349,6 @@ export const useFavoritesStore = create<FavoritesState>()(
         }
       },
     }),
-    { name: 'wynnextras-favorites' },
+    { name: 'wynnextras-favorites', version: 1, migrate: (s) => s as any },
   ),
 )

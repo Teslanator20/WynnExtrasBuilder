@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, Fragment } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useBuildStore } from '../../store/buildStore'
@@ -334,10 +334,9 @@ export function CustomPage() {
               <span className="text-[10px] text-text-muted uppercase tracking-wider text-center">Req</span>
               <span className="text-[10px] text-text-muted uppercase tracking-wider text-center">Bonus</span>
               {SKILLS.map(sk => (
-                <>
-                  <span key={sk.key + 'l'} className="text-xs text-text-secondary">{sk.label}</span>
+                <Fragment key={sk.key}>
+                  <span className="text-xs text-text-secondary">{sk.label}</span>
                   <input
-                    key={sk.key + 'r'}
                     type="number" min={0} max={200}
                     value={skillReqs[sk.key]}
                     onChange={e => setSkillReqs(prev => ({ ...prev, [sk.key]: e.target.value }))}
@@ -345,14 +344,13 @@ export function CustomPage() {
                     className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
                   />
                   <input
-                    key={sk.key + 'b'}
                     type="number" min={-200} max={200}
                     value={skillBonuses[sk.key]}
                     onChange={e => setSkillBonuses(prev => ({ ...prev, [sk.key]: e.target.value }))}
                     placeholder="0"
                     className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
                   />
-                </>
+                </Fragment>
               ))}
             </div>
           </GlassCard>

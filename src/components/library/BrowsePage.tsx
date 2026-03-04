@@ -7,6 +7,7 @@ import { fetchPublishedBuilds, incrementBuildSaves, decrementBuildSaves, unpubli
 import { PREDEFINED_TAGS, TAG_COLORS, CLASS_ARCHETYPES, ARCHETYPE_COLORS } from './constants'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
+import { detectHashDataSource } from '../../calc/encoding'
 import type { ClassType } from '../../data/items'
 
 const CLASS_COLORS: Record<ClassType, string> = {
@@ -173,6 +174,7 @@ export function BrowsePage() {
       archetypes: build.archetypes,
       description: build.description,
       weaponName: build.weaponName,
+      dataSource: detectHashDataSource(build.hash),
     }, userId)
     await incrementBuildSaves(build.id)
     // Optimistically update local count
@@ -434,7 +436,7 @@ export function BrowsePage() {
                             </button>
                           ))}
                           <button
-                            onClick={() => navigate(`/builder#${build.hash}`)}
+                            onClick={() => navigate(`/${detectHashDataSource(build.hash) === 'beta' ? 'beta' : 'builder'}#${build.hash}`)}
                             className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/25 transition-all cursor-pointer"
                           >
                             Open

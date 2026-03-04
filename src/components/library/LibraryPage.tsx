@@ -9,7 +9,7 @@ import { ClassIcon } from '../ui/ClassIcon'
 import { RARITY_COLORS } from '../../theme/colors'
 import type { ClassType } from '../../data/items'
 import type { AbilityTree } from '../../data/atree'
-import { decodeWynnBuilderHash, extractWynnBuilderHash, decodeWPBHash, decodeWBAtreeBits, decodeCraftedWBHash } from '../../calc/encoding'
+import { decodeWynnBuilderHash, extractWynnBuilderHash, decodeWPBHash, decodeWBAtreeBits, decodeCraftedWBHash, detectHashDataSource } from '../../calc/encoding'
 import { calculateCraft } from '../../calc/crafting'
 import type { CraftingSlot } from '../../calc/crafting'
 import { Modal } from '../ui/Modal'
@@ -499,7 +499,7 @@ export function LibraryPage() {
               if (!existingIds.includes(newFolderId))
                 updateBuildMeta(existing.id, { folderIds: [...existingIds, newFolderId] }, userId)
             } else {
-              addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level, tags: b.tags, archetypes: b.archetypes, description: b.description, weaponName: b.weaponName, folderIds: [newFolderId] }, userId)
+              addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level, tags: b.tags, archetypes: b.archetypes, description: b.description, weaponName: b.weaponName, folderIds: [newFolderId], dataSource: detectHashDataSource(b.hash) }, userId)
             }
           }
           setImportBuildStatus('success')
@@ -569,7 +569,7 @@ export function LibraryPage() {
     if (wpbHash.startsWith('WPB1:')) {
       const r = decodeWPBHash(wpbHash)
       if (r) {
-        addBuild({ hash: wpbHash, name: r.buildName, classType: r.classType, level: r.level }, userId)
+        addBuild({ hash: wpbHash, name: r.buildName, classType: r.classType, level: r.level, dataSource: r.dataSource }, userId)
         setImportBuildStatus('success')
         setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
         return
@@ -595,7 +595,7 @@ export function LibraryPage() {
           if (detected) detectedClass = detected
         }
         if (!buildName) buildName = detectedClass.charAt(0).toUpperCase() + detectedClass.slice(1)
-        addBuild({ hash, name: buildName, classType: detectedClass, level: r.level }, userId)
+        addBuild({ hash, name: buildName, classType: detectedClass, level: r.level, dataSource: r.dataSource }, userId)
         setImportBuildStatus('success')
         setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
         return
@@ -618,6 +618,7 @@ export function LibraryPage() {
         archetypes: b.archetypes,
         description: b.description,
         weaponName: b.weaponName,
+        dataSource: b.dataSource,
       })),
     })
     try { await navigator.clipboard.writeText(payload) } catch {
@@ -656,7 +657,7 @@ export function LibraryPage() {
       setBulkImportResult({ buildsAdded: 0, recipesAdded: 0, errors: ['Game data is still loading — please wait a moment and try again.'] })
       return
     }
-    const urlRegex = /https?:\/\/wynnbuilder\.github\.io\/(?:(builder|crafter)\/)?#([A-Za-z0-9+-]+)/g
+    const urlRegex = /https?:\/\/wynnbuilder(?:-beta)?\.github\.io\/(?:(builder|crafter)\/)?#([A-Za-z0-9+-]+)/g
     let match: RegExpExecArray | null
     while ((match = urlRegex.exec(bulkImportText)) !== null) {
       const mode = match[1]
@@ -710,7 +711,7 @@ export function LibraryPage() {
           }
           const className = detectedClass.charAt(0).toUpperCase() + detectedClass.slice(1)
           const name = archetypes.length > 0 ? `${className} - ${archetypes[0]}` : className
-          addBuild({ hash, name, classType: detectedClass, level: r.level, archetypes }, userId)
+          addBuild({ hash, name, classType: detectedClass, level: r.level, archetypes, dataSource: r.dataSource }, userId)
           result.buildsAdded++
         } catch {
           result.errors.push(`Failed to import builder URL`)
@@ -867,7 +868,7 @@ export function LibraryPage() {
       let imported = 0
       for (const b of data.builds) {
         if (b.hash && b.name && b.classType) {
-          addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 106, folderIds: b.folderIds }, userId)
+          addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 106, folderIds: b.folderIds, dataSource: b.dataSource ?? detectHashDataSource(b.hash) }, userId)
           imported++
         }
       }
@@ -958,7 +959,7 @@ export function LibraryPage() {
         let imported = 0
         for (const b of data.builds) {
           if (b.hash && b.name && b.classType) {
-            addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 106, folderIds: b.folderIds }, userId)
+            addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 106, folderIds: b.folderIds, dataSource: b.dataSource ?? detectHashDataSource(b.hash) }, userId)
             imported++
           }
         }
@@ -984,7 +985,7 @@ export function LibraryPage() {
   async function handleShare(hash: string, id: string) {
     const build = builds.find(b => b.id === id)
     const route = build?.dataSource === 'beta' ? 'beta' : 'builder'
-    const url = `${window.location.origin}/${route}#${hash}`
+    const url = `${window.location.origin}/${route}/#${hash}`
     try { await navigator.clipboard.writeText(url) } catch {
       const inp = document.createElement('input')
       inp.value = url; document.body.appendChild(inp); inp.select()

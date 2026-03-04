@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { useDataSource } from '../../store/DataSourceContext'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
+import type { DataSource } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import {
@@ -15,6 +16,7 @@ import type { WPBDecodeResult } from '../../calc/encoding'
 import { reconstructCraftedItem } from '../../calc/crafting'
 import { optimizeSkillPoints } from '../../calc/skillpoints'
 import { getMaxSkillPoints, getTomeSkillBonuses } from '../../calc/stats'
+import { getGameConstants } from '../../data/powders'
 import type { EquipmentSlot } from '../../store/buildStore'
 import { publishBuild } from '../../lib/supabase'
 
@@ -142,8 +144,9 @@ export function BuildShareBar() {
       tomeIds,
       aspectIds,
       atreeBits,
+      dataSource,
     })
-  }, [equipment, powders, skillPoints, level, classType, aspects, aspectTiers, tomes, activeAbilityNodes, craftedSources, allTomes, allAspects, atreeData])
+  }, [equipment, powders, skillPoints, level, classType, aspects, aspectTiers, tomes, activeAbilityNodes, craftedSources, allTomes, allAspects, atreeData, dataSource])
 
   // Auto-sync URL with current build — only fires after initial decode to avoid
   // overwriting the original URL hash before we've had a chance to decode it.
@@ -155,6 +158,15 @@ export function BuildShareBar() {
     window.history.replaceState(null, '', `${routePath}/#${buildHash}`)
   }, [buildHash, isLoaded, hasDecoded, routePath])
 
+  // Redirect to the correct route if the decoded build's source doesn't match
+  function redirectIfNeeded(detectedSource: DataSource | undefined, hash: string) {
+    const targetRoute = detectedSource === 'beta' ? '/beta' : '/builder'
+    const currentPath = location.pathname.replace(/\/$/, '') // normalize trailing slash
+    if (currentPath !== targetRoute) {
+      navigate(`${targetRoute}/#${hash}`, { replace: true })
+    }
+  }
+
   // Initial URL decode — fires exactly once when data is ready.
   // Does NOT depend on urlBuildHash so URL changes from auto-sync can't re-trigger it.
   useEffect(() => {
@@ -164,10 +176,16 @@ export function BuildShareBar() {
     if (hash) {
       if (hash.startsWith('WPB1:')) {
         const r = decodeWPBHash(hash)
-        if (r) applyWPBResult(r)
+        if (r) {
+          redirectIfNeeded(r.dataSource, hash)
+          applyWPBResult(r)
+        }
       } else {
         const r = decodeWynnBuilderHash(hash)
-        if (r) applyWBResult(r)
+        if (r) {
+          redirectIfNeeded(r.dataSource, hash)
+          applyWBResult(r)
+        }
       }
     }
     setHasDecoded(true)
@@ -182,10 +200,17 @@ export function BuildShareBar() {
     if (urlBuildHash === initialHashRef.current) return  // startup hash already decoded
     if (urlBuildHash.startsWith('WPB1:')) {
       const r = decodeWPBHash(urlBuildHash)
-      if (r) { applyWPBResult(r); return }
+      if (r) {
+        redirectIfNeeded(r.dataSource, urlBuildHash)
+        applyWPBResult(r)
+        return
+      }
     }
     const r = decodeWynnBuilderHash(urlBuildHash)
-    if (r) applyWBResult(r)
+    if (r) {
+      redirectIfNeeded(r.dataSource, urlBuildHash)
+      applyWBResult(r)
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, hasDecoded, urlBuildHash])
 
@@ -195,8 +220,9 @@ export function BuildShareBar() {
     // Use null (auto-naming) only when buildName is empty.
     setCustomBuildName(result.buildName || null)
     setClass(result.classType)
-    setLevel(result.level)
+    setLevel(result.level, getGameConstants(result.dataSource).maxLevel)
     if (result.aspects.length > 0) setAspects(result.aspects)
+    if (result.aspectTiers.length > 0) setAspectTiers(result.aspectTiers)
     // Tomes
     if (result.tomes) {
       for (let i = 0; i < TOME_SLOT_KEYS.length; i++) {
@@ -258,7 +284,7 @@ export function BuildShareBar() {
     }
 
     setClass(detectedClass)
-    setLevel(result.level)
+    setLevel(result.level, getGameConstants(result.dataSource).maxLevel)
     for (const slot of OUR_SLOTS) setEquipment(slot, null)
     for (let i = 0; i < 9; i++) {
       const slot = OUR_SLOTS[i]
@@ -348,7 +374,11 @@ export function BuildShareBar() {
     const fragment = input.includes('#') ? input.slice(input.indexOf('#') + 1) : input
     if (fragment.startsWith('WPB1:')) {
       const wpbResult = decodeWPBHash(fragment)
-      if (wpbResult) { applyWPBResult(wpbResult); return true }
+      if (wpbResult) {
+        redirectIfNeeded(wpbResult.dataSource, fragment)
+        applyWPBResult(wpbResult)
+        return true
+      }
     }
     // WynnBuilder crafter URL (wynnbuilder.github.io/crafter/#HASH) or bare CR- hash
     const crafterUrlMatch = input.match(/crafter\/#([A-Za-z0-9+-]+)/)
@@ -372,7 +402,11 @@ export function BuildShareBar() {
     const hash = extractWynnBuilderHash(input)
     if (hash) {
       const result = decodeWynnBuilderHash(hash)
-      if (result) { applyWBResult(result); return true }
+      if (result) {
+        redirectIfNeeded(result.dataSource, hash)
+        applyWBResult(result)
+        return true
+      }
     }
     return false
   }
@@ -397,8 +431,10 @@ export function BuildShareBar() {
       powders: OUR_SLOTS.map(slot => powders[slot]),
       skillPoints,
       aspects,
+      aspectTiers,
       tomes: TOME_SLOT_KEYS.map(slot => tomes[slot]),
       activeAbilityNodes,
+      dataSource: dataSource === 'beta' ? 'beta' : undefined,
     })
     const shareUrl = `${window.location.origin}${routePath}/#${namedHash}`
     try { await navigator.clipboard.writeText(shareUrl) } catch {

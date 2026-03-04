@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 import { useBuildStore } from "../../store/buildStore"
 import { useDataStore } from "../../store/dataStore"
 import { GlassCard } from "../ui/GlassCard"
+import { ClassIcon } from "../ui/ClassIcon"
 import { RARITY_COLORS } from '../../theme/colors'
 import { getAspectIconPath } from '../../utils/aspectIcons'
 import type { ParsedAspect } from '../../data/parser'
@@ -214,7 +215,10 @@ export function AspectPanel() {
     <GlassCard padding="sm">
       <div className="flex items-center justify-between mb-2.5">
         <h3 className="text-xs text-text-muted uppercase tracking-wider">Aspects</h3>
-        <span className="text-[10px] text-text-muted">{classLabel}</span>
+        <div className="flex items-center gap-1">
+          <ClassIcon classType={classType as import('../../data/items').ClassType} size={14} />
+          <span className="text-[10px] text-text-muted">{classLabel}</span>
+        </div>
       </div>
       <div className="flex flex-col gap-1.5">
         {Array.from({ length: ASPECT_SLOTS }, (_, i) => {

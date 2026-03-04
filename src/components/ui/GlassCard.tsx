@@ -3,6 +3,19 @@ import type React from "react";
 import { motion } from "framer-motion";
 import { hexToRgb } from "../../theme/colors";
 
+/** Build a many-stop gradient to prevent 8-bit banding on subtle fades.
+ *  Layers the tint on top of the glass base color so there's no cutoff. */
+function smoothGradient(rgb: string, maxAlpha: number, steps = 24): string {
+  const stops: string[] = []
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    // ease-in: color stays strong, fades toward the end
+    const alpha = maxAlpha * (1 - t * t)
+    stops.push(`rgba(${rgb},${alpha.toFixed(4)}) ${(t * 100).toFixed(1)}%`)
+  }
+  return `${stops.join(',')}`
+}
+
 interface GlassCardProps {
   children: ReactNode;
   className?: string;
@@ -49,7 +62,7 @@ export function GlassCard({
           className={baseClasses}
           style={{
             borderColor: `rgba(${rgb}, 0.22)`,
-            background: `linear-gradient(to right, rgba(${rgb}, 0.14), rgba(${rgb}, 0.04) 70%, rgba(255,255,255,0.02))`,
+            background: `linear-gradient(to right, ${smoothGradient(rgb, 0.13)}), rgba(255,255,255,0.05)`,
             boxShadow: `0 0 12px rgba(${rgb}, 0.08), inset 0 1px 0 rgba(${rgb}, 0.06)`,
             ...style,
           }}

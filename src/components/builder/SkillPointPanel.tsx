@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { useBuildStore, getTotalSkillReqs } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
+import { useDataSource } from '../../store/DataSourceContext'
 import { getTotalAssignedPoints, getMaxSkillPoints, mergeEquipmentStats, getTomeSkillBonuses } from '../../calc/stats'
 import { optimizeSkillPoints, computeEquipOrder } from '../../calc/skillpoints'
 import { PillButton } from '../ui/PillButton'
@@ -24,6 +25,7 @@ const SKILLS: SkillConfig[] = [
 ]
 
 export function SkillPointPanel() {
+  const source = useDataSource()
   const skillPoints = useBuildStore((s) => s.skillPoints)
   const setSkillPoint = useBuildStore((s) => s.setSkillPoint)
   const setSkillPoints = useBuildStore((s) => s.setSkillPoints)
@@ -46,8 +48,8 @@ export function SkillPointPanel() {
 
   // Effective SP = manual + item skill bonuses + guild tomes + weapon/armor tome bonuses
   const stats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level),
-    [equipment, powders, level]
+    () => mergeEquipmentStats(equipment, powders, level, undefined, undefined, undefined, undefined, undefined, undefined, undefined, source),
+    [equipment, powders, level, source]
   )
   const tomeBonusSP = useMemo(() => getTomeSkillBonuses(tomes, allTomes), [tomes, allTomes])
   const totalTomeSP = useMemo<SkillPoints>(() => ({

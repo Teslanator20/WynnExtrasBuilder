@@ -2,8 +2,9 @@ import { useMemo } from 'react'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
+import { useDataSource } from '../../store/DataSourceContext'
 import { getAtreeToggles, getAtreeSliders } from '../../calc/atreeEffects'
-import { getPowderSpecialPowerIndex, getPowderSpecialForElement, POWDER_SPECIAL_DATA } from '../../data/powders'
+import { getPowderSpecialPowerIndex, getPowderSpecialForElement, getPowderSpecialDataForSource } from '../../data/powders'
 import type { Element } from '../../data/items'
 import { ELEMENT_COLORS } from '../../theme/elements'
 import { GlassCard } from '../ui/GlassCard'
@@ -63,7 +64,7 @@ interface ActiveSpecialInfo {
   damageBoost?: number // the "Damage Boost" value at this power level (weapon only)
 }
 
-function getActiveSpecialsForBuffs(powders: Record<EquipmentSlot, PowderAssignment[]>): ActiveSpecialInfo[] {
+function getActiveSpecialsForBuffs(powders: Record<EquipmentSlot, PowderAssignment[]>, source?: import('../../store/dataStore').DataSource): ActiveSpecialInfo[] {
   const actives: ActiveSpecialInfo[] = []
   const seen = new Set<string>() // avoid duplicates per element/type
   for (const slot of EQUIPMENT_SLOTS) {
@@ -76,10 +77,10 @@ function getActiveSpecialsForBuffs(powders: Record<EquipmentSlot, PowderAssignme
     for (const [element, ps] of Object.entries(byElement) as [Element, PowderAssignment[]][]) {
       if (ps.length < 2) continue
       const sorted = ps.map(p => p.tier).sort((a, b) => b - a)
-      const powerIdx = getPowderSpecialPowerIndex(sorted[0], sorted[1])
+      const powerIdx = getPowderSpecialPowerIndex(sorted[0], sorted[1], source)
       if (powerIdx < 0) continue
       const isWeapon = slot === 'weapon'
-      const specialData = getPowderSpecialForElement(element)
+      const specialData = getPowderSpecialForElement(element, source)
       if (!specialData) continue
       const name = isWeapon ? specialData.weaponName : specialData.armorName
       const key = `${name}-${isWeapon}`
@@ -98,6 +99,7 @@ function getActiveSpecialsForBuffs(powders: Record<EquipmentSlot, PowderAssignme
 }
 
 export function BuffsPanel() {
+  const source = useDataSource()
   const radianceEnabled = useBuildStore((s) => s.radianceEnabled)
   const divineHonorEnabled = useBuildStore((s) => s.divineHonorEnabled)
   const warScreamEnabled = useBuildStore((s) => s.warScreamEnabled)
@@ -141,7 +143,7 @@ export function BuffsPanel() {
   const availableSliders = useMemo(() => getAtreeSliders(activeNodes), [activeNodes])
 
   // Detect active powder specials
-  const activeSpecials = useMemo(() => getActiveSpecialsForBuffs(powders), [powders])
+  const activeSpecials = useMemo(() => getActiveSpecialsForBuffs(powders, source), [powders, source])
   const weaponBoostSpecials = useMemo(
     () => activeSpecials.filter(s => s.isWeapon && WEAPON_BOOST_SPECIALS.includes(s.specialName as typeof WEAPON_BOOST_SPECIALS[number])),
     [activeSpecials]
@@ -283,7 +285,7 @@ export function BuffsPanel() {
             {armorSpecials.map(s => {
               const color = ELEMENT_COLORS[s.element]
               const elemIdx = ELEM_ORDER.indexOf(s.element)
-              const cap = POWDER_SPECIAL_DATA[elemIdx].cap
+              const cap = getPowderSpecialDataForSource(source)[elemIdx].cap
               const val = armorPowderBoosts[s.element] ?? 0
               const elemName = s.element.charAt(0).toUpperCase() + s.element.slice(1)
               return (

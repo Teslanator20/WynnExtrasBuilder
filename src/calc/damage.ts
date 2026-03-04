@@ -3,7 +3,8 @@
 
 import type { Item, SkillPoints, AttackSpeed, Element, DamageRange } from '../data/items'
 import type { PowderAssignment } from '../store/buildStore'
-import { POWDER_DATA, getPowderSpecialForElement } from '../data/powders'
+import { getPowderDataForSource, getPowderSpecialForElement } from '../data/powders'
+import type { DataSource } from '../store/dataStore'
 
 // Attack speed multipliers - exact WynnBuilder values from build_utils.js
 const ATTACK_SPEED_MULTIPLIER: Record<AttackSpeed, number> = {
@@ -178,13 +179,15 @@ function applyWeaponPowders(
   damages: [number, number][],
   powders: PowderAssignment[],
   ingredPowders?: number[], // WynnBuilder pid values (0-29) from crafted ingredient slots
+  source?: DataSource,
 ): { damages: [number, number][]; present: boolean[] } {
   // Group powders by element in application order
   const applyOrder: number[] = []
   const applyMap = new Map<number, { conv: number; min: number; max: number }>()
+  const POWDER_TABLE = getPowderDataForSource(source)
 
   for (const powder of powders) {
-    const pData = POWDER_DATA[powder.element]?.[powder.tier - 1]
+    const pData = POWDER_TABLE[powder.element]?.[powder.tier - 1]
     if (!pData) continue
     const elemIdx = ELEMENT_TO_IDX[powder.element] // 0-4
     const conversionRatio = pData.convert / 100
@@ -207,7 +210,7 @@ function applyWeaponPowders(
     for (const p of ingredPowders) {
       const elemIdx = (p / 6) | 0    // integer division: 0=earth,1=thunder,...,4=air
       const tier = (p % 6) + 1       // 1-6
-      const pData = POWDER_DATA[ELEM_KEYS[elemIdx]]?.[tier - 1]
+      const pData = POWDER_TABLE[ELEM_KEYS[elemIdx]]?.[tier - 1]
       if (!pData) continue
 
       const halfMin = Math.floor(pData.minDamage / 2)
@@ -281,6 +284,7 @@ export function calculateMeleeDamage(
   damMult?: Record<string, number>,
   ingredPowders?: number[],
   meleeSpell?: SpellDefinition,
+  source?: DataSource,
 ): DamageResult | null {
   if (!weapon.damage || !weapon.attackSpeed) return null
 
@@ -306,6 +310,7 @@ export function calculateMeleeDamage(
       undefined,
       undefined,
       ingredPowders,
+      source,
     )
     if (meleeResult && meleeResult.type === 'damage') {
       const normAvg = (meleeResult.totalMin + meleeResult.totalMax) / 2
@@ -344,7 +349,7 @@ export function calculateMeleeDamage(
   ]
 
   // Apply weapon powders with neutral conversion (+ ingredient half-bonuses for crafted)
-  const { damages, present } = applyWeaponPowders(baseDamages, powders, ingredPowders)
+  const { damages, present } = applyWeaponPowders(baseDamages, powders, ingredPowders, source)
 
   // 3. (Attack speed NOT applied to per-hit damages — WynnBuilder melee uses use_atkspd: false)
   // DPS is computed at the end as perHitAvg * speedMultiplier.
@@ -1063,6 +1068,7 @@ export function calculateSpellDamage(
   totalHP?: number,
   healMult?: Record<string, number>,
   ingredPowders?: number[],
+  source?: DataSource,
 ): SpellDamageResult | null {
   if (!weapon.damage) return null
 
@@ -1076,7 +1082,7 @@ export function calculateSpellDamage(
     [weapon.damage.air?.min ?? 0, weapon.damage.air?.max ?? 0],
   ]
 
-  const powderResult = applyWeaponPowders(baseDamages, powders, ingredPowders)
+  const powderResult = applyWeaponPowders(baseDamages, powders, ingredPowders, source)
   const powderedDamages = powderResult.damages
   const powderPresent = powderResult.present
 
@@ -1299,10 +1305,11 @@ export function calculatePowderSpecialDamage(
   powerIndex: number,
   damMult?: Record<string, number>,
   ingredPowders?: number[],
+  source?: DataSource,
 ): PowderSpecialDamageResult | null {
   if (!weapon.damage) return null
 
-  const specialData = getPowderSpecialForElement(element)
+  const specialData = getPowderSpecialForElement(element, source)
   if (!specialData) return null
 
   // Only instant-damage specials have a "Damage" effect (Quake, Chain Lightning, Courage)
@@ -1325,7 +1332,7 @@ export function calculatePowderSpecialDamage(
     [weapon.damage.fire?.min ?? 0, weapon.damage.fire?.max ?? 0],
     [weapon.damage.air?.min ?? 0, weapon.damage.air?.max ?? 0],
   ]
-  const powderResult = applyWeaponPowders(baseDamages, powders, ingredPowders)
+  const powderResult = applyWeaponPowders(baseDamages, powders, ingredPowders, source)
 
   // Pseudo-spell: no attack speed, spell scaling, base_spell=0
   const pseudoSpell: SpellDefinition = {

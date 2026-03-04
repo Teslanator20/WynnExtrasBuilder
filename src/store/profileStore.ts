@@ -95,7 +95,7 @@ export const useProfileStore = create<ProfileState>()(
         if (userId) upsertProfile(userId, { share_aspects: v })
       },
     }),
-    { name: 'wynnextras-profile' },
+    { name: 'wynnextras-profile', version: 1, migrate: (s) => s as any },
   ),
 )
 

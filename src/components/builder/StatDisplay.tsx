@@ -3,6 +3,7 @@ import { useBuildStore } from '../../store/buildStore'
 import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import { useDataStore } from '../../store/dataStore'
+import { useDataSource } from '../../store/DataSourceContext'
 import { GlassCard } from '../ui/GlassCard'
 import { ELEMENT_COLORS } from '../../theme/elements'
 import type { Element } from '../../data/items'
@@ -66,6 +67,7 @@ const WB_STAT_ORDER_MAP = new Map(WB_STAT_ORDER.map((name, i) => [name, i]))
 
 
 export function StatDisplay() {
+  const source = useDataSource()
   const equipment = useBuildStore((s) => s.equipment)
   const powders = useBuildStore((s) => s.powders)
   const level = useBuildStore((s) => s.level)
@@ -93,8 +95,8 @@ export function StatDisplay() {
 
   // First pass: get item-based stats including skillBonuses (no skillPoints needed for this)
   const baseStats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level, undefined, weaponType, undefined, sets),
-    [equipment, powders, level, weaponType, sets]
+    () => mergeEquipmentStats(equipment, powders, level, undefined, weaponType, undefined, sets, undefined, undefined, undefined, source),
+    [equipment, powders, level, weaponType, sets, source]
   )
 
   // Compute effective skill points (manual + item bonuses + all tome bonuses)
@@ -202,8 +204,8 @@ export function StatDisplay() {
 
   // Full stats with EHP computed using effective skill points and combined defMult
   const stats = useMemo(
-    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, combinedDefMult, sets, radianceEnabled, divineHonorEnabled, combinedExtraIds),
-    [equipment, powders, level, effectiveSP, weaponType, combinedDefMult, sets, radianceEnabled, divineHonorEnabled, combinedExtraIds]
+    () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, combinedDefMult, sets, radianceEnabled, divineHonorEnabled, combinedExtraIds, source),
+    [equipment, powders, level, effectiveSP, weaponType, combinedDefMult, sets, radianceEnabled, divineHonorEnabled, combinedExtraIds, source]
   )
 
   const minEhp = useMemo(() => {

@@ -2,12 +2,13 @@
 
 import type { Item, SkillPoints, Element } from '../data/items'
 import type { PowderAssignment, EquipmentSlot } from '../store/buildStore'
-import { POWDER_DATA, POWDER_PREV_ELEMENT } from '../data/powders'
+import { POWDER_PREV_ELEMENT, getPowderDataForSource, getGameConstants } from '../data/powders'
 import { skillPointsToPercentage } from './damage'
 import type { ItemSet } from '../data/sets'
 import { getActiveSetBonuses } from '../data/sets'
 import type { ParsedTome } from '../data/parser'
 import type { TomeSlot } from '../data/tomes'
+import type { DataSource } from '../store/dataStore'
 
 // Element order for iteration
 const ELEMENTS: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
@@ -92,8 +93,8 @@ export function calculateEHP(health: number, defensePercent: number): number {
 }
 
 // Base health per level -- matches WynnBuilder's levelToHPBase: 5*level + 5
-export function getBaseHealth(level: number): number {
-  const clamped = Math.max(1, Math.min(106, level))
+export function getBaseHealth(level: number, maxLevel = 106): number {
+  const clamped = Math.max(1, Math.min(maxLevel, level))
   return 5 * clamped + 5
 }
 
@@ -189,9 +190,10 @@ export function mergeEquipmentStats(
   radianceEnabled?: boolean,              // Radiance major ID (+20% boost)
   divineHonorEnabled?: boolean,           // Divine Honor (+10% boost)
   extraIds?: Record<string, number>,      // extra identification bonuses (tomes, buffs)
+  source?: DataSource,                    // 'production' or 'beta' — affects powder stats
 ): MergedStats {
   const stats: MergedStats = {
-    health: getBaseHealth(level),
+    health: getBaseHealth(level, getGameConstants(source).maxLevel),
     healthBonus: 0,
     earthDefense: 0,
     thunderDefense: 0,
@@ -251,8 +253,9 @@ export function mergeEquipmentStats(
 
     // Add powder defense bonuses (armor only)
     const slotPowders = powders[slot] || []
+    const powderDataTable = getPowderDataForSource(source)
     for (const powder of slotPowders) {
-      const powderData = POWDER_DATA[powder.element]?.[powder.tier - 1]
+      const powderData = powderDataTable[powder.element]?.[powder.tier - 1]
       if (!powderData) continue
 
       // Armor powders add defense to this element and subtract from previous element in ETWFA cycle

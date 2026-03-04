@@ -75,17 +75,19 @@ export function Navbar() {
     return location.pathname === to || location.pathname.startsWith(to + "/");
   }
 
-  function handleBuilderClick(e: React.MouseEvent) {
-    if (!isActive('/builder')) return
-    e.preventDefault()
+  function handleNewBuild(route: '/builder' | '/beta') {
+    if (!isActive(route)) return
     const { equipment, buildName, classType, level, resetBuild } = useBuildStore.getState()
     const hasItems = Object.values(equipment).some(Boolean)
     if (hasItems) {
       const hash = window.location.hash.slice(1)
-      if (hash) useFavoritesStore.getState().addRecentBuild({ hash, name: buildName, classType, level })
+      if (hash) useFavoritesStore.getState().addRecentBuild({
+        hash, name: buildName, classType, level,
+        dataSource: route === '/beta' ? 'beta' : undefined,
+      })
     }
     resetBuild()
-    navigate('/builder')
+    navigate(route)
   }
 
   return (
@@ -145,7 +147,7 @@ export function Navbar() {
               <Link
                 key={link.to}
                 to={link.to}
-                onClick={link.to === '/builder' ? handleBuilderClick : undefined}
+                onClick={(link.to === '/builder' || link.to === '/beta') ? (e: React.MouseEvent) => { handleNewBuild(link.to as '/builder' | '/beta'); if (isActive(link.to)) e.preventDefault() } : undefined}
                 className={[
                   "px-3 py-1.5 text-sm rounded-full transition-all duration-200 no-underline whitespace-nowrap",
                   isActive(link.to)
@@ -229,7 +231,7 @@ export function Navbar() {
               <Link
                 key={link.to}
                 to={link.to}
-                onClick={(e) => { setMenuOpen(false); if (link.to === '/builder') handleBuilderClick(e) }}
+                onClick={(e) => { setMenuOpen(false); if (link.to === '/builder' || link.to === '/beta') { handleNewBuild(link.to as '/builder' | '/beta'); if (isActive(link.to)) e.preventDefault() } }}
                 className={["px-4 py-3 rounded-lg text-sm no-underline transition-colors", isActive(link.to) ? "bg-surface-hover text-text-primary" : "text-text-muted hover:text-text-primary hover:bg-surface"].join(" ")}
               >
                 {link.label}

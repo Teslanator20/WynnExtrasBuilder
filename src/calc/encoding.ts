@@ -6,6 +6,8 @@ import type { SkillPoints, ClassType, Element, Item, ItemType, AttackSpeed } fro
 import type { PowderAssignment } from '../store/buildStore'
 import type { AbilityNode } from '../data/atree'
 import type { CraftedSourceData } from '../data/crafting'
+import type { DataSource } from '../store/dataStore'
+import { getGameConstants } from '../data/powders'
 
 export type { CraftedSourceData }
 
@@ -41,14 +43,18 @@ const ELEMENT_MAP: Record<Element, number> = {
 }
 const ELEMENT_REVERSE: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
 
+// Our own format uses 7 as max tiers to support beta T7 powders
+// Production builds will never have tier 7 so encoding is backward-compatible
+const OUR_MAX_TIERS = 7
+
 function encodePowder(powder: PowderAssignment): number {
-  return ELEMENT_MAP[powder.element] * 6 + (powder.tier - 1)
+  return ELEMENT_MAP[powder.element] * OUR_MAX_TIERS + (powder.tier - 1)
 }
 
 function decodePowder(value: number): PowderAssignment {
   return {
-    element: ELEMENT_REVERSE[Math.floor(value / 6)],
-    tier: (value % 6) + 1,
+    element: ELEMENT_REVERSE[Math.floor(value / OUR_MAX_TIERS)],
+    tier: (value % OUR_MAX_TIERS) + 1,
   }
 }
 
@@ -233,6 +239,7 @@ export interface WynnBuilderImportResult {
   aspectIds: (WBRawAspect | null)[]     // up to 5 aspect slots (raw WB IDs)
   tomeIds: (number | null)[]            // 14 tome slots (raw WB IDs, 0 = empty)
   atreeBits?: number[]                  // raw DFS bits for ability tree (decoded separately, needs class)
+  dataSource?: DataSource               // 'beta' if detected from version header, undefined for production
 }
 
 // Encode a CraftedSourceData → WB binary → CR-[17chars] standalone hash
@@ -293,14 +300,14 @@ function readCraftedBits(cursor: BitCursor): CraftedSourceData {
 }
 
 // Decode powders from binary stream (per item)
-function decodePowdersBinary(cursor: BitCursor): PowderAssignment[] {
+// powderTiers and powderIdBitLen come from the wynn version in the stream header
+function decodePowdersBinary(cursor: BitCursor, powderTiers: number, powderIdBitLen: number): PowderAssignment[] {
   const powders: PowderAssignment[] = []
-  const POWDER_TIERS = 6
 
   // First powder
-  const firstId = cursor.read(5) // POWDER_ID_BITLEN
-  const element = Math.floor(firstId / POWDER_TIERS)
-  const tier = (firstId % POWDER_TIERS) + 1
+  const firstId = cursor.read(powderIdBitLen)
+  const element = Math.floor(firstId / powderTiers)
+  const tier = (firstId % powderTiers) + 1
   powders.push({ element: ELEMENT_REVERSE[element], tier })
 
   // Subsequent powders
@@ -324,9 +331,9 @@ function decodePowdersBinary(cursor: BitCursor): PowderAssignment[] {
         const changeOp = cursor.read(1)
         if (changeOp === 0) {
           // NEW_POWDER
-          const newId = cursor.read(5)
-          const elem = Math.floor(newId / POWDER_TIERS)
-          const t = (newId % POWDER_TIERS) + 1
+          const newId = cursor.read(powderIdBitLen)
+          const elem = Math.floor(newId / powderTiers)
+          const t = (newId % powderTiers) + 1
           powders.push({ element: ELEMENT_REVERSE[elem], tier: t })
         } else {
           // NEW_ITEM: stop
@@ -340,219 +347,234 @@ function decodePowdersBinary(cursor: BitCursor): PowderAssignment[] {
 }
 
 // Decode binary format (version 12+)
+// NEVER returns null — decodes as much as possible, uses safe defaults for anything it can't parse.
 function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
-  try {
-    const bv = BitVector.fromBase64(hash)
-    const cursor = new BitCursor(bv)
+  // Partial result built up incrementally — each section is independently try/caught
+  // so a failure in e.g. powders doesn't lose the items we already decoded.
+  const wbItemIds: (number | null)[] = new Array(9).fill(null)
+  const wbCraftedData: (CraftedSourceData | null)[] = new Array(9).fill(null)
+  const wbPowders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
+  const wbTomeIds: (number | null)[] = new Array(14).fill(null)
+  const skillPoints: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
+  let level = 106
+  let detectedSource: DataSource | undefined
+  const wbAspectIds: (WBRawAspect | null)[] = new Array(5).fill(null)
+  const atreeBits: number[] = []
 
+  let bv: BitVector
+  let cursor: BitCursor
+  try {
+    bv = BitVector.fromBase64(hash)
+    cursor = new BitCursor(bv)
+  } catch {
+    return null // Can't even parse the base64 — truly invalid hash, nothing to show
+  }
+
+  try {
     // Header
     cursor.read(6) // binary flag (should be >= 12)
-    cursor.read(10) // wynn version ID (ignore)
+    const wynnVersionId = cursor.read(10)
+    // Known versions: 23 = production (2.1.6.0), 24 = beta (2.2.0.0).
+    // Unknown future versions (≥25) fall back to the highest known constants
+    // so decoding still attempts a best-effort result rather than failing.
+    const decSource: DataSource = wynnVersionId >= 24 ? 'beta' : 'production'
+    detectedSource = decSource === 'beta' ? 'beta' : undefined
+    const decConsts = getGameConstants(decSource)
+    level = decConsts.maxLevel
 
     // Equipment: 9 slots
-    const wbItemIds: (number | null)[] = new Array(9).fill(null)
-    const wbCraftedData: (CraftedSourceData | null)[] = new Array(9).fill(null)
-    const wbPowders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
-
     for (let i = 0; i < 9; i++) {
-      const kind = cursor.read(2) // EQUIPMENT_KIND
-      if (kind === 0) {
-        // NORMAL item
-        const encodedId = cursor.read(13) // ITEM_ID_BITLEN
-        wbItemIds[i] = encodedId === 0 ? null : encodedId - 1
-      } else if (kind === 1) {
-        // CRAFTED: binary blob is always 102 bits — parse and store source data
-        wbCraftedData[i] = readCraftedBits(cursor)
-        wbItemIds[i] = null
-      } else if (kind === 2) {
-        // CUSTOM: preceded by 12-bit length in B64 chars, then the blob
-        const customLenChars = cursor.read(12)
-        cursor.read(customLenChars * 6) // each B64 char = 6 bits
-        wbItemIds[i] = null
-      }
-
-      // Powders for powderable slots
-      if (WB_POWDERABLE.has(i)) {
-        const hasPowders = cursor.read(1)
-        if (hasPowders === 1) {
-          wbPowders[i] = decodePowdersBinary(cursor)
+      try {
+        const kind = cursor.read(2) // EQUIPMENT_KIND
+        if (kind === 0) {
+          const encodedId = cursor.read(13) // ITEM_ID_BITLEN
+          wbItemIds[i] = encodedId === 0 ? null : encodedId - 1
+        } else if (kind === 1) {
+          wbCraftedData[i] = readCraftedBits(cursor)
+          wbItemIds[i] = null
+        } else if (kind === 2) {
+          const customLenChars = cursor.read(12)
+          cursor.read(customLenChars * 6)
+          wbItemIds[i] = null
         }
-      }
+
+        if (WB_POWDERABLE.has(i)) {
+          const hasPowders = cursor.read(1)
+          if (hasPowders === 1) {
+            wbPowders[i] = decodePowdersBinary(cursor, decConsts.powderTiers, decConsts.powderIdBitLen)
+          }
+        }
+      } catch { break } // Stop reading more slots but keep what we have
     }
 
-    // Tomes (capture IDs for import)
-    const wbTomeIds: (number | null)[] = new Array(14).fill(null)
-    if (cursor.remaining > 0) {
-      const hasTomes = cursor.read(1)
-      if (hasTomes === 1) {
-        for (let i = 0; i < 14; i++) {
-          const used = cursor.read(1)
-          if (used === 1) {
-            wbTomeIds[i] = cursor.read(8) // TOME_ID_BITLEN
+    // Tomes
+    try {
+      if (cursor.remaining > 0) {
+        const hasTomes = cursor.read(1)
+        if (hasTomes === 1) {
+          for (let i = 0; i < 14; i++) {
+            const used = cursor.read(1)
+            if (used === 1) wbTomeIds[i] = cursor.read(8)
           }
         }
       }
-    }
+    } catch { /* continue with defaults */ }
 
-    // Skill points (comes BEFORE level and aspects in WynnBuilder format)
-    const skillPoints: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
-    const skillKeys: (keyof SkillPoints)[] = ['strength', 'dexterity', 'intelligence', 'defense', 'agility']
-    if (cursor.remaining > 0) {
-      const spFlag = cursor.read(1)
-      if (spFlag === 0) {
-        // ASSIGNED
-        for (let i = 0; i < 5; i++) {
-          const elemFlag = cursor.read(1)
-          if (elemFlag === 1) {
-            const raw = cursor.read(12) // MAX_SP_BITLEN
-            // Sign extend from 12 bits
-            const sp = (raw << 20) >> 20
-            if (skillKeys[i]) {
-              skillPoints[skillKeys[i]] = Math.max(0, sp)
+    // Skill points
+    try {
+      const skillKeys: (keyof SkillPoints)[] = ['strength', 'dexterity', 'intelligence', 'defense', 'agility']
+      if (cursor.remaining > 0) {
+        const spFlag = cursor.read(1)
+        if (spFlag === 0) {
+          for (let i = 0; i < 5; i++) {
+            const elemFlag = cursor.read(1)
+            if (elemFlag === 1) {
+              const raw = cursor.read(12)
+              const sp = (raw << 20) >> 20
+              if (skillKeys[i]) skillPoints[skillKeys[i]] = Math.max(0, sp)
             }
           }
         }
       }
-      // AUTOMATIC: leave as 0s
-    }
+    } catch { /* continue with defaults */ }
 
-    // Level (comes AFTER skillpoints, BEFORE aspects)
-    let level = 106
-    if (cursor.remaining > 0) {
-      const levelFlag = cursor.read(1)
-      if (levelFlag === 1) {
-        level = cursor.read(7) // LEVEL_BITLEN
+    // Level
+    try {
+      if (cursor.remaining > 0) {
+        const levelFlag = cursor.read(1)
+        if (levelFlag === 1) level = cursor.read(7)
       }
-    }
+    } catch { /* continue with defaults */ }
 
-    // Aspects (comes AFTER level in WynnBuilder format: 1-bit flag, then per slot: 1-bit used + 5-bit ID + 2-bit tier)
-    const wbAspectIds: (WBRawAspect | null)[] = new Array(5).fill(null)
-    if (cursor.remaining > 0) {
-      const hasAspects = cursor.read(1)
-      if (hasAspects === 1) {
-        for (let i = 0; i < 5; i++) {
-          const used = cursor.read(1)
-          if (used === 1) {
-            const id = cursor.read(5)   // ASPECT_ID_BITLEN
-            const tier = cursor.read(2) // ASPECT_TIER_BITLEN
-            wbAspectIds[i] = { id, tier }
+    // Aspects
+    try {
+      if (cursor.remaining > 0) {
+        const hasAspects = cursor.read(1)
+        if (hasAspects === 1) {
+          for (let i = 0; i < 5; i++) {
+            const used = cursor.read(1)
+            if (used === 1) {
+              const id = cursor.read(5)
+              const tier = cursor.read(2)
+              wbAspectIds[i] = { id, tier }
+            }
           }
         }
       }
-    }
+    } catch { /* continue with defaults */ }
 
-    // Ability tree: remaining bits are the DFS-encoded tree (decoded separately, needs class)
-    const atreeBits: number[] = []
-    while (cursor.remaining > 0) {
-      atreeBits.push(cursor.read(1))
-    }
-
-    // Remap from WB slot order to our slot order
-    const itemIds: (number | null)[] = new Array(9).fill(null)
-    const craftedSourceData: (CraftedSourceData | null)[] = new Array(9).fill(null)
-    const powders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
-    for (let wbI = 0; wbI < 9; wbI++) {
-      const ourI = wbSlotToOurSlot(wbI)
-      itemIds[ourI] = wbItemIds[wbI]
-      craftedSourceData[ourI] = wbCraftedData[wbI]
-      powders[ourI] = wbPowders[wbI]
-    }
-
-    return { itemIds, craftedSourceData, powders, skillPoints, level, aspectIds: wbAspectIds, tomeIds: wbTomeIds, atreeBits }
+    // Ability tree: remaining bits
+    try {
+      while (cursor.remaining > 0) atreeBits.push(cursor.read(1))
+    } catch { /* partial tree is fine */ }
   } catch {
-    return null
+    // Header or version detection failed — return what we have (mostly defaults)
   }
+
+  // Remap from WB slot order to our slot order
+  const itemIds: (number | null)[] = new Array(9).fill(null)
+  const craftedSourceData: (CraftedSourceData | null)[] = new Array(9).fill(null)
+  const powders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
+  for (let wbI = 0; wbI < 9; wbI++) {
+    const ourI = wbSlotToOurSlot(wbI)
+    itemIds[ourI] = wbItemIds[wbI]
+    craftedSourceData[ourI] = wbCraftedData[wbI]
+    powders[ourI] = wbPowders[wbI]
+  }
+
+  return { itemIds, craftedSourceData, powders, skillPoints, level, aspectIds: wbAspectIds, tomeIds: wbTomeIds, atreeBits, dataSource: detectedSource }
 }
 
 // Decode legacy format (version <= 11)
-function decodeLegacyFormat(hash: string): WynnBuilderImportResult | null {
+// NEVER returns null — decodes as much as possible, uses safe defaults for the rest.
+function decodeLegacyFormat(hash: string): WynnBuilderImportResult {
+  const wbItemIds: (number | null)[] = new Array(9).fill(null)
+  const skillPoints: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
+  let level = 106
+  const wbPowders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
+
   try {
     const parts = hash.split('_')
-    if (parts.length < 2) return null
-
-    const version = wbB64ToInt(parts[0])
-    const data = parts.slice(1).join('_')
+    const version = parts.length >= 2 ? wbB64ToInt(parts[0]) : 0
+    const data = parts.length >= 2 ? parts.slice(1).join('_') : hash
 
     // Items: 3 chars each, 9 slots
-    const wbItemIds: (number | null)[] = []
-    for (let i = 0; i < 9; i++) {
-      const idStr = data.substring(i * 3, i * 3 + 3)
-      const id = wbB64ToInt(idStr)
-      wbItemIds.push(id === 0 ? null : id - 1)
-    }
+    try {
+      for (let i = 0; i < 9 && i * 3 + 3 <= data.length; i++) {
+        const id = wbB64ToInt(data.substring(i * 3, i * 3 + 3))
+        wbItemIds[i] = id === 0 ? null : id - 1
+      }
+    } catch { /* keep what we parsed */ }
 
-    let pos = 27 // after 9 items * 3 chars
+    let pos = 27
 
     // Skill points (version 3+): 2 chars each, 5 skills
-    const skillPoints: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
     const skillKeys: (keyof SkillPoints)[] = ['strength', 'dexterity', 'intelligence', 'defense', 'agility']
-
-    if (version >= 3 && pos + 10 <= data.length) {
-      for (let i = 0; i < 5; i++) {
-        const sp = wbB64ToInt(data.substring(pos, pos + 2))
-        skillPoints[skillKeys[i]] = sp
-        pos += 2
+    try {
+      if (version >= 3 && pos + 10 <= data.length) {
+        for (let i = 0; i < 5; i++) {
+          skillPoints[skillKeys[i]] = wbB64ToInt(data.substring(pos, pos + 2))
+          pos += 2
+        }
       }
-    }
+    } catch { /* continue with defaults */ }
 
     // Level (version 3+): 2 chars
-    let level = 106
-    if (version >= 3 && pos + 2 <= data.length) {
-      level = wbB64ToInt(data.substring(pos, pos + 2))
-      pos += 2
-    }
+    try {
+      if (version >= 3 && pos + 2 <= data.length) {
+        level = wbB64ToInt(data.substring(pos, pos + 2))
+        pos += 2
+      }
+    } catch { /* continue with default 106 */ }
 
     // Powders (legacy): 1 char count, then blocks of 5 chars
-    const wbPowders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
-    if (pos < data.length) {
-      const numBlocks = wbB64ToInt(data.substring(pos, pos + 1))
-      pos += 1
-      for (let b = 0; b < numBlocks && pos + 5 <= data.length; b++) {
-        const blockStr = data.substring(pos, pos + 5)
-        pos += 5
-        // Each block = 30 bits = up to 6 powders (5 bits each)
-        let blockVal = wbB64ToInt(blockStr)
-        // First 4 bits = slot index + powder count info
-        // This is complex and varies by version - simplified parsing
-        const slotIdx = blockVal & 0xF
-        blockVal = Math.floor(blockVal / 16)
-        if (slotIdx < 9) {
-          // Extract up to 6 powders, each 5 bits
-          for (let p = 0; p < 6; p++) {
-            const pid = blockVal & 0x1F
-            if (pid === 0) break
-            const adjPid = pid - 1
-            const element = Math.floor(adjPid / 6)
-            const tier = (adjPid % 6) + 1
-            if (element < 5) {
-              wbPowders[slotIdx].push({ element: ELEMENT_REVERSE[element], tier })
+    try {
+      if (pos < data.length) {
+        const numBlocks = wbB64ToInt(data.substring(pos, pos + 1))
+        pos += 1
+        for (let b = 0; b < numBlocks && pos + 5 <= data.length; b++) {
+          const blockStr = data.substring(pos, pos + 5)
+          pos += 5
+          let blockVal = wbB64ToInt(blockStr)
+          const slotIdx = blockVal & 0xF
+          blockVal = Math.floor(blockVal / 16)
+          if (slotIdx < 9) {
+            for (let p = 0; p < 6; p++) {
+              const pid = blockVal & 0x1F
+              if (pid === 0) break
+              const adjPid = pid - 1
+              const element = Math.floor(adjPid / 6)
+              const tier = (adjPid % 6) + 1
+              if (element < 5) {
+                wbPowders[slotIdx].push({ element: ELEMENT_REVERSE[element], tier })
+              }
+              blockVal = Math.floor(blockVal / 32)
             }
-            blockVal = Math.floor(blockVal / 32)
           }
         }
       }
-    }
-
-    // Remap from WB slot order to our slot order
-    const itemIds: (number | null)[] = new Array(9).fill(null)
-    const powders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
-    for (let wbI = 0; wbI < 9; wbI++) {
-      const ourI = wbSlotToOurSlot(wbI)
-      itemIds[ourI] = wbItemIds[wbI]
-      powders[ourI] = wbPowders[wbI]
-    }
-
-    return {
-      itemIds,
-      craftedSourceData: new Array(9).fill(null),
-      powders,
-      skillPoints,
-      level,
-      aspectIds: new Array(5).fill(null),
-      tomeIds: new Array(14).fill(null),
-    }
+    } catch { /* continue with empty powders */ }
   } catch {
-    return null
+    // Outer catch — hash was barely parseable, return defaults with whatever items we got
+  }
+
+  // Remap from WB slot order to our slot order
+  const itemIds: (number | null)[] = new Array(9).fill(null)
+  const powders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
+  for (let wbI = 0; wbI < 9; wbI++) {
+    const ourI = wbSlotToOurSlot(wbI)
+    itemIds[ourI] = wbItemIds[wbI]
+    powders[ourI] = wbPowders[wbI]
+  }
+
+  return {
+    itemIds,
+    craftedSourceData: new Array(9).fill(null),
+    powders,
+    skillPoints,
+    level,
+    aspectIds: new Array(5).fill(null),
+    tomeIds: new Array(14).fill(null),
   }
 }
 
@@ -612,14 +634,13 @@ function writeCraftedBits(bw: BitWriter, src: CraftedSourceData): void {
 
 // Collect powders element-wise (matching WB's collectPowders algorithm)
 // Groups powders by element, preserving order of first appearance
-function collectPowdersElementWise(powderList: PowderAssignment[]): number[] {
-  const POWDER_TIERS = 6
+function collectPowdersElementWise(powderList: PowderAssignment[], powderTiers: number): number[] {
   const chunks: number[][] = [[], [], [], [], []] // one per element slot in order of first appearance
   const elementOrder = [-1, -1, -1, -1, -1]       // elementIdx → order slot
   let currOrder = 0
   for (const powder of powderList) {
     const elemIdx = ELEMENT_REVERSE.indexOf(powder.element)
-    const pid = elemIdx * POWDER_TIERS + (powder.tier - 1)
+    const pid = elemIdx * powderTiers + (powder.tier - 1)
     if (elementOrder[elemIdx] < 0) {
       chunks[currOrder].push(pid)
       elementOrder[elemIdx] = currOrder
@@ -640,8 +661,7 @@ function mod(v: number, m: number): number {
 }
 
 // Write powder list into BitWriter (WB binary powder encoding with REPEAT/REPEAT_TIER optimization)
-function writePowderBits(bw: BitWriter, powderList: PowderAssignment[]): void {
-  const POWDER_TIERS = 6
+function writePowderBits(bw: BitWriter, powderList: PowderAssignment[], powderTiers: number, powderIdBitLen: number): void {
   const NUM_ELEMENTS = 5
 
   if (powderList.length === 0) {
@@ -651,7 +671,7 @@ function writePowderBits(bw: BitWriter, powderList: PowderAssignment[]): void {
   bw.write(1, 1) // hasPowders=1
 
   // Collect element-wise (matching WB's collectPowders)
-  const collected = collectPowdersElementWise(powderList)
+  const collected = collectPowdersElementWise(powderList, powderTiers)
 
   let i = 0
   let prevPid = -1
@@ -660,25 +680,21 @@ function writePowderBits(bw: BitWriter, powderList: PowderAssignment[]): void {
     const pid = collected[i]
 
     if (i === 0) {
-      // First powder: write raw 5-bit ID
-      bw.write(pid, 5) // POWDER_ID_BITLEN
+      // First powder: write raw ID
+      bw.write(pid, powderIdBitLen)
       prevPid = pid
       i++
     } else {
-      // Check for REPEAT: same powder as previous
-      // WB writes the current powder, THEN writes REPEAT for each subsequent identical powder
-      // So we need to first encode the current powder, then handle repeats
-
       if (pid === prevPid) {
         // REPEAT: 1 bit = 0
         bw.write(0, 1) // REPEAT
         i++
-      } else if (pid % POWDER_TIERS === prevPid % POWDER_TIERS) {
+      } else if (pid % powderTiers === prevPid % powderTiers) {
         // Same tier, different element → REPEAT_TIER
         bw.write(1, 1) // NO_REPEAT
         bw.write(0, 1) // REPEAT_TIER
-        const prevElem = Math.floor(prevPid / POWDER_TIERS)
-        const newElem = Math.floor(pid / POWDER_TIERS)
+        const prevElem = Math.floor(prevPid / powderTiers)
+        const newElem = Math.floor(pid / powderTiers)
         const elementWrap = mod(newElem - prevElem, NUM_ELEMENTS) - 1
         bw.write(elementWrap, 2) // POWDER_WRAPPER_BITLEN
         prevPid = pid
@@ -688,7 +704,7 @@ function writePowderBits(bw: BitWriter, powderList: PowderAssignment[]): void {
         bw.write(1, 1) // NO_REPEAT
         bw.write(1, 1) // CHANGE_POWDER
         bw.write(0, 1) // NEW_POWDER
-        bw.write(pid, 5) // POWDER_ID_BITLEN
+        bw.write(pid, powderIdBitLen)
         prevPid = pid
         i++
       }
@@ -710,6 +726,7 @@ export function encodeWynnBuilderHash(data: {
   tomeIds?: (number | null)[]
   aspectIds?: (WBRawAspect | null)[]
   atreeBits?: number[]
+  dataSource?: DataSource
 }): string {
   // Remap from our slot order to WB slot order
   const wbItemIds: (number | null)[] = new Array(9).fill(null)
@@ -722,11 +739,12 @@ export function encodeWynnBuilderHash(data: {
     wbPowders[wbI] = data.powders[ourI] || []
   }
 
+  const encConsts = getGameConstants(data.dataSource)
   const bw = new BitWriter()
 
   // Header: 6-bit version (12 = binary format indicator) + 10-bit wynn version
   bw.write(12, 6)
-  bw.write(23, 10) // WynnBuilder WYNN_VERSION_LATEST = 23 (2.1.6.0)
+  bw.write(encConsts.wynnVersionId, 10)
 
   // Equipment: 9 slots in WB order
   for (let i = 0; i < 9; i++) {
@@ -743,7 +761,7 @@ export function encodeWynnBuilderHash(data: {
 
     // Powders only for powderable slots (armor + weapon)
     if (WB_POWDERABLE.has(i)) {
-      writePowderBits(bw, wbPowders[i])
+      writePowderBits(bw, wbPowders[i], encConsts.powderTiers, encConsts.powderIdBitLen)
     }
   }
 
@@ -777,9 +795,9 @@ export function encodeWynnBuilderHash(data: {
     }
   }
 
-  // Level: MAX(0) = 106, OTHER(1) = custom level
-  const level = Math.max(1, Math.min(106, data.level))
-  if (level === 106) {
+  // Level: MAX(0) = version max, OTHER(1) = custom level
+  const level = Math.max(1, Math.min(encConsts.maxLevel, data.level))
+  if (level === encConsts.maxLevel) {
     bw.write(0, 1) // levelFlag=0 (MAX)
   } else {
     bw.write(1, 1) // levelFlag=1 (OTHER)
@@ -912,7 +930,9 @@ export function decodeWynnBuilderHash(hash: string): WynnBuilderImportResult | n
   // Detect format: first char value > 11 = binary, <= 11 = legacy
   const firstCharVal = WB_B64_MAP[hash[0]] ?? 0
   if (firstCharVal > 11) {
-    return decodeBinaryFormat(hash)
+    // Binary decoder returns null only for completely unparseable base64.
+    // In that case, try legacy as a fallback — it always returns a result.
+    return decodeBinaryFormat(hash) ?? decodeLegacyFormat(hash)
   } else {
     return decodeLegacyFormat(hash)
   }
@@ -924,12 +944,35 @@ export function extractWynnBuilderHash(input: string): string | null {
   const urlMatch = input.match(/wynnbuilder(?:-beta)?\.github\.io\/(?:builder\/)?#(.+)/)
   if (urlMatch) return urlMatch[1]
 
+  // Accept any URL with a # fragment (e.g. WynnPalace URLs like localhost:5957/builder/#HASH)
+  const fragmentMatch = input.match(/https?:\/\/[^#]+#(.+)/)
+  if (fragmentMatch) return fragmentMatch[1]
+
   // Accept raw hash starting with a WB Base64 char
   if (input.length > 10 && !input.includes(' ') && !input.includes('/')) {
     return input
   }
 
   return null
+}
+
+// Lightweight check: peek at a hash to determine its data source
+// without performing a full decode. Works for both WPB1 and WB binary hashes.
+export function detectHashDataSource(hash: string): DataSource | undefined {
+  if (hash.startsWith('WPB1:')) {
+    try {
+      const json = JSON.parse(wpbBase64Decode(hash.slice(5)))
+      return json.src === 'beta' ? 'beta' : undefined
+    } catch { return undefined }
+  }
+  // WB binary: chars encode 6 bits each (LSB first via BitVector)
+  // Bits 0-5: format flag (char 0), bits 6-15: wynnVersionId (chars 1-2)
+  const firstCharVal = WB_B64_MAP[hash[0]] ?? 0
+  if (firstCharVal <= 11 || hash.length < 3) return undefined // legacy format, not binary
+  const c1 = WB_B64_MAP[hash[1]] ?? 0 // bits 6-11
+  const c2 = WB_B64_MAP[hash[2]] ?? 0 // bits 12-17
+  const wynnVersionId = c1 | ((c2 & 0xF) << 6) // 10-bit value from bits 6-15
+  return wynnVersionId >= 24 ? 'beta' : undefined
 }
 
 // ============================================================
@@ -963,8 +1006,10 @@ interface WPBData {
   items: Array<{ id: number } | { c: WPBCraftedItem } | null>
   pw: Array<Array<[number, number]>>
   asp: Array<string | null>
+  aspt?: number[]              // aspect tiers (parallel to asp)
   tm?: Array<string | null>  // 14 tome slot names (omitted if all null)
   abn?: number[]             // active ability tree node IDs (omitted if empty)
+  src?: 'beta'               // data source — omitted for production (backward compat)
 }
 
 function wpbBase64Encode(str: string): string {
@@ -994,8 +1039,10 @@ export interface WPBDecodeResult {
   powders: PowderAssignment[][]
   skillPoints: SkillPoints
   aspects: (string | null)[]
+  aspectTiers: number[]            // parallel to aspects (tier per slot, 0 = unset)
   tomes?: (string | null)[]        // 14 tome slot names (undefined = not present in URL)
   activeAbilityNodes?: number[]    // active ability tree node IDs
+  dataSource?: DataSource          // 'beta' if build was created on beta, undefined for production
 }
 
 export function encodeWPBHash(data: {
@@ -1006,8 +1053,10 @@ export function encodeWPBHash(data: {
   powders: PowderAssignment[][] // 9 slots in our order
   skillPoints: SkillPoints
   aspects: (string | null)[]
+  aspectTiers?: number[]           // parallel to aspects (tier per slot)
   tomes?: (string | null)[]        // 14 tome slot names
   activeAbilityNodes?: number[]    // active ability tree node IDs
+  dataSource?: DataSource          // 'beta' or undefined for production
 }): string {
   const wpbData: WPBData = {
     v: 1,
@@ -1052,87 +1101,123 @@ export function encodeWPBHash(data: {
     ),
     asp: data.aspects,
   }
+  if (data.aspectTiers?.some(t => t > 0)) wpbData.aspt = data.aspectTiers
   if (data.tomes?.some(t => t !== null)) wpbData.tm = data.tomes
   if (data.activeAbilityNodes?.length) wpbData.abn = data.activeAbilityNodes
+  if (data.dataSource === 'beta') wpbData.src = 'beta'
   return 'WPB1:' + wpbBase64Encode(JSON.stringify(wpbData))
 }
 
+// NEVER returns null for a valid WPB1: prefix — decodes as much as possible,
+// uses safe defaults for anything it can't parse.
 export function decodeWPBHash(hash: string): WPBDecodeResult | null {
   if (!hash.startsWith('WPB1:')) return null
+
+  // Defaults — returned even if JSON parsing completely fails
+  let buildName = 'My Build'
+  let classType: ClassType = 'warrior'
+  let level = 106
+  const skillPoints: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
+  const itemIds: (number | null)[] = []
+  const craftedItems: (Item | null)[] = []
+  let powders: PowderAssignment[][] = []
+  let aspects: (string | null)[] = []
+  let aspectTiers: number[] = []
+  let tomes: (string | null)[] | undefined
+  let activeAbilityNodes: number[] | undefined
+  let dataSource: DataSource | undefined
+
   try {
     const json = wpbBase64Decode(hash.slice(5))
     const wpbData = JSON.parse(json) as WPBData
 
-    const skillPoints: SkillPoints = {
-      strength: wpbData.sp[0] ?? 0,
-      dexterity: wpbData.sp[1] ?? 0,
-      intelligence: wpbData.sp[2] ?? 0,
-      defense: wpbData.sp[3] ?? 0,
-      agility: wpbData.sp[4] ?? 0,
-    }
+    buildName = wpbData.name || 'My Build'
+    classType = (wpbData.cls as ClassType) || 'warrior'
+    level = wpbData.level || 106
 
-    const itemIds: (number | null)[] = []
-    const craftedItems: (Item | null)[] = []
+    try {
+      skillPoints.strength = wpbData.sp[0] ?? 0
+      skillPoints.dexterity = wpbData.sp[1] ?? 0
+      skillPoints.intelligence = wpbData.sp[2] ?? 0
+      skillPoints.defense = wpbData.sp[3] ?? 0
+      skillPoints.agility = wpbData.sp[4] ?? 0
+    } catch { /* keep zero defaults */ }
 
-    for (const itemData of wpbData.items) {
-      if (!itemData) {
-        itemIds.push(null)
-        craftedItems.push(null)
-      } else if ('id' in itemData) {
-        itemIds.push(itemData.id)
-        craftedItems.push(null)
-      } else {
-        const c = itemData.c
-        const craftedItem: Item = {
-          name: c.n,
-          type: c.t as ItemType,
-          category: getItemCategory(c.t as ItemType),
-          rarity: 'crafted',
-          level: c.lv,
-          levelRange: c.lm !== undefined ? { min: c.lm, max: c.lv } : undefined,
-          health: c.hp,
-          healthBonus: c.hb,
-          damage: c.d
-            ? Object.fromEntries(Object.entries(c.d).map(([k, v]) => [k, { min: v[0], max: v[1] }]))
-            : undefined,
-          attackSpeed: c.spd as AttackSpeed | undefined,
-          skillReqs: Object.fromEntries(SKILLS_ORDER.map((s, i) => [s, c.rq[i] ?? 0])),
-          skillBonuses: c.sb ? Object.fromEntries(SKILLS_ORDER.map((s, i) => [s, c.sb![i] ?? 0])) : {},
-          identifications: c.id.map(([name, min, max]) => ({ name, min, max })),
-          powderSlots: c.sl ?? 0,
-          earthDefense: c.ed?.[0],
-          thunderDefense: c.ed?.[1],
-          waterDefense: c.ed?.[2],
-          fireDefense: c.ed?.[3],
-          airDefense: c.ed?.[4],
-          id: -1,
-          isCrafted: true,
+    try {
+      for (const itemData of (wpbData.items || [])) {
+        if (!itemData) {
+          itemIds.push(null)
+          craftedItems.push(null)
+        } else if ('id' in itemData) {
+          itemIds.push(itemData.id)
+          craftedItems.push(null)
+        } else {
+          const c = itemData.c
+          const craftedItem: Item = {
+            name: c.n,
+            type: c.t as ItemType,
+            category: getItemCategory(c.t as ItemType),
+            rarity: 'crafted',
+            level: c.lv,
+            levelRange: c.lm !== undefined ? { min: c.lm, max: c.lv } : undefined,
+            health: c.hp,
+            healthBonus: c.hb,
+            damage: c.d
+              ? Object.fromEntries(Object.entries(c.d).map(([k, v]) => [k, { min: v[0], max: v[1] }]))
+              : undefined,
+            attackSpeed: c.spd as AttackSpeed | undefined,
+            skillReqs: Object.fromEntries(SKILLS_ORDER.map((s, i) => [s, c.rq[i] ?? 0])),
+            skillBonuses: c.sb ? Object.fromEntries(SKILLS_ORDER.map((s, i) => [s, c.sb![i] ?? 0])) : {},
+            identifications: c.id.map(([name, min, max]) => ({ name, min, max })),
+            powderSlots: c.sl ?? 0,
+            earthDefense: c.ed?.[0],
+            thunderDefense: c.ed?.[1],
+            waterDefense: c.ed?.[2],
+            fireDefense: c.ed?.[3],
+            airDefense: c.ed?.[4],
+            id: -1,
+            isCrafted: true,
+          }
+          itemIds.push(null)
+          craftedItems.push(craftedItem)
         }
-        itemIds.push(null)
-        craftedItems.push(craftedItem)
       }
-    }
+    } catch { /* keep whatever items we parsed */ }
 
-    const powders: PowderAssignment[][] = (wpbData.pw || []).map(slotPw =>
-      slotPw.map(([elemIdx, tier]) => ({
-        element: ELEMENT_REVERSE[elemIdx],
-        tier,
-      }))
-    )
+    try {
+      powders = (wpbData.pw || []).map(slotPw =>
+        slotPw.map(([elemIdx, tier]) => ({
+          element: ELEMENT_REVERSE[elemIdx],
+          tier,
+        }))
+      )
+    } catch { /* keep empty powders */ }
 
-    return {
-      buildName: wpbData.name || 'My Build',
-      classType: (wpbData.cls as ClassType) || 'warrior',
-      level: wpbData.level || 106,
-      itemIds,
-      craftedItems,
-      powders,
-      skillPoints,
-      aspects: wpbData.asp || [],
-      tomes: wpbData.tm,
-      activeAbilityNodes: wpbData.abn,
-    }
+    aspects = wpbData.asp || []
+    aspectTiers = wpbData.aspt || []
+    tomes = wpbData.tm
+    activeAbilityNodes = wpbData.abn
+    dataSource = wpbData.src
   } catch {
-    return null
+    // JSON parsing failed entirely — return defaults (empty build)
+  }
+
+  // Pad itemIds/craftedItems to 9 slots if items parsing was partial
+  while (itemIds.length < 9) { itemIds.push(null); craftedItems.push(null) }
+  while (powders.length < 9) powders.push([])
+
+  return {
+    buildName,
+    classType,
+    level,
+    itemIds,
+    craftedItems,
+    powders,
+    skillPoints,
+    aspects,
+    aspectTiers,
+    tomes,
+    activeAbilityNodes,
+    dataSource,
   }
 }
