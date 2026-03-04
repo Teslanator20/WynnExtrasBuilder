@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useDataStore } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
@@ -1054,7 +1054,16 @@ export function CraftingPage() {
               )}
             </div>
             {!selectedRecipe ? (
-              <p className="text-xs text-text-muted">Select a recipe first.</p>
+              <div className="text-center py-4">
+                <p className="text-xs text-text-muted mb-2">Select a recipe first.</p>
+                <p className="text-xs text-text-dim">
+                  Click{' '}
+                  <Link to="/atlas" className="text-glow-purple hover:underline">
+                    here
+                  </Link>
+                  {' '}to search for ingredients
+                </p>
+              </div>
             ) : (
               <>
                 <div className="grid grid-cols-2 gap-1.5">

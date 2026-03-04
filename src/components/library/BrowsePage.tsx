@@ -63,6 +63,7 @@ export function BrowsePage() {
   const [filterTags, setFilterTags] = useState<Set<string>>(new Set())
   const [filterArchetypes, setFilterArchetypes] = useState<Set<string>>(new Set())
   const [sort, setSort] = useState<'newest' | 'popular'>('popular')
+  const [filterSaved, setFilterSaved] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [expandedBuilds, setExpandedBuilds] = useState<Set<string>>(new Set())
   const navigate = useNavigate()
@@ -116,7 +117,7 @@ export function BrowsePage() {
   }
 
   function resetFilters() {
-    setFilterClass('all'); setFilterTags(new Set()); setFilterArchetypes(new Set())
+    setFilterClass('all'); setFilterTags(new Set()); setFilterArchetypes(new Set()); setFilterSaved(false)
   }
 
   async function handleShare(build: PublishedBuild) {
@@ -131,13 +132,14 @@ export function BrowsePage() {
   }
 
   const q = query.toLowerCase()
-  const hasActiveFilters = filterClass !== 'all' || filterTags.size > 0 || filterArchetypes.size > 0
+  const hasActiveFilters = filterClass !== 'all' || filterTags.size > 0 || filterArchetypes.size > 0 || filterSaved
 
   const filtered = useMemo(() => {
     let result = builds
     if (filterClass !== 'all') result = result.filter(b => b.classType === filterClass)
     if (filterTags.size > 0) result = result.filter(b => b.tags.some(t => filterTags.has(t)))
     if (filterArchetypes.size > 0) result = result.filter(b => (b.archetypes ?? []).some(a => filterArchetypes.has(a)))
+    if (filterSaved) result = result.filter(b => hasBuild(b.hash))
     if (q) result = result.filter(b =>
       b.name.toLowerCase().includes(q) ||
       b.description.toLowerCase().includes(q) ||
@@ -146,7 +148,7 @@ export function BrowsePage() {
     )
     if (sort === 'popular') return [...result].sort((a, b) => b.saves - a.saves)
     return result
-  }, [builds, filterClass, filterTags, filterArchetypes, q, sort])
+  }, [builds, filterClass, filterTags, filterArchetypes, filterSaved, hasBuild, q, sort])
 
   async function handleUnsave(hash: string) {
     const found = localBuilds.find(b => b.hash === hash)
@@ -270,6 +272,23 @@ export function BrowsePage() {
               {tag}
             </button>
           ))}
+
+          {userId && (
+            <>
+              <div className="w-px h-4 bg-border/60 mx-0.5" />
+              <button
+                onClick={() => setFilterSaved(s => !s)}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                  filterSaved
+                    ? 'bg-green-500/15 border-green-500/30 text-green-400'
+                    : 'bg-surface border-border text-text-muted hover:text-text-secondary'
+                }`}
+              >
+                <BookmarkIcon filled={filterSaved} />
+                Saved
+              </button>
+            </>
+          )}
 
           {filterClass !== 'all' && CLASS_ARCHETYPES[filterClass] && (
             <>

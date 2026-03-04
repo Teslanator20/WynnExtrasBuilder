@@ -54,11 +54,14 @@ export function DarkSelect({ value, onChange, options, groups, placeholder, clas
   function handleOpen() {
     if (!open && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect()
+      const maxRight = window.innerWidth - 8
+      const left = Math.min(rect.left, maxRight - Math.max(rect.width, 180))
       setDropdownStyle({
         position: 'fixed',
         top: rect.bottom + 4,
-        left: rect.left,
-        width: rect.width,
+        left,
+        minWidth: rect.width,
+        maxWidth: Math.min(320, maxRight - left),
         zIndex: 99999,
       })
     }

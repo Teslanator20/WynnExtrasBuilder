@@ -10,6 +10,7 @@ interface ProfileState {
   avatarUrl: string | null
   isLoggedIn: boolean
   provider: string | null
+  providers: string[]
   minecraftUsername: string | null
   libraryPublic: boolean
   shareAspects: boolean
@@ -29,6 +30,7 @@ export const useProfileStore = create<ProfileState>()(
       avatarUrl: null,
       isLoggedIn: false,
       provider: null,
+      providers: [],
       minecraftUsername: null,
       libraryPublic: false,
       shareAspects: true,
@@ -36,12 +38,15 @@ export const useProfileStore = create<ProfileState>()(
       setFromSession: async (session) => {
         const user = session.user
         const meta = user.user_metadata ?? {}
+        const appProviders = user.app_metadata?.providers as string[] | undefined
+        const primary = (user.app_metadata?.provider as string | undefined) ?? null
         set({
           userId: user.id,
           username: (meta.full_name as string | undefined) ?? (meta.name as string | undefined) ?? (meta.email as string | undefined) ?? null,
           avatarUrl: (meta.avatar_url as string | undefined) ?? null,
           isLoggedIn: true,
-          provider: (user.app_metadata?.provider as string | undefined) ?? null,
+          provider: primary,
+          providers: appProviders?.length ? [...new Set(appProviders)] : (primary ? [primary] : []),
         })
 
         let profile = await fetchProfile(user.id)
@@ -71,6 +76,8 @@ export const useProfileStore = create<ProfileState>()(
           username: null,
           avatarUrl: null,
           isLoggedIn: false,
+          provider: null,
+          providers: [],
           minecraftUsername: null,
           libraryPublic: false,
           shareAspects: true,
@@ -95,7 +102,11 @@ export const useProfileStore = create<ProfileState>()(
         if (userId) upsertProfile(userId, { share_aspects: v })
       },
     }),
-    { name: 'wynnextras-profile', version: 1, migrate: (s) => s as any },
+    {
+      name: 'wynnextras-profile',
+      version: 2,
+      migrate: (s: any) => ({ ...s, providers: s.providers ?? (s.provider ? [s.provider] : []) }),
+    },
   ),
 )
 

@@ -31,7 +31,7 @@ export function Navbar() {
   const isLoggedIn = useProfileStore((s) => s.isLoggedIn);
   const minecraftUsername = useProfileStore((s) => s.minecraftUsername);
   const displayAvatar = minecraftUsername
-    ? `https://crafthead.net/avatar/${minecraftUsername}/32`
+    ? `https://crafthead.net/helm/${minecraftUsername}/32`
     : avatarUrl;
   const isLanding = location.pathname === '/';
   // showNavDownload: true when navbar download button should be visible
