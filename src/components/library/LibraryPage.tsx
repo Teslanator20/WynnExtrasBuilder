@@ -51,9 +51,9 @@ const ID_SHORT: Record<string, string> = {
   fMdPct: 'FAtk%', fMdRaw: 'FAtk', fSdPct: 'FSpell%', fSdRaw: 'FSpell', fDamRaw: 'FDmgR',
   aMdPct: 'AAtk%', aMdRaw: 'AAtk', aSdPct: 'ASpell%', aSdRaw: 'ASpell', aDamRaw: 'ADmgR',
   nMdPct: 'NAtk%', nMdRaw: 'NAtk', nSdPct: 'NSpell%', nSdRaw: 'NSpell', nDamPct: 'NDmg%', nDamRaw: 'NDmgR',
-  rainbowDamage: 'RbDmg', rainbowRawDamage: 'RbDmgR',
-  rainbowSpellDamage: 'RbSpell', rainbowRawSpellDamage: 'RbSpellR',
-  rainbowMainAttackDamage: 'RbAtk', rainbowRawMainAttackDamage: 'RbAtkR',
+  rainbowDamage: 'ElDmg', rainbowRawDamage: 'ElDmgR',
+  rainbowSpellDamage: 'ElSpell', rainbowRawSpellDamage: 'ElSpellR',
+  rainbowMainAttackDamage: 'ElAtk', rainbowRawMainAttackDamage: 'ElAtkR',
   rawAttackSpeed: 'AtkSpd', maxMana: 'Mana', damageBonus: 'Dmg%', rawDamage: 'DmgR',
 }
 

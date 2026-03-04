@@ -6,7 +6,7 @@ import { POWDER_PREV_ELEMENT, getPowderDataForSource, getGameConstants } from '.
 import { skillPointsToPercentage } from './damage'
 import type { ItemSet } from '../data/sets'
 import { getActiveSetBonuses } from '../data/sets'
-import type { ParsedTome } from '../data/parser'
+import { type ParsedTome, RAW_ID_TO_NAME } from '../data/parser'
 import type { TomeSlot } from '../data/tomes'
 import type { DataSource } from '../store/dataStore'
 
@@ -291,7 +291,8 @@ export function mergeEquipmentStats(
       const setData = sets.find(s => s.name === setName)
       if (!setData) continue
       const bonuses = getActiveSetBonuses(setData, count)
-      for (const [stat, value] of Object.entries(bonuses)) {
+      for (const [rawStat, value] of Object.entries(bonuses)) {
+        const stat = RAW_ID_TO_NAME[rawStat] ?? rawStat
         stats.identifications[stat] = (stats.identifications[stat] || 0) + value
         stats.setBonuses[stat] = (stats.setBonuses[stat] || 0) + value
       }
@@ -538,8 +539,8 @@ const RAW_STAT_NAMES = new Set([
   'jumpHeight', 'poison', 'healthBonus',
   'rawStrength', 'rawDexterity', 'rawIntelligence', 'rawDefence', 'rawAgility',
   'rawNeutralDamage',
-  'rawAttackSpeed',
-  'maxMana', 'mainAttackRange',
+  'rawAttackSpeed', 'atkTier',
+  'maxMana',
   // Element-specific raw IDs
   'eMdRaw', 'eSdRaw', 'tMdRaw', 'tSdRaw', 'wMdRaw', 'wSdRaw', 'fMdRaw', 'fSdRaw', 'aMdRaw', 'aSdRaw',
   'nMdRaw', 'nSdRaw', 'nDamRaw',
@@ -550,12 +551,85 @@ const RAW_STAT_NAMES = new Set([
   'tDamAddMin', 'tDamAddMax', 'wDamAddMin', 'wDamAddMax',
   'fDamAddMin', 'fDamAddMax', 'aDamAddMin', 'aDamAddMax',
   'rDamAddMin', 'rDamAddMax',
+  // WB raw name fallbacks (set bonuses may use these directly)
+  'sdRaw', 'mdRaw', 'damRaw', 'mr', 'ms', 'ls', 'hprRaw', 'jh',
+  'spRaw1', 'spRaw2', 'spRaw3', 'spRaw4', 'kb', 'hpBonus',
+  'rSdRaw', 'rMdRaw', 'rDamRaw',
 ])
+
+// Stats that display with a custom unit suffix instead of plain value or %
+export const STAT_UNIT: Record<string, string> = {
+  manaSteal: '/3s', ms: '/3s',
+  manaRegen: '/5s', mr: '/5s',
+}
 
 // Returns true if the stat value should be shown with a % suffix.
 export function isPercentageStat(statName: string): boolean {
   return !RAW_STAT_NAMES.has(statName)
 }
+
+// Canonical display order for identifications
+export const STAT_ORDER: string[] = [
+  // Health
+  'healthBonus',
+  // Movement
+  'walkSpeed', 'sprint', 'sprintRegen',
+  // Mana
+  'manaRegen', 'manaSteal', 'maxMana',
+  // Jump
+  'jumpHeight',
+  // Generic damage
+  'damageBonus', 'rawDamage',
+  // Spell damage
+  'spellDamage', 'rawSpellDamage',
+  // Main attack damage
+  'mainAttackDamage', 'rawMainAttackDamage',
+  // Spell costs
+  'spellCostPct1', 'spellCostRaw1',
+  'spellCostPct2', 'spellCostRaw2',
+  'spellCostPct3', 'spellCostRaw3',
+  'spellCostPct4', 'spellCostRaw4',
+  'spPct1Final', 'spPct2Final', 'spPct3Final', 'spPct4Final',
+  // Attack speed
+  'rawAttackSpeed', 'atkTier',
+  // Sustain
+  'rawHealthRegen', 'healthRegen', 'lifeSteal', 'healingBonus',
+  // Element damage %  and raw (per element)
+  'earthDamage', 'eDamRaw',
+  'thunderDamage', 'tDamRaw',
+  'waterDamage', 'wDamRaw',
+  'fireDamage', 'fDamRaw',
+  'airDamage', 'aDamRaw',
+  // Neutral damage
+  'nDamPct', 'nDamRaw',
+  // Element main attack damage
+  'eMdPct', 'eMdRaw', 'tMdPct', 'tMdRaw', 'wMdPct', 'wMdRaw', 'fMdPct', 'fMdRaw', 'aMdPct', 'aMdRaw',
+  'nMdPct', 'nMdRaw',
+  // Element spell damage
+  'eSdPct', 'eSdRaw', 'tSdPct', 'tSdRaw', 'wSdPct', 'wSdRaw', 'fSdPct', 'fSdRaw', 'aSdPct', 'aSdRaw',
+  'nSdPct', 'nSdRaw',
+  // Rainbow damage
+  'rainbowDamage', 'rainbowRawDamage',
+  'rainbowSpellDamage', 'rainbowRawSpellDamage',
+  'rainbowMainAttackDamage', 'rainbowRawMainAttackDamage',
+  'rDefPct',
+  // Additive damage
+  'nDamAddMin', 'nDamAddMax',
+  'eDamAddMin', 'eDamAddMax', 'tDamAddMin', 'tDamAddMax',
+  'wDamAddMin', 'wDamAddMax', 'fDamAddMin', 'fDamAddMax',
+  'aDamAddMin', 'aDamAddMax', 'rDamAddMin', 'rDamAddMax',
+  // Main attack range
+  'mainAttackRange',
+  // Critical
+  'criticalDamageBonus',
+  // Economy / utility
+  'xpBonus', 'lootQuality', 'lootBonus', 'soulPointRegen', 'emeraldStealing',
+  // Combat misc
+  'reflection', 'thorns', 'exploding', 'poison', 'knockback', 'weakenEnemy', 'slowEnemy',
+  // Defences
+  'earthDefence', 'thunderDefence', 'waterDefence', 'fireDefence', 'airDefence',
+]
+export const STAT_ORDER_MAP = new Map(STAT_ORDER.map((name, i) => [name, i]))
 
 // Human-readable display names matching WynnBuilder's UI.
 const STAT_DISPLAY_NAMES: Record<string, string> = {
@@ -566,12 +640,12 @@ const STAT_DISPLAY_NAMES: Record<string, string> = {
   rawMainAttackDamage: 'Main Attack Damage',
   damageBonus: 'Damage',
   rawDamage: 'Damage',
-  rainbowSpellDamage: 'Rainbow Spell Damage',
-  rainbowRawSpellDamage: 'Rainbow Spell Damage',
-  rainbowMainAttackDamage: 'Rainbow Main Attack Damage',
-  rainbowRawMainAttackDamage: 'Rainbow Main Attack Damage',
-  rainbowDamage: 'Rainbow Damage',
-  rainbowRawDamage: 'Rainbow Damage',
+  rainbowSpellDamage: 'Elemental Spell Damage',
+  rainbowRawSpellDamage: 'Elemental Spell Damage',
+  rainbowMainAttackDamage: 'Elemental Main Attack Damage',
+  rainbowRawMainAttackDamage: 'Elemental Main Attack Damage',
+  rainbowDamage: 'Elemental Damage',
+  rainbowRawDamage: 'Elemental Damage',
   // Elemental damage
   earthDamage: 'Earth Damage',
   thunderDamage: 'Thunder Damage',
@@ -632,6 +706,29 @@ const STAT_DISPLAY_NAMES: Record<string, string> = {
   emeraldStealing: 'Emerald Stealing',
   // Attack speed
   rawAttackSpeed: 'Attack Speed',
+  atkTier: 'Attack Speed',
+  // WB raw name fallbacks (for set bonuses that bypass parser translation)
+  sdPct: 'Spell Damage', sdRaw: 'Spell Damage',
+  mdPct: 'Main Attack Damage', mdRaw: 'Main Attack Damage',
+  damPct: 'Damage', damRaw: 'Damage',
+  mr: 'Mana Regen', ms: 'Mana Steal', ls: 'Life Steal',
+  hprPct: 'Health Regen', hprRaw: 'Health Regen',
+  spd: 'Walk Speed', jh: 'Jump Height',
+  eDamPct: 'Earth Damage', tDamPct: 'Thunder Damage', wDamPct: 'Water Damage', fDamPct: 'Fire Damage', aDamPct: 'Air Damage',
+  eDefPct: 'Earth Defence', tDefPct: 'Thunder Defence', wDefPct: 'Water Defence', fDefPct: 'Fire Defence', aDefPct: 'Air Defence',
+  spPct1: '1st Spell Cost', spRaw1: '1st Spell Cost',
+  spPct2: '2nd Spell Cost', spRaw2: '2nd Spell Cost',
+  spPct3: '3rd Spell Cost', spRaw3: '3rd Spell Cost',
+  spPct4: '4th Spell Cost', spRaw4: '4th Spell Cost',
+  sprintReg: 'Sprint Regen',
+  xpb: 'XP Bonus', lb: 'Loot Bonus', lq: 'Loot Quality',
+  spRegen: 'Soul Point Regen', eSteal: 'Emerald Stealing',
+  expd: 'Exploding', ref: 'Reflection',
+  critDamPct: 'Critical Damage', kb: 'Knockback',
+  healPct: 'Healing',
+  rSdPct: 'Elemental Spell Damage', rSdRaw: 'Elemental Spell Damage',
+  rMdPct: 'Elemental Main Attack Damage', rMdRaw: 'Elemental Main Attack Damage',
+  rDamPct: 'Elemental Damage', rDamRaw: 'Elemental Damage',
   // Max mana / range
   maxMana: 'Max Mana',
   mainAttackRange: 'Main Attack Range',
@@ -672,8 +769,8 @@ const STAT_DISPLAY_NAMES: Record<string, string> = {
   aSdPct: 'Air Spell Damage',
   aSdRaw: 'Air Spell Damage',
   aDamRaw: 'Air Damage',
-  // Rainbow element-specific
-  rDefPct: 'Rainbow Defence',
+  // Elemental (rainbow) element-specific
+  rDefPct: 'Elemental Defence',
   // Additive damage
   nDamAddMin: 'Neutral Damage Min',
   nDamAddMax: 'Neutral Damage Max',
@@ -687,8 +784,8 @@ const STAT_DISPLAY_NAMES: Record<string, string> = {
   fDamAddMax: 'Fire Damage Max',
   aDamAddMin: 'Air Damage Min',
   aDamAddMax: 'Air Damage Max',
-  rDamAddMin: 'Rainbow Damage Min',
-  rDamAddMax: 'Rainbow Damage Max',
+  rDamAddMin: 'Elemental Damage Min',
+  rDamAddMax: 'Elemental Damage Max',
   // Spell cost final
   spPct1Final: '1st Spell Cost Final',
   spPct2Final: '2nd Spell Cost Final',

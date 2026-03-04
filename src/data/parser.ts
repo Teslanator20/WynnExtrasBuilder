@@ -339,7 +339,7 @@ function extractIdentifications(raw: RawItem): Identification[] {
     ['spPct4Final', 'spPct4Final', false],
     // Other
     ['maxMana', 'maxMana', true],
-    ['mainAttackRange', 'mainAttackRange', true],
+    ['mainAttackRange', 'mainAttackRange', false],
     // Rainbow defense (used by stats.ts EHP calculation)
     ['rDefPct', 'rDefPct', false],
   ]
@@ -380,6 +380,34 @@ function extractIdentifications(raw: RawItem): Identification[] {
   }
 
   return ids
+}
+
+// Map WynnBuilder raw stat keys → our human-readable names.
+// Used to translate set bonus keys which arrive in WB raw format.
+export const RAW_ID_TO_NAME: Record<string, string> = {
+  sdPct: 'spellDamage', sdRaw: 'rawSpellDamage',
+  mdPct: 'mainAttackDamage', mdRaw: 'rawMainAttackDamage',
+  damPct: 'damageBonus', damRaw: 'rawDamage',
+  rSdPct: 'rainbowSpellDamage', rSdRaw: 'rainbowRawSpellDamage',
+  rMdPct: 'rainbowMainAttackDamage', rMdRaw: 'rainbowRawMainAttackDamage',
+  rDamPct: 'rainbowDamage', rDamRaw: 'rainbowRawDamage',
+  mr: 'manaRegen', ms: 'manaSteal', ls: 'lifeSteal',
+  hprPct: 'healthRegen', hprRaw: 'rawHealthRegen',
+  spd: 'walkSpeed',
+  eDamPct: 'earthDamage', tDamPct: 'thunderDamage', wDamPct: 'waterDamage', fDamPct: 'fireDamage', aDamPct: 'airDamage',
+  eDefPct: 'earthDefence', tDefPct: 'thunderDefence', wDefPct: 'waterDefence', fDefPct: 'fireDefence', aDefPct: 'airDefence',
+  spPct1: 'spellCostPct1', spRaw1: 'spellCostRaw1',
+  spPct2: 'spellCostPct2', spRaw2: 'spellCostRaw2',
+  spPct3: 'spellCostPct3', spRaw3: 'spellCostRaw3',
+  spPct4: 'spellCostPct4', spRaw4: 'spellCostRaw4',
+  sprintReg: 'sprintRegen',
+  jh: 'jumpHeight',
+  xpb: 'xpBonus', lb: 'lootBonus', lq: 'lootQuality',
+  spRegen: 'soulPointRegen', eSteal: 'emeraldStealing',
+  expd: 'exploding', ref: 'reflection',
+  critDamPct: 'criticalDamageBonus', kb: 'knockback',
+  healPct: 'healingBonus', hpBonus: 'healthBonus',
+  atkTier: 'rawAttackSpeed',
 }
 
 // Parse a single raw item

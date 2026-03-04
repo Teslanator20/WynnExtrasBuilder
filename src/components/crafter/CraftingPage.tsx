@@ -15,7 +15,7 @@ import {
 } from '../../calc/crafting'
 import type { AttackSpeedCraft, CraftMaterialType } from '../../calc/crafting'
 import { encodeCraftedWBHash, decodeCraftedWBHash } from '../../calc/encoding'
-import { getStatDisplayName } from '../../calc/stats'
+import { getStatDisplayName, STAT_ORDER_MAP, STAT_UNIT } from '../../calc/stats'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill, CraftingType } from '../../data/crafting'
 import { EQUIPPABLE_TYPES, SKILL_LABELS, TYPE_LABELS, INGRED_STAT_LABELS } from '../../data/crafting'
 import type { CraftingSlot } from '../../calc/crafting'
@@ -733,10 +733,10 @@ function CraftResultPanel({
           <div className="pt-1 border-t border-white/[0.06]">
             <span className="text-text-muted block mb-1">Identifications</span>
             <div className="space-y-0.5">
-              {result.identifications.map(id => {
+              {[...result.identifications].sort((a, b) => (STAT_ORDER_MAP.get(a.name) ?? 9999) - (STAT_ORDER_MAP.get(b.name) ?? 9999)).map(id => {
                 const positive = (id.max || 0) > 0
                 const color = positive ? '#55FF55' : '#FF5555'
-                const suffix = id.raw ? '' : '%'
+                const suffix = STAT_UNIT[id.name] ?? (id.raw ? '' : '%')
                 return (
                   <div key={id.name} className="flex justify-between">
                     <span className="text-text-muted text-[10px]">{getStatDisplayName(id.name)}</span>

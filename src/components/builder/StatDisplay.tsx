@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useBuildStore } from '../../store/buildStore'
-import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
+import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications, STAT_ORDER_MAP, STAT_UNIT } from '../../calc/stats'
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import { useDataStore } from '../../store/dataStore'
 import { useDataSource } from '../../store/DataSourceContext'
@@ -31,39 +31,6 @@ const NEGATIVE_IS_GOOD_STATS = new Set([
   'spellCostRaw1', 'spellCostRaw2', 'spellCostRaw3', 'spellCostRaw4',
 ])
 
-// WynnBuilder canonical stat order (matches in-game tooltip ordering)
-const WB_STAT_ORDER: string[] = [
-  // Health
-  'healthBonus',
-  // Damage
-  'spellDamage', 'rawSpellDamage',
-  'mainAttackDamage', 'rawMainAttackDamage',
-  'damageBonus', 'rawDamage',
-  // Elemental damage
-  'earthDamage', 'thunderDamage', 'waterDamage', 'fireDamage', 'airDamage',
-  // Rainbow damage
-  'rainbowSpellDamage', 'rainbowRawSpellDamage',
-  'rainbowMainAttackDamage', 'rainbowRawMainAttackDamage',
-  'rainbowDamage', 'rainbowRawDamage',
-  // Elemental defence bonus (%)
-  'earthDefence', 'thunderDefence', 'waterDefence', 'fireDefence', 'airDefence',
-  // Sustain
-  'manaRegen', 'manaSteal', 'lifeSteal',
-  'healthRegen', 'rawHealthRegen', 'healingBonus',
-  // Spell costs
-  'spellCostPct1', 'spellCostRaw1',
-  'spellCostPct2', 'spellCostRaw2',
-  'spellCostPct3', 'spellCostRaw3',
-  'spellCostPct4', 'spellCostRaw4',
-  // Movement
-  'walkSpeed', 'sprint', 'sprintRegen', 'jumpHeight',
-  // Combat misc
-  'exploding', 'poison', 'thorns', 'reflection',
-  'criticalDamageBonus', 'knockback', 'weakenEnemy', 'slowEnemy',
-  // Economy / utility
-  'xpBonus', 'lootBonus', 'lootQuality', 'soulPointRegen', 'emeraldStealing',
-]
-const WB_STAT_ORDER_MAP = new Map(WB_STAT_ORDER.map((name, i) => [name, i]))
 
 
 export function StatDisplay() {
@@ -240,8 +207,8 @@ export function StatDisplay() {
         isRaw: idRaw[name] ?? false,
       }))
       .sort((a, b) => {
-        const ai = WB_STAT_ORDER_MAP.get(a.name) ?? 9999
-        const bi = WB_STAT_ORDER_MAP.get(b.name) ?? 9999
+        const ai = STAT_ORDER_MAP.get(a.name) ?? 9999
+        const bi = STAT_ORDER_MAP.get(b.name) ?? 9999
         if (ai !== bi) return ai - bi
         // Unknown stats: sort by abs value descending
         return Math.abs(b.max) - Math.abs(a.max)
@@ -342,7 +309,7 @@ export function StatDisplay() {
               const displayName = getStatDisplayName(name)
               const invertColor = NEGATIVE_IS_GOOD_STATS.has(name)
               const isGood = invertColor ? max < 0 : max > 0
-              const suffix = isRaw ? '' : '%'
+              const suffix = STAT_UNIT[name] ?? (isRaw ? '' : '%')
               const hasRange = min !== max
 
               // Compute derived stats for life steal and mana steal

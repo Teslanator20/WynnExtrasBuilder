@@ -78,6 +78,15 @@ html[data-theme="light"] {
   100% { background-position: 0% 50% }
 }
 
+/* Force dark text colors on dark-themed containers (e.g. tooltips) */
+[data-theme="dark"] {
+  --color-text-primary: #FFFFFF;
+  --color-text-secondary: #AAAAAA;
+  --color-text-muted: #888888;
+  --color-text-dim: #555555;
+  --color-border: rgba(255, 255, 255, 0.12);
+}
+
 /* Base styles */
 html {
   background-color: var(--color-bg-base);

@@ -2,6 +2,8 @@ import { useBuildStore, EQUIPMENT_SLOTS } from "../../store/buildStore";
 import { useDataStore } from "../../store/dataStore";
 import { type ItemSet } from "../../data/sets";
 import { formatStat } from "../../utils/format";
+import { getStatDisplayName } from "../../calc/stats";
+import { RAW_ID_TO_NAME } from "../../data/parser";
 import { GlassCard } from "../ui/GlassCard";
 
 interface ActiveSet {
@@ -81,8 +83,10 @@ export function ItemSetBonuses() {
                         ({bonus.requiredItems}pc)
                       </span>
                       {Object.entries(bonus.bonuses).map(
-                        ([stat, value], i, arr) => (
-                          <span key={stat}>
+                        ([rawStat, value], i, arr) => {
+                          const stat = RAW_ID_TO_NAME[rawStat] ?? rawStat
+                          return (
+                          <span key={rawStat}>
                             <span
                               className={
                                 isActive
@@ -95,11 +99,12 @@ export function ItemSetBonuses() {
                               {formatStat(value)}
                             </span>
                             <span className="ml-0.5">
-                              {stat}
+                              {getStatDisplayName(stat)}
                               {i < arr.length - 1 ? ", " : ""}
                             </span>
                           </span>
-                        )
+                          )
+                        }
                       )}
                     </div>
                   );

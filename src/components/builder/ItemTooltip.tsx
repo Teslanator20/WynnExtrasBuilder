@@ -2,7 +2,7 @@ import type { Item, Element, SkillPoints } from '../../data/items'
 import { RARITY_COLORS } from '../../theme/colors'
 import { ELEMENT_COLORS } from '../../theme/elements'
 import { getAttackSpeedDisplay } from '../../data/items'
-import { isPercentageStat, getStatDisplayName } from '../../calc/stats'
+import { isPercentageStat, getStatDisplayName, STAT_ORDER_MAP, STAT_UNIT } from '../../calc/stats'
 import { useDataStore } from '../../store/dataStore'
 
 export interface ItemCompareData {
@@ -54,6 +54,7 @@ export function ItemTooltip({ item, effectiveSP, compareWith, buildCompare }: It
 
   return (
     <div
+      data-theme="dark"
       className="w-64 max-h-[80vh] overflow-y-auto rounded-lg p-3 text-xs font-mono leading-relaxed"
       style={{
         background: 'rgba(16, 0, 32, 0.95)',
@@ -65,6 +66,43 @@ export function ItemTooltip({ item, effectiveSP, compareWith, buildCompare }: It
       <div className="font-bold text-sm mb-1" style={{ color: rarityColor }}>
         {item.displayName || item.name}
       </div>
+
+      {/* Level & Requirements */}
+      <div className="mb-2 space-y-0.5">
+        <div className="text-text-muted">
+          Level: <span className="text-text-primary">{item.level}</span>
+        </div>
+        {hasSkillReqs && Object.entries(item.skillReqs).map(([skill, val]) => {
+          if (!val) return null
+          const info = SKILL_LABELS[skill]
+          if (!info) return null
+          const isMet = !effectiveSP || effectiveSP[skill as keyof SkillPoints] >= val
+          const current = effectiveSP?.[skill as keyof SkillPoints]
+          return (
+            <div key={skill} className="flex justify-between">
+              <span className="text-text-muted">{info.label} Min</span>
+              <span style={{ color: isMet ? info.color : '#FF5555' }}>
+                {val}
+                {!isMet && current !== undefined && (
+                  <span className="text-text-dim ml-1">({current})</span>
+                )}
+              </span>
+            </div>
+          )
+        })}
+        {item.quest && (
+          <div className="text-text-muted">
+            Quest: <span className="text-yellow-400">{item.quest}</span>
+          </div>
+        )}
+        {item.classReq && (
+          <div className="text-text-muted">
+            Class: <span className="text-text-primary capitalize">{item.classReq}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-border my-2" />
 
       {/* Attack Speed (weapons) */}
       {item.attackSpeed && (
@@ -126,43 +164,6 @@ export function ItemTooltip({ item, effectiveSP, compareWith, buildCompare }: It
         </div>
       )}
 
-      <div className="border-t border-border my-2" />
-
-      {/* Requirements */}
-      <div className="mb-2 space-y-0.5">
-        <div className="text-text-muted">
-          Level: <span className="text-text-primary">{item.level}</span>
-        </div>
-        {hasSkillReqs && Object.entries(item.skillReqs).map(([skill, val]) => {
-          if (!val) return null
-          const info = SKILL_LABELS[skill]
-          if (!info) return null
-          const isMet = !effectiveSP || effectiveSP[skill as keyof SkillPoints] >= val
-          const current = effectiveSP?.[skill as keyof SkillPoints]
-          return (
-            <div key={skill} className="flex justify-between">
-              <span className="text-text-muted">{info.label} Min</span>
-              <span style={{ color: isMet ? info.color : '#FF5555' }}>
-                {val}
-                {!isMet && current !== undefined && (
-                  <span className="text-text-dim ml-1">({current})</span>
-                )}
-              </span>
-            </div>
-          )
-        })}
-        {item.quest && (
-          <div className="text-text-muted">
-            Quest: <span className="text-yellow-400">{item.quest}</span>
-          </div>
-        )}
-        {item.classReq && (
-          <div className="text-text-muted">
-            Class: <span className="text-text-primary capitalize">{item.classReq}</span>
-          </div>
-        )}
-      </div>
-
       {/* Skill bonuses */}
       {hasSkillBonuses && (
         <>
@@ -191,11 +192,11 @@ export function ItemTooltip({ item, effectiveSP, compareWith, buildCompare }: It
         <>
           <div className="border-t border-border my-2" />
           <div className="space-y-0.5">
-            {item.identifications.map((id) => {
+            {[...item.identifications].sort((a, b) => (STAT_ORDER_MAP.get(a.name) ?? 9999) - (STAT_ORDER_MAP.get(b.name) ?? 9999)).map((id) => {
               const isPercent = isPercentageStat(id.name)
               const displayName = getStatDisplayName(id.name)
               const isPositive = id.max > 0
-              const suffix = isPercent ? '%' : ''
+              const suffix = STAT_UNIT[id.name] ?? (isPercent ? '%' : '')
               const hasRange = id.min !== id.max
 
               return (
