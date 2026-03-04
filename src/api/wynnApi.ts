@@ -1,4 +1,4 @@
-const WYNN_BASE = import.meta.env.DEV ? '/wynncraft/v3' : '/api/wynncraft/v3'
+const WYNN_PLAYER = import.meta.env.DEV ? '/wynncraft/v3/player' : '/api/wynn-player'
 
 export interface WynnGuild {
   name: string
@@ -82,7 +82,7 @@ export interface WynnPlayer {
 }
 
 export async function fetchPlayer(usernameOrUuid: string): Promise<WynnPlayer> {
-  const res = await fetch(`${WYNN_BASE}/player/${encodeURIComponent(usernameOrUuid)}?fullResult`)
+  const res = await fetch(`${WYNN_PLAYER}/${encodeURIComponent(usernameOrUuid)}${import.meta.env.DEV ? '?fullResult' : ''}`)
   if (res.status === 404) throw new Error('Player not found')
   if (!res.ok) throw new Error(`Wynncraft API error: ${res.status}`)
   return res.json()
