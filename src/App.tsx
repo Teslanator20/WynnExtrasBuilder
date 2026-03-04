@@ -18,6 +18,23 @@ import { ComparePage } from './components/compare/ComparePage'
 import { BetaBuilderPage } from './components/beta/BetaBuilderPage'
 import { SeqPage } from './components/seq/SeqPage'
 
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string)?.trim()
+const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string)?.replace(/\s/g, '')
+
+function notifyLogin(session: import('@supabase/supabase-js').Session, isNewUser: boolean) {
+  try {
+    const user = session.user
+    const meta = user.user_metadata ?? {}
+    const provider = (user.app_metadata?.provider as string) ?? 'unknown'
+    const username = meta.full_name || meta.name || meta.preferred_username || user.email || 'Anonymous'
+    fetch(`${SUPABASE_URL}/functions/v1/notify-login`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${session.access_token}`, 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, provider, isNewUser, avatar: meta.avatar_url }),
+    }).catch(() => {})
+  } catch { /* fire-and-forget */ }
+}
+
 function App() {
   const setFromSession = useProfileStore((s) => s.setFromSession)
 
@@ -25,6 +42,11 @@ function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION' || event === 'USER_UPDATED')) {
         setFromSession(session)
+        if (event === 'SIGNED_IN') {
+          const created = new Date(session.user.created_at).getTime()
+          const isNewUser = Date.now() - created < 60_000
+          notifyLogin(session, isNewUser)
+        }
       }
       if (event === 'SIGNED_OUT') {
         useProfileStore.setState({
