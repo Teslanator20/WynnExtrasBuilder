@@ -433,6 +433,7 @@ export function getTotalAssignedPoints(skillPoints: SkillPoints): number {
 }
 
 // Max assignable skill points — exact WynnBuilder formula from build_utils.js:31-39
+// Cap is always 200 at level >= 101 (levels 102+ grant no extra SP).
 export function getMaxSkillPoints(level: number): number {
   if (level < 1) return 0
   if (level >= 101) return 200

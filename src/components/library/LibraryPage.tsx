@@ -587,9 +587,9 @@ export function LibraryPage() {
       }
     }
 
-    const hash = extractWynnBuilderHash(input)
-    if (hash) {
-      const r = decodeWynnBuilderHash(hash)
+    const extracted = extractWynnBuilderHash(input)
+    if (extracted) {
+      const r = decodeWynnBuilderHash(extracted.hash, extracted.isBeta)
       if (r) {
         let detectedClass: ClassType = 'warrior'
         let buildName = ''
@@ -606,7 +606,7 @@ export function LibraryPage() {
           if (detected) detectedClass = detected
         }
         if (!buildName) buildName = detectedClass.charAt(0).toUpperCase() + detectedClass.slice(1)
-        addBuild({ hash, name: buildName, classType: detectedClass, level: r.level, dataSource: r.dataSource }, userId)
+        addBuild({ hash: extracted.hash, name: buildName, classType: detectedClass, level: r.level, dataSource: r.dataSource }, userId)
         setImportBuildStatus('success')
         setTimeout(() => { setImportBuildUrl(''); setImportBuildStatus('idle'); setShowImportBuild(false) }, 1200)
         return
@@ -1053,7 +1053,12 @@ export function LibraryPage() {
       >
         <div>
           <h1 className="text-2xl font-bold text-text-primary mb-1">Library</h1>
-          <p className="text-sm text-text-muted">Your saved builds, items, and crafting recipes</p>
+          <p className="text-sm text-text-muted">
+            Your saved builds, items, and crafting recipes
+            <span className={`ml-2 ${builds.length >= 200 ? 'text-red-400' : 'text-text-muted/60'}`}>
+              ({builds.length}/200 builds)
+            </span>
+          </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap shrink-0">
           <input ref={fileInputRef} type="file" accept=".json" className="hidden" onChange={handleImportFile} />

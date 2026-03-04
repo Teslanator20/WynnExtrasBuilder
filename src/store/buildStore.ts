@@ -240,7 +240,7 @@ export const useBuildStore = create<BuildState>()(
   powderSpecialToggles: {},
   armorPowderBoosts: {},
 
-  setLevel: (level, maxLevel = 106) => set({ level: Math.max(1, Math.min(maxLevel, level)) }),
+  setLevel: (level, maxLevel = 121) => set({ level: Math.max(1, Math.min(maxLevel, level)) }),
 
   setClass: (classType) => set({ classType, aspects: Array(5).fill(null), aspectTiers: Array(5).fill(0), activeAbilityNodes: [], atreeToggles: {}, atreeSliders: {} }),
 

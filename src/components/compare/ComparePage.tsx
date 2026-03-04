@@ -107,8 +107,9 @@ function decodeBuild(
     return { classType: r.classType, level: r.level, buildName: r.buildName || 'Build', equipment, powders, skillPoints: optimizeSkillPoints(equipment, getMaxSkillPoints(r.level)), aspects: r.aspects ?? [], activeAbilityNodes: r.activeAbilityNodes ?? [], dataSource: r.dataSource }
   }
 
-  const extracted = extractWynnBuilderHash(hash) ?? hash
-  const r = decodeWynnBuilderHash(extracted)
+  const extractResult = extractWynnBuilderHash(hash)
+  const rawHash = extractResult?.hash ?? hash
+  const r = decodeWynnBuilderHash(rawHash, extractResult?.isBeta)
   if (!r) return null
   const equipment = { ...emptyEquip }
   const powders = { ...emptyPowders }

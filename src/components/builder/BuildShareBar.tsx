@@ -158,8 +158,11 @@ export function BuildShareBar() {
     window.history.replaceState(null, '', `${routePath}/#${buildHash}`)
   }, [buildHash, isLoaded, hasDecoded, routePath])
 
-  // Redirect to the correct route if the decoded build's source doesn't match
+  // Redirect to the correct route if the decoded build's source doesn't match.
+  // Only redirects when data source is explicitly known — legacy hashes without beta
+  // detection stay on whatever route the user is already on.
   function redirectIfNeeded(detectedSource: DataSource | undefined, hash: string) {
+    if (!detectedSource) return // unknown source — don't redirect
     const targetRoute = detectedSource === 'beta' ? '/beta' : '/builder'
     const currentPath = location.pathname.replace(/\/$/, '') // normalize trailing slash
     if (currentPath !== targetRoute) {
@@ -234,6 +237,7 @@ export function BuildShareBar() {
       setActiveAbilityNodes(result.activeAbilityNodes)
     }
     for (const slot of OUR_SLOTS) setEquipment(slot, null)
+    let weaponName: string | undefined
     for (let i = 0; i < 9; i++) {
       const slot = OUR_SLOTS[i]
       const craftedItem = result.craftedItems[i]
@@ -242,11 +246,13 @@ export function BuildShareBar() {
         saveCraftedItem(craftedItem)
         setEquipment(slot, craftedItem)
         if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i])
+        if (i === 4) weaponName = craftedItem.displayName ?? craftedItem.name
       } else if (itemId !== null) {
         const item = getItemById(itemId)
         if (item) {
           setEquipment(slot, item)
           if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i])
+          if (i === 4) weaponName = item.displayName ?? item.name
         }
       }
     }
@@ -261,6 +267,26 @@ export function BuildShareBar() {
       defense: guildSP.defense + tomeSP.defense,
       agility: guildSP.agility + tomeSP.agility,
     }))
+
+    // Apply link name from SEQ / Browse navigation (after weapon is resolved)
+    applyLinkName(weaponName)
+  }
+
+  /** If the user navigated here from SEQ / Browse with a link label, build a name
+   *  that prepends the weapon name when it's not already present in the label. */
+  function applyLinkName(weaponName: string | undefined) {
+    const linkName = (location.state as { linkName?: string } | null)?.linkName
+    if (!linkName) return
+    // Clear the state so refreshing the page doesn't re-apply
+    window.history.replaceState(null, '', window.location.href)
+    if (weaponName && !linkName.toLowerCase().includes(weaponName.toLowerCase())) {
+      const name = `${weaponName} - ${linkName}`
+      setBuildName(name)
+      setCustomBuildName(name)
+    } else {
+      setBuildName(linkName)
+      setCustomBuildName(linkName)
+    }
   }
 
   function applyWBResult(result: import('../../calc/encoding').WynnBuilderImportResult) {
@@ -282,6 +308,8 @@ export function BuildShareBar() {
       if (weaponItem?.classReq) detectedClass = weaponItem.classReq
       weaponName = weaponItem?.displayName ?? weaponItem?.name
     }
+    // Custom weapons don't have an item ID or crafted source — use class extracted from binary blob
+    if (result.detectedClassType) detectedClass = result.detectedClassType
 
     setClass(detectedClass)
     setLevel(result.level, getGameConstants(result.dataSource).maxLevel)
@@ -350,6 +378,9 @@ export function BuildShareBar() {
       defense: guildSP.defense + tomeSP.defense,
       agility: guildSP.agility + tomeSP.agility,
     }))
+
+    // Apply link name from SEQ / Browse navigation (after weapon is resolved)
+    applyLinkName(weaponName)
   }
 
   // Map crafted item type → equipment slot (ring fills ring1 first, then ring2)
@@ -399,11 +430,11 @@ export function BuildShareBar() {
         }
       }
     }
-    const hash = extractWynnBuilderHash(input)
-    if (hash) {
-      const result = decodeWynnBuilderHash(hash)
+    const extracted = extractWynnBuilderHash(input)
+    if (extracted) {
+      const result = decodeWynnBuilderHash(extracted.hash, extracted.isBeta)
       if (result) {
-        redirectIfNeeded(result.dataSource, hash)
+        redirectIfNeeded(result.dataSource, extracted.hash)
         applyWBResult(result)
         return true
       }
@@ -412,11 +443,13 @@ export function BuildShareBar() {
   }
 
   const isSaved = hasBuild(buildHash)
+  const atLimit = allBuilds.length >= 200
   function handleSave() {
     if (isSaved) {
       const found = allBuilds.find((b) => b.hash === buildHash)
       if (found) removeBuild(found.id, userId)
     } else {
+      if (atLimit) return
       addBuild({ name: buildName, hash: buildHash, classType, level, dataSource: dataSource === 'beta' ? 'beta' : undefined }, userId)
     }
   }
@@ -539,11 +572,14 @@ export function BuildShareBar() {
       {/* Star / Save to Library */}
       <button
         onClick={handleSave}
-        title={isSaved ? 'Remove from Library' : 'Save to Library'}
-        className={`px-2.5 py-1.5 rounded-full text-sm transition-all cursor-pointer ${
-          isSaved
-            ? 'text-yellow-400 bg-yellow-400/10 border border-yellow-400/25 hover:bg-yellow-400/20'
-            : 'text-text-muted border border-border hover:text-yellow-400 hover:border-yellow-400/25 hover:bg-yellow-400/10'
+        disabled={!isSaved && atLimit}
+        title={!isSaved && atLimit ? 'Build limit reached (200/200)' : isSaved ? 'Remove from Library' : 'Save to Library'}
+        className={`px-2.5 py-1.5 rounded-full text-sm transition-all ${
+          !isSaved && atLimit
+            ? 'text-text-muted/50 border border-border/50 cursor-not-allowed opacity-50'
+            : isSaved
+            ? 'text-yellow-400 bg-yellow-400/10 border border-yellow-400/25 hover:bg-yellow-400/20 cursor-pointer'
+            : 'text-text-muted border border-border hover:text-yellow-400 hover:border-yellow-400/25 hover:bg-yellow-400/10 cursor-pointer'
         }`}
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5">

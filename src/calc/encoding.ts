@@ -148,6 +148,19 @@ function wbB64ToInt(str: string): number {
   return result
 }
 
+// Signed version of wbB64ToInt — matches WB Base64.toIntSigned
+// Uses 2's complement: if MSB (bit 5) of first char is set, starts from -1.
+function wbB64ToIntSigned(str: string): number {
+  let result = 0
+  if (str[0] && ((WB_B64_MAP[str[0]] ?? 0) & 0x20)) {
+    result = -1
+  }
+  for (let i = 0; i < str.length; i++) {
+    result = (result << 6) + (WB_B64_MAP[str[i]] ?? 0)
+  }
+  return result
+}
+
 // BitVector for WynnBuilder binary format (version 12+)
 class BitVector {
   private data: number[] = []
@@ -240,6 +253,7 @@ export interface WynnBuilderImportResult {
   tomeIds: (number | null)[]            // 14 tome slots (raw WB IDs, 0 = empty)
   atreeBits?: number[]                  // raw DFS bits for ability tree (decoded separately, needs class)
   dataSource?: DataSource               // 'beta' if detected from version header, undefined for production
+  detectedClassType?: ClassType         // class inferred from weapon type (including custom weapons)
 }
 
 // Encode a CraftedSourceData → WB binary → CR-[17chars] standalone hash
@@ -346,6 +360,80 @@ function decodePowdersBinary(cursor: BitCursor, powderTiers: number, powderIdBit
   return powders
 }
 
+// Extract class from a WB custom item binary blob (CI-).
+// Parses the variable-length entries looking for "type" (ci_save_order[5]) or "classReq" (ci_save_order[23]).
+// Entries are encoded in ci_save_order index order, so type (5) appears early.
+// Returns null if the type/class couldn't be extracted.
+function extractClassFromCustomBits(bv: BitVector, startPos: number, endPos: number): ClassType | null {
+  try {
+    let pos = startPos
+    // 1 bit legacy flag + 7 bits version + 1 bit fixedIDs flag = 9 bits header
+    if (pos + 9 > endPos) return null
+    const legacy = bv.slice(pos, pos + 1)
+    if (legacy === 1) return null // legacy custom items use different format
+    pos += 8 // skip legacy(1) + version(7)
+    const fixedIDs = bv.slice(pos, pos + 1) === 0 // FIXED=0
+    pos += 1
+
+    const ID_IDX_BITS = 10
+    const ID_LEN_BITS = 5
+    const TEXT_LEN_BITS = 16
+    const TYPE_IDX = 5     // ci_save_order index for "type"
+    const CLASS_REQ_IDX = 23 // ci_save_order index for "classReq"
+    // ci_save_order indices that are non-rolled strings (from WB non_rolled_strings)
+    // Special 4-bit: tier(2), type(5), atkSpd(15), classReq(23)
+    // Text encoding: name(0), lore(1), set(3), material(6), drop(7), quest(8),
+    //   nDam(9)..eDam(14), nDam_(37)..eDam_(42), majorIds(43)
+    const FOUR_BIT_INDICES = new Set([2, 5, 15, 23])
+    const TEXT_INDICES = new Set([0, 1, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 37, 38, 39, 40, 41, 42, 43])
+    // All indices >= 44 are rolled IDs
+    const FIRST_ROLLED_IDX = 44
+
+    // WB all_types: [Helmet(0)..Boots(3), Ring(4)..Necklace(6), Wand(7), Spear(8), Bow(9), Dagger(10), Relik(11), ...]
+    const TYPE_TO_CLASS: Record<number, ClassType> = {
+      7: 'mage', 8: 'warrior', 9: 'archer', 10: 'assassin', 11: 'shaman',
+    }
+    // WB classes: [Warrior(0), Assassin(1), Mage(2), Archer(3), Shaman(4)]
+    const IDX_TO_CLASS: ClassType[] = ['warrior', 'assassin', 'mage', 'archer', 'shaman']
+
+    while (pos + ID_IDX_BITS <= endPos) {
+      const idx = bv.slice(pos, pos + ID_IDX_BITS)
+      pos += ID_IDX_BITS
+
+      if (idx === TYPE_IDX) {
+        if (pos + 4 > endPos) return null
+        return TYPE_TO_CLASS[bv.slice(pos, pos + 4)] ?? null
+      }
+      if (idx === CLASS_REQ_IDX) {
+        if (pos + 4 > endPos) return null
+        return IDX_TO_CLASS[bv.slice(pos, pos + 4)] ?? null
+      }
+
+      // Skip this entry to continue scanning
+      if (idx >= FIRST_ROLLED_IDX) {
+        // Rolled ID: 5-bit length, then (len+1) bits min, optionally (len+1) bits max
+        if (pos + ID_LEN_BITS > endPos) return null
+        const idLen = bv.slice(pos, pos + ID_LEN_BITS) + 1
+        pos += ID_LEN_BITS + idLen
+        if (!fixedIDs) pos += idLen
+      } else if (FOUR_BIT_INDICES.has(idx)) {
+        pos += 4
+      } else if (TEXT_INDICES.has(idx)) {
+        // Text: 16-bit char length + chars*6 bits
+        if (pos + TEXT_LEN_BITS > endPos) return null
+        const textLen = bv.slice(pos, pos + TEXT_LEN_BITS)
+        pos += TEXT_LEN_BITS + textLen * 6
+      } else {
+        // Numeric non-rolled: 5-bit length + (len+1) bits value
+        if (pos + ID_LEN_BITS > endPos) return null
+        const idLen = bv.slice(pos, pos + ID_LEN_BITS) + 1
+        pos += ID_LEN_BITS + idLen
+      }
+    }
+  } catch { /* extraction failed */ }
+  return null
+}
+
 // Decode binary format (version 12+)
 // NEVER returns null — decodes as much as possible, uses safe defaults for anything it can't parse.
 function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
@@ -358,6 +446,7 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
   const skillPoints: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
   let level = 106
   let detectedSource: DataSource | undefined
+  let detectedClassType: ClassType | undefined
   const wbAspectIds: (WBRawAspect | null)[] = new Array(5).fill(null)
   const atreeBits: number[] = []
 
@@ -394,7 +483,18 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
           wbItemIds[i] = null
         } else if (kind === 2) {
           const customLenChars = cursor.read(12)
-          cursor.read(customLenChars * 6)
+          const customStartBit = cursor.position
+          // For weapon slot (WB slot 8): extract class from custom item data
+          if (i === 8) {
+            detectedClassType = extractClassFromCustomBits(bv, customStartBit, customStartBit + customLenChars * 6) ?? undefined
+          }
+          // Skip the custom data (read in chunks to avoid overflow on large values)
+          let remaining = customLenChars * 6
+          while (remaining > 0) {
+            const chunk = Math.min(remaining, 30)
+            cursor.read(chunk)
+            remaining -= chunk
+          }
           wbItemIds[i] = null
         }
 
@@ -482,100 +582,188 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
     powders[ourI] = wbPowders[wbI]
   }
 
-  return { itemIds, craftedSourceData, powders, skillPoints, level, aspectIds: wbAspectIds, tomeIds: wbTomeIds, atreeBits, dataSource: detectedSource }
+  return { itemIds, craftedSourceData, powders, skillPoints, level, aspectIds: wbAspectIds, tomeIds: wbTomeIds, atreeBits, dataSource: detectedSource, detectedClassType }
 }
+
+// Legacy powder section order → WB slot index
+// Sections 0-4 map to: helmet(0), chestplate(1), leggings(2), boots(3), weapon(8)
+const LEGACY_POWDER_WB_SLOTS = [0, 1, 2, 3, 8]
 
 // Decode legacy format (version <= 11)
 // NEVER returns null — decodes as much as possible, uses safe defaults for the rest.
-function decodeLegacyFormat(hash: string): WynnBuilderImportResult {
+// Matches WynnBuilder's decodeHashLegacy: items → SP → level → powders → tomes → aspects → atree
+function decodeLegacyFormat(hash: string, isBeta?: boolean): WynnBuilderImportResult {
   const wbItemIds: (number | null)[] = new Array(9).fill(null)
+  const wbCraftedData: (CraftedSourceData | null)[] = new Array(9).fill(null)
   const skillPoints: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
   let level = 106
   const wbPowders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
+  const wbTomeIds: (number | null)[] = new Array(14).fill(null)
+  const wbAspectIds: (WBRawAspect | null)[] = new Array(5).fill(null)
+  const atreeBits: number[] = []
 
   try {
     const parts = hash.split('_')
-    const version = parts.length >= 2 ? wbB64ToInt(parts[0]) : 0
-    const data = parts.length >= 2 ? parts.slice(1).join('_') : hash
+    const version = parts.length >= 2 ? parseInt(parts[0], 10) : 0
+    let data = parts.length >= 2 ? parts.slice(1).join('_') : hash
 
-    // Items: 3 chars each, 9 slots
+    // Items: version 5+ handles CR-/CI- prefixed items, older versions use 3 chars each
     try {
-      for (let i = 0; i < 9 && i * 3 + 3 <= data.length; i++) {
-        const id = wbB64ToInt(data.substring(i * 3, i * 3 + 3))
-        wbItemIds[i] = id === 0 ? null : id - 1
+      if (version >= 5) {
+        let startIdx = 0
+        for (let i = 0; i < 9; i++) {
+          if (data.slice(startIdx, startIdx + 3) === 'CR-') {
+            // Crafted item: 20 chars total (CR- prefix + 17 char hash)
+            const craftHash = data.slice(startIdx, startIdx + 20)
+            try { wbCraftedData[i] = decodeCraftedFromLegacy(craftHash) } catch { /* skip */ }
+            wbItemIds[i] = null
+            startIdx += 20
+          } else if (data.slice(startIdx + 3, startIdx + 6) === 'CI-') {
+            // Custom item: 3 char length prefix + CI- + actual data
+            const len = wbB64ToInt(data.slice(startIdx, startIdx + 3))
+            // Skip custom items — we don't support them
+            wbItemIds[i] = null
+            startIdx += 3 + len
+          } else {
+            const id = wbB64ToInt(data.substring(startIdx, startIdx + 3))
+            wbItemIds[i] = id === 0 ? null : id - 1
+            startIdx += 3
+          }
+        }
+        data = data.slice(startIdx)
+      } else {
+        for (let i = 0; i < 9 && i * 3 + 3 <= data.length; i++) {
+          const id = wbB64ToInt(data.substring(i * 3, i * 3 + 3))
+          wbItemIds[i] = id === 0 ? null : id - 1
+        }
+        data = data.slice(27)
       }
     } catch { /* keep what we parsed */ }
 
-    let pos = 27
-
-    // Skill points (version 3+): 2 chars each, 5 skills
+    // Skill points + level (version 3+)
     const skillKeys: (keyof SkillPoints)[] = ['strength', 'dexterity', 'intelligence', 'defense', 'agility']
     try {
-      if (version >= 3 && pos + 10 <= data.length) {
+      if (version >= 3 && data.length >= 12) {
+        // SP: 5 × 2 chars, signed encoding
         for (let i = 0; i < 5; i++) {
-          skillPoints[skillKeys[i]] = wbB64ToInt(data.substring(pos, pos + 2))
-          pos += 2
+          skillPoints[skillKeys[i]] = Math.max(0, wbB64ToIntSigned(data.substring(i * 2, i * 2 + 2)))
         }
+        // Level: 2 chars (unsigned)
+        level = wbB64ToInt(data.substring(10, 12))
+        data = data.slice(12)
       }
     } catch { /* continue with defaults */ }
 
-    // Level (version 3+): 2 chars
+    // Powders: 5 sections (one per powderable slot), each with its own block count
+    // Order: helmet, chestplate, leggings, boots, weapon (WB slots 0,1,2,3,8)
     try {
-      if (version >= 3 && pos + 2 <= data.length) {
-        level = wbB64ToInt(data.substring(pos, pos + 2))
-        pos += 2
-      }
-    } catch { /* continue with default 106 */ }
-
-    // Powders (legacy): 1 char count, then blocks of 5 chars
-    try {
-      if (pos < data.length) {
-        const numBlocks = wbB64ToInt(data.substring(pos, pos + 1))
-        pos += 1
-        for (let b = 0; b < numBlocks && pos + 5 <= data.length; b++) {
-          const blockStr = data.substring(pos, pos + 5)
-          pos += 5
-          let blockVal = wbB64ToInt(blockStr)
-          const slotIdx = blockVal & 0xF
-          blockVal = Math.floor(blockVal / 16)
-          if (slotIdx < 9) {
-            for (let p = 0; p < 6; p++) {
-              const pid = blockVal & 0x1F
-              if (pid === 0) break
-              const adjPid = pid - 1
-              const element = Math.floor(adjPid / 6)
-              const tier = (adjPid % 6) + 1
-              if (element < 5) {
-                wbPowders[slotIdx].push({ element: ELEMENT_REVERSE[element], tier })
-              }
-              blockVal = Math.floor(blockVal / 32)
+      for (let s = 0; s < 5 && data.length > 0; s++) {
+        const numBlocks = wbB64ToInt(data.charAt(0))
+        data = data.slice(1)
+        const wbSlot = LEGACY_POWDER_WB_SLOTS[s]
+        for (let b = 0; b < numBlocks && data.length >= 5; b++) {
+          let blockVal = wbB64ToInt(data.substring(0, 5))
+          data = data.slice(5)
+          for (let k = 0; k < 6 && blockVal !== 0; k++) {
+            const pid = (blockVal & 0x1F) - 1
+            blockVal >>>= 5
+            if (pid < 0) continue
+            const element = Math.floor(pid / 6)
+            const tier = (pid % 6) + 1
+            if (element < 5) {
+              wbPowders[wbSlot].push({ element: ELEMENT_REVERSE[element], tier })
             }
           }
         }
       }
     } catch { /* continue with empty powders */ }
+
+    // Tomes (version 6+)
+    try {
+      if (version >= 6 && data.length > 0) {
+        if (version < 8) {
+          // V6-7: 1 char per tome, 7 tomes
+          const numTomes = Math.min(7, data.length)
+          for (let i = 0; i < numTomes; i++) {
+            const tomeId = wbB64ToInt(data.charAt(i))
+            if (tomeId > 0) wbTomeIds[i] = tomeId
+          }
+          data = data.slice(numTomes)
+        } else {
+          // V8+: 2 chars per tome, variable count
+          let numTomes = 7
+          if (version >= 10) numTomes = 14
+          else if (version >= 9) numTomes = 8
+          const available = Math.min(numTomes, Math.floor(data.length / 2))
+          for (let i = 0; i < available; i++) {
+            const tomeId = wbB64ToInt(data.substring(i * 2, i * 2 + 2))
+            if (tomeId > 0) wbTomeIds[i] = tomeId
+          }
+          data = data.slice(available * 2)
+        }
+      }
+    } catch { /* continue without tomes */ }
+
+    // Aspects (version 11+): 3 chars each × 5 aspects
+    // Format: 2 chars aspect_id + 1 char aspect_tier
+    try {
+      const NUM_ASPECTS = 5
+      if (version >= 11 && data.length >= NUM_ASPECTS * 3) {
+        for (let i = 0; i < NUM_ASPECTS; i++) {
+          const aspectId = wbB64ToInt(data.substring(i * 3, i * 3 + 2))
+          const aspectTier = wbB64ToInt(data.substring(i * 3 + 2, i * 3 + 3))
+          if (aspectId > 0) wbAspectIds[i] = { id: aspectId, tier: aspectTier }
+        }
+        data = data.slice(NUM_ASPECTS * 3)
+      }
+    } catch { /* continue without aspects */ }
+
+    // Ability tree (version 7+): remaining data as Base64 → BitVector → DFS bits
+    try {
+      if (version >= 7 && data.length > 0) {
+        // Convert remaining Base64 to bits (same as WB's BitVector constructor from string)
+        for (let i = 0; i < data.length; i++) {
+          const val = WB_B64_MAP[data[i]] ?? 0
+          for (let bit = 0; bit < 6; bit++) {
+            atreeBits.push((val >> bit) & 1)
+          }
+        }
+      }
+    } catch { /* partial tree is fine */ }
   } catch {
     // Outer catch — hash was barely parseable, return defaults with whatever items we got
   }
 
   // Remap from WB slot order to our slot order
   const itemIds: (number | null)[] = new Array(9).fill(null)
+  const craftedSourceData: (CraftedSourceData | null)[] = new Array(9).fill(null)
   const powders: PowderAssignment[][] = new Array(9).fill(null).map(() => [])
   for (let wbI = 0; wbI < 9; wbI++) {
     const ourI = wbSlotToOurSlot(wbI)
     itemIds[ourI] = wbItemIds[wbI]
+    craftedSourceData[ourI] = wbCraftedData[wbI]
     powders[ourI] = wbPowders[wbI]
   }
 
   return {
     itemIds,
-    craftedSourceData: new Array(9).fill(null),
+    craftedSourceData,
     powders,
     skillPoints,
     level,
-    aspectIds: new Array(5).fill(null),
-    tomeIds: new Array(14).fill(null),
+    aspectIds: wbAspectIds,
+    tomeIds: wbTomeIds,
+    atreeBits: atreeBits.length > 0 ? atreeBits : undefined,
+    dataSource: isBeta ? 'beta' : undefined,
   }
+}
+
+// Decode crafted item from legacy CR- hash (simplified — just extract the source data)
+function decodeCraftedFromLegacy(_hash: string): CraftedSourceData | null {
+  // Legacy crafted items use a 17-char hash after "CR-"
+  // Full reconstruction requires the recipe/ingredient databases
+  // For now, return null — crafted items in legacy hashes are rare
+  return null
 }
 
 // ============================================================
@@ -924,7 +1112,8 @@ export function decodeWBAtreeBits(
 }
 
 // Main WynnBuilder import function
-export function decodeWynnBuilderHash(hash: string): WynnBuilderImportResult | null {
+// isBeta: hint from URL detection — used for legacy format which can't self-detect data source
+export function decodeWynnBuilderHash(hash: string, isBeta?: boolean): WynnBuilderImportResult | null {
   if (!hash || hash.length < 2) return null
 
   // Detect format: first char value > 11 = binary, <= 11 = legacy
@@ -932,25 +1121,33 @@ export function decodeWynnBuilderHash(hash: string): WynnBuilderImportResult | n
   if (firstCharVal > 11) {
     // Binary decoder returns null only for completely unparseable base64.
     // In that case, try legacy as a fallback — it always returns a result.
-    return decodeBinaryFormat(hash) ?? decodeLegacyFormat(hash)
+    return decodeBinaryFormat(hash) ?? decodeLegacyFormat(hash, isBeta)
   } else {
-    return decodeLegacyFormat(hash)
+    return decodeLegacyFormat(hash, isBeta)
   }
 }
 
 // Extract hash from a WynnBuilder URL
-export function extractWynnBuilderHash(input: string): string | null {
-  // Accept full URLs or just the hash (including beta WynnBuilder)
-  const urlMatch = input.match(/wynnbuilder(?:-beta)?\.github\.io\/(?:builder\/)?#(.+)/)
-  if (urlMatch) return urlMatch[1]
+// Returns { hash, isBeta } where isBeta indicates a beta WynnBuilder URL
+export function extractWynnBuilderHash(input: string): { hash: string, isBeta: boolean } | null {
+  // Accept WynnBuilder URLs (both production and beta)
+  // Matches: wynnbuilder.github.io, wynnbuilder-beta.github.io, hppeng-wynn.github.io/builder-beta/
+  const wbMatch = input.match(/(?:wynnbuilder(?:-beta)?\.github\.io|hppeng-wynn\.github\.io)\/(?:builder(?:-beta)?\/)?#(.+)/)
+  if (wbMatch) {
+    const isBeta = /builder-beta|wynnbuilder-beta/.test(input)
+    return { hash: wbMatch[1], isBeta }
+  }
 
-  // Accept any URL with a # fragment (e.g. WynnPalace URLs like localhost:5957/builder/#HASH)
+  // Accept any URL with a # fragment (e.g. WynnPalace URLs)
   const fragmentMatch = input.match(/https?:\/\/[^#]+#(.+)/)
-  if (fragmentMatch) return fragmentMatch[1]
+  if (fragmentMatch) {
+    const isBeta = /\/beta\b/.test(input)
+    return { hash: fragmentMatch[1], isBeta }
+  }
 
   // Accept raw hash starting with a WB Base64 char
   if (input.length > 10 && !input.includes(' ') && !input.includes('/')) {
-    return input
+    return { hash: input, isBeta: false }
   }
 
   return null

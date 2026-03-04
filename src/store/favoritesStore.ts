@@ -130,6 +130,7 @@ export const useFavoritesStore = create<FavoritesState>()(
 
       addBuild: (build, userId) =>
         set((s) => {
+          if (s.builds.length >= 200) return s
           if (s.builds.some((b) => b.hash === build.hash)) return s
           const base = build.name
           let name = base

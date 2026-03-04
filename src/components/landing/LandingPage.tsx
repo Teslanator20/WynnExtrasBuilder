@@ -6,7 +6,8 @@ import { AnimatedBackground } from './AnimatedBackground'
 import { GlowOrb } from './GlowOrb'
 import { fetchRaidPool } from '../../api/wynnExtrasApi'
 import { useDataStore } from '../../store/dataStore'
-import { getAspectIconPath } from '../../utils/aspectIcons'
+import { ClassIcon } from '../ui/ClassIcon'
+import type { ClassType } from '../../data/items'
 import type { RaidType, RaidAspect } from '../../api/wynnExtrasApi'
 
 const DARK_VIDEO_URL = 'https://res.cloudinary.com/diogd9uvq/video/upload/v1771800372/hero_dpbo16.mp4'
@@ -243,8 +244,7 @@ function LootPoolMockup() {
 
         {!loading && !error && aspects.map((asp) => {
           const color = RARITY_COLORS[asp.rarity] ?? '#AAAAAA'
-          const className = aspectClassByName.get(asp.name) ?? aspectClassByName.get(asp.name.toLowerCase())
-          const iconPath = getAspectIconPath({ className })
+          const classKey = (aspectClassByName.get(asp.name) ?? aspectClassByName.get(asp.name.toLowerCase()))?.toLowerCase() as ClassType | undefined
           return (
             <div
               key={asp.name}
@@ -258,15 +258,7 @@ function LootPoolMockup() {
                 borderLeft: `3px solid ${color}55`,
               }}
             >
-              {iconPath && (
-                <img
-                  src={iconPath}
-                  alt=""
-                  className="aspect-icon-pixel"
-                  style={{ width: 16, height: 16, borderRadius: 3, flexShrink: 0 }}
-                  loading="lazy"
-                />
-              )}
+              {classKey && <ClassIcon classType={classKey} size={16} />}
               <span style={{ flex: 1, color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {asp.name}
               </span>

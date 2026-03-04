@@ -166,7 +166,10 @@ export function BrowsePage() {
     setBuilds(prev => prev.filter(b => b.id !== build.id))
   }
 
+  const atLimit = localBuilds.length >= 200
+
   async function handleSave(build: PublishedBuild) {
+    if (atLimit) return
     addBuild({
       hash: build.hash,
       name: build.name,
@@ -449,13 +452,19 @@ export function BrowsePage() {
                           ) : (
                             <button
                               onClick={() => handleSave(build)}
-                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+                              disabled={atLimit}
+                              title={atLimit ? 'Build limit reached (200/200)' : 'Save to library'}
+                              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                                atLimit
+                                  ? 'bg-surface/50 border-border/50 text-text-muted/50 cursor-not-allowed'
+                                  : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover cursor-pointer'
+                              }`}
                             >
-                              <BookmarkIcon /> Save
+                              <BookmarkIcon /> {atLimit ? 'Limit' : 'Save'}
                             </button>
                           ))}
                           <button
-                            onClick={() => navigate(`/${detectHashDataSource(build.hash) === 'beta' ? 'beta' : 'builder'}#${build.hash}`)}
+                            onClick={() => navigate(`/${detectHashDataSource(build.hash) === 'beta' ? 'beta' : 'builder'}#${build.hash}`, { state: { linkName: build.name } })}
                             className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/25 transition-all cursor-pointer"
                           >
                             Open

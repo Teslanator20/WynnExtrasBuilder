@@ -332,6 +332,7 @@ const ELEM_TO_SPECIAL_IDX: Record<Element, number> = {
 
 export interface GameConstants {
   maxLevel: number
+  maxAP: number
   powderTiers: number
   powderIdBitLen: number
   wynnVersionId: number
@@ -340,6 +341,7 @@ export interface GameConstants {
 
 const PRODUCTION_CONSTANTS: GameConstants = {
   maxLevel: 106,
+  maxAP: 45,
   powderTiers: 6,
   powderIdBitLen: 5,
   wynnVersionId: 23, // 2.1.6.0
@@ -348,6 +350,7 @@ const PRODUCTION_CONSTANTS: GameConstants = {
 
 const BETA_CONSTANTS: GameConstants = {
   maxLevel: 121,
+  maxAP: 50,
   powderTiers: 7,
   powderIdBitLen: 6,
   wynnVersionId: 24, // 2.2.0.0

@@ -6,7 +6,8 @@ import { fetchPlayerAspects } from '../../../api/wynnExtrasApi'
 import { getTierInfo } from '../../../calc/aspectScoring'
 import { useDataStore } from '../../../store/dataStore'
 import { sanitizeGameHtml } from '../../../utils/sanitize'
-import { getAspectIconPath } from '../../../utils/aspectIcons'
+import { ClassIcon } from '../../ui/ClassIcon'
+import type { ClassType } from '../../../data/items'
 import type { WynnPlayer } from '../../../api/wynnApi'
 import type { PlayerAspect } from '../../../api/wynnExtrasApi'
 
@@ -41,13 +42,13 @@ type StoreAspectsMap = Map<string, { className: string; rarity: string; tiers: {
 function AspectTooltipContent({ name, storeAspects }: { name: string; storeAspects: StoreAspectsMap }) {
   const info = storeAspects.get(name) ?? storeAspects.get(name.toLowerCase())
   if (!info || info.tiers.length === 0) return null
-  const iconPath = getAspectIconPath({ className: info.className })
+  const classKey = info.className?.toLowerCase() as ClassType | undefined
   const color = RARITY_COLORS[info.rarity] ?? '#AAAAAA'
   const rarityLabel = info.rarity.charAt(0).toUpperCase() + info.rarity.slice(1)
   return (
     <div className="max-w-xs space-y-2">
       <div className="flex items-center gap-2 pb-1.5 border-b border-white/10">
-        {iconPath && <img src={iconPath} alt="" className="w-4 h-4 rounded-sm shrink-0 aspect-icon-pixel" loading="lazy" />}
+        {classKey && <ClassIcon classType={classKey} size={16} />}
         <span className="font-bold text-white text-sm">{name}</span>
         <span className="text-xs font-bold" style={{ color }}>{rarityLabel}</span>
       </div>
@@ -77,7 +78,7 @@ function AspectCard({
   const info = storeAspects.get(aspect.name) ?? storeAspects.get(aspect.name.toLowerCase())
   // Fall back to API-provided rarity if store lookup fails (name format mismatch)
   const rarity = info?.rarity ?? aspect.rarity?.toLowerCase() ?? ''
-  const iconPath = getAspectIconPath({ className: info?.className })
+  const classKey = info?.className?.toLowerCase() as ClassType | undefined
   const color = RARITY_COLORS[rarity] ?? '#AAAAAA'
   const rarityLabel = rarity ? rarity.charAt(0).toUpperCase() + rarity.slice(1) : ''
   const totalTiers = info?.tiers.length ?? 0
@@ -117,7 +118,7 @@ function AspectCard({
       {/* Name + badges */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          {iconPath && <img src={iconPath} alt="" className="w-5 h-5 rounded-sm shrink-0 aspect-icon-pixel" loading="lazy" />}
+          {classKey && <ClassIcon classType={classKey} size={20} />}
           <span className="text-sm font-medium leading-snug truncate" style={{ color: '#E0E0E0' }}>
             {aspect.name}
           </span>

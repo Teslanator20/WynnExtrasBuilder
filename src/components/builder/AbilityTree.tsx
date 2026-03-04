@@ -2,6 +2,8 @@ import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useDataStore } from '../../store/dataStore'
 import { useBuildStore } from '../../store/buildStore'
+import { useDataSource } from '../../store/DataSourceContext'
+import { getGameConstants } from '../../data/powders'
 import { GlassCard } from '../ui/GlassCard'
 import { sanitizeGameHtml } from '../../utils/sanitize'
 import type { AbilityNode } from '../../data/atree'
@@ -301,6 +303,8 @@ function processDescHtml(desc: string): string {
 }
 
 export function AbilityTree({ classType }: AbilityTreeProps) {
+  const source = useDataSource()
+  const maxAP = getGameConstants(source).maxAP
   const atreeData = useDataStore((s) => s.atreeData)
   const setActiveAbilityNodes = useBuildStore((s) => s.setActiveAbilityNodes)
   const storeActiveNodes = useBuildStore((s) => s.activeAbilityNodes)
@@ -359,7 +363,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
 
   const getNodeStatus = useCallback((node: AbilityNode): NodeStatus => {
     if (activeIds.has(node.id)) return 'active'
-    if (totalPointsUsed + node.cost > 45) return 'locked'
+    if (totalPointsUsed + node.cost > maxAP) return 'locked'
     const hasActiveParent = node.parents.length === 0 || node.parents.some((pid) => activeIds.has(pid))
     if (!hasActiveParent) return 'locked'
     if (node.dependencies.length > 0 && !node.dependencies.every((did) => activeIds.has(did))) return 'locked'
@@ -451,7 +455,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
   const tooltipReqs = useMemo(() => {
     if (!hoveredNode) return null
     const node = hoveredNode
-    const remainingAP = 45 - totalPointsUsed // default max AP
+    const remainingAP = maxAP - totalPointsUsed
     const canAfford = remainingAP >= node.cost || activeIds.has(node.id)
 
     // Archetype requirement
@@ -507,7 +511,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-medium text-text-secondary">Ability Tree</h3>
           <div className="flex items-center gap-3">
-            <span className="text-[11px] text-text-muted">AP: <span className="text-text-primary font-medium">{totalPointsUsed}</span>/45</span>
+            <span className="text-[11px] text-text-muted">AP: <span className="text-text-primary font-medium">{totalPointsUsed}</span>/{maxAP}</span>
             <span className="text-[11px] text-text-muted capitalize">{classType}</span>
           </div>
         </div>

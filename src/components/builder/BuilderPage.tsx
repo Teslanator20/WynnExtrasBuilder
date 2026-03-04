@@ -215,9 +215,9 @@ export function BuilderPage() {
             </div>
             <EquipmentGrid />
           </GlassCard>
-          <ItemSetBonuses />
           <StatDisplay />
           <CostAndRequirements />
+          <ItemSetBonuses />
         </motion.div>
 
         {/* Right Column: Skills → Damage → Tabs */}

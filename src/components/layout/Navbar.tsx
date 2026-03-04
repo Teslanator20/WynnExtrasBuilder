@@ -1,13 +1,14 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../../hooks/useTheme";
 import { useProfileStore } from "../../store/profileStore";
+import { useSeqStore } from "../../store/seqStore";
 import { SettingsModal } from "../settings/SettingsModal";
 import { useBuildStore } from "../../store/buildStore";
 import { useFavoritesStore } from "../../store/favoritesStore";
 
-const navLinks: readonly { to: string; label: string; accent?: boolean }[] = [
+const BASE_NAV_LINKS: readonly { to: string; label: string; accent?: boolean; seq?: boolean }[] = [
   { to: "/builder", label: "Builder" },
   { to: "/beta", label: "Beta", accent: true },
   { to: "/library", label: "Library" },
@@ -18,6 +19,7 @@ const navLinks: readonly { to: string; label: string; accent?: boolean }[] = [
   { to: "/gambits", label: "Gambits" },
   { to: "/atlas", label: "Items" },
   { to: "/custom", label: "Custom" },
+  { to: "/seq", label: "SEQ", seq: true },
 ];
 
 export function Navbar() {
@@ -29,7 +31,20 @@ export function Navbar() {
   const username = useProfileStore((s) => s.username);
   const avatarUrl = useProfileStore((s) => s.avatarUrl);
   const isLoggedIn = useProfileStore((s) => s.isLoggedIn);
+  const providers = useProfileStore((s) => s.providers);
   const minecraftUsername = useProfileStore((s) => s.minecraftUsername);
+  const seqAccessChecked = useSeqStore((s) => s.accessChecked);
+  const checkSeqAccess = useSeqStore((s) => s.checkAccess);
+
+  // Check SEQ access on login
+  useEffect(() => {
+    if (isLoggedIn && providers.includes('discord') && !seqAccessChecked) {
+      checkSeqAccess()
+    }
+  }, [isLoggedIn, providers, seqAccessChecked, checkSeqAccess])
+
+  // SEQ link always visible — page handles access gating
+  const navLinks = BASE_NAV_LINKS;
   const displayAvatar = minecraftUsername
     ? `https://crafthead.net/helm/${minecraftUsername}/32`
     : avatarUrl;
