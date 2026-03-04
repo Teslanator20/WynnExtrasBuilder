@@ -6,6 +6,7 @@ import { GlowInput } from '../ui/GlowInput'
 import { PillButton } from '../ui/PillButton'
 import { fetchPlayer } from '../../api/wynnApi'
 import { useLinkedPlayer } from '../../hooks/useLinkedPlayer'
+import { useProfileStore } from '../../store/profileStore'
 import { GeneralTab } from './tabs/GeneralTab'
 import { RaidsTab } from './tabs/RaidsTab'
 import { RankingsTab } from './tabs/RankingsTab'
@@ -51,6 +52,7 @@ export function ProfilePage() {
   const [activeTab, setActiveTab] = useState<Tab>('general')
   const [skinSrc, setSkinSrc] = useState<'crafatar' | 'mcheads' | 'letter'>('crafatar')
   const { linked, link } = useLinkedPlayer()
+  const minecraftUsername = useProfileStore((s) => s.minecraftUsername)
 
   const didAutoLoad = useRef(false)
 
@@ -74,7 +76,7 @@ export function ProfilePage() {
     }
   }, [navigate])
 
-  // Auto-load from URL param or linked player on mount
+  // Auto-load from URL param, linked player, or Minecraft account on mount
   useEffect(() => {
     if (didAutoLoad.current) return
     didAutoLoad.current = true
@@ -82,8 +84,10 @@ export function ProfilePage() {
       search(paramUsername)
     } else if (linked) {
       search(linked)
+    } else if (minecraftUsername) {
+      search(minecraftUsername)
     }
-  }, [linked, paramUsername, search])
+  }, [linked, minecraftUsername, paramUsername, search])
 
   // Re-search when URL param changes (e.g. navigating from /profile/A to /profile/B)
   useEffect(() => {
