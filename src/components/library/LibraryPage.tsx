@@ -44,6 +44,17 @@ const ID_SHORT: Record<string, string> = {
   soulPointRegen: 'SPR', reflection: 'Reflect', thorns: 'Thorns',
   exploding: 'Explo', poison: 'Poison', criticalDamageBonus: 'CritDmg',
   knockback: 'KB', sprint: 'Sprint', jumpHeight: 'JH',
+  // Element-specific
+  eMdPct: 'EAtk%', eMdRaw: 'EAtk', eSdPct: 'ESpell%', eSdRaw: 'ESpell', eDamRaw: 'EDmgR',
+  tMdPct: 'TAtk%', tMdRaw: 'TAtk', tSdPct: 'TSpell%', tSdRaw: 'TSpell', tDamRaw: 'TDmgR',
+  wMdPct: 'WAtk%', wMdRaw: 'WAtk', wSdPct: 'WSpell%', wSdRaw: 'WSpell', wDamRaw: 'WDmgR',
+  fMdPct: 'FAtk%', fMdRaw: 'FAtk', fSdPct: 'FSpell%', fSdRaw: 'FSpell', fDamRaw: 'FDmgR',
+  aMdPct: 'AAtk%', aMdRaw: 'AAtk', aSdPct: 'ASpell%', aSdRaw: 'ASpell', aDamRaw: 'ADmgR',
+  nMdPct: 'NAtk%', nMdRaw: 'NAtk', nSdPct: 'NSpell%', nSdRaw: 'NSpell', nDamPct: 'NDmg%', nDamRaw: 'NDmgR',
+  rainbowDamage: 'RbDmg', rainbowRawDamage: 'RbDmgR',
+  rainbowSpellDamage: 'RbSpell', rainbowRawSpellDamage: 'RbSpellR',
+  rainbowMainAttackDamage: 'RbAtk', rainbowRawMainAttackDamage: 'RbAtkR',
+  rawAttackSpeed: 'AtkSpd', maxMana: 'Mana', damageBonus: 'Dmg%', rawDamage: 'DmgR',
 }
 
 const RECIPE_TYPE_DISPLAY: Record<string, string> = {

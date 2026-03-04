@@ -539,6 +539,17 @@ const RAW_STAT_NAMES = new Set([
   'rawStrength', 'rawDexterity', 'rawIntelligence', 'rawDefence', 'rawAgility',
   'rawNeutralDamage',
   'rawAttackSpeed',
+  'maxMana', 'mainAttackRange',
+  // Element-specific raw IDs
+  'eMdRaw', 'eSdRaw', 'tMdRaw', 'tSdRaw', 'wMdRaw', 'wSdRaw', 'fMdRaw', 'fSdRaw', 'aMdRaw', 'aSdRaw',
+  'nMdRaw', 'nSdRaw', 'nDamRaw',
+  'eDamRaw', 'tDamRaw', 'wDamRaw', 'fDamRaw', 'aDamRaw',
+  'rDamRaw', 'rSdRaw', 'rMdRaw',
+  // Additive damage
+  'nDamAddMin', 'nDamAddMax', 'eDamAddMin', 'eDamAddMax',
+  'tDamAddMin', 'tDamAddMax', 'wDamAddMin', 'wDamAddMax',
+  'fDamAddMin', 'fDamAddMax', 'aDamAddMin', 'aDamAddMax',
+  'rDamAddMin', 'rDamAddMax',
 ])
 
 // Returns true if the stat value should be shown with a % suffix.
@@ -619,6 +630,70 @@ const STAT_DISPLAY_NAMES: Record<string, string> = {
   lootQuality: 'Loot Quality',
   soulPointRegen: 'Soul Point Regen',
   emeraldStealing: 'Emerald Stealing',
+  // Attack speed
+  rawAttackSpeed: 'Attack Speed',
+  // Max mana / range
+  maxMana: 'Max Mana',
+  mainAttackRange: 'Main Attack Range',
+  // Neutral element-specific
+  nDamPct: 'Neutral Damage',
+  nDamRaw: 'Neutral Damage',
+  nMdPct: 'Neutral Main Attack Damage',
+  nMdRaw: 'Neutral Main Attack Damage',
+  nSdPct: 'Neutral Spell Damage',
+  nSdRaw: 'Neutral Spell Damage',
+  // Earth element-specific
+  eMdPct: 'Earth Main Attack Damage',
+  eMdRaw: 'Earth Main Attack Damage',
+  eSdPct: 'Earth Spell Damage',
+  eSdRaw: 'Earth Spell Damage',
+  eDamRaw: 'Earth Damage',
+  // Thunder element-specific
+  tMdPct: 'Thunder Main Attack Damage',
+  tMdRaw: 'Thunder Main Attack Damage',
+  tSdPct: 'Thunder Spell Damage',
+  tSdRaw: 'Thunder Spell Damage',
+  tDamRaw: 'Thunder Damage',
+  // Water element-specific
+  wMdPct: 'Water Main Attack Damage',
+  wMdRaw: 'Water Main Attack Damage',
+  wSdPct: 'Water Spell Damage',
+  wSdRaw: 'Water Spell Damage',
+  wDamRaw: 'Water Damage',
+  // Fire element-specific
+  fMdPct: 'Fire Main Attack Damage',
+  fMdRaw: 'Fire Main Attack Damage',
+  fSdPct: 'Fire Spell Damage',
+  fSdRaw: 'Fire Spell Damage',
+  fDamRaw: 'Fire Damage',
+  // Air element-specific
+  aMdPct: 'Air Main Attack Damage',
+  aMdRaw: 'Air Main Attack Damage',
+  aSdPct: 'Air Spell Damage',
+  aSdRaw: 'Air Spell Damage',
+  aDamRaw: 'Air Damage',
+  // Rainbow element-specific
+  rDefPct: 'Rainbow Defence',
+  // Additive damage
+  nDamAddMin: 'Neutral Damage Min',
+  nDamAddMax: 'Neutral Damage Max',
+  eDamAddMin: 'Earth Damage Min',
+  eDamAddMax: 'Earth Damage Max',
+  tDamAddMin: 'Thunder Damage Min',
+  tDamAddMax: 'Thunder Damage Max',
+  wDamAddMin: 'Water Damage Min',
+  wDamAddMax: 'Water Damage Max',
+  fDamAddMin: 'Fire Damage Min',
+  fDamAddMax: 'Fire Damage Max',
+  aDamAddMin: 'Air Damage Min',
+  aDamAddMax: 'Air Damage Max',
+  rDamAddMin: 'Rainbow Damage Min',
+  rDamAddMax: 'Rainbow Damage Max',
+  // Spell cost final
+  spPct1Final: '1st Spell Cost Final',
+  spPct2Final: '2nd Spell Cost Final',
+  spPct3Final: '3rd Spell Cost Final',
+  spPct4Final: '4th Spell Cost Final',
 }
 
 export function getStatDisplayName(statName: string): string {
