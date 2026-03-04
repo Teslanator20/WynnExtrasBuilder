@@ -574,7 +574,7 @@ export function LandingPage() {
             The key to
             <br />
             <span
-              className="text-transparent bg-clip-text"
+              className="text-transparent bg-clip-text hero-gradient-text"
               style={{
                 backgroundImage:
                   'linear-gradient(to right, #7c5cff, #5caeff)',

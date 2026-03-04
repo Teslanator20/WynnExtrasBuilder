@@ -83,9 +83,6 @@ export function LoginPage() {
             />
           </div>
 
-          <p className="text-center text-xs text-text-dim mt-6">
-            By signing in you agree to save your build data in the cloud.
-          </p>
         </div>
       </motion.div>
 

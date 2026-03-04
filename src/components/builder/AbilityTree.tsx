@@ -723,8 +723,8 @@ function TreeTooltip({
         overflowY: 'auto',
         zIndex: 9999,
         padding: '10px 14px',
-        background: '#1a1025ee',
-        border: '1px solid rgba(255,255,255,0.15)',
+        background: 'var(--tooltip-bg)',
+        border: '1px solid var(--tooltip-border)',
         borderRadius: 8,
         pointerEvents: 'none',
       }}

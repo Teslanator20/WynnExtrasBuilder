@@ -145,10 +145,10 @@ export function Tooltip({
                 <div
                   className="relative rounded-lg px-3 py-2 text-sm text-text-primary"
                   style={{
-                    background: 'rgba(8, 5, 18, 0.92)',
+                    background: 'var(--tooltip-bg)',
                     backdropFilter: 'blur(24px)',
                     WebkitBackdropFilter: 'blur(24px)',
-                    border: '1px solid rgba(255,255,255,0.12)',
+                    border: '1px solid var(--tooltip-border)',
                     boxShadow: '0 8px 32px rgba(0,0,0,0.6), 0 0 0 0.5px rgba(255,255,255,0.06)',
                   }}
                 >
@@ -156,8 +156,8 @@ export function Tooltip({
                   <div
                     style={{
                       ...arrowPosition as React.CSSProperties,
-                      background: 'rgba(8, 5, 18, 0.92)',
-                      border: '1px solid rgba(255,255,255,0.12)',
+                      background: 'var(--tooltip-bg)',
+                      border: '1px solid var(--tooltip-border)',
                     }}
                   />
                 </div>

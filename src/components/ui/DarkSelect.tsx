@@ -131,7 +131,7 @@ export function DarkSelect({ value, onChange, options, groups, placeholder, clas
         <div
           ref={dropdownRef}
           className="rounded-lg border border-border overflow-hidden max-h-60 overflow-y-auto shadow-xl"
-          style={{ ...dropdownStyle, background: 'var(--color-bg-deep)' }}
+          style={{ ...dropdownStyle, background: 'var(--dropdown-bg)' }}
         >
           {placeholder !== undefined && (
             <button

@@ -220,8 +220,8 @@ function IngredientSlotCard({
             top: dropdownPos.top,
             left: dropdownPos.left,
             width: dropdownPos.width,
-            background: 'rgb(10,4,20)',
-            border: '1px solid rgba(255,255,255,0.12)',
+            background: 'var(--dropdown-bg)',
+            border: '1px solid var(--tooltip-border)',
           }}
         >
           <input
