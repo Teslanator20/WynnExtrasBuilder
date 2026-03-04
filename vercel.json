@@ -2,7 +2,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/wynncraft/:path*", "destination": "https://api.wynncraft.com/:path*" },
+    { "source": "/api/wynn-player/:username", "destination": "https://api.wynncraft.com/v3/player/:username?fullResult" },
     { "source": "/api/wynnextras/:path*", "destination": "https://wynnextras.com/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
