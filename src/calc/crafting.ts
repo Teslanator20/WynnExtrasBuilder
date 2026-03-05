@@ -65,11 +65,12 @@ const INGRED_ID_TO_ITEM_ID: Record<string, string> = {
   int: 'rawIntelligence',
   def: 'rawDefence',
   agi: 'rawAgility',
+  atkTier: 'rawAttackSpeed',
 }
 
 const RAW_IDS = new Set([
   'sdRaw', 'mdRaw', 'mr', 'ms', 'ls', 'hprRaw', 'poison', 'jh', 'spRaw1', 'spRaw2', 'spRaw3', 'spRaw4',
-  'nDamRaw', 'str', 'dex', 'int', 'def', 'agi', 'hpBonus',
+  'nDamRaw', 'str', 'dex', 'int', 'def', 'agi', 'hpBonus', 'atkTier',
 ])
 
 const WEAPON_TYPES = new Set(['SPEAR', 'BOW', 'WAND', 'DAGGER', 'RELIK'])
