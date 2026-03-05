@@ -434,6 +434,11 @@ export async function decrementBuildSaves(buildId: string): Promise<void> {
 
 // --- SEQ Threads ---
 
+export interface SeqEditLogEntry {
+  editedAt: string
+  editorName: string
+}
+
 export interface SeqThreadRow {
   id: string
   author_id: string
@@ -445,6 +450,7 @@ export interface SeqThreadRow {
   class_type: string | null
   created_at: string
   updated_at: string
+  edit_log: SeqEditLogEntry[] | null
 }
 
 export interface SeqThread {
@@ -458,6 +464,7 @@ export interface SeqThread {
   classType: string | null
   createdAt: number
   updatedAt: number
+  editLog: SeqEditLogEntry[]
 }
 
 function rowToThread(r: SeqThreadRow): SeqThread {
@@ -472,6 +479,7 @@ function rowToThread(r: SeqThreadRow): SeqThread {
     classType: r.class_type ?? null,
     createdAt: new Date(r.created_at).getTime(),
     updatedAt: new Date(r.updated_at).getTime(),
+    editLog: r.edit_log ?? [],
   }
 }
 
@@ -492,6 +500,15 @@ export async function upsertSeqThread(
   const now = new Date().toISOString()
 
   if (thread.id) {
+    // Fetch existing edit_log to append
+    const { data: existing } = await supabase
+      .from('seq_threads')
+      .select('edit_log')
+      .eq('id', thread.id)
+      .single()
+    const prevLog: SeqEditLogEntry[] = (existing?.edit_log as SeqEditLogEntry[] | null) ?? []
+    const newLog = [...prevLog, { editedAt: now, editorName: authorName }]
+
     // Update existing — don't overwrite original author
     const { data, error } = await supabase
       .from('seq_threads')
@@ -502,6 +519,7 @@ export async function upsertSeqThread(
         tags: thread.tags ?? [],
         class_type: thread.classType ?? null,
         updated_at: now,
+        edit_log: newLog,
       })
       .eq('id', thread.id)
       .select()

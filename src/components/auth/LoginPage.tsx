@@ -15,7 +15,10 @@ export function LoginPage() {
     setOauthLoading(provider);
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: window.location.origin },
+      options: {
+        redirectTo: window.location.origin,
+        ...(provider === 'discord' && { scopes: 'identify' }),
+      },
     });
     if (error) { showToast(error.message); setOauthLoading(null); return; }
     if (data?.url) window.location.href = data.url;

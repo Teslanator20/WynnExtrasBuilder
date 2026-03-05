@@ -245,6 +245,20 @@ function ThreadDetail({ thread, onBack, canEdit, onEdit, onDelete, onFavorite, i
         {thread.content && (
           <p className="text-sm text-text-secondary whitespace-pre-wrap leading-relaxed">{thread.content}</p>
         )}
+
+        {/* Edit log */}
+        {thread.editLog.length > 0 && (
+          <div className="mt-4 pt-3 border-t border-white/5">
+            <p className="text-[10px] font-medium text-text-muted mb-1.5">Edit history</p>
+            <div className="flex flex-col gap-0.5">
+              {thread.editLog.map((entry, i) => (
+                <span key={i} className="text-[10px] text-text-muted/60">
+                  {entry.editorName} — {new Date(entry.editedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} {new Date(entry.editedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
       </GlassCard>
     </motion.div>
   )
