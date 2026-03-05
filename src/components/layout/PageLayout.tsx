@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Navbar } from "./Navbar";
 import { useTheme } from "../../hooks/useTheme";
@@ -38,8 +38,29 @@ export function PageLayout({ children }: PageLayoutProps) {
       {/* Navbar */}
       <Navbar />
 
+      {/* WIP banner */}
+      <WipBanner />
+
       {/* Page content */}
       <div className="relative z-10 pt-16">{children}</div>
+    </div>
+  );
+}
+
+function WipBanner() {
+  const [dismissed, setDismissed] = useState(() => sessionStorage.getItem('wip-dismissed') === '1');
+  if (dismissed) return null;
+  return (
+    <div className="fixed top-16 inset-x-0 z-40 bg-amber-500/10 border-b border-amber-500/20 backdrop-blur-sm">
+      <div className="max-w-screen-xl mx-auto px-4 py-1.5 flex items-center justify-center gap-3 text-xs text-amber-300/90">
+        <span>This site is still a work in progress — some features may be incomplete or change.</span>
+        <button
+          onClick={() => { setDismissed(true); sessionStorage.setItem('wip-dismissed', '1'); }}
+          className="shrink-0 text-amber-400/60 hover:text-amber-300 transition-colors cursor-pointer"
+        >
+          Dismiss
+        </button>
+      </div>
     </div>
   );
 }
