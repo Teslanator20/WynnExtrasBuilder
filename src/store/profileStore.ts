@@ -4,6 +4,27 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase, fetchProfile, upsertProfile } from '../lib/supabase'
 import { useFavoritesStore } from './favoritesStore'
 
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string)?.trim()
+const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string)?.replace(/\s/g, '')
+
+/** Call check-discord-roles and persist result to profiles table. */
+async function checkSeqAccessOnLogin(jwt: string, userId: string): Promise<{ canView: boolean; canEdit: boolean } | null> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/check-discord-roles`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${jwt}`, 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    })
+    const body = await res.json()
+    const canView = body.canView ?? false
+    const canEdit = body.canEdit ?? false
+    // Persist to profiles so the 3am cron and other sessions can read it
+    await upsertProfile(userId, { seq_can_view: canView, seq_can_edit: canEdit })
+    return { canView, canEdit }
+  } catch {
+    return null
+  }
+}
+
 interface ProfileState {
   userId: string | null
   username: string | null
@@ -14,6 +35,8 @@ interface ProfileState {
   minecraftUsername: string | null
   libraryPublic: boolean
   shareAspects: boolean
+  seqCanView: boolean
+  seqCanEdit: boolean
 
   setFromSession: (session: Session) => Promise<void>
   logout: () => void
@@ -34,6 +57,8 @@ export const useProfileStore = create<ProfileState>()(
       minecraftUsername: null,
       libraryPublic: false,
       shareAspects: true,
+      seqCanView: false,
+      seqCanEdit: false,
 
       setFromSession: async (session) => {
         const user = session.user
@@ -63,7 +88,17 @@ export const useProfileStore = create<ProfileState>()(
             minecraftUsername: profile.minecraft_username,
             libraryPublic: profile.library_public,
             shareAspects: profile.share_aspects,
+            seqCanView: profile.seq_can_view ?? false,
+            seqCanEdit: profile.seq_can_edit ?? false,
           })
+        }
+
+        // Check Discord roles for SEQ access (fire-and-forget, updates profile)
+        const hasDiscord = (user.app_metadata?.providers as string[] | undefined)?.includes('discord')
+        if (hasDiscord) {
+          checkSeqAccessOnLogin(session.access_token, user.id).then(result => {
+            if (result) set({ seqCanView: result.canView, seqCanEdit: result.canEdit })
+          }).catch(() => {})
         }
 
         await useFavoritesStore.getState().syncFromSupabase(user.id)
@@ -81,6 +116,8 @@ export const useProfileStore = create<ProfileState>()(
           minecraftUsername: null,
           libraryPublic: false,
           shareAspects: true,
+          seqCanView: false,
+          seqCanEdit: false,
         })
       },
 

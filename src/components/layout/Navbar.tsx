@@ -1,9 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../../hooks/useTheme";
 import { useProfileStore } from "../../store/profileStore";
-import { useSeqStore } from "../../store/seqStore";
 import { SettingsModal } from "../settings/SettingsModal";
 import { useBuildStore } from "../../store/buildStore";
 import { useFavoritesStore } from "../../store/favoritesStore";
@@ -33,18 +32,13 @@ export function Navbar() {
   const isLoggedIn = useProfileStore((s) => s.isLoggedIn);
   const providers = useProfileStore((s) => s.providers);
   const minecraftUsername = useProfileStore((s) => s.minecraftUsername);
-  const seqAccessChecked = useSeqStore((s) => s.accessChecked);
-  const checkSeqAccess = useSeqStore((s) => s.checkAccess);
+  const seqCanView = useProfileStore((s) => s.seqCanView);
 
-  // Check SEQ access on login
-  useEffect(() => {
-    if (isLoggedIn && providers.includes('discord') && !seqAccessChecked) {
-      checkSeqAccess()
-    }
-  }, [isLoggedIn, providers, seqAccessChecked, checkSeqAccess])
-
-  // SEQ link always visible — page handles access gating
-  const navLinks = BASE_NAV_LINKS;
+  // Only show SEQ tab for members with access
+  const navLinks = useMemo(
+    () => BASE_NAV_LINKS.filter((l) => !l.seq || seqCanView),
+    [seqCanView],
+  );
   const displayAvatar = minecraftUsername
     ? `https://crafthead.net/helm/${minecraftUsername}/32`
     : avatarUrl;

@@ -191,11 +191,12 @@ export function SeqPage() {
   const username = useProfileStore((s) => s.username)
   const providers = useProfileStore((s) => s.providers)
   const hasDiscord = providers.includes('discord')
+  const canView = useProfileStore((s) => s.seqCanView)
+  const canEdit = useProfileStore((s) => s.seqCanEdit)
 
   const {
-    canView, canEdit, accessChecked, accessLoading, accessError,
     threads, threadsLoading, favoritedThreadIds,
-    checkAccess, fetchThreads, createThread, updateThread, removeThread,
+    fetchThreads, createThread, updateThread, removeThread,
     toggleFavorite, fetchFavorites,
   } = useSeqStore()
 
@@ -205,10 +206,6 @@ export function SeqPage() {
   const [filterClass, setFilterClass] = useState<ClassType | 'all'>('all')
   const [filterTags, setFilterTags] = useState<Set<string>>(new Set())
   const [viewingThread, setViewingThread] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (isLoggedIn && hasDiscord) checkAccess()
-  }, [isLoggedIn, hasDiscord, checkAccess])
 
   useEffect(() => {
     if (canView) {
@@ -277,27 +274,14 @@ export function SeqPage() {
     )
   }
 
-  if (accessLoading || !accessChecked) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <div className="text-sm text-text-muted animate-pulse">Checking Sequoia access...</div>
-      </div>
-    )
-  }
-
   if (!canView) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
           <h1 className="text-2xl font-bold text-text-primary mb-3">Sequoia Builds</h1>
           <p className="text-sm text-text-muted">
-            {accessError === 'Not in guild'
-              ? 'You need to join the Sequoia Discord server to access this section.'
-              : accessError === 'No Discord linked'
-              ? 'Link your Discord account in Settings to access this section.'
-              : 'You need the Sequoia role to view build discussions.'}
+            You need the Sequoia role to view build discussions.
           </p>
-          {accessError && <p className="text-xs text-text-muted/50 mt-2">{accessError}</p>}
         </motion.div>
       </div>
     )

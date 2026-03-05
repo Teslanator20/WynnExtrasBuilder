@@ -22,6 +22,8 @@ export interface ProfileRow {
   minecraft_username: string | null
   library_public: boolean
   share_aspects: boolean
+  seq_can_view: boolean
+  seq_can_edit: boolean
 }
 
 interface SavedBuildRow {
