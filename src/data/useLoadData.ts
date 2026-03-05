@@ -33,7 +33,7 @@ export function useLoadData(source: DataSource = 'production') {
 
     const basePath = source === 'beta' ? '/data/beta' : '/data'
     // Version suffix busts IndexedDB cache when beta data format changes
-    const cachePrefix = source === 'beta' ? 'beta_v4_' : ''
+    const cachePrefix = source === 'beta' ? 'beta_v5_' : ''
 
     async function load() {
       setLoading(true)

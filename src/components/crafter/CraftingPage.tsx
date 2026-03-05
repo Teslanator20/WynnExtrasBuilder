@@ -787,7 +787,7 @@ export function CraftingPage() {
   const levelRangeOptions = useMemo(() => {
     const pairs = new Set<string>()
     recipes.forEach(r => pairs.add(`${r.level.minimum}-${r.level.maximum}`))
-    if (isBeta) pairs.add('113-115')
+    // 113-115 and 117-119 come from beta recipes.json automatically
     return Array.from(pairs).sort((a, b) => parseInt(b) - parseInt(a))
   }, [recipes, isBeta])
 
