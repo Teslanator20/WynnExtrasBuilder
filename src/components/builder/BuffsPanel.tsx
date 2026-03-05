@@ -27,8 +27,8 @@ function BuffToggle({ label, detail, enabled, onToggle, activeColor, activeBorde
       onClick={onToggle}
       className="w-full text-left px-2 py-1.5 rounded cursor-pointer transition-all"
       style={{
-        background: enabled ? activeColor : 'rgba(255,255,255,0.03)',
-        border: enabled ? `1px solid ${activeBorder}` : '1px solid rgba(255,255,255,0.08)',
+        background: enabled ? activeColor : 'var(--color-surface)',
+        border: enabled ? `1px solid ${activeBorder}` : '1px solid var(--color-border)',
       }}
     >
       <div className="flex items-center justify-between gap-2 min-w-0">
@@ -289,7 +289,7 @@ export function BuffsPanel() {
               const val = armorPowderBoosts[s.element] ?? 0
               const elemName = s.element.charAt(0).toUpperCase() + s.element.slice(1)
               return (
-                <div key={s.element} className="px-2 py-1.5 rounded" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <div key={s.element} className="px-2 py-1.5 rounded" style={{ background: 'var(--color-surface)', border: '1px solid var(--color-surface-light)' }}>
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-[11px] truncate" style={{ color }}>{s.specialName}</span>
                     <span className="text-[10px] font-mono" style={{ color: val > 0 ? color : '#444' }}>
@@ -327,8 +327,8 @@ export function BuffsPanel() {
                   onClick={() => setAtreeToggle(toggleName, !isOn)}
                   className="w-full text-left px-2 py-1.5 rounded cursor-pointer transition-all"
                   style={{
-                    background: isOn ? 'rgba(80,200,120,0.15)' : 'rgba(255,255,255,0.03)',
-                    border: isOn ? '1px solid rgba(80,200,120,0.45)' : '1px solid rgba(255,255,255,0.08)',
+                    background: isOn ? 'rgba(80,200,120,0.15)' : 'var(--color-surface)',
+                    border: isOn ? '1px solid rgba(80,200,120,0.45)' : '1px solid var(--color-surface-light)',
                   }}
                 >
                   <span
@@ -343,7 +343,7 @@ export function BuffsPanel() {
             {[...availableSliders.entries()].map(([sliderName, info]) => {
               const val = atreeSliders[sliderName] ?? info.defaultVal
               return (
-                <div key={sliderName} className="px-2 py-1.5 rounded" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <div key={sliderName} className="px-2 py-1.5 rounded" style={{ background: 'var(--color-surface)', border: '1px solid var(--color-surface-light)' }}>
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-[11px] text-text-secondary truncate">{sliderName}</span>
                     <span className="text-[10px] font-mono text-text-muted">{val}</span>

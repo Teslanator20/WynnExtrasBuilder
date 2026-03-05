@@ -15,7 +15,10 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ ok: false }), { status: 200, headers: corsHeaders })
     }
 
-    const { username, provider, isNewUser, avatar } = await req.json()
+    const body = await req.json()
+    const provider = typeof body?.provider === 'string' ? body.provider.slice(0, 20) : 'unknown'
+    const isNewUser = body?.isNewUser === true
+    const rawName = typeof body?.username === 'string' ? body.username.slice(0, 100) : 'Anonymous'
 
     const providerEmoji: Record<string, string> = {
       google: '🔵',
@@ -24,7 +27,7 @@ Deno.serve(async (req) => {
     }
     const emoji = providerEmoji[provider] ?? '👤'
     const action = isNewUser ? '**New signup**' : 'Logged in'
-    const name = username || 'Anonymous'
+    const name = rawName || 'Anonymous'
 
     const embed = {
       color: isNewUser ? 0x57F287 : 0x5865F2,

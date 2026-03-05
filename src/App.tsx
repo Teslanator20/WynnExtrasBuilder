@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import { useProfileStore } from './store/profileStore'
 import { useFavoritesStore } from './store/favoritesStore'
@@ -89,9 +89,7 @@ function App() {
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/browse" element={<BrowsePage />} />
         <Route path="/builder" element={<BuilderPage />} />
-        <Route path="/builder/" element={<BuilderPage />} />
         <Route path="/beta" element={<BetaBuilderPage />} />
-        <Route path="/beta/" element={<BetaBuilderPage />} />
         <Route path="/crafter" element={<CraftingPage />} />
         <Route path="/atlas" element={<AtlasPage />} />
         <Route path="/custom" element={<CustomPage />} />
@@ -102,6 +100,7 @@ function App() {
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/seq" element={<SeqPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </PageLayout>
   )

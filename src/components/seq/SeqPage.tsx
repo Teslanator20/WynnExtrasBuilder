@@ -4,6 +4,9 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useSeqStore } from '../../store/seqStore'
 import type { SeqThread } from '../../store/seqStore'
 import { useProfileStore } from '../../store/profileStore'
+import { useFavoritesStore } from '../../store/favoritesStore'
+import { detectHashDataSource, decodeWynnBuilderHash, decodeWPBHash } from '../../calc/encoding'
+import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
 import { ClassIcon } from '../ui/ClassIcon'
 import { ThreadEditor } from './ThreadEditor'
@@ -19,16 +22,92 @@ function timeAgo(ts: number): string {
 }
 
 function parseBuildLink(raw: string): { label: string; url: string; hash: string } {
-  const pipeIdx = raw.indexOf('|')
-  if (pipeIdx !== -1) {
-    const label = raw.slice(0, pipeIdx)
-    const url = raw.slice(pipeIdx + 1)
+  const sepIdx = raw.indexOf('<') !== -1 ? raw.indexOf('<') : raw.indexOf('|')
+  if (sepIdx !== -1) {
+    const label = raw.slice(0, sepIdx).trim()
+    const url = raw.slice(sepIdx + 1).trim()
     const hash = url.includes('#') ? url.slice(url.indexOf('#') + 1) : url
     return { label, url, hash }
   }
   const hash = raw.includes('#') ? raw.slice(raw.indexOf('#') + 1) : raw
   const shortHash = hash.length > 24 ? hash.slice(0, 24) + '...' : hash
   return { label: shortHash, url: raw, hash }
+}
+
+function BuildLinkPill({ label, hash }: { label: string; hash: string }) {
+  const userId = useProfileStore((s) => s.userId)
+  const savedBuild = useFavoritesStore((s) => s.builds.find((b) => b.hash === hash))
+  const addBuild = useFavoritesStore((s) => s.addBuild)
+  const removeBuild = useFavoritesStore((s) => s.removeBuild)
+  const getItemById = useDataStore((s) => s.getItemById)
+
+  function handleToggle(e: React.MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!userId) return
+    if (savedBuild) {
+      removeBuild(savedBuild.id, userId)
+    } else {
+      let classType: ClassType = 'warrior'
+      let level = 106
+      try {
+        if (hash.startsWith('WPB1:')) {
+          const wpb = decodeWPBHash(hash)
+          if (wpb) { classType = wpb.classType; level = wpb.level }
+        } else {
+          const wb = decodeWynnBuilderHash(hash)
+          if (wb) {
+            level = wb.level
+            if (wb.detectedClassType) {
+              classType = wb.detectedClassType
+            } else {
+              // Weapon is slot index 4 in our order (WB slot 8 mapped to our 4)
+              const weaponId = wb.itemIds[4]
+              if (weaponId != null) {
+                const weapon = getItemById(weaponId)
+                if (weapon?.classReq) classType = weapon.classReq
+              }
+            }
+          }
+        }
+      } catch { /* use defaults */ }
+      addBuild({
+        name: label,
+        hash,
+        classType,
+        level,
+        dataSource: detectHashDataSource(hash),
+      }, userId)
+    }
+  }
+
+  return (
+    <span className="inline-flex items-center rounded-md text-xs font-medium bg-glow-purple/10 border border-glow-purple/20 text-glow-purple">
+      <Link
+        to={`/builder#${hash}`}
+        state={{ linkName: label }}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-glow-purple hover:bg-glow-purple/20 transition-colors no-underline rounded-l-md"
+      >
+        <svg width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        {label}
+      </Link>
+      {userId && (
+        <button
+          type="button"
+          onClick={handleToggle}
+          title={savedBuild ? 'Remove from library' : 'Save to library'}
+          className="relative z-10 flex items-center justify-center w-7 h-7 border-l border-glow-purple/20 hover:bg-glow-purple/20 transition-colors cursor-pointer rounded-r-md"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill={savedBuild ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
+            <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+          </svg>
+        </button>
+      )}
+    </span>
+  )
 }
 
 const StarIcon = ({ filled }: { filled?: boolean }) => (
@@ -157,20 +236,7 @@ function ThreadDetail({ thread, onBack, canEdit, onEdit, onDelete, onFavorite, i
           <div className="flex flex-wrap gap-1.5 mb-4">
             {thread.buildLinks.map((raw, i) => {
               const { label, hash } = parseBuildLink(raw)
-              return (
-                <Link
-                  key={i}
-                  to={`/builder#${hash}`}
-                  state={{ linkName: label }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-glow-purple/10 border border-glow-purple/20 text-glow-purple hover:bg-glow-purple/20 transition-colors no-underline"
-                >
-                  <svg width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-                  </svg>
-                  {label}
-                </Link>
-              )
+              return <BuildLinkPill key={i} label={label} hash={hash} />
             })}
           </div>
         )}

@@ -283,8 +283,10 @@ function getHighlightString(info: ConnectorInfo): string {
 
 // Desc HTML processor
 function processDescHtml(desc: string): string {
-  const styled = desc
-    .replace(/<\/br>/g, '<br/>')
+  // Fix malformed break tags, then sanitize FIRST
+  const clean = sanitizeGameHtml(desc.replace(/<\/br>/g, '<br/>'))
+  // Apply Minecraft color classes on already-safe output
+  return clean
     .replace(/class='nDam'/g, "style='color:#FFFFFF'")
     .replace(/class='eDam'/g, "style='color:#00AA00'")
     .replace(/class='tDam'/g, "style='color:#FFAA00'")
@@ -299,7 +301,6 @@ function processDescHtml(desc: string): string {
     .replace(/class='mc-gold'/g, "style='color:#FFAA00'")
     .replace(/class='mc-gray'/g, "style='color:#AAAAAA'")
     .replace(/class='mc-dark-gray'/g, "style='color:#555555'")
-  return sanitizeGameHtml(styled)
 }
 
 export function AbilityTree({ classType }: AbilityTreeProps) {
@@ -624,7 +625,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
                   onClick={() => setArchFilter(isSelected ? null : arch)}
                   className="flex items-center gap-1.5 text-[10px] px-2 py-1 rounded cursor-pointer transition-all"
                   style={{
-                    background: isSelected ? `${ARCHETYPE_COLORS[arch] || '#AAA'}20` : 'rgba(255,255,255,0.03)',
+                    background: isSelected ? `${ARCHETYPE_COLORS[arch] || '#AAA'}20` : 'var(--color-surface)',
                     border: isSelected ? `1px solid ${ARCHETYPE_COLORS[arch] || '#AAA'}60` : '1px solid transparent',
                   }}
                 >
@@ -737,7 +738,7 @@ function TreeTooltip({
 
       {node.archetype && (
         <span className="inline-block text-[10px] px-1.5 py-0.5 rounded mb-1.5"
-          style={{ color: ARCHETYPE_COLORS[node.archetype] || '#AAA', background: 'rgba(255,255,255,0.06)', border: `1px solid ${ARCHETYPE_COLORS[node.archetype] || '#AAA'}40` }}>
+          style={{ color: ARCHETYPE_COLORS[node.archetype] || '#AAA', background: 'var(--color-surface-light)', border: `1px solid ${ARCHETYPE_COLORS[node.archetype] || '#AAA'}40` }}>
           {node.archetype} Archetype
         </span>
       )}

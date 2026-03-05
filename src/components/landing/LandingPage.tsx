@@ -100,7 +100,7 @@ function AtlasMockup() {
   return (
     <div style={{ padding: '28px 24px', minHeight: 320 }}>
       <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <div style={{ flex: 1, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '8px 12px', color: 'rgba(255,255,255,0.4)', fontSize: 12 }}>
+        <div style={{ flex: 1, background: 'var(--color-surface-light)', border: '1px solid var(--color-surface-hover)', borderRadius: 8, padding: '8px 12px', color: 'var(--color-text-muted)', fontSize: 12 }}>
           Search items...
         </div>
         <div style={{ background: 'rgba(124,92,255,0.15)', border: '1px solid rgba(124,92,255,0.3)', borderRadius: 8, padding: '8px 12px', color: '#7c5cff', fontSize: 12 }}>
@@ -109,12 +109,12 @@ function AtlasMockup() {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {items.map((item, i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'rgba(255,255,255,0.03)', borderRadius: 8, padding: '10px 12px', borderLeft: `3px solid ${item.color}` }}>
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--color-surface)', borderRadius: 8, padding: '10px 12px', borderLeft: `3px solid ${item.color}` }}>
             <div style={{ flex: 1 }}>
               <div style={{ color: item.color, fontSize: 12, fontWeight: 600 }}>{item.name}</div>
-              <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 10, marginTop: 1 }}>Lv {item.level} · {item.type} · {item.rarity}</div>
+              <div style={{ color: 'var(--color-text-muted)', fontSize: 10, marginTop: 1 }}>Lv {item.level} · {item.type} · {item.rarity}</div>
             </div>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-dim)" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
           </div>
         ))}
       </div>
@@ -131,8 +131,8 @@ function ProfileMockup() {
           <button key={v} onClick={() => setView(v)} style={{
             padding: '3px 8px', fontSize: 10, borderRadius: 6, cursor: 'pointer',
             background: view === v ? 'rgba(124,92,255,0.3)' : 'rgba(0,0,0,0.5)',
-            border: `1px solid ${view === v ? 'rgba(124,92,255,0.5)' : 'rgba(255,255,255,0.15)'}`,
-            color: view === v ? '#a78bfa' : 'rgba(255,255,255,0.4)',
+            border: `1px solid ${view === v ? 'rgba(124,92,255,0.5)' : 'var(--color-border)'}`,
+            color: view === v ? '#a78bfa' : 'var(--color-text-muted)',
           }}>
             {v === 'ingame' ? 'In-Game' : 'Web'}
           </button>
@@ -221,8 +221,8 @@ function LootPoolMockup() {
               border: 'none',
               transition: 'all 0.15s',
               ...(activeRaid === r.id
-                ? { background: 'rgba(176,38,255,0.2)', color: '#fff', outline: '1px solid rgba(176,38,255,0.5)' }
-                : { background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.4)' }),
+                ? { background: 'rgba(176,38,255,0.2)', color: 'var(--color-text-primary)', outline: '1px solid rgba(176,38,255,0.5)' }
+                : { background: 'var(--color-surface)', color: 'var(--color-text-muted)' }),
             }}
           >
             {r.label}
@@ -233,11 +233,11 @@ function LootPoolMockup() {
       {/* Aspect list */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 280, overflowY: 'auto' }}>
         {loading && Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} style={{ height: 36, background: 'rgba(255,255,255,0.04)', borderRadius: 8, animation: 'pulse 1.5s ease-in-out infinite' }} />
+          <div key={i} style={{ height: 36, background: 'var(--color-surface)', borderRadius: 8, animation: 'pulse 1.5s ease-in-out infinite' }} />
         ))}
 
         {error && (
-          <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12, textAlign: 'center', padding: '24px 0' }}>
+          <div style={{ color: 'var(--color-text-muted)', fontSize: 12, textAlign: 'center', padding: '24px 0' }}>
             Could not load pool data
           </div>
         )}
@@ -252,14 +252,14 @@ function LootPoolMockup() {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 10,
-                background: 'rgba(255,255,255,0.03)',
+                background: 'var(--color-surface)',
                 borderRadius: 8,
                 padding: '8px 10px',
                 borderLeft: `3px solid ${color}55`,
               }}
             >
               {classKey && <ClassIcon classType={classKey} size={16} />}
-              <span style={{ flex: 1, color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ flex: 1, color: 'var(--color-text-primary)', fontSize: 11, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {asp.name}
               </span>
               <span style={{ color, fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', flexShrink: 0 }}>
@@ -430,7 +430,7 @@ function FinalCTA() {
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.55, delay: 0.15 }}
           className="final-cta-body"
-          style={{ fontSize: '1rem', lineHeight: 1.75, marginBottom: 48, color: 'rgba(255,255,255,0.55)' }}
+          style={{ fontSize: '1rem', lineHeight: 1.75, marginBottom: 48, color: 'var(--color-text-secondary)' }}
         >
           If you like our website you will probably also enjoy our mod — it lets you access everything this site has to offer directly in-game. But that's not all: WynnExtras also offers a custom bank overlay, raiding features, waypoints, and general QoL improvements. There's something for everyone, so why not give it a try?
         </motion.p>
@@ -469,7 +469,7 @@ function FinalCTA() {
               href="https://discord.gg/jfe2c8S9z8"
               target="_blank"
               rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.7)', fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--color-surface-light)', border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)', fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
             >
               Join the Discord
             </a>
@@ -594,9 +594,9 @@ export function LandingPage() {
             onClick={scrollToFeatures}
             className="mt-10 inline-flex items-center gap-2.5 hero-cta-btn font-semibold text-base px-8 py-3.5 rounded-full transition-all duration-200 hover:scale-105 cursor-pointer select-none"
             style={{
-              boxShadow: '0 0 0 0 rgba(255,255,255,0)',
+              boxShadow: '0 0 0 0 transparent',
             }}
-            whileHover={{ boxShadow: '0 0 40px 4px rgba(255,255,255,0.25)' }}
+            whileHover={{ boxShadow: '0 0 40px 4px var(--color-text-dim)' }}
           >
             Explore
             <svg

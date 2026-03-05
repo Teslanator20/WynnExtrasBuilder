@@ -79,7 +79,7 @@ export function GambitsPage() {
                 <div>
                   <p className="text-red-400 text-sm font-medium">{error}</p>
                   <p className="text-text-muted text-xs mt-1">
-                    WynnExtras API requires CORS headers — see server configuration.
+                    Failed to load gambit data. Try refreshing.
                   </p>
                 </div>
               </div>

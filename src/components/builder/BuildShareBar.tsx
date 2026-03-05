@@ -177,7 +177,7 @@ export function BuildShareBar() {
     if (!isLoaded || hasDecodedRef.current) return
     hasDecodedRef.current = true
     const hash = location.hash.slice(1)
-    if (hash) {
+    if (hash && hash.length <= 4000) {
       if (hash.startsWith('WPB1:')) {
         const r = decodeWPBHash(hash)
         if (r) {

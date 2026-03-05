@@ -34,7 +34,7 @@ export function FeatureSection({
       style={{
         position: 'relative',
         zIndex: 1,
-        background: dimBg ? 'rgba(255,255,255,0.015)' : 'transparent',
+        background: dimBg ? 'var(--color-surface)' : 'transparent',
       }}
     >
       <div

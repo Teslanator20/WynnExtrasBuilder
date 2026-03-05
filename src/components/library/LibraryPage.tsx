@@ -962,9 +962,12 @@ export function LibraryPage() {
     const file = e.target.files?.[0]
     if (!file) return
     const reader = new FileReader()
+    reader.onerror = () => setImportError('Failed to read file.')
     reader.onload = (ev) => {
       try {
-        const data = JSON.parse(ev.target?.result as string)
+        const raw = ev.target?.result
+        if (typeof raw !== 'string') { setImportError('Failed to read file.'); return }
+        const data = JSON.parse(raw)
         if (!data?.builds || !Array.isArray(data.builds)) { setImportError('Invalid file format.'); return }
         if (data.folders && Array.isArray(data.folders)) mergeFolders(data.folders, userId)
         let imported = 0

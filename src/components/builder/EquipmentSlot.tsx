@@ -253,7 +253,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                               style={{
                                 backgroundColor: powder
                                   ? ELEMENT_COLORS[powder.element]
-                                  : 'rgba(255,255,255,0.15)',
+                                  : 'var(--color-surface-hover)',
                               }}
                             />
                           )
@@ -343,7 +343,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
           if (e.key === 'Enter') handleSlotClick()
         }}
       >
-        <GlassCard hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick} style={{ borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.12)' }}>
+        <GlassCard hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick} style={{ borderStyle: 'dashed', borderColor: 'var(--color-border)' }}>
           <div className="text-[10px] text-text-dim uppercase tracking-wider">{label}</div>
           <div className="text-sm text-text-muted opacity-50 flex items-center gap-1 mt-5">
             <span className="text-base leading-none">+</span>

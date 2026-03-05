@@ -67,8 +67,8 @@ export function LootrunPoolView() {
               border: '1px solid rgba(176,38,255,0.5)',
               boxShadow: '0 0 16px rgba(176,38,255,0.15)',
             } : {
-              background: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(255,255,255,0.08)',
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-surface-light)',
             }}
           >
             {r.id}

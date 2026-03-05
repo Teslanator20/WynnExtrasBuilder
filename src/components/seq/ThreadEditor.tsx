@@ -71,6 +71,7 @@ export function ThreadEditor({ isOpen, onClose, onSave, thread }: ThreadEditorPr
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Thread title"
+            maxLength={200}
             className="w-full rounded-lg text-sm text-text-primary bg-surface border border-border placeholder-text-muted px-4 py-2.5 outline-none focus:border-glow-purple/50 transition-colors"
             autoFocus
           />
@@ -127,17 +128,19 @@ export function ThreadEditor({ isOpen, onClose, onSave, thread }: ThreadEditorPr
             onChange={(e) => setContent(e.target.value)}
             placeholder="Write your discussion, build notes, etc."
             rows={6}
+            maxLength={10000}
             className="w-full rounded-lg text-sm text-text-primary bg-surface border border-border placeholder-text-muted px-4 py-2.5 outline-none focus:border-glow-purple/50 transition-colors resize-y"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-text-secondary mb-1.5">Build Links (one per line)</label>
+          <label className="block text-xs font-medium text-text-secondary mb-1.5">Build Links <span className="text-text-muted font-normal">(one per line — use Name &lt; URL to rename)</span></label>
           <textarea
             value={linksText}
             onChange={(e) => setLinksText(e.target.value)}
-            placeholder="Paste builder URLs or hashes, one per line"
+            placeholder={"My Build Name < https://wynnextras.com/builder/#WPB1:...\nAnother Build < https://wynnextras.com/builder/#WPB1:..."}
             rows={3}
+            maxLength={5000}
             className="w-full rounded-lg text-xs text-text-primary bg-surface border border-border placeholder-text-muted px-4 py-2.5 outline-none focus:border-glow-purple/50 transition-colors resize-y font-mono"
           />
         </div>

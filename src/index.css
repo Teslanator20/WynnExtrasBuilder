@@ -43,6 +43,10 @@
   /* Border */
   --color-border: rgba(255, 255, 255, 0.12);
 
+  /* Tooltip */
+  --color-tooltip-bg: rgba(16, 0, 32, 0.95);
+  --color-tooltip-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+
   /* Shadows */
   --shadow-glow-sm: 0 0 30px rgba(176, 38, 255, 0.1);
   --shadow-glow-md: 0 0 40px rgba(176, 38, 255, 0.2), 0 0 80px rgba(176, 38, 255, 0.1);
@@ -66,6 +70,8 @@ html[data-theme="light"] {
   --color-text-dim: #A09060;
   --color-air: #888888;
   --color-border: rgba(130, 100, 40, 0.14);
+  --color-tooltip-bg: rgba(245, 237, 218, 0.97);
+  --color-tooltip-shadow: 0 8px 32px rgba(0, 0, 0, 0.15), 0 0 0 0.5px rgba(130, 100, 40, 0.12);
   --shadow-glow-sm: 0 0 30px rgba(176, 38, 255, 0.07);
   --shadow-glow-md: 0 0 40px rgba(176, 38, 255, 0.10), 0 0 80px rgba(176, 38, 255, 0.05);
   --shadow-glow-lg: 0 0 60px rgba(176, 38, 255, 0.15), 0 0 120px rgba(176, 38, 255, 0.07);

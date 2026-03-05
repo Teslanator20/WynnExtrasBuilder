@@ -235,7 +235,7 @@ const WB_POWDERABLE = new Set([0, 1, 2, 3, 8])
 // Ours: helmet(0), chestplate(1), leggings(2), boots(3), weapon(4), ring1(5), ring2(6), bracelet(7), necklace(8)
 function wbSlotToOurSlot(wbIndex: number): number {
   const map = [0, 1, 2, 3, 5, 6, 7, 8, 4] // WB index -> our index
-  return map[wbIndex]
+  return map[wbIndex] ?? wbIndex
 }
 
 export interface WBRawAspect {

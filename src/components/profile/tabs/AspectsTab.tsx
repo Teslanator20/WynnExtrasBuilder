@@ -5,25 +5,12 @@ import { Tooltip } from '../../ui/Tooltip'
 import { fetchPlayerAspects } from '../../../api/wynnExtrasApi'
 import { getTierInfo } from '../../../calc/aspectScoring'
 import { useDataStore } from '../../../store/dataStore'
-import { sanitizeGameHtml } from '../../../utils/sanitize'
+import { sanitizeAspectHtml } from '../../../utils/sanitize'
 import { ClassIcon } from '../../ui/ClassIcon'
 import type { ClassType } from '../../../data/items'
 import type { WynnPlayer } from '../../../api/wynnApi'
 import type { PlayerAspect } from '../../../api/wynnExtrasApi'
 
-// Aspect descriptions contain HTML (</br>, <span class='eDam'>, etc.) from WynnBuilder data
-function sanitizeAspectHtml(html: string): string {
-  const styled = html
-    .replace(/<\/br>/gi, '<br/>')
-    .replace(/class='mc-white'/g, 'style="color:#ffffff"')
-    .replace(/class='nDam'/g,    'style="color:#ffffff"')
-    .replace(/class='eDam'/g,    'style="color:#00AA00"')
-    .replace(/class='tDam'/g,    'style="color:#FFAA00"')
-    .replace(/class='fDam'/g,    'style="color:#FF5555"')
-    .replace(/class='aDam'/g,    'style="color:#EEEEEE"')
-    .replace(/class='wDam'/g,    'style="color:#55AAFF"')
-  return sanitizeGameHtml(styled)
-}
 
 const RARITY_COLORS: Record<string, string> = {
   mythic: '#AA00AA',
@@ -109,9 +96,9 @@ function AspectCard({
       className="relative rounded-xl px-3.5 py-3 flex flex-col gap-2 cursor-help h-full"
       style={{
         background: isMaxed
-          ? 'linear-gradient(135deg, rgba(74,222,128,0.06) 0%, rgba(255,255,255,0.02) 100%)'
-          : 'rgba(255,255,255,0.03)',
-        border: '1px solid rgba(255,255,255,0.07)',
+          ? 'linear-gradient(135deg, rgba(74,222,128,0.06) 0%, var(--color-surface) 100%)'
+          : 'var(--color-surface)',
+        border: '1px solid var(--color-surface-light)',
         borderLeft: `3px solid ${color}`,
       }}
     >
@@ -119,7 +106,7 @@ function AspectCard({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {classKey && <ClassIcon classType={classKey} size={20} />}
-          <span className="text-sm font-medium leading-snug truncate" style={{ color: '#E0E0E0' }}>
+          <span className="text-sm font-medium leading-snug truncate" style={{ color: 'var(--color-text-primary)' }}>
             {aspect.name}
           </span>
         </div>
@@ -156,7 +143,7 @@ function AspectCard({
                   key={i}
                   className="w-2 h-2 rounded-full"
                   style={{
-                    background: filled ? color : isCurrent ? `${color}44` : 'rgba(255,255,255,0.10)',
+                    background: filled ? color : isCurrent ? `${color}44` : 'var(--color-surface-hover)',
                     boxShadow: filled ? `0 0 5px ${color}55` : 'none',
                   }}
                 />
@@ -166,7 +153,7 @@ function AspectCard({
 
           {/* Progress bar within current tier */}
           {!tierData.maxed && tierData.tierEnd != null && (
-            <div className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.07)' }}>
+            <div className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: 'var(--color-surface-light)' }}>
               <div
                 className="h-full rounded-full"
                 style={{
@@ -260,7 +247,7 @@ export function AspectsTab({ player }: Props) {
           </svg>
           <div>
             <p className="text-red-400 text-sm font-medium">{error}</p>
-            <p className="text-text-muted text-xs mt-1">WynnExtras API may not be reachable — CORS configuration required.</p>
+            <p className="text-text-muted text-xs mt-1">Failed to load aspect data. Try refreshing.</p>
           </div>
         </div>
       </GlassCard>
@@ -316,7 +303,7 @@ export function AspectsTab({ player }: Props) {
         )}
         <div
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg"
-          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)' }}
+          style={{ background: 'var(--color-surface)', border: '1px solid var(--color-surface-light)' }}
         >
           <span className="text-sm font-bold text-white">{aspects.length}</span>
           <span className="text-xs" style={{ color: '#808080' }}>Total</span>

@@ -87,11 +87,12 @@ interface PublishedBuildRow {
 }
 
 export async function fetchProfile(userId: string): Promise<ProfileRow | null> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('profiles')
     .select('*')
     .eq('user_id', userId)
     .single()
+  if (error && error.code !== 'PGRST116') console.error('[fetchProfile]', error.message)
   return data as ProfileRow | null
 }
 
@@ -105,11 +106,12 @@ export async function upsertProfile(userId: string, patch: Partial<Omit<ProfileR
 // --- Builds ---
 
 export async function fetchBuilds(userId: string): Promise<FavoritedBuild[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('saved_builds')
     .select('*')
     .eq('user_id', userId)
     .order('saved_at', { ascending: false })
+  if (error) { console.error('[fetchBuilds]', error.message); return [] }
   if (!data) return []
   const rows = data as SavedBuildRow[]
   return rows.map((r) => ({
@@ -161,11 +163,12 @@ export async function deleteBuild(userId: string, buildId: string) {
 // --- Items ---
 
 export async function fetchItems(userId: string): Promise<FavoritedItem[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('saved_items')
     .select('*')
     .eq('user_id', userId)
     .order('saved_at', { ascending: false })
+  if (error) { console.error('[fetchItems]', error.message); return [] }
   if (!data) return []
   const rows = data as SavedItemRow[]
   return rows.map((r) => ({
@@ -206,11 +209,12 @@ export async function deleteItem(userId: string, name: string) {
 // --- Recipes ---
 
 export async function fetchRecipes(userId: string): Promise<FavoritedRecipe[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('saved_recipes')
     .select('*')
     .eq('user_id', userId)
     .order('saved_at', { ascending: false })
+  if (error) { console.error('[fetchRecipes]', error.message); return [] }
   if (!data) return []
   const rows = data as SavedRecipeRow[]
   return rows.map((r) => ({
@@ -249,11 +253,12 @@ export async function deleteRecipe(userId: string, crHash: string) {
 // --- Folders ---
 
 export async function fetchFolders(userId: string): Promise<Folder[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('saved_folders')
     .select('*')
     .eq('user_id', userId)
     .order('created_at', { ascending: true })
+  if (error) { console.error('[fetchFolders]', error.message); return [] }
   if (!data) return []
   const rows = data as FolderRow[]
   return rows.map((r) => ({
@@ -284,11 +289,12 @@ export async function deleteFolder(userId: string, folderId: string): Promise<vo
 // --- Recipe Folders ---
 
 export async function fetchRecipeFolders(userId: string): Promise<Folder[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('saved_recipe_folders')
     .select('*')
     .eq('user_id', userId)
     .order('created_at', { ascending: true })
+  if (error) { console.error('[fetchRecipeFolders]', error.message); return [] }
   if (!data) return []
   const rows = data as FolderRow[]
   return rows.map((r) => ({
@@ -387,6 +393,9 @@ export async function publishBuild(
   authorName: string,
   build: Omit<PublishedBuild, 'id' | 'authorId' | 'upvotes' | 'saves' | 'publishedAt'>,
 ): Promise<{ id: string }> {
+  if (build.name.length > 200) throw new Error('Build name too long (200 max)')
+  if (build.hash.length > 4000) throw new Error('Build hash too long')
+  if (build.description && build.description.length > 5000) throw new Error('Description too long (5000 max)')
   const id = `${crypto.randomUUID()}`
   const { error } = await supabase.from('published_builds').insert({
     id,

@@ -82,7 +82,7 @@ export interface WynnPlayer {
 }
 
 export async function fetchPlayer(usernameOrUuid: string): Promise<WynnPlayer> {
-  const res = await fetch(`${WYNN_PLAYER}/${encodeURIComponent(usernameOrUuid)}${import.meta.env.DEV ? '?fullResult' : ''}`)
+  const res = await fetch(`${WYNN_PLAYER}/${encodeURIComponent(usernameOrUuid)}${import.meta.env.DEV ? '?fullResult' : ''}`, { signal: AbortSignal.timeout(10_000) })
   if (res.status === 404) throw new Error('Player not found')
   if (!res.ok) throw new Error(`Wynncraft API error: ${res.status}`)
   return res.json()

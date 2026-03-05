@@ -205,8 +205,8 @@ export function ProfilePage() {
             <div
               className="rounded-xl px-5 py-4 mb-4 flex items-center justify-between gap-4 flex-wrap"
               style={{
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(255,255,255,0.10)',
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-surface-hover)',
                 borderLeft: `3px solid ${rankColor}66`,
               }}
             >
@@ -298,8 +298,8 @@ export function ProfilePage() {
                     border: '1px solid rgba(176,38,255,0.45)',
                     boxShadow: '0 0 16px rgba(176,38,255,0.15)',
                   } : {
-                    background: 'rgba(255,255,255,0.04)',
-                    border: '1px solid rgba(255,255,255,0.08)',
+                    background: 'var(--color-surface)',
+                    border: '1px solid var(--color-surface-light)',
                   }}
                 >
                   {tab.label}

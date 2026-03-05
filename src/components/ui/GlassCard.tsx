@@ -62,7 +62,7 @@ export function GlassCard({
           className={baseClasses}
           style={{
             borderColor: `rgba(${rgb}, 0.22)`,
-            background: `linear-gradient(to right, ${smoothGradient(rgb, 0.13)}), rgba(255,255,255,0.05)`,
+            background: `linear-gradient(to right, ${smoothGradient(rgb, 0.13)}), var(--color-surface)`,
             boxShadow: `0 0 12px rgba(${rgb}, 0.08), inset 0 1px 0 rgba(${rgb}, 0.06)`,
             ...style,
           }}
@@ -87,7 +87,7 @@ export function GlassCard({
           ...style,
         }}
         whileHover={{
-          borderColor: "rgba(255, 255, 255, 0.16)",
+          borderColor: "var(--color-border)",
           boxShadow: `0 0 14px rgba(176, 38, 255, 0.06), inset 0 0 0 40px rgba(176, 38, 255, 0.04)`,
           y: -2,
         }}

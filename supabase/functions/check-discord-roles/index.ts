@@ -78,6 +78,7 @@ Deno.serve(async (req) => {
 
     return respond({ canView, canEdit })
   } catch (err) {
-    return respond({ canView: false, canEdit: false, error: `Internal: ${(err as Error).message}` })
+    console.error('[check-discord-roles]', (err as Error).message)
+    return respond({ canView: false, canEdit: false, error: 'Internal error' })
   }
 })

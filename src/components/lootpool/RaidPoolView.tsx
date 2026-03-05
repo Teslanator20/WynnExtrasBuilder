@@ -6,23 +6,11 @@ import { Tooltip } from '../ui/Tooltip'
 import { fetchRaidPool } from '../../api/wynnExtrasApi'
 import { calculatePoolScore, calculateAspectScore, getTierInfo } from '../../calc/aspectScoring'
 import { useDataStore } from '../../store/dataStore'
-import { sanitizeGameHtml } from '../../utils/sanitize'
+import { sanitizeAspectHtml } from '../../utils/sanitize'
 import { ClassIcon } from '../ui/ClassIcon'
 import type { RaidType, RaidAspect, PlayerAspect } from '../../api/wynnExtrasApi'
 import type { ClassType } from '../../data/items'
 
-function sanitizeAspectHtml(html: string): string {
-  const styled = html
-    .replace(/<\/br>/gi, '<br/>')
-    .replace(/class='mc-white'/g, 'style="color:#ffffff"')
-    .replace(/class='nDam'/g,    'style="color:#ffffff"')
-    .replace(/class='eDam'/g,    'style="color:#00AA00"')
-    .replace(/class='tDam'/g,    'style="color:#FFAA00"')
-    .replace(/class='fDam'/g,    'style="color:#FF5555"')
-    .replace(/class='aDam'/g,    'style="color:#EEEEEE"')
-    .replace(/class='wDam'/g,    'style="color:#55AAFF"')
-  return sanitizeGameHtml(styled)
-}
 
 const RARITY_TOOLTIP_COLORS: Record<string, string> = {
   mythic: '#AA00AA',
@@ -152,8 +140,8 @@ export function RaidPoolView({ playerAspects }: Props) {
                 border: '1px solid rgba(176,38,255,0.5)',
                 boxShadow: '0 0 16px rgba(176,38,255,0.15)',
               } : {
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(255,255,255,0.08)',
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-surface-light)',
               }}
             >
               {r.short}
