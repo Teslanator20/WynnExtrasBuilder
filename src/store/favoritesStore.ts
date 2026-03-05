@@ -300,7 +300,7 @@ export const useFavoritesStore = create<FavoritesState>()(
 
           // Push local-only data to Supabase (handles first login, offline adds, etc.)
           // Migrate old Date.now()-style IDs to UUIDs while pushing
-          const pushes: Promise<void>[] = []
+          const pushes: Promise<unknown>[] = []
           const isUuid = (id: string) =>
             /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
           const remoteIds = new Set(remote.builds.map((b) => b.id))
