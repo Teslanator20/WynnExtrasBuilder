@@ -53,6 +53,7 @@ export function BuildShareBar() {
 
   const [importUrl, setImportUrl] = useState('')
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle')
+  const [importWarnings, setImportWarnings] = useState<string[]>([])
   // Track the last hash we pushed so we don't re-decode our own URL updates
   const autoSyncedHash = useRef<string | null>(null)
   // Guard: initial URL hash captured at mount, and whether we've done the first decode
@@ -291,6 +292,7 @@ export function BuildShareBar() {
 
   function applyWBResult(result: import('../../calc/encoding').WynnBuilderImportResult) {
     setCustomBuildName(null)  // reset to auto-naming on load
+    const warnings: string[] = []
     let detectedClass = classType
     const { recipes, ingredients } = useDataStore.getState()
 
@@ -302,11 +304,13 @@ export function BuildShareBar() {
       try {
         const weaponItem = reconstructCraftedItem(weaponCraftedSrc, recipes, ingredients)
         weaponName = weaponItem?.displayName ?? weaponItem?.name
-      } catch { /* ignore */ }
+        if (!weaponItem) warnings.push('Crafted weapon could not be reconstructed (recipe or ingredients may have changed)')
+      } catch { warnings.push('Crafted weapon failed to reconstruct') }
     } else if (weaponId !== null) {
       const weaponItem = getItemById(weaponId)
       if (weaponItem?.classReq) detectedClass = weaponItem.classReq
       weaponName = weaponItem?.displayName ?? weaponItem?.name
+      if (!weaponItem) warnings.push(`Weapon (ID ${weaponId}) not found in current data`)
     }
     // Custom weapons don't have an item ID or crafted source — use class extracted from binary blob
     if (result.detectedClassType) detectedClass = result.detectedClassType
@@ -329,13 +333,17 @@ export function BuildShareBar() {
             // Store source data so we can re-encode back to WB format
             setCraftedSource(slot, craftedSrc)
             if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i] as { element: import('../../data/items').Element; tier: number }[])
+          } else {
+            warnings.push(`Crafted ${slot} could not be reconstructed`)
           }
-        } catch { /* skip crafted items that fail to reconstruct */ }
+        } catch { warnings.push(`Crafted ${slot} failed to reconstruct`) }
       } else if (itemId !== null) {
         const item = getItemById(itemId)
         if (item) {
           setEquipment(slot, item)
           if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i] as { element: import('../../data/items').Element; tier: number }[])
+        } else {
+          warnings.push(`${slot} item (ID ${itemId}) not found in current data`)
         }
       }
     }
@@ -347,6 +355,8 @@ export function BuildShareBar() {
       const idToName = new Map(classAspectsData.map(a => [a.id, a.name]))
       const aspectNames = result.aspectIds.map(entry => entry ? (idToName.get(entry.id) ?? null) : null)
       const tiers = result.aspectIds.map(entry => entry ? entry.tier : 0)
+      const missingAspects = result.aspectIds.filter(entry => entry && !idToName.has(entry.id)).length
+      if (missingAspects > 0) warnings.push(`${missingAspects} aspect(s) not found in current data`)
       setAspects(aspectNames)
       setAspectTiers(tiers)
     }
@@ -355,18 +365,24 @@ export function BuildShareBar() {
     if (result.tomeIds?.some(t => t !== null)) {
       const { tomes: allTomesData } = useDataStore.getState()
       const idToTome = new Map(allTomesData.map(t => [t.id, t.name]))
+      let missingTomes = 0
       for (let i = 0; i < TOME_SLOT_KEYS.length; i++) {
         const tomeId = result.tomeIds[i]
         const tomeName = tomeId !== null ? (idToTome.get(tomeId) ?? null) : null
+        if (tomeId !== null && !tomeName) missingTomes++
         setTome(TOME_SLOT_KEYS[i], tomeName)
       }
+      if (missingTomes > 0) warnings.push(`${missingTomes} tome(s) not found in current data`)
     }
 
     // Ability tree — decode DFS bits using the detected class tree structure
     if (result.atreeBits && result.atreeBits.length > 0) {
       const activeIds = decodeWBAtreeBits(result.atreeBits, detectedClass, atreeData)
       if (activeIds.length > 0) setActiveAbilityNodes(activeIds)
+      else if (result.atreeBits.some(b => b === 1)) warnings.push('Ability tree could not be decoded (tree structure may have changed)')
     }
+
+    setImportWarnings(warnings)
     // Auto-assign skill points — minimum required, no surplus
     const s = useBuildStore.getState()
     const tomeSP = getTomeSkillBonuses(s.tomes, allTomes)
@@ -567,8 +583,26 @@ export function BuildShareBar() {
     }
   }
 
+  // Auto-dismiss import warnings after 8 seconds
+  useEffect(() => {
+    if (importWarnings.length === 0) return
+    const t = setTimeout(() => setImportWarnings([]), 8000)
+    return () => clearTimeout(t)
+  }, [importWarnings])
+
   return (
     <div className="flex items-center gap-2">
+      {/* Import warnings banner */}
+      {importWarnings.length > 0 && createPortal(
+        <div
+          className="fixed top-16 left-1/2 z-50 -translate-x-1/2 glass-strong rounded-xl px-5 py-3 text-sm text-amber-400 shadow-glow-md max-w-md cursor-pointer"
+          onClick={() => setImportWarnings([])}
+        >
+          <div className="font-medium mb-1">Build loaded with warnings:</div>
+          {importWarnings.map((w, i) => <div key={i} className="text-amber-400/80 text-xs">- {w}</div>)}
+        </div>,
+        document.body
+      )}
       {/* Star / Save to Library */}
       <button
         onClick={handleSave}

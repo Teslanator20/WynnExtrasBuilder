@@ -79,6 +79,8 @@ interface FavoritesState {
   recentBuilds: RecentBuild[]
   folders: Folder[]
   syncing: boolean
+  saveError: string | null
+  clearSaveError: () => void
 
   addRecentBuild: (build: Omit<RecentBuild, 'viewedAt'>) => void
 
@@ -121,6 +123,8 @@ export const useFavoritesStore = create<FavoritesState>()(
       folders: [] as Folder[],
       recipeFolders: [] as Folder[],
       syncing: false,
+      saveError: null,
+      clearSaveError: () => set({ saveError: null }),
 
       addRecentBuild: (build) =>
         set((s) => {
@@ -130,15 +134,15 @@ export const useFavoritesStore = create<FavoritesState>()(
 
       addBuild: (build, userId) =>
         set((s) => {
-          if (s.builds.length >= 200) return s
+          if (s.builds.length >= 200) return { saveError: 'Build limit reached (200 max). Remove a build to save new ones.' }
           if (s.builds.some((b) => b.hash === build.hash)) return s
           const base = build.name
           let name = base
           let n = 2
           while (s.builds.some((b) => b.name === name)) name = `${base} #${n++}`
           const entry: FavoritedBuild = { ...build, name, id: crypto.randomUUID(), savedAt: Date.now() }
-          if (userId) upsertBuild(userId, entry)
-          return { builds: [entry, ...s.builds] }
+          if (userId) upsertBuild(userId, entry).then((err) => { if (err) set({ saveError: `Failed to save build: ${err}` }) })
+          return { builds: [entry, ...s.builds], saveError: null }
         }),
 
       removeBuild: (id, userId) => {
@@ -296,6 +300,7 @@ export const useFavoritesStore = create<FavoritesState>()(
 
           // Push local-only data to Supabase (handles first login, offline adds, etc.)
           // Migrate old Date.now()-style IDs to UUIDs while pushing
+          const pushes: Promise<void>[] = []
           const isUuid = (id: string) =>
             /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
           const remoteIds = new Set(remote.builds.map((b) => b.id))
@@ -304,29 +309,32 @@ export const useFavoritesStore = create<FavoritesState>()(
             if (!remoteIds.has(build.id)) {
               const id = isUuid(build.id) ? build.id : crypto.randomUUID()
               if (id !== build.id) reIdMap.set(build.id, id)
-              upsertBuild(userId, { ...build, id })
+              pushes.push(upsertBuild(userId, { ...build, id }))
             }
           }
 
           const remoteItemNames = new Set(remote.items.map((i) => i.name))
           for (const item of localItems) {
-            if (!remoteItemNames.has(item.name)) upsertItem(userId, item)
+            if (!remoteItemNames.has(item.name)) pushes.push(upsertItem(userId, item))
           }
 
           const remoteRecipeHashes = new Set(remote.recipes.map((r) => r.crHash))
           for (const recipe of localRecipes) {
-            if (!remoteRecipeHashes.has(recipe.crHash)) upsertRecipe(userId, recipe)
+            if (!remoteRecipeHashes.has(recipe.crHash)) pushes.push(upsertRecipe(userId, recipe))
           }
 
           const remoteFolderIds = new Set(remote.folders.map((f) => f.id))
           for (const folder of localFolders) {
-            if (!remoteFolderIds.has(folder.id)) upsertRemoteFolder(userId, folder)
+            if (!remoteFolderIds.has(folder.id)) pushes.push(upsertRemoteFolder(userId, folder))
           }
 
           const remoteRecipeFolderIds = new Set(remote.recipeFolders.map((f) => f.id))
           for (const folder of localRecipeFolders) {
-            if (!remoteRecipeFolderIds.has(folder.id)) upsertRemoteRecipeFolder(userId, folder)
+            if (!remoteRecipeFolderIds.has(folder.id)) pushes.push(upsertRemoteRecipeFolder(userId, folder))
           }
+
+          // Wait for all pushes to complete before merging state
+          await Promise.allSettled(pushes)
 
           // Merge: apply ID migrations, then add remote-only items
           set((s) => {

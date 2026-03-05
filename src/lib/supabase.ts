@@ -129,7 +129,7 @@ export async function fetchBuilds(userId: string): Promise<FavoritedBuild[]> {
   }))
 }
 
-export async function upsertBuild(userId: string, build: FavoritedBuild) {
+export async function upsertBuild(userId: string, build: FavoritedBuild): Promise<string | null> {
   const { error } = await supabase.from('saved_builds').upsert(
     {
       id: build.id,
@@ -149,7 +149,8 @@ export async function upsertBuild(userId: string, build: FavoritedBuild) {
     },
     { onConflict: 'id' },
   )
-  if (error) console.error('[upsertBuild]', error.message)
+  if (error) { console.error('[upsertBuild]', error.message); return error.message }
+  return null
 }
 
 export async function deleteBuild(userId: string, buildId: string) {
@@ -522,11 +523,12 @@ export async function upsertSeqThread(
   return rowToThread(data as SeqThreadRow)
 }
 
-export async function deleteSeqThread(_userId: string, threadId: string): Promise<void> {
+export async function deleteSeqThread(userId: string, threadId: string): Promise<void> {
   const { error } = await supabase
     .from('seq_threads')
     .delete()
     .eq('id', threadId)
+    .eq('author_id', userId)
   if (error) console.error('[deleteSeqThread]', error.message)
 }
 

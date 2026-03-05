@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import { useProfileStore } from './store/profileStore'
+import { useFavoritesStore } from './store/favoritesStore'
 import { PageLayout } from './components/layout/PageLayout'
 import { LandingPage } from './components/landing/LandingPage'
 import { BuilderPage } from './components/builder/BuilderPage'
@@ -63,8 +64,26 @@ function App() {
     return () => subscription.unsubscribe()
   }, [setFromSession])
 
+  const saveError = useFavoritesStore((s) => s.saveError)
+  const clearSaveError = useFavoritesStore((s) => s.clearSaveError)
+
+  // Auto-dismiss save errors after 5 seconds
+  useEffect(() => {
+    if (!saveError) return
+    const t = setTimeout(clearSaveError, 5000)
+    return () => clearTimeout(t)
+  }, [saveError, clearSaveError])
+
   return (
     <PageLayout>
+      {saveError && (
+        <div
+          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 glass-strong rounded-xl px-5 py-3 text-sm text-red-400 shadow-glow-md cursor-pointer"
+          onClick={clearSaveError}
+        >
+          {saveError}
+        </div>
+      )}
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/library" element={<LibraryPage />} />
