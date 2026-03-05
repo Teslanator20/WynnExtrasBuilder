@@ -13,6 +13,13 @@ export function LoginPage() {
 
   async function handleOAuth(provider: "google" | "discord") {
     setOauthLoading(provider);
+    if (provider === 'discord') {
+      // Route through our edge function to strip the 'email' scope
+      // that Supabase GoTrue always adds (no config to disable it).
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
+      window.location.href = `${supabaseUrl}/functions/v1/discord-auth?redirect_to=${encodeURIComponent(window.location.origin)}`
+      return
+    }
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: window.location.origin },
