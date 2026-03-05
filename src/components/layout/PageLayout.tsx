@@ -10,8 +10,8 @@ interface PageLayoutProps {
 
 export function PageLayout({ children }: PageLayoutProps) {
   const location = useLocation();
-  // Don't preload production data on /beta — BetaBuilderPage loads beta data itself
-  const isBeta = location.pathname.startsWith('/beta');
+  // Load beta data when on /beta route or when ?beta=1 query param is set
+  const isBeta = location.pathname.startsWith('/beta') || new URLSearchParams(location.search).has('beta');
   useLoadData(isBeta ? 'beta' : 'production')
   const { theme } = useTheme();
   const isDark = theme === "dark";

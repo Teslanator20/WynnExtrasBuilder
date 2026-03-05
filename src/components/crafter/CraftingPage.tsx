@@ -6,7 +6,6 @@ import { useDataStore } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { useLoadData } from '../../data/useLoadData'
-import type { DataSource } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
 import { DarkSelect } from '../ui/DarkSelect'
 import {
@@ -758,15 +757,14 @@ function CraftResultPanel({
 }
 
 export function CraftingPage() {
-  const [dataSource, setDataSource] = useState<DataSource>('production')
-  const { isLoading } = useLoadData(dataSource)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const isBeta = searchParams.has('beta')
+  const { isLoading } = useLoadData(isBeta ? 'beta' : 'production')
   const recipes = useDataStore(s => s.recipes)
   const ingredients = useDataStore(s => s.ingredients)
   const toggleRecipe    = useFavoritesStore(s => s.toggleRecipe)
   const savedRecipes    = useFavoritesStore(s => s.recipes)
   const userId          = useProfileStore(s => s.userId)
-
-  const [searchParams, setSearchParams] = useSearchParams()
 
   const [selectedRecipe, setSelectedRecipe] = useState<CraftingRecipe | null>(null)
   const [slots, setSlots] = useState<CraftingSlot[]>(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
@@ -1027,9 +1025,14 @@ export function CraftingPage() {
                 Import CR
               </button>
               <button
-                onClick={() => setDataSource(s => s === 'production' ? 'beta' : 'production')}
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams)
+                  if (isBeta) next.delete('beta')
+                  else next.set('beta', '1')
+                  setSearchParams(next, { replace: true })
+                }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                  dataSource === 'beta'
+                  isBeta
                     ? 'bg-amber-500/20 border border-amber-500/40 text-amber-400'
                     : 'bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-glow-purple/30'
                 }`}
