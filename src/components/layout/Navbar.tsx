@@ -30,7 +30,6 @@ export function Navbar() {
   const username = useProfileStore((s) => s.username);
   const avatarUrl = useProfileStore((s) => s.avatarUrl);
   const isLoggedIn = useProfileStore((s) => s.isLoggedIn);
-  const providers = useProfileStore((s) => s.providers);
   const minecraftUsername = useProfileStore((s) => s.minecraftUsername);
   const seqCanView = useProfileStore((s) => s.seqCanView);
 
