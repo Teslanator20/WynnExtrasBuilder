@@ -6,6 +6,7 @@ import { useDataStore } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { useLoadData } from '../../data/useLoadData'
+import type { DataSource } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
 import { DarkSelect } from '../ui/DarkSelect'
 import {
@@ -757,7 +758,8 @@ function CraftResultPanel({
 }
 
 export function CraftingPage() {
-  const { isLoading } = useLoadData()
+  const [dataSource, setDataSource] = useState<DataSource>('production')
+  const { isLoading } = useLoadData(dataSource)
   const recipes = useDataStore(s => s.recipes)
   const ingredients = useDataStore(s => s.ingredients)
   const toggleRecipe    = useFavoritesStore(s => s.toggleRecipe)
@@ -1017,12 +1019,24 @@ export function CraftingPage() {
               {importCRError && <span className="text-red-400 text-xs">{importCRError}</span>}
             </>
           ) : (
-            <button
-              onClick={() => setImportCROpen(true)}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-glow-purple/30 transition-colors cursor-pointer"
-            >
-              Import CR
-            </button>
+            <>
+              <button
+                onClick={() => setImportCROpen(true)}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-glow-purple/30 transition-colors cursor-pointer"
+              >
+                Import CR
+              </button>
+              <button
+                onClick={() => setDataSource(s => s === 'production' ? 'beta' : 'production')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                  dataSource === 'beta'
+                    ? 'bg-amber-500/20 border border-amber-500/40 text-amber-400'
+                    : 'bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-glow-purple/30'
+                }`}
+              >
+                Beta
+              </button>
+            </>
           )}
         </div>
       </motion.div>
