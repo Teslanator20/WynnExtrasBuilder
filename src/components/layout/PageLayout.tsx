@@ -48,14 +48,14 @@ export function PageLayout({ children }: PageLayoutProps) {
 }
 
 function WipBanner() {
-  const [dismissed, setDismissed] = useState(() => sessionStorage.getItem('wip-dismissed') === '1');
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem('wip-dismissed') === '1');
   if (dismissed) return null;
   return (
     <div className="fixed top-16 inset-x-0 z-40 bg-amber-500/10 border-b border-amber-500/20 backdrop-blur-sm">
       <div className="max-w-screen-xl mx-auto px-4 py-1.5 flex items-center justify-center gap-3 text-xs text-amber-300/90">
         <span>This site is still a work in progress — some features may be incomplete or change.</span>
         <button
-          onClick={() => { setDismissed(true); sessionStorage.setItem('wip-dismissed', '1'); }}
+          onClick={() => { setDismissed(true); localStorage.setItem('wip-dismissed', '1'); }}
           className="shrink-0 text-amber-400/60 hover:text-amber-300 transition-colors cursor-pointer"
         >
           Dismiss
