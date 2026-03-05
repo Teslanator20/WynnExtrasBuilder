@@ -51,10 +51,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     try {
       await supabase.auth.linkIdentity({
         provider,
-        options: {
-          redirectTo: window.location.origin + window.location.pathname,
-          ...(provider === 'discord' && { scopes: 'identify' }),
-        },
+        options: { redirectTo: window.location.origin + window.location.pathname },
       })
     } catch {
       setLinkingProvider(null)
