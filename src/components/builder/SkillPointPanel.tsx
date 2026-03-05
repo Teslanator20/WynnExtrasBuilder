@@ -88,7 +88,9 @@ export function SkillPointPanel() {
       for (const sk of skKeys) {
         const req = item.skillReqs[sk] ?? 0
         if (req <= 0) continue
-        const ownBonus = item.skillBonuses[sk] ?? 0
+        // WB: non-crafted items' own bonus doesn't count toward own req (self-boost exclusion)
+        // but crafted items CAN use their own bonus — must match optimizer behavior
+        const ownBonus = item.isCrafted ? 0 : (item.skillBonuses[sk] ?? 0)
         const effectiveWithoutSelf = effectiveSP[sk] - ownBonus
         const g = req - effectiveWithoutSelf
         if (g > gap[sk]) gap[sk] = g

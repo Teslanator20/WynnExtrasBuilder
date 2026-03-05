@@ -92,6 +92,28 @@ export function optimizeSkillPoints(
     }
   }
 
+  // Step 3.5: Re-verify using ALL bonuses (including crafted) since that's what
+  // the display shows as effective SP. Crafted items' negative bonuses can lower
+  // effective SP below requirements even though the equip-order check passed.
+  const allBonuses = zeroSP()
+  for (const item of items) {
+    for (const skill of SKILLS) {
+      allBonuses[skill] += num(item.skillBonuses[skill])
+    }
+  }
+  for (const item of items) {
+    for (const skill of SKILLS) {
+      const req = num(item.skillReqs[skill])
+      if (req <= 0) continue
+      const ownBonus = item.isCrafted ? 0 : num(item.skillBonuses[skill])
+      const effective = manualSP[skill] + allBonuses[skill] - ownBonus + num(guildTomeSP[skill])
+      if (effective < req) {
+        manualSP[skill] += Math.ceil(req - effective)
+        manualSP[skill] = Math.min(100, manualSP[skill])
+      }
+    }
+  }
+
   // Step 4: Equip-order validation — simulate greedy equip order using only
   // non-crafted bonuses. If there's a circular dependency, bump SP to break it.
   for (let iter = 0; iter < 20; iter++) {
