@@ -161,6 +161,7 @@ export function calculateCraft(
   slots: CraftingSlot[],
   materialTiers: [number, number] = [1, 1],
   attackSpeed: AttackSpeedCraft = 'NORMAL',
+  durabilityBonus: number = 0,
 ): CraftedItemResult {
   const effFlat = calcEffectiveness(slots)
 
@@ -311,6 +312,12 @@ export function calculateCraft(
       minRolls[key] = (minRolls[key] ?? 0) + rolls[0]
       maxRolls[key] = (maxRolls[key] ?? 0) + rolls[1]
     }
+  }
+
+  // Apply flat durability bonus (e.g. beta level 115 = +60)
+  if (durabilityBonus !== 0) {
+    durability.min += durabilityBonus
+    durability.max += durabilityBonus
   }
 
   // Clamp durability: floor and ≥ 1

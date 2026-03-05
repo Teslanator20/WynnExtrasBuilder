@@ -378,6 +378,7 @@ function CraftResultPanel({
   slots,
   materialTiers,
   attackSpeed,
+  durabilityBonus,
   itemName,
   onItemNameChange,
   onCopyCRHash,
@@ -395,6 +396,7 @@ function CraftResultPanel({
   slots: CraftingSlot[]
   materialTiers: [number, number]
   attackSpeed: AttackSpeedCraft
+  durabilityBonus: number
   itemName: string
   onItemNameChange: (v: string) => void
   onCopyCRHash?: () => void
@@ -462,7 +464,7 @@ function CraftResultPanel({
     )
   }
 
-  const result = calculateCraft(recipe, slots, materialTiers, attackSpeed)
+  const result = calculateCraft(recipe, slots, materialTiers, attackSpeed, durabilityBonus)
   const isEquippable = EQUIPPABLE_TYPES.has(result.type as CraftingType)
   const { category } = result
   const matType: CraftMaterialType = detectCraftMaterialType(recipe)
@@ -785,8 +787,9 @@ export function CraftingPage() {
   const levelRangeOptions = useMemo(() => {
     const pairs = new Set<string>()
     recipes.forEach(r => pairs.add(`${r.level.minimum}-${r.level.maximum}`))
+    if (isBeta) pairs.add('113-115')
     return Array.from(pairs).sort((a, b) => parseInt(b) - parseInt(a))
-  }, [recipes])
+  }, [recipes, isBeta])
 
   const applyImportedCraftHash = useCallback((importHash: string) => {
     if (!importHash || recipes.length === 0 || ingredients.length === 0) return
@@ -1187,6 +1190,7 @@ export function CraftingPage() {
             slots={slots}
             materialTiers={materialTiers}
             attackSpeed={attackSpeed}
+            durabilityBonus={craftMaxLevel >= 115 ? 60 : 0}
             itemName={itemName}
             onItemNameChange={setItemName}
             onCopyCRHash={selectedRecipe ? handleCopyCRHash : undefined}
