@@ -10,7 +10,7 @@ import { useProfileStore } from '../../store/profileStore'
 import {
   encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash,
   decodeWPBHash, extractWynnBuilderHash, decodeWynnBuilderHash,
-  decodeWBAtreeBits, decodeCraftedWBHash,
+  decodeWBAtreeBits, decodeCraftedWBHash, encodeCraftedWBHash,
 } from '../../calc/encoding'
 import type { WPBDecodeResult } from '../../calc/encoding'
 import { reconstructCraftedItem } from '../../calc/crafting'
@@ -40,6 +40,7 @@ export function BuildShareBar() {
   // Hash-based URL: /builder#HASH  (same style as WynnBuilder's /builder/#HASH)
   const urlBuildHash = location.hash.slice(1)
   const [copied, setCopied] = useState(false)
+  const [wikiCopied, setWikiCopied] = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [showReset, setShowReset] = useState(false)
   const [showShareMenu, setShowShareMenu] = useState(false)
@@ -73,6 +74,7 @@ export function BuildShareBar() {
   const userId = useProfileStore((s) => s.userId)
   const username = useProfileStore((s) => s.username)
   const isLoggedIn = useProfileStore((s) => s.isLoggedIn)
+  const seqCanView = useProfileStore((s) => s.seqCanView)
 
   const equipment = useBuildStore((s) => s.equipment)
   const powders = useBuildStore((s) => s.powders)
@@ -559,6 +561,77 @@ export function BuildShareBar() {
     window.open(wbUrl, '_blank', 'noopener,noreferrer')
   }
 
+  async function handleExportWiki() {
+    // Wiki slot order: helmet, chestplate, leggings, boots, ring1, ring2, bracelet, necklace, weapon
+    // Our slot order:  helmet(0), chestplate(1), leggings(2), boots(3), weapon(4), ring1(5), ring2(6), bracelet(7), necklace(8)
+    const wikiSlotIndices = [0, 1, 2, 3, 5, 6, 7, 8, 4] // our indices in wiki order
+    const slotCssClasses = ['slot-h', 'slot-c', 'slot-l', 'slot-b', 'slot-r', 'slot-r', 'slot-b', 'slot-n', 'slot-w']
+    const powderableOurIndices = new Set([0, 1, 2, 3, 4]) // helmet, chestplate, leggings, boots, weapon
+    const elementToPowderClass: Record<string, string> = { earth: 'p-e', thunder: 'p-t', water: 'p-w', fire: 'p-f', air: 'p-a' }
+
+    const name = buildName || 'Unnamed Build'
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+    let slotsHtml = ''
+    for (let wi = 0; wi < 9; wi++) {
+      const ourIdx = wikiSlotIndices[wi]
+      const slot = OUR_SLOTS[ourIdx]
+      const item = equipment[slot]
+      const cssClass = slotCssClasses[wi]
+
+      let itemDisplay: string
+      if (!item) {
+        itemDisplay = 'Empty'
+      } else if (item.isCrafted) {
+        // Try to generate a crafter link for crafted items
+        const src = craftedSources[slot]
+        const displayName = item.displayName ?? item.name
+        if (src) {
+          const crafterHash = encodeCraftedWBHash(src)
+          itemDisplay = `<a href="${window.location.origin}/crafter/#${crafterHash}" target="_blank">${displayName}</a>`
+        } else {
+          itemDisplay = displayName
+        }
+      } else {
+        itemDisplay = item.displayName ?? item.name
+      }
+
+      // Powder divs for powderable slots
+      let powderHtml = ''
+      if (powderableOurIndices.has(ourIdx)) {
+        const slotPowders = powders[slot] ?? []
+        for (const p of slotPowders) {
+          const pClass = elementToPowderClass[p.element] ?? 'p-e'
+          powderHtml += `\n      <div class="powder ${pClass}${p.tier}"><br></div>`
+        }
+      }
+
+      slotsHtml += `    <li class="build-slot ${cssClass}">${itemDisplay}${powderHtml}\n    </li>\n    <li>   </li>\n`
+    }
+
+    // Remove trailing empty <li> spacer
+    slotsHtml = slotsHtml.replace(/    <li>   <\/li>\n$/, '')
+
+    const html = `<div class="build-card" id="bkmrk-${slug}">
+  <span class="build-card-desc">
+    <a class="build-card-title" href="${window.location.origin}${routePath}/#${buildHash}" target="_blank">${name}</a><br>
+  </span>
+  <ol class="build-slots">
+${slotsHtml}  </ol>
+</div>`
+
+    try { await navigator.clipboard.writeText(html) } catch {
+      const ta = document.createElement('textarea')
+      ta.value = html
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    setWikiCopied(true)
+    setTimeout(() => setWikiCopied(false), 2000)
+  }
+
   // Click Import → try clipboard first; fall back to input panel
   async function handleImportClick() {
     try {
@@ -677,7 +750,7 @@ export function BuildShareBar() {
         ref={shareBtnRef}
         onClick={handleShareToggle}
         className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-          copied
+          copied || wikiCopied
             ? 'bg-green-500/20 text-green-400 border border-green-500/30'
             : publishStatus === 'success'
             ? 'bg-green-500/20 text-green-400 border border-green-500/30'
@@ -686,7 +759,7 @@ export function BuildShareBar() {
             : 'bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25'
         }`}
       >
-        {copied ? 'Copied!' : publishStatus === 'success' ? 'Published!' : 'Share'}
+        {copied ? 'Copied!' : wikiCopied ? 'Wiki copied!' : publishStatus === 'success' ? 'Published!' : 'Share'}
       </button>
       {showShareMenu && shareRect && createPortal(
         <>
@@ -723,6 +796,18 @@ export function BuildShareBar() {
                   </svg>
                   Share publicly
                 </button>
+                {seqCanView && (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); handleExportWiki(); setShowShareMenu(false) }}
+                    className="w-full text-left px-4 py-2 text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors cursor-pointer flex items-center gap-2"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+                    </svg>
+                    Wiki HTML
+                  </button>
+                )}
               </div>
             ) : (
               <div className="p-3" onClick={e => e.stopPropagation()}>

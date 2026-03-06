@@ -816,10 +816,13 @@ export function CraftingPage() {
   }, [recipes, ingredients, savedRecipes, setSearchParams])
 
   // Auto-import from URL ?import=HASH (used by Library "Load" button)
+  // Also supports /crafter/#CR-HASH format (hash fragment)
   useEffect(() => {
     const importHash = searchParams.get('import')
-    if (!importHash) return
-    queueMicrotask(() => applyImportedCraftHash(importHash))
+    const fragment = window.location.hash.slice(1)
+    const hash = importHash || (fragment.startsWith('CR-') ? fragment : null)
+    if (!hash) return
+    queueMicrotask(() => applyImportedCraftHash(hash))
   }, [searchParams, applyImportedCraftHash])
 
   function handleRecipeSelect(recipe: CraftingRecipe) {
