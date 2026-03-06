@@ -202,11 +202,14 @@ export function BuildShareBar() {
     if (!isLoaded || !hasDecoded) return
     if (!urlBuildHash || urlBuildHash === autoSyncedHash.current) return
     if (urlBuildHash === initialHashRef.current) return  // startup hash already decoded
+    const scrollY = window.scrollY
+    const restoreScroll = () => requestAnimationFrame(() => window.scrollTo(0, scrollY))
     if (urlBuildHash.startsWith('WPB1:')) {
       const r = decodeWPBHash(urlBuildHash)
       if (r) {
         redirectIfNeeded(r.dataSource, urlBuildHash)
         applyWPBResult(r)
+        restoreScroll()
         return
       }
     }
@@ -214,6 +217,7 @@ export function BuildShareBar() {
     if (r) {
       redirectIfNeeded(r.dataSource, urlBuildHash)
       applyWBResult(r)
+      restoreScroll()
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, hasDecoded, urlBuildHash])
@@ -417,6 +421,9 @@ export function BuildShareBar() {
   // Shared import logic — returns true if successfully imported
   function doImport(input: string): boolean {
     if (!input) return false
+    // Save scroll position — re-renders after import can shift the page
+    const scrollY = window.scrollY
+    const restoreScroll = () => requestAnimationFrame(() => window.scrollTo(0, scrollY))
     // Extract fragment from a full URL (e.g. http://localhost:5957/builder/#WPB1:...)
     const fragment = input.includes('#') ? input.slice(input.indexOf('#') + 1) : input
     if (fragment.startsWith('WPB1:')) {
@@ -424,6 +431,7 @@ export function BuildShareBar() {
       if (wpbResult) {
         redirectIfNeeded(wpbResult.dataSource, fragment)
         applyWPBResult(wpbResult)
+        restoreScroll()
         return true
       }
     }
@@ -442,6 +450,7 @@ export function BuildShareBar() {
             setEquipment(slot, item)
             setCraftedSource(slot, src)
           }
+          restoreScroll()
           return true
         }
       }
@@ -452,6 +461,7 @@ export function BuildShareBar() {
       if (result) {
         redirectIfNeeded(result.dataSource, extracted.hash)
         applyWBResult(result)
+        restoreScroll()
         return true
       }
     }
