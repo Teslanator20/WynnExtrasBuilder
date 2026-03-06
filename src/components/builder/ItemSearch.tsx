@@ -378,8 +378,10 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
             if (v.startsWith('crafted:')) {
               const decoded = decodeCraftedId(v)
               if (decoded && validTypes.includes(decoded.type)) {
+                const scrollY = window.scrollY
                 saveCraftedItem(decoded)
                 handleSelect(decoded)
+                requestAnimationFrame(() => window.scrollTo(0, scrollY))
                 return
               }
             }
@@ -390,8 +392,10 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
                 const { recipes, ingredients } = useDataStore.getState()
                 const item = reconstructCraftedItem(srcData, recipes, ingredients)
                 if (item && validTypes.includes(item.type)) {
+                  const scrollY = window.scrollY
                   saveCraftedItem(item)
                   handleSelect(item)
+                  requestAnimationFrame(() => window.scrollTo(0, scrollY))
                   return
                 }
               }
