@@ -395,8 +395,8 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
                 if (item && validTypes.includes(item.type)) {
                   const scrollY = window.scrollY
                   saveCraftedItem(item)
-                  setCraftedSource(slot, srcData)
                   handleSelect(item)
+                  setCraftedSource(slot, srcData)
                   requestAnimationFrame(() => window.scrollTo(0, scrollY))
                   return
                 }
