@@ -64,6 +64,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
   const allEquipment = useBuildStore((s) => s.equipment)
   const savedCraftedItems = useBuildStore((s) => s.savedCraftedItems)
   const saveCraftedItem = useBuildStore((s) => s.saveCraftedItem)
+  const setCraftedSource = useBuildStore((s) => s.setCraftedSource)
   const favoritedCraftedItemNames = useBuildStore((s) => s.favoritedCraftedItemNames)
   const toggleFavoriteCraftedItem = useBuildStore((s) => s.toggleFavoriteCraftedItem)
   const searchItems = useDataStore((s) => s.searchItems)
@@ -394,6 +395,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
                 if (item && validTypes.includes(item.type)) {
                   const scrollY = window.scrollY
                   saveCraftedItem(item)
+                  setCraftedSource(slot, srcData)
                   handleSelect(item)
                   requestAnimationFrame(() => window.scrollTo(0, scrollY))
                   return
