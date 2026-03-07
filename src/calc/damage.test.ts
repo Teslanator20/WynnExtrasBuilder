@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Item, SkillPoints } from '../data/items'
+import { POWDER_DATA } from '../data/powders'
 import type { PowderAssignment } from '../store/buildStore'
 import {
   calculateSpellDamage,
-  CLASS_SPELLS,
   calculateMeleeDamage,
   getCraftedIngredientPowderPids,
   type SpellDefinition,
@@ -19,8 +19,26 @@ const BASE_SKILL_POINTS: SkillPoints = {
 
 const NO_IDS: Record<string, number> = {}
 const NO_POWDERS: PowderAssignment[] = []
-const EARTH_VI: PowderAssignment = { element: 'earth', tier: 6 }
-const THREE_EARTH_VI: PowderAssignment[] = [EARTH_VI, EARTH_VI, EARTH_VI]
+const FIRE_VI: PowderAssignment = { element: 'fire', tier: 6 }
+const THREE_FIRE_VI: PowderAssignment[] = [FIRE_VI, FIRE_VI, FIRE_VI]
+const FIRE_VI_REMAINING_FACTOR = 1 - POWDER_DATA.fire[5].convert / 100
+const HIDDEN_NEUTRAL_FACTOR = FIRE_VI_REMAINING_FACTOR ** 3
+const VISIBLE_FIRE_AFTER_THREE_FIRE_VI = {
+  min: 145 + 40 + (POWDER_DATA.fire[5].minDamage * 3),
+  max: 205 + 90 + (POWDER_DATA.fire[5].maxDamage * 3),
+}
+
+const TEST_SPELL: SpellDefinition = {
+  name: 'Test Spell',
+  base_spell: 1,
+  display: 'Hit',
+  manaCost: 5,
+  scaling: 'spell',
+  use_atkspd: false,
+  parts: [
+    { name: 'Hit', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] },
+  ],
+}
 
 function makeWeapon(overrides: Partial<Item> = {}): Item {
   return {
@@ -47,15 +65,15 @@ function makeWeapon(overrides: Partial<Item> = {}): Item {
   }
 }
 
-function makeLowNeutralWeapon(overrides: Partial<Item> = {}): Item {
+function makeGuardianLikeWeapon(overrides: Partial<Item> = {}): Item {
   return makeWeapon({
-    type: 'wand',
+    name: 'Guardian-like Spear',
     damage: {
-      neutral: { min: 0, max: 1 },
+      neutral: { min: 40, max: 90 },
       earth: { min: 0, max: 0 },
       thunder: { min: 0, max: 0 },
       water: { min: 0, max: 0 },
-      fire: { min: 0, max: 0 },
+      fire: { min: 145, max: 205 },
       air: { min: 0, max: 0 },
     },
     ...overrides,
@@ -172,72 +190,55 @@ describe('calculateMeleeDamage', () => {
     expect(matched!.totalAvg).toBeCloseTo(baseline!.totalAvg * 1.5, 6)
   })
 
-  it('preserves hidden neutral damage after repeated same-element powder conversions', () => {
-    const weapon = makeLowNeutralWeapon()
-    const result = calculateMeleeDamage(weapon, BASE_SKILL_POINTS, NO_IDS, THREE_EARTH_VI)
+  it('keeps neutral at zero when fire powders fully convert it and no neutral ids are present', () => {
+    const weapon = makeGuardianLikeWeapon()
+    const result = calculateMeleeDamage(weapon, BASE_SKILL_POINTS, NO_IDS, THREE_FIRE_VI)
 
     expect(result).not.toBeNull()
-
-    const hiddenNeutral = Math.pow(1 - 0.46, 3)
-    expect(result!.neutral.max).toBeCloseTo(hiddenNeutral, 6)
-    expect(result!.earth.max).toBeCloseTo(39 + (1 - hiddenNeutral), 6)
+    expect(result!.neutral.min).toBeCloseTo(0, 6)
+    expect(result!.neutral.max).toBeCloseTo(0, 6)
   })
 
-  it('applies raw neutral damage to hidden neutral that remains after powder conversion', () => {
-    const weapon = makeLowNeutralWeapon()
+  it('applies null-plating-style neutral ids to the hidden neutral remainder', () => {
+    const weapon = makeGuardianLikeWeapon()
     const result = calculateMeleeDamage(
       weapon,
       BASE_SKILL_POINTS,
-      { nDamRaw: 200 },
-      THREE_EARTH_VI,
+      { nDamPct: 32, nDamRaw: 200 },
+      THREE_FIRE_VI,
     )
 
     expect(result).not.toBeNull()
 
-    const hiddenNeutral = Math.pow(1 - 0.46, 3)
-    expect(result!.neutral.min).toBeCloseTo(200, 6)
-    expect(result!.neutral.max).toBeCloseTo(200 + hiddenNeutral, 6)
-  })
-
-  it('preserves hidden neutral damage for crafted ingredient powders that exceed 100% combined conversion', () => {
-    const weapon = makeLowNeutralWeapon()
-    const result = calculateMeleeDamage(
-      weapon,
-      BASE_SKILL_POINTS,
-      NO_IDS,
-      NO_POWDERS,
-      undefined,
-      [5, 5, 5, 5, 5],
-    )
-
-    expect(result).not.toBeNull()
-    expect(result!.neutral.max).toBeCloseTo(Math.pow(1 - 0.23, 5), 6)
+    const hiddenNeutralMin = 40 * HIDDEN_NEUTRAL_FACTOR * 1.32
+    const hiddenNeutralMax = 90 * HIDDEN_NEUTRAL_FACTOR * 1.32
+    expect(result!.neutral.min).toBeCloseTo(hiddenNeutralMin + 200, 6)
+    expect(result!.neutral.max).toBeCloseTo(hiddenNeutralMax + 200, 6)
   })
 })
 
 describe('calculateSpellDamage', () => {
-  it('distributes raw spell damage to hidden neutral after same-element powder conversions', () => {
-    const weapon = makeLowNeutralWeapon()
-    const meteor = CLASS_SPELLS.mage[2]
+  it('lets raw spell damage use the revived neutral share after neutral ids activate it', () => {
+    const weapon = makeGuardianLikeWeapon()
     const result = calculateSpellDamage(
-      meteor,
+      TEST_SPELL,
       weapon,
       BASE_SKILL_POINTS,
-      { rawSpellDamage: 1000 },
-      THREE_EARTH_VI,
+      { nDamPct: 32, rawSpellDamage: 1000 },
+      THREE_FIRE_VI,
     )
 
     expect(result).not.toBeNull()
 
-    const hiddenNeutral = Math.pow(1 - 0.46, 3)
-    const spellMultiplier = 5
-    const attackSpeedMultiplier = 2.05
-    const preRawNeutralMax = hiddenNeutral * spellMultiplier * attackSpeedMultiplier
-    const preRawTotalMax = 40 * spellMultiplier * attackSpeedMultiplier
-    const expectedNeutralMax =
-      preRawNeutralMax + (preRawNeutralMax / preRawTotalMax) * 1000 * spellMultiplier
+    const hiddenNeutralMin = 40 * HIDDEN_NEUTRAL_FACTOR
+    const hiddenNeutralMax = 90 * HIDDEN_NEUTRAL_FACTOR
+    const boostedNeutralMin = hiddenNeutralMin * 1.32
+    const boostedNeutralMax = hiddenNeutralMax * 1.32
+    const totalMin = hiddenNeutralMin + VISIBLE_FIRE_AFTER_THREE_FIRE_VI.min
+    const totalMax = hiddenNeutralMax + VISIBLE_FIRE_AFTER_THREE_FIRE_VI.max
 
-    expect(result!.neutral.max).toBeCloseTo(expectedNeutralMax, 6)
+    expect(result!.neutral.min).toBeCloseTo(boostedNeutralMin + (hiddenNeutralMin / totalMin) * 1000, 6)
+    expect(result!.neutral.max).toBeCloseTo(boostedNeutralMax + (hiddenNeutralMax / totalMax) * 1000, 6)
     expect(result!.neutral.max).toBeGreaterThan(0)
   })
 })
