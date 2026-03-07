@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Item, SkillPoints } from '../data/items'
 import type { PowderAssignment } from '../store/buildStore'
 import {
+  calculateSpellDamage,
+  CLASS_SPELLS,
   calculateMeleeDamage,
   getCraftedIngredientPowderPids,
   type SpellDefinition,
@@ -17,6 +19,8 @@ const BASE_SKILL_POINTS: SkillPoints = {
 
 const NO_IDS: Record<string, number> = {}
 const NO_POWDERS: PowderAssignment[] = []
+const EARTH_VI: PowderAssignment = { element: 'earth', tier: 6 }
+const THREE_EARTH_VI: PowderAssignment[] = [EARTH_VI, EARTH_VI, EARTH_VI]
 
 function makeWeapon(overrides: Partial<Item> = {}): Item {
   return {
@@ -41,6 +45,21 @@ function makeWeapon(overrides: Partial<Item> = {}): Item {
     },
     ...overrides,
   }
+}
+
+function makeLowNeutralWeapon(overrides: Partial<Item> = {}): Item {
+  return makeWeapon({
+    type: 'wand',
+    damage: {
+      neutral: { min: 0, max: 1 },
+      earth: { min: 0, max: 0 },
+      thunder: { min: 0, max: 0 },
+      water: { min: 0, max: 0 },
+      fire: { min: 0, max: 0 },
+      air: { min: 0, max: 0 },
+    },
+    ...overrides,
+  })
 }
 
 describe('getCraftedIngredientPowderPids', () => {
@@ -151,5 +170,74 @@ describe('calculateMeleeDamage', () => {
 
     expect(unmatchedOnly!.totalAvg).toBeCloseTo(baseline!.totalAvg, 6)
     expect(matched!.totalAvg).toBeCloseTo(baseline!.totalAvg * 1.5, 6)
+  })
+
+  it('preserves hidden neutral damage after repeated same-element powder conversions', () => {
+    const weapon = makeLowNeutralWeapon()
+    const result = calculateMeleeDamage(weapon, BASE_SKILL_POINTS, NO_IDS, THREE_EARTH_VI)
+
+    expect(result).not.toBeNull()
+
+    const hiddenNeutral = Math.pow(1 - 0.46, 3)
+    expect(result!.neutral.max).toBeCloseTo(hiddenNeutral, 6)
+    expect(result!.earth.max).toBeCloseTo(39 + (1 - hiddenNeutral), 6)
+  })
+
+  it('applies raw neutral damage to hidden neutral that remains after powder conversion', () => {
+    const weapon = makeLowNeutralWeapon()
+    const result = calculateMeleeDamage(
+      weapon,
+      BASE_SKILL_POINTS,
+      { nDamRaw: 200 },
+      THREE_EARTH_VI,
+    )
+
+    expect(result).not.toBeNull()
+
+    const hiddenNeutral = Math.pow(1 - 0.46, 3)
+    expect(result!.neutral.min).toBeCloseTo(200, 6)
+    expect(result!.neutral.max).toBeCloseTo(200 + hiddenNeutral, 6)
+  })
+
+  it('preserves hidden neutral damage for crafted ingredient powders that exceed 100% combined conversion', () => {
+    const weapon = makeLowNeutralWeapon()
+    const result = calculateMeleeDamage(
+      weapon,
+      BASE_SKILL_POINTS,
+      NO_IDS,
+      NO_POWDERS,
+      undefined,
+      [5, 5, 5, 5, 5],
+    )
+
+    expect(result).not.toBeNull()
+    expect(result!.neutral.max).toBeCloseTo(Math.pow(1 - 0.23, 5), 6)
+  })
+})
+
+describe('calculateSpellDamage', () => {
+  it('distributes raw spell damage to hidden neutral after same-element powder conversions', () => {
+    const weapon = makeLowNeutralWeapon()
+    const meteor = CLASS_SPELLS.mage[2]
+    const result = calculateSpellDamage(
+      meteor,
+      weapon,
+      BASE_SKILL_POINTS,
+      { rawSpellDamage: 1000 },
+      THREE_EARTH_VI,
+    )
+
+    expect(result).not.toBeNull()
+
+    const hiddenNeutral = Math.pow(1 - 0.46, 3)
+    const spellMultiplier = 5
+    const attackSpeedMultiplier = 2.05
+    const preRawNeutralMax = hiddenNeutral * spellMultiplier * attackSpeedMultiplier
+    const preRawTotalMax = 40 * spellMultiplier * attackSpeedMultiplier
+    const expectedNeutralMax =
+      preRawNeutralMax + (preRawNeutralMax / preRawTotalMax) * 1000 * spellMultiplier
+
+    expect(result!.neutral.max).toBeCloseTo(expectedNeutralMax, 6)
+    expect(result!.neutral.max).toBeGreaterThan(0)
   })
 })

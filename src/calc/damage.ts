@@ -168,10 +168,8 @@ const ELEMENT_TO_IDX: Record<Element, number> = {
 }
 
 /**
- * Apply weapon powders using WynnBuilder's calc_weapon_powder algorithm.
- * Groups powders by element, then for each group in order:
- *   1. Converts neutral damage proportionally (capped by remaining neutral)
- *   2. Adds flat powder damage
+ * Apply weapon powders, preserving hidden neutral damage across repeated
+ * same-element conversions by applying each powder in sequence.
  *
  * Returns modified damages array and present-elements array.
  */
@@ -181,30 +179,23 @@ function applyWeaponPowders(
   ingredPowders?: number[], // WynnBuilder pid values (0-29) from crafted ingredient slots
   source?: DataSource,
 ): { damages: [number, number][]; present: boolean[] } {
-  // Group powders by element in application order
-  const applyOrder: number[] = []
-  const applyMap = new Map<number, { conv: number; min: number; max: number }>()
   const POWDER_TABLE = getPowderDataForSource(source)
+  const applications: Array<{ elemIdx: number; conv: number; min: number; max: number }> = []
 
   for (const powder of powders) {
     const pData = POWDER_TABLE[powder.element]?.[powder.tier - 1]
     if (!pData) continue
-    const elemIdx = ELEMENT_TO_IDX[powder.element] // 0-4
-    const conversionRatio = pData.convert / 100
-
-    if (applyMap.has(elemIdx)) {
-      const info = applyMap.get(elemIdx)!
-      info.conv += conversionRatio
-      info.min += pData.minDamage
-      info.max += pData.maxDamage
-    } else {
-      applyMap.set(elemIdx, { conv: conversionRatio, min: pData.minDamage, max: pData.maxDamage })
-      applyOrder.push(elemIdx)
-    }
+    applications.push({
+      elemIdx: ELEMENT_TO_IDX[powder.element],
+      conv: pData.convert / 100,
+      min: pData.minDamage,
+      max: pData.maxDamage,
+    })
   }
 
-  // Crafted ingredient powder half-bonuses (WynnBuilder powders.js lines 184-211)
-  // Each ingredient powder contributes half its min, max, and convert ratio.
+  // Apply each powder sequentially so hidden sub-1 neutral damage survives repeated
+  // same-element conversions. Grouping those conversions can erase neutral that
+  // still exists in-game and should feed later raw/% neutral calculations.
   if (ingredPowders && ingredPowders.length > 0) {
     const ELEM_KEYS: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
     for (const p of ingredPowders) {
@@ -217,34 +208,25 @@ function applyWeaponPowders(
       const halfMax = Math.floor(pData.maxDamage / 2)
       const halfConv = pData.convert / 100 / 2
 
-      if (applyMap.has(elemIdx)) {
-        const info = applyMap.get(elemIdx)!
-        info.conv += halfConv
-        info.min += halfMin
-        info.max += halfMax
-      } else {
-        applyMap.set(elemIdx, { conv: halfConv, min: halfMin, max: halfMax })
-        applyOrder.push(elemIdx)
-      }
+      applications.push({ elemIdx, conv: halfConv, min: halfMin, max: halfMax })
     }
   }
 
   // Track remaining neutral for conversion
   const neutralRemaining: [number, number] = [damages[0][0], damages[0][1]]
 
-  // Apply each element's accumulated conversion + flat bonus
-  for (const elemIdx of applyOrder) {
-    const info = applyMap.get(elemIdx)!
-    const damIdx = elemIdx + 1 // offset by 1 because damages[0] = neutral
+  // Apply each powder's conversion + flat bonus in sequence.
+  for (const application of applications) {
+    const damIdx = application.elemIdx + 1 // offset by 1 because damages[0] = neutral
 
-    const minDiff = Math.min(neutralRemaining[0], info.conv * neutralRemaining[0])
-    const maxDiff = Math.min(neutralRemaining[1], info.conv * neutralRemaining[1])
+    const minDiff = Math.min(neutralRemaining[0], application.conv * neutralRemaining[0])
+    const maxDiff = Math.min(neutralRemaining[1], application.conv * neutralRemaining[1])
 
     neutralRemaining[0] -= minDiff
     neutralRemaining[1] -= maxDiff
 
-    damages[damIdx][0] += minDiff + info.min
-    damages[damIdx][1] += maxDiff + info.max
+    damages[damIdx][0] += minDiff + application.min
+    damages[damIdx][1] += maxDiff + application.max
   }
 
   // Update neutral to remaining
