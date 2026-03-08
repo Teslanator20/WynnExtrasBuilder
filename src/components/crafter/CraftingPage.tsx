@@ -584,7 +584,7 @@ function CraftResultPanel({
             />
             <span className="text-[10px] text-text-dim shrink-0">Bonus</span>
             <div className="flex gap-0.5 flex-wrap">
-              {[1.0, 1.5, 2.0, 2.5, 3.0, 3.5].map(mult => (
+              {[1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0].map(mult => (
                 <button
                   key={mult}
                   type="button"
