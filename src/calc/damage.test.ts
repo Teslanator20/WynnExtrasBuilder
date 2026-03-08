@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Item, SkillPoints } from '../data/items'
+import { POWDER_DATA } from '../data/powders'
 import type { PowderAssignment } from '../store/buildStore'
 import {
+  calculateSpellDamage,
   calculateMeleeDamage,
   getCraftedIngredientPowderPids,
   type SpellDefinition,
@@ -17,6 +19,26 @@ const BASE_SKILL_POINTS: SkillPoints = {
 
 const NO_IDS: Record<string, number> = {}
 const NO_POWDERS: PowderAssignment[] = []
+const FIRE_VI: PowderAssignment = { element: 'fire', tier: 6 }
+const THREE_FIRE_VI: PowderAssignment[] = [FIRE_VI, FIRE_VI, FIRE_VI]
+const FIRE_VI_REMAINING_FACTOR = 1 - POWDER_DATA.fire[5].convert / 100
+const HIDDEN_NEUTRAL_FACTOR = FIRE_VI_REMAINING_FACTOR ** 3
+const VISIBLE_FIRE_AFTER_THREE_FIRE_VI = {
+  min: 145 + 40 + (POWDER_DATA.fire[5].minDamage * 3),
+  max: 205 + 90 + (POWDER_DATA.fire[5].maxDamage * 3),
+}
+
+const TEST_SPELL: SpellDefinition = {
+  name: 'Test Spell',
+  base_spell: 1,
+  display: 'Hit',
+  manaCost: 5,
+  scaling: 'spell',
+  use_atkspd: false,
+  parts: [
+    { name: 'Hit', type: 'damage', multipliers: [100, 0, 0, 0, 0, 0] },
+  ],
+}
 
 function makeWeapon(overrides: Partial<Item> = {}): Item {
   return {
@@ -41,6 +63,21 @@ function makeWeapon(overrides: Partial<Item> = {}): Item {
     },
     ...overrides,
   }
+}
+
+function makeGuardianLikeWeapon(overrides: Partial<Item> = {}): Item {
+  return makeWeapon({
+    name: 'Guardian-like Spear',
+    damage: {
+      neutral: { min: 40, max: 90 },
+      earth: { min: 0, max: 0 },
+      thunder: { min: 0, max: 0 },
+      water: { min: 0, max: 0 },
+      fire: { min: 145, max: 205 },
+      air: { min: 0, max: 0 },
+    },
+    ...overrides,
+  })
 }
 
 describe('getCraftedIngredientPowderPids', () => {
@@ -151,5 +188,57 @@ describe('calculateMeleeDamage', () => {
 
     expect(unmatchedOnly!.totalAvg).toBeCloseTo(baseline!.totalAvg, 6)
     expect(matched!.totalAvg).toBeCloseTo(baseline!.totalAvg * 1.5, 6)
+  })
+
+  it('keeps neutral at zero when fire powders fully convert it and no neutral ids are present', () => {
+    const weapon = makeGuardianLikeWeapon()
+    const result = calculateMeleeDamage(weapon, BASE_SKILL_POINTS, NO_IDS, THREE_FIRE_VI)
+
+    expect(result).not.toBeNull()
+    expect(result!.neutral.min).toBeCloseTo(0, 6)
+    expect(result!.neutral.max).toBeCloseTo(0, 6)
+  })
+
+  it('applies null-plating-style neutral ids to the hidden neutral remainder', () => {
+    const weapon = makeGuardianLikeWeapon()
+    const result = calculateMeleeDamage(
+      weapon,
+      BASE_SKILL_POINTS,
+      { nDamPct: 32, nDamRaw: 200 },
+      THREE_FIRE_VI,
+    )
+
+    expect(result).not.toBeNull()
+
+    const hiddenNeutralMin = 40 * HIDDEN_NEUTRAL_FACTOR * 1.32
+    const hiddenNeutralMax = 90 * HIDDEN_NEUTRAL_FACTOR * 1.32
+    expect(result!.neutral.min).toBeCloseTo(hiddenNeutralMin + 200, 6)
+    expect(result!.neutral.max).toBeCloseTo(hiddenNeutralMax + 200, 6)
+  })
+})
+
+describe('calculateSpellDamage', () => {
+  it('lets raw spell damage use the revived neutral share after neutral ids activate it', () => {
+    const weapon = makeGuardianLikeWeapon()
+    const result = calculateSpellDamage(
+      TEST_SPELL,
+      weapon,
+      BASE_SKILL_POINTS,
+      { nDamPct: 32, rawSpellDamage: 1000 },
+      THREE_FIRE_VI,
+    )
+
+    expect(result).not.toBeNull()
+
+    const hiddenNeutralMin = 40 * HIDDEN_NEUTRAL_FACTOR
+    const hiddenNeutralMax = 90 * HIDDEN_NEUTRAL_FACTOR
+    const boostedNeutralMin = hiddenNeutralMin * 1.32
+    const boostedNeutralMax = hiddenNeutralMax * 1.32
+    const totalMin = hiddenNeutralMin + VISIBLE_FIRE_AFTER_THREE_FIRE_VI.min
+    const totalMax = hiddenNeutralMax + VISIBLE_FIRE_AFTER_THREE_FIRE_VI.max
+
+    expect(result!.neutral.min).toBeCloseTo(boostedNeutralMin + (hiddenNeutralMin / totalMin) * 1000, 6)
+    expect(result!.neutral.max).toBeCloseTo(boostedNeutralMax + (hiddenNeutralMax / totalMax) * 1000, 6)
+    expect(result!.neutral.max).toBeGreaterThan(0)
   })
 })

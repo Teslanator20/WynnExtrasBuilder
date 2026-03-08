@@ -157,6 +157,49 @@ export interface SpellDamageResult {
   healAmount: number
 }
 
+function applyNeutralConversionStep(damage: [number, number], conversionRatio: number): void {
+  damage[0] -= Math.min(damage[0], conversionRatio * damage[0])
+  damage[1] -= Math.min(damage[1], conversionRatio * damage[1])
+}
+
+function shouldUseHiddenNeutralDamage(
+  identifications: Record<string, number>,
+  useSpellDamage: boolean,
+): boolean {
+  const neutralSpecificPct = useSpellDamage ? 'nSdPct' : 'nMdPct'
+  const neutralSpecificRaw = useSpellDamage ? 'nSdRaw' : 'nMdRaw'
+  const specificRaw = useSpellDamage ? 'rawSpellDamage' : 'rawMainAttackDamage'
+  const rainbowSpecificRaw = useSpellDamage ? 'rainbowRawSpellDamage' : 'rainbowRawMainAttackDamage'
+
+  return [
+    'nDamAddMin',
+    'nDamAddMax',
+    'nDamPct',
+    neutralSpecificPct,
+    'nDamRaw',
+    neutralSpecificRaw,
+    specificRaw,
+    'rawDamage',
+    rainbowSpecificRaw,
+    'rainbowRawDamage',
+  ].some(key => (identifications[key] || 0) !== 0)
+}
+
+function injectHiddenNeutralDamage(
+  damages: [number, number][],
+  present: boolean[],
+  hiddenNeutral: [number, number],
+  identifications: Record<string, number>,
+  useSpellDamage: boolean,
+): void {
+  if (present[0]) return
+  if (hiddenNeutral[0] === 0 && hiddenNeutral[1] === 0) return
+  if (!shouldUseHiddenNeutralDamage(identifications, useSpellDamage)) return
+
+  damages[0] = [...hiddenNeutral] as [number, number]
+  present[0] = true
+}
+
 // Element index mapping: 0=earth, 1=thunder, 2=water, 3=fire, 4=air
 // In ELEMENT_ORDER array. In damages array: 0=neutral, 1=earth, 2=thunder, 3=water, 4=fire, 5=air
 const ELEMENT_TO_IDX: Record<Element, number> = {
@@ -168,29 +211,29 @@ const ELEMENT_TO_IDX: Record<Element, number> = {
 }
 
 /**
- * Apply weapon powders using WynnBuilder's calc_weapon_powder algorithm.
- * Groups powders by element, then for each group in order:
- *   1. Converts neutral damage proportionally (capped by remaining neutral)
- *   2. Adds flat powder damage
+ * Apply weapon powders using WynnBuilder's grouped conversion logic.
  *
- * Returns modified damages array and present-elements array.
+ * Returns visible powder damages/presence plus a hidden neutral remainder.
+ * The hidden remainder follows sequential powder conversion so neutral-
+ * specific and raw IDs can revive it without changing baseline parity.
  */
 function applyWeaponPowders(
   damages: [number, number][],
   powders: PowderAssignment[],
   ingredPowders?: number[], // WynnBuilder pid values (0-29) from crafted ingredient slots
   source?: DataSource,
-): { damages: [number, number][]; present: boolean[] } {
-  // Group powders by element in application order
+): { damages: [number, number][]; present: boolean[]; hiddenNeutral: [number, number] } {
   const applyOrder: number[] = []
   const applyMap = new Map<number, { conv: number; min: number; max: number }>()
   const POWDER_TABLE = getPowderDataForSource(source)
+  const hiddenNeutral: [number, number] = [damages[0][0], damages[0][1]]
 
   for (const powder of powders) {
     const pData = POWDER_TABLE[powder.element]?.[powder.tier - 1]
     if (!pData) continue
-    const elemIdx = ELEMENT_TO_IDX[powder.element] // 0-4
+    const elemIdx = ELEMENT_TO_IDX[powder.element]
     const conversionRatio = pData.convert / 100
+    applyNeutralConversionStep(hiddenNeutral, conversionRatio)
 
     if (applyMap.has(elemIdx)) {
       const info = applyMap.get(elemIdx)!
@@ -203,8 +246,6 @@ function applyWeaponPowders(
     }
   }
 
-  // Crafted ingredient powder half-bonuses (WynnBuilder powders.js lines 184-211)
-  // Each ingredient powder contributes half its min, max, and convert ratio.
   if (ingredPowders && ingredPowders.length > 0) {
     const ELEM_KEYS: Element[] = ['earth', 'thunder', 'water', 'fire', 'air']
     for (const p of ingredPowders) {
@@ -216,6 +257,7 @@ function applyWeaponPowders(
       const halfMin = Math.floor(pData.minDamage / 2)
       const halfMax = Math.floor(pData.maxDamage / 2)
       const halfConv = pData.convert / 100 / 2
+      applyNeutralConversionStep(hiddenNeutral, halfConv)
 
       if (applyMap.has(elemIdx)) {
         const info = applyMap.get(elemIdx)!
@@ -232,7 +274,6 @@ function applyWeaponPowders(
   // Track remaining neutral for conversion
   const neutralRemaining: [number, number] = [damages[0][0], damages[0][1]]
 
-  // Apply each element's accumulated conversion + flat bonus
   for (const elemIdx of applyOrder) {
     const info = applyMap.get(elemIdx)!
     const damIdx = elemIdx + 1 // offset by 1 because damages[0] = neutral
@@ -253,7 +294,7 @@ function applyWeaponPowders(
   // Track which elements are present (have nonzero damage)
   const present = damages.map(d => d[0] !== 0 || d[1] !== 0)
 
-  return { damages, present }
+  return { damages, present, hiddenNeutral }
 }
 
 /**
@@ -349,7 +390,10 @@ export function calculateMeleeDamage(
   ]
 
   // Apply weapon powders with neutral conversion (+ ingredient half-bonuses for crafted)
-  const { damages, present } = applyWeaponPowders(baseDamages, powders, ingredPowders, source)
+  const powderResult = applyWeaponPowders(baseDamages, powders, ingredPowders, source)
+  const damages = powderResult.damages.map(d => [...d] as [number, number])
+  const present = [...powderResult.present]
+  injectHiddenNeutralDamage(damages, present, powderResult.hiddenNeutral, identifications, false)
 
   // 3. (Attack speed NOT applied to per-hit damages — WynnBuilder melee uses use_atkspd: false)
   // DPS is computed at the end as perHitAvg * speedMultiplier.
@@ -809,6 +853,7 @@ function evaluateDamagePart(
   weapon: Item,
   powderedDamages: [number, number][],
   powderPresent: boolean[],
+  powderHiddenNeutral: [number, number],
   skillPoints: SkillPoints,
   identifications: Record<string, number>,
   spell: SpellDefinition,
@@ -817,9 +862,20 @@ function evaluateDamagePart(
   partFilter?: string,
   ignoredMults?: string[],
 ): PartDamageResult {
+  const useSpellDamage = spell.scaling !== 'melee'
+  const effectivePowderedDamages = powderedDamages.map(d => [...d] as [number, number])
+  const effectivePowderPresent = [...powderPresent]
+  injectHiddenNeutralDamage(
+    effectivePowderedDamages,
+    effectivePowderPresent,
+    powderHiddenNeutral,
+    identifications,
+    useSpellDamage,
+  )
+
   // Compute total weapon damage for elemental conversions
   let weaponMin = 0, weaponMax = 0
-  for (const d of powderedDamages) {
+  for (const d of effectivePowderedDamages) {
     weaponMin += d[0]
     weaponMax += d[1]
   }
@@ -836,8 +892,8 @@ function evaluateDamagePart(
 
   // Apply spell multipliers/conversions
   const neutralConvert = conversions[0] / 100
-  const damages: [number, number][] = powderedDamages.map(d => [d[0] * neutralConvert, d[1] * neutralConvert])
-  const present = [...powderPresent]
+  const damages: [number, number][] = effectivePowderedDamages.map(d => [d[0] * neutralConvert, d[1] * neutralConvert])
+  const present = [...effectivePowderPresent]
 
   // WynnBuilder: when neutral conversion is 0, reset all present flags
   // (prevents additive damage being applied to weapon-only elements)
@@ -893,7 +949,6 @@ function evaluateDamagePart(
   )]
 
   // Determine which damage type IDs to use based on spell.scaling
-  const useSpellDamage = spell.scaling !== 'melee'
   const specificPct = useSpellDamage ? 'spellDamage' : 'mainAttackDamage'
   const specificRaw = useSpellDamage ? 'rawSpellDamage' : 'rawMainAttackDamage'
   const specificPrefix = useSpellDamage ? 'Sd' : 'Md'
@@ -1118,6 +1173,7 @@ export function calculateSpellDamage(
         // Clone powderedDamages so each part gets a fresh copy
         powderedDamages.map(d => [d[0], d[1]] as [number, number]),
         [...powderPresent],
+        [...powderResult.hiddenNeutral] as [number, number],
         skillPoints,
         identifications,
         spell,
@@ -1350,6 +1406,7 @@ export function calculatePowderSpecialDamage(
     weapon,
     powderResult.damages.map(d => [d[0], d[1]] as [number, number]),
     [...powderResult.present],
+    [...powderResult.hiddenNeutral] as [number, number],
     skillPoints,
     identifications,
     pseudoSpell,
