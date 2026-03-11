@@ -3,7 +3,6 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/wynnextras/:path*", "destination": "https://wynnextras.com/:path*" },
-    { "source": "/api/wynncraft/:path*", "destination": "https://api.wynncraft.com/:path*" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

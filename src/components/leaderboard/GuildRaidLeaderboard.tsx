@@ -48,7 +48,7 @@ interface LeaderboardData {
 type Tab = 'ALL' | 'TCC' | 'NOL' | 'NOTG' | 'TNA' | 'GUILDS'
 type SortKey = 'total' | 'TCC' | 'NOL' | 'NOTG' | 'TNA'
 
-const WYNN_GUILD = import.meta.env.DEV ? '/wynncraft/v3/guild' : '/api/wynncraft/v3/guild'
+const WYNN_GUILD = import.meta.env.DEV ? '/wynncraft/v3/guild' : '/api/wynn-guild'
 
 interface FreshRaidData {
   total: number
