@@ -1504,7 +1504,7 @@ export function LibraryPage() {
                                   const isAutoOnly = !hasExplicit && autoArchs.includes(arch)
                                   const color = ARCHETYPE_COLORS[arch] ?? '#B026FF'
                                   return (
-                                    <button key={arch} onClick={() => { const base = hasExplicit ? (build.archetypes ?? []) : [...autoArchs]; updateBuildMeta(build.id, { archetypes: isActive ? base.filter(a => a !== arch) : [...base, arch] }, userId) }} className="px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all" style={isActive ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color, borderStyle: isAutoOnly ? 'dashed' : 'solid' } : { borderColor: 'rgba(100,100,100,0.3)', color: '#777', background: 'transparent', borderStyle: 'solid' }}>
+                                    <button key={arch} onClick={() => { const base = hasExplicit ? (build.archetypes ?? []) : [...autoArchs]; updateBuildMeta(build.id, { archetypes: isActive ? base.filter(a => a !== arch) : [...base, arch] }, userId) }} className="px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all" style={isActive ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color, borderStyle: isAutoOnly ? 'dashed' : 'solid' } : { borderColor: 'rgba(100,100,100,0.3)', color: 'var(--color-text-dim)', background: 'transparent', borderStyle: 'solid' }}>
                                       {arch}
                                     </button>
                                   )
@@ -1521,7 +1521,7 @@ export function LibraryPage() {
                               {folders.map(f => {
                                 const inFolder = getBuildFolderIds(build).includes(f.id)
                                 return (
-                                  <button key={f.id} onClick={() => toggleBuildFolder(build.id, f.id)} className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all" style={inFolder ? { backgroundColor: 'rgba(176,38,255,0.15)', borderColor: 'rgba(176,38,255,0.4)', color: '#B026FF' } : { borderColor: 'rgba(100,100,100,0.3)', color: '#777', background: 'transparent' }}>
+                                  <button key={f.id} onClick={() => toggleBuildFolder(build.id, f.id)} className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all" style={inFolder ? { backgroundColor: 'rgba(176,38,255,0.15)', borderColor: 'rgba(176,38,255,0.4)', color: '#B026FF' } : { borderColor: 'rgba(100,100,100,0.3)', color: 'var(--color-text-dim)', background: 'transparent' }}>
                                     {inFolder ? <FolderOpenIcon size={11} /> : <FolderClosedIcon size={11} />} {f.name}
                                   </button>
                                 )
@@ -2122,7 +2122,7 @@ export function LibraryPage() {
                             className="px-2.5 py-1 rounded-full text-xs border cursor-pointer transition-all"
                             style={active
                               ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color }
-                              : { borderColor: 'rgba(100,100,100,0.3)', color: '#888', background: 'transparent' }
+                              : { borderColor: 'rgba(100,100,100,0.3)', color: 'var(--color-text-dim)', background: 'transparent' }
                             }
                           >
                             {arch}

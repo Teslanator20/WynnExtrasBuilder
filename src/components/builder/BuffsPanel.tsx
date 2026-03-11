@@ -34,14 +34,14 @@ function BuffToggle({ label, detail, enabled, onToggle, activeColor, activeBorde
       <div className="flex items-center justify-between gap-2 min-w-0">
         <span
           className="text-[11px] font-medium truncate"
-          style={{ color: enabled ? activeText : '#666' }}
+          style={{ color: enabled ? activeText : 'var(--color-text-muted)' }}
           title={label}
         >
           {label}
         </span>
         <span
           className="text-[9px] font-mono shrink-0"
-          style={{ color: enabled ? activeText : '#444' }}
+          style={{ color: enabled ? activeText : 'var(--color-text-dim)' }}
         >
           {detail}
         </span>
@@ -292,7 +292,7 @@ export function BuffsPanel() {
                 <div key={s.element} className="px-2 py-1.5 rounded" style={{ background: 'var(--color-surface)', border: '1px solid var(--color-surface-light)' }}>
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-[11px] truncate" style={{ color }}>{s.specialName}</span>
-                    <span className="text-[10px] font-mono" style={{ color: val > 0 ? color : '#444' }}>
+                    <span className="text-[10px] font-mono" style={{ color: val > 0 ? color : 'var(--color-text-dim)' }}>
                       +{val}% {elemName} Dmg
                     </span>
                   </div>
@@ -333,7 +333,7 @@ export function BuffsPanel() {
                 >
                   <span
                     className="text-[11px] font-medium"
-                    style={{ color: isOn ? '#55FF55' : '#666' }}
+                    style={{ color: isOn ? '#55FF55' : 'var(--color-text-muted)' }}
                   >
                     {displayName}
                   </span>

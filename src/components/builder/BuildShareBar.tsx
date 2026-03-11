@@ -263,17 +263,23 @@ export function BuildShareBar() {
         }
       }
     }
-    // Auto-assign skill points — minimum required, no surplus
-    const s = useBuildStore.getState()
-    const tomeSP = getTomeSkillBonuses(s.tomes, allTomes)
-    const guildSP = s.guildTomeSkillPoints
-    setSkillPoints(optimizeSkillPoints(s.equipment, getMaxSkillPoints(result.level), {
-      strength: guildSP.strength + tomeSP.strength,
-      dexterity: guildSP.dexterity + tomeSP.dexterity,
-      intelligence: guildSP.intelligence + tomeSP.intelligence,
-      defense: guildSP.defense + tomeSP.defense,
-      agility: guildSP.agility + tomeSP.agility,
-    }))
+    // Use stored skill points if they fit within the base budget;
+    // otherwise auto-assign to avoid forcing guild tome usage
+    const storedTotal = Object.values(result.skillPoints).reduce((a, b) => a + b, 0)
+    if (storedTotal > 0 && storedTotal <= getMaxSkillPoints(result.level)) {
+      setSkillPoints(result.skillPoints)
+    } else {
+      const s = useBuildStore.getState()
+      const tomeSP = getTomeSkillBonuses(s.tomes, allTomes)
+      const guildSP = s.guildTomeSkillPoints
+      setSkillPoints(optimizeSkillPoints(s.equipment, getMaxSkillPoints(result.level), {
+        strength: guildSP.strength + tomeSP.strength,
+        dexterity: guildSP.dexterity + tomeSP.dexterity,
+        intelligence: guildSP.intelligence + tomeSP.intelligence,
+        defense: guildSP.defense + tomeSP.defense,
+        agility: guildSP.agility + tomeSP.agility,
+      }))
+    }
 
     // Apply link name from SEQ / Browse navigation (after weapon is resolved)
     applyLinkName(weaponName)
@@ -389,17 +395,21 @@ export function BuildShareBar() {
     }
 
     setImportWarnings(warnings)
-    // Auto-assign skill points — minimum required, no surplus
-    const s = useBuildStore.getState()
-    const tomeSP = getTomeSkillBonuses(s.tomes, allTomes)
-    const guildSP = s.guildTomeSkillPoints
-    setSkillPoints(optimizeSkillPoints(s.equipment, getMaxSkillPoints(result.level), {
-      strength: guildSP.strength + tomeSP.strength,
-      dexterity: guildSP.dexterity + tomeSP.dexterity,
-      intelligence: guildSP.intelligence + tomeSP.intelligence,
-      defense: guildSP.defense + tomeSP.defense,
-      agility: guildSP.agility + tomeSP.agility,
-    }))
+    // WB binary format encodes finalSp (manual + item bonuses combined),
+    // NOT just manual SP. Always use the optimizer to find the correct
+    // minimum manual assignment for the equipped items.
+    {
+      const s = useBuildStore.getState()
+      const tomeSP = getTomeSkillBonuses(s.tomes, allTomes)
+      const guildSP = s.guildTomeSkillPoints
+      setSkillPoints(optimizeSkillPoints(s.equipment, getMaxSkillPoints(result.level), {
+        strength: guildSP.strength + tomeSP.strength,
+        dexterity: guildSP.dexterity + tomeSP.dexterity,
+        intelligence: guildSP.intelligence + tomeSP.intelligence,
+        defense: guildSP.defense + tomeSP.defense,
+        agility: guildSP.agility + tomeSP.agility,
+      }))
+    }
 
     // Apply link name from SEQ / Browse navigation (after weapon is resolved)
     applyLinkName(weaponName)

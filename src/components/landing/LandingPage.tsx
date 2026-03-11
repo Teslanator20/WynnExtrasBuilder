@@ -30,6 +30,7 @@ function SeamlessLoopVideo({ src, visible }: { src: string; visible: boolean }) 
     if (!frontVid || !backVid || fading) return
 
     let triggered = false
+    let fadeTimer: ReturnType<typeof setTimeout> | undefined
     function onTimeUpdate() {
       if (triggered || !frontVid!.duration) return
       if (frontVid!.duration - frontVid!.currentTime <= LOOP_FADE) {
@@ -37,7 +38,7 @@ function SeamlessLoopVideo({ src, visible }: { src: string; visible: boolean }) 
         backVid!.currentTime = 0
         backVid!.play().catch(() => {})
         setFading(true)
-        setTimeout(() => {
+        fadeTimer = setTimeout(() => {
           frontVid!.pause()
           frontVid!.currentTime = 0
           setFront(f => f === 'a' ? 'b' : 'a')
@@ -47,7 +48,10 @@ function SeamlessLoopVideo({ src, visible }: { src: string; visible: boolean }) 
     }
 
     frontVid.addEventListener('timeupdate', onTimeUpdate)
-    return () => frontVid.removeEventListener('timeupdate', onTimeUpdate)
+    return () => {
+      frontVid.removeEventListener('timeupdate', onTimeUpdate)
+      clearTimeout(fadeTimer)
+    }
   }, [front, fading])
 
   // A is opaque when: (A is front AND not fading) OR (B is front AND fading — A is fading in)

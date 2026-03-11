@@ -316,7 +316,7 @@ export function SpellDisplay() {
 
   const stats = useMemo(
     () => mergeEquipmentStats(equipment, powders, level, effectiveSP, weaponType, defMult, sets, radianceEnabled, divineHonorEnabled, tomeIds, source),
-    [equipment, powders, level, effectiveSP, weaponType, defMult, sets, radianceEnabled, divineHonorEnabled, tomeIds]
+    [equipment, powders, level, effectiveSP, weaponType, defMult, sets, radianceEnabled, divineHonorEnabled, tomeIds, source]
   )
 
   const mergedIdentifications = useMemo(() => {

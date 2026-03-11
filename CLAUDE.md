@@ -1,0 +1,160 @@
+# WynnPalace Builder
+
+Wynncraft build planner — React SPA with Supabase backend, deployed on Vercel.
+
+## Quick Start
+
+```bash
+npm run dev      # Dev server on port 5957
+npm run build    # TypeScript check + Vite build
+npm run test     # Vitest
+```
+
+## Tech Stack
+
+- **Frontend:** React 19, TypeScript, Vite, Tailwind v4, Framer Motion, Zustand
+- **Backend:** Supabase (Auth, PostgreSQL, Edge Functions)
+- **Deploy:** Vercel (static SPA + rewrites)
+- **Auth:** Google OAuth, Discord OAuth, Email (magic link + password)
+
+## Project Structure
+
+```
+src/
+├── api/            # External API clients (Wynncraft, WynnExtras)
+├── calc/           # Damage, stats, encoding, crafting, skill points, aspects
+├── components/     # Pages and UI (see Routes below)
+├── data/           # Type definitions, parsers, data loaders
+├── hooks/          # useTheme, useLinkedPlayer
+├── lib/            # Supabase client + DB helpers
+├── store/          # Zustand stores (build, data, favorites, profile, seq)
+├── theme/          # Color tokens, glass effects, glow
+└── utils/          # Formatting, colors, icons, sanitization
+public/data/        # Static JSON: items, atree, sets, tomes, aspects, recipes, etc.
+public/data/beta/   # Beta data source (separate item/atree JSONs)
+supabase/functions/ # Edge Functions (check-discord-roles)
+```
+
+## Routes
+
+| Path | Component | Description |
+|------|-----------|-------------|
+| `/` | LandingPage | Homepage with hero + loot pool preview |
+| `/builder` | BuilderPage | Main build planner (production data) |
+| `/beta` | BetaBuilderPage | Beta data source builder |
+| `/library` | LibraryPage | Personal saved builds, items, recipes (folders) |
+| `/browse` | BrowsePage | Public published builds |
+| `/crafter` | CraftingPage | Crafted item creator |
+| `/atlas` | AtlasPage | Item database browser |
+| `/custom` | CustomPage | Custom item editor |
+| `/profile` | ProfilePage | Player profile (stats, aspects, rankings) |
+| `/profile/:username` | ProfilePage | Public player profile |
+| `/lootpool` | LootPoolPage | Raid/loot pool viewer |
+| `/gambits` | GambitsPage | Gambit builds |
+| `/compare` | ComparePage | Side-by-side build comparison |
+| `/seq` | SeqPage | Discord role-gated build discussion (Sequoia guild) |
+| `/login` | LoginPage | Auth page |
+
+## Design System (PurpleUI)
+
+Dark theme with glass morphism. Key rules:
+- **Glass cards:** Use `GlassCard` for all containers (`glass`, `glass-light`, `glass-strong`)
+- **Buttons:** Use `PillButton` (primary/secondary/ghost variants)
+- **Inputs:** Use `GlowInput` (purple focus glow)
+- **Colors:** See `src/theme/colors.ts` — bg `#0A0A0F`, glow purple `#B026FF`, element colors, rarity colors
+- **Icons:** `ClassIcon` for class images, `ItemIcon` for item sprites
+- **No external UI libraries** (no MUI, shadcn, Chakra)
+- Prefer Tailwind classes over inline styles; use `style` only for dynamic values
+
+## Stores (Zustand)
+
+| Store | Purpose |
+|-------|---------|
+| `buildStore` | Current build state (equipment, skills, class, level, aspects, tomes, atree) |
+| `dataStore` | Loaded game data (items, atree, tomes, aspects, sets, recipes, ingredients) |
+| `favoritesStore` | Saved builds/items/recipes with folders (persisted to Supabase + IndexedDB) |
+| `profileStore` | Auth state, user profile, linked accounts |
+| `seqStore` | SEQ section access, threads, favorites |
+
+## Calc Engine
+
+All formulas match WynnBuilder reference (`~/Desktop/wynncraft/wynnbuilder-reference/`).
+
+### Critical: ID Naming Consistency
+
+The parser translates WB raw stat names to human-readable names (e.g., `eDamPct` → `earthDamage`). **All code that looks up identifications MUST use human-readable names.** Never use WB raw names for lookups.
+
+- `RAW_STAT_TO_ID` in parser.ts handles the translation
+- Element damage % uses `ELEM_DAM_PCT_NAMES[]` (human-readable)
+- Element-specific Sd/Md/Raw (e.g., `eSdPct`, `eMdRaw`) pass through untranslated
+- Rainbow stats: `rainbowSpellDamage`, `rainbowMainAttackDamage`, `rainbowDamage`
+
+### Key Calc Files
+
+| File | Purpose |
+|------|---------|
+| `calc/damage.ts` | Melee + spell damage (per-hit with elements, crits, attack speed) |
+| `calc/stats.ts` | Stat merging, EHP, HPR, defense |
+| `calc/encoding.ts` | WB hash encode/decode (legacy v0-11, binary v12+, WPB format) |
+| `calc/crafting.ts` | Crafted item reconstruction from recipes + ingredients |
+| `calc/skillpoints.ts` | Skill point optimization (minimum assignment) |
+| `calc/atreeEffects.ts` | Ability tree stat effects and spell modifications |
+| `calc/aspectScoring.ts` | Aspect tier calculation |
+
+### Hash Encoding
+
+Three formats supported:
+1. **WB Legacy (v0-11):** Base64 string with `_` separator for version, items by WB ID
+2. **WB Binary (v12+):** BitVector-based, items as 16-bit IDs, supports crafted items and custom items
+3. **WPB (WPB1:...):** Our native format with build name, aspects, tomes
+
+The WB Base64 alphabet: `0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+-`
+
+WB slot order: `[helmet, chestplate, leggings, boots, weapon, ring1, ring2, bracelet, necklace]` (index 4 = weapon)
+
+### Build Auto-Naming
+
+`BuilderPage` generates `autoName` = `"{weapon} - {topArchetype}"`. When `customBuildName` is null, auto-naming applies. When navigating from SEQ/Browse with `location.state.linkName`, the weapon name is prepended if not already present.
+
+## Data Pipeline
+
+Game data lives in `public/data/` as static JSON (committed). Two data sources:
+- **Production:** `public/data/*.json`
+- **Beta:** `public/data/beta/*.json`
+
+`DataSourceContext` determines which source to load. The `dataStore` loads + parses via `useLoadData` hook with IndexedDB caching (1 hour TTL).
+
+Item parser (`data/parser.ts`) converts raw WB JSON → typed `Item` objects with human-readable identification names.
+
+## Supabase
+
+### Tables
+- `profiles` — user display name, minecraft username, settings
+- `saved_builds` — favorited builds (200 limit enforced by DB trigger + client)
+- `saved_items` / `saved_recipes` / `folders` / `recipe_folders` — library data
+- `published_builds` — public builds for Browse page
+- `seq_threads` / `seq_favorites` — SEQ discussion threads
+
+### Edge Functions
+- `check-discord-roles` — Verifies Discord guild membership + roles for SEQ access. Uses `DISCORD_BOT_TOKEN` env var. Client caches result in sessionStorage (10 min TTL).
+
+### Auth
+- Providers: Google, Discord, Email (magic link + password)
+- Multi-provider account linking supported
+- Discord identity used for SEQ role verification
+
+## WynnBuilder Reference
+
+Located at `~/Desktop/wynncraft/wynnbuilder-reference/`. Key reference files:
+- `js/damage_calc.js` — damage formulas
+- `js/builder/build.js` — stat initialization
+- `js/display.js` — display/spell cost
+- `js/builder/atree.js` — ability tree
+
+## Don't
+- Don't use external UI component libraries
+- Don't hardcode colors — use theme tokens
+- Don't use WB raw stat names for identification lookups
+- Don't skip the glass effect on card containers
+- Don't add "Co-Authored-By" lines to git commits
+- Don't push secrets (bot tokens, service role keys) — they go in Supabase env vars

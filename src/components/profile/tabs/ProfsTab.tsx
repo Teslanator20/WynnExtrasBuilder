@@ -74,7 +74,7 @@ export function ProfsTab({ player }: Props) {
             <span className="font-bold" style={{ color: '#FF55FF' }}>{maxedCount}/{ALL_PROFS.length}</span>
           </div>
         )}
-        <div className="text-xs" style={{ color: '#555555' }}>
+        <div className="text-xs text-text-dim">
           best character · MAX = {MAX_LEVEL}
         </div>
       </div>

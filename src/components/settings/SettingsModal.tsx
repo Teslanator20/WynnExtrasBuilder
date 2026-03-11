@@ -36,8 +36,10 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   async function handleLinkMinecraft() {
     const name = mcInput.trim()
     if (!name) return
-    await syncMinecraftUsername(name)
-    setMcInput('')
+    try {
+      await syncMinecraftUsername(name)
+      setMcInput('')
+    } catch { /* profile store handles error */ }
   }
 
   function handleLogout() {

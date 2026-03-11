@@ -291,9 +291,14 @@ export function mergeEquipmentStats(
       const setData = sets.find(s => s.name === setName)
       if (!setData) continue
       const bonuses = getActiveSetBonuses(setData, count)
+      const SKILL_KEYS = new Set(['strength', 'dexterity', 'intelligence', 'defense', 'agility'])
       for (const [rawStat, value] of Object.entries(bonuses)) {
         const stat = RAW_ID_TO_NAME[rawStat] ?? rawStat
-        stats.identifications[stat] = (stats.identifications[stat] || 0) + value
+        if (SKILL_KEYS.has(stat)) {
+          stats.skillBonuses[stat as keyof SkillPoints] += value
+        } else {
+          stats.identifications[stat] = (stats.identifications[stat] || 0) + value
+        }
         stats.setBonuses[stat] = (stats.setBonuses[stat] || 0) + value
       }
     }

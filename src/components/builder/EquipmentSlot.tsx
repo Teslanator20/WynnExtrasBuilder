@@ -136,8 +136,14 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
   function updatePositions() {
     if (!slotRef.current) return
     const rect = slotRef.current.getBoundingClientRect()
-    // Tooltip: to the right of the slot
-    setTooltipPos({ x: rect.right + 10, y: rect.top })
+    // Tooltip: to the right of the slot, clamped to viewport
+    const tooltipW = 280
+    const rawX = rect.right + 10
+    const x = rawX + tooltipW > window.innerWidth
+      ? rect.left - tooltipW - 10  // flip to left side if clipped
+      : rawX
+    const y = Math.max(0, Math.min(rect.top, window.innerHeight - 320))
+    setTooltipPos({ x, y })
     // Search: below the slot, fixed 300px wide
     setSearchRect({ x: rect.left, y: rect.bottom + 4, width: 300 })
   }
@@ -204,6 +210,9 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
         <div
           ref={slotRef}
           className="group relative"
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !isRenaming) handleSlotClick() }}
           onMouseEnter={handleMouseEnter}
           onMouseLeave={() => setIsHovered(false)}
         >

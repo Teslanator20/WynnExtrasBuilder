@@ -41,7 +41,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
   const allTomes = useDataStore((s) => s.tomes)
   const label = getTomeSlotLabel(slot)
 
-  const validTypes = slotToTomeTypes(slot)
+  const validTypes = useMemo(() => slotToTomeTypes(slot), [slot])
 
   const selectedTome = useMemo(
     () => tomeName ? allTomes.find(t => t.name === tomeName) : null,

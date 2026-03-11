@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { useBuildStore, type EquipmentSlot } from "../../store/buildStore"
 import type { PowderAssignment } from "../../store/buildStore"
 import type { Element } from "../../data/items"
@@ -30,6 +30,10 @@ export function PowderSelector({ slot }: PowderSelectorProps) {
   const removePowder = useBuildStore((s) => s.removePowder)
 
   const [selectedTier, setSelectedTier] = useState<number>(maxTiers)
+
+  useEffect(() => {
+    setSelectedTier(prev => Math.min(prev, maxTiers))
+  }, [maxTiers])
 
   if (!item || item.powderSlots <= 0) return null
 

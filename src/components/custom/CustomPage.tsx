@@ -200,7 +200,10 @@ export function CustomPage() {
       airDefense: isArmor && elemDef.air ? parseInt(elemDef.air) : undefined,
       identifications: idents
         .filter(i => i.name)
-        .map(i => ({ name: i.name, min: parseInt(i.min) || 0, max: parseInt(i.max) || parseInt(i.min) || 0 })),
+        .map(i => {
+          const min = parseInt(i.min); const max = parseInt(i.max)
+          return { name: i.name, min: isNaN(min) ? 0 : min, max: isNaN(max) ? (isNaN(min) ? 0 : min) : max }
+        }),
       powderSlots: parseInt(powderSlots) || 0,
       id: -1,
       isCrafted: true,
@@ -393,7 +396,7 @@ export function CustomPage() {
                       <button
                         onClick={() => setElemDmg(p => ({ ...p, [elem.key]: { ...p[elem.key], enabled: !p[elem.key].enabled } }))}
                         className="text-xs w-16 text-left transition-opacity cursor-pointer"
-                        style={{ color: elemDmg[elem.key].enabled ? elem.color : '#555' }}
+                        style={{ color: elemDmg[elem.key].enabled ? elem.color : 'var(--color-text-dim)' }}
                       >
                         {elem.label}
                       </button>

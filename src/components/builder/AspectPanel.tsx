@@ -66,7 +66,9 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
   }
 
   useEffect(() => {
-    if (searching) setTimeout(() => inputRef.current?.focus(), 50)
+    if (!searching) return
+    const id = setTimeout(() => inputRef.current?.focus(), 50)
+    return () => clearTimeout(id)
   }, [searching])
 
   useEffect(() => {
@@ -222,7 +224,7 @@ export function AspectPanel() {
                         border: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
                           ? '1px solid rgba(176,38,255,0.5)' : '1px solid var(--color-surface-light)',
                         color: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
-                          ? '#c060ff' : '#555',
+                          ? '#c060ff' : 'var(--color-text-dim)',
                       }}
                       title={`Tier ${ti + 1} (lv${tier.threshold}+): ${tier.description}`}
                     >

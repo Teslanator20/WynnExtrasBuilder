@@ -254,15 +254,24 @@ export const useBuildStore = create<BuildState>()(
     }
   }),
 
-  clearEquipment: (slot) => set((state) => ({
-    equipment: { ...state.equipment, [slot]: null },
-    powders: { ...state.powders, [slot]: [] },
-  })),
+  clearEquipment: (slot) => set((state) => {
+    const rest = { ...state.craftedSources }
+    delete rest[slot]
+    return {
+      equipment: { ...state.equipment, [slot]: null },
+      powders: { ...state.powders, [slot]: [] },
+      craftedSources: rest,
+    }
+  }),
 
   clearAllEquipment: () => set({
     equipment: emptyEquipment(),
     powders: emptyPowders(),
     skillPoints: emptySkillPoints(),
+    craftedSources: {},
+    activeAbilityNodes: [],
+    atreeToggles: {},
+    atreeSliders: {},
   }),
 
   setPowders: (slot, powders) => set((state) => ({

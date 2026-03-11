@@ -396,13 +396,13 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
 
   const maxRow = useMemo(() => nodes.length === 0 ? 0 : Math.max(...nodes.map((n) => n.display.row)), [nodes])
 
-  // B2: Build connector map
-  const connectors = useMemo(() => buildConnectors(nodes, nodeById), [nodes, nodeById])
-
-  // Compute highlights based on active state
-  useEffect(() => {
-    computeHighlights(connectors, nodes, nodeById, activeIds)
-  }, [connectors, nodes, nodeById, activeIds])
+  // B2: Build connector map with highlights computed synchronously
+  // (previously computed in useEffect which ran after render, causing highlights to lag one toggle behind)
+  const connectors = useMemo(() => {
+    const map = buildConnectors(nodes, nodeById)
+    computeHighlights(map, nodes, nodeById, activeIds)
+    return map
+  }, [nodes, nodeById, activeIds])
 
   // Node positions indexed for easy lookup
   const nodePositions = useMemo(() => {
@@ -573,6 +573,9 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
                         <NodeIcon icon={icon} status={status} />
                         {/* Invisible hitbox for click/hover */}
                         <div
+                          role="button"
+                          tabIndex={status === 'locked' ? -1 : 0}
+                          aria-label={String(node.id)}
                           style={{
                             position: 'absolute', left: 0, top: 0, width: '100%', height: '100%',
                             cursor: status === 'locked' ? 'not-allowed' : 'pointer',
@@ -580,6 +583,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
                             opacity: status === 'locked' ? 0.45 : 1,
                           }}
                           onClick={() => toggleNode(node)}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleNode(node) } }}
                           onMouseEnter={(e) => handleNodeMouseEnter(node, e)}
                           onMouseMove={handleNodeMouseMove}
                           onMouseLeave={handleMouseLeave}

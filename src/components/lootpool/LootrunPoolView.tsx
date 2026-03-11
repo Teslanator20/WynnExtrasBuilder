@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { GlassCard } from '../ui/GlassCard'
 import { Badge } from '../ui/Badge'
 import { fetchLootrunPool } from '../../api/wynnExtrasApi'
@@ -27,18 +27,16 @@ export function LootrunPoolView() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const loadLootrunPool = useCallback((region: LootrunType) => {
+  useEffect(() => {
+    let cancelled = false
     setLoading(true)
     setError(null)
-    fetchLootrunPool(region)
-      .then(data => setItems(data.items ?? []))
-      .catch(e => setError(e.message))
-      .finally(() => setLoading(false))
-  }, [])
-
-  useEffect(() => {
-    queueMicrotask(() => loadLootrunPool(activeRegion))
-  }, [activeRegion, loadLootrunPool])
+    fetchLootrunPool(activeRegion)
+      .then(data => { if (!cancelled) setItems(data.items ?? []) })
+      .catch(e => { if (!cancelled) setError(e.message) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [activeRegion])
 
   const sorted = [...items]
     .filter(item => !EXCLUDED.has(item.name))

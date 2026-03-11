@@ -330,7 +330,7 @@ export function ItemTooltip({ item, effectiveSP, compareWith, buildCompare }: It
                     <span className="text-text-dim truncate">{sp.name}</span>
                     <div className="shrink-0 flex gap-1.5 font-medium items-center">
                       {sp.costCand > 0 && (
-                        <span style={{ color: sp.costDelta < 0 ? '#55FF55' : sp.costDelta > 0 ? '#FF5555' : '#888888' }}>
+                        <span style={{ color: sp.costDelta < 0 ? '#55FF55' : sp.costDelta > 0 ? '#FF5555' : 'var(--color-text-muted)' }}>
                           {sp.costCand.toFixed(1)}{sp.costDelta !== 0 ? `(${sp.costDelta > 0 ? '+' : ''}${sp.costDelta.toFixed(1)})` : ''}✦
                         </span>
                       )}

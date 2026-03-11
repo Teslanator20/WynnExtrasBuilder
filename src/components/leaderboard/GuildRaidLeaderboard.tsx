@@ -542,7 +542,7 @@ export function GuildRaidLeaderboard() {
   }, [guildNameByPrefix, handleRefreshAll])
 
   function handleFilterGuild(prefix: string) {
-    setSearch(search === prefix ? '' : prefix)
+    setSearch(prev => prev === prefix ? '' : prefix)
   }
 
   function handleSort(key: SortKey) {

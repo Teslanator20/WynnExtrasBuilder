@@ -181,14 +181,15 @@ function computeDamages(build: DecodedBuild, buffs: Buffs, sets: ItemSetArr, atr
 
   // Step 6: merge party buffs into damMult / defMult
   const damMult: Record<string, number> = { ...atreeDamMult }
-  if (buffs.emboldCry)      damMult['EmboldCry']      = (damMult['EmboldCry']      ?? 0) + 8
-  if (buffs.vengefulSpirit) damMult['VengefulSpirit']  = (damMult['VengefulSpirit']  ?? 0) + 20
-  if (buffs.fortitude)      damMult['Fortitude']       = (damMult['Fortitude']       ?? 0) + 40
-  if (buffs.eldritchCall)   damMult['EldritchCall']    = (damMult['EldritchCall']    ?? 0) + 15
+  if (buffs.emboldCry)  damMult['Strength'] = (damMult['Strength'] ?? 0) + 8
+  if (buffs.vengefulSpirit || buffs.fortitude) {
+    damMult['Potion'] = Math.max(damMult['Potion'] ?? 0, buffs.vengefulSpirit ? 20 : 0, buffs.fortitude ? 40 : 0)
+  }
+  if (buffs.eldritchCall) damMult['Vulnerability'] = Math.max(damMult['Vulnerability'] ?? 0, 15)
 
   const defMult: Record<string, number> = { ...atreeDefMult }
-  if (buffs.warScream) defMult['WarScream']    = (defMult['WarScream']    ?? 0) + 20
-  if (buffs.emboldCry) defMult['EmboldCryDef'] = (defMult['EmboldCryDef'] ?? 0) + 5
+  if (buffs.warScream) defMult['Potion']   = Math.max(defMult['Potion'] ?? 0, 20)
+  if (buffs.emboldCry) defMult['Strength'] = (defMult['Strength'] ?? 0) + 5
 
   // Step 7: full stats with effectiveSP + defMult (for correct health/EHP used in heal calcs)
   const stats = mergeEquipmentStats(build.equipment, build.powders, build.level, sp, weapon?.type, defMult, sets, buffs.radiance, buffs.divineHonor)
@@ -376,7 +377,7 @@ function StatRow({
 }) {
   const suffix = isPercent ? '%' : ''
   const diff = bVal !== null ? aVal - bVal : null
-  const diffColor = diff === null || diff === 0 ? '#888888' : diff > 0 ? '#55FF55' : '#FF5555'
+  const diffColor = diff === null || diff === 0 ? 'var(--color-text-muted)' : diff > 0 ? '#55FF55' : '#FF5555'
 
   function fmt(v: number) {
     const abs = Math.abs(v)
@@ -428,6 +429,10 @@ export function ComparePage() {
 
   const [inputA, setInputA] = useState(hashA)
   const [inputB, setInputB] = useState(hashB)
+
+  // Sync inputs with URL when user navigates back/forward
+  useEffect(() => { setInputA(hashA) }, [hashA])
+  useEffect(() => { setInputB(hashB) }, [hashB])
 
   const [buffs, setBuffs] = useState<Buffs>({
     radiance: false, divineHonor: false, warScream: false,

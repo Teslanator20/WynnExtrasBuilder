@@ -3,7 +3,7 @@ import { useBuildStore, getTotalSkillReqs } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { useDataSource } from '../../store/DataSourceContext'
 import { getTotalAssignedPoints, getMaxSkillPoints, mergeEquipmentStats, getTomeSkillBonuses } from '../../calc/stats'
-import { optimizeSkillPoints, computeEquipOrder } from '../../calc/skillpoints'
+import { optimizeSkillPoints, computeEquipOrder, validateSkillPoints } from '../../calc/skillpoints'
 import { PillButton } from '../ui/PillButton'
 import { ELEMENT_COLORS } from '../../theme/elements'
 import type { Item, SkillPoints } from '../../data/items'
@@ -75,39 +75,35 @@ export function SkillPointPanel() {
   const idealTotal = Object.values(idealSP).reduce((a, b) => a + b, 0)
   const overflowSP = idealTotal - maxSP
 
-  // Direct validity check: for each skill, the max gap across all items where
-  // (effectiveSP - item's own bonus on that skill) < item's requirement.
-  // This correctly catches items you can't actually equip (including circular
-  // dependencies), unlike comparing manual SP against the scaled-down idealSP.
+  // Equip-order-aware validity check: simulate the greedy equip order and find
+  // per-skill shortfalls. Items equipped earlier contribute bonuses to later items,
+  // and once equipped, later negative bonuses don't retroactively un-equip them.
   const skillUnmetGap = useMemo<SkillPoints>(() => {
+    const { unmet } = validateSkillPoints(equipment, skillPoints, totalTomeSP)
     const gap = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
-    const skKeys = ['strength', 'dexterity', 'intelligence', 'defense', 'agility'] as (keyof SkillPoints)[]
-    for (const slot of Object.keys(equipment) as (keyof typeof equipment)[]) {
-      const item = equipment[slot]
-      if (!item) continue
-      for (const sk of skKeys) {
-        const req = item.skillReqs[sk] ?? 0
-        if (req <= 0) continue
-        // WB: non-crafted items' own bonus doesn't count toward own req (self-boost exclusion)
-        // but crafted items CAN use their own bonus — must match optimizer behavior
-        const ownBonus = item.isCrafted ? 0 : (item.skillBonuses[sk] ?? 0)
-        const effectiveWithoutSelf = effectiveSP[sk] - ownBonus
-        const g = req - effectiveWithoutSelf
-        if (g > gap[sk]) gap[sk] = g
-      }
+    for (const u of unmet) {
+      const sk = u.skill as keyof SkillPoints
+      const g = u.required - u.current
+      if (g > gap[sk]) gap[sk] = g
     }
-    return gap as SkillPoints
-  }, [equipment, effectiveSP])
+    return gap
+  }, [equipment, skillPoints, totalTomeSP])
 
   function handleAutoAssign() {
     const result = optimizeSkillPoints(equipment, maxSP, totalTomeSP)
     setSkillPoints(result)
   }
 
-  // Auto-assign whenever equipment, level, or tomes change
+  // Auto-assign whenever equipment, level, or tomes change — but only if the
+  // current SP don't meet the minimum requirements.  This preserves imported
+  // or manually-edited skill points that already satisfy all item requirements.
   useEffect(() => {
     const result = optimizeSkillPoints(equipment, maxSP, totalTomeSP)
-    setSkillPoints(result)
+    const current = useBuildStore.getState().skillPoints
+    const needsUpdate = SKILLS.some(s => current[s.key] < result[s.key])
+    if (needsUpdate) {
+      setSkillPoints(result)
+    }
   }, [equipment, maxSP, totalTomeSP]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const draggingRef = useRef<{ skill: keyof SkillPoints; el: HTMLDivElement } | null>(null)

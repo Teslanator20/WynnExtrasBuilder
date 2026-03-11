@@ -47,6 +47,9 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
+  useEffect(() => {
+    return () => { if (hideTimerRef.current) clearTimeout(hideTimerRef.current) }
+  }, [])
   function showTooltip(item: Item) {
     if (hideTimerRef.current) { clearTimeout(hideTimerRef.current); hideTimerRef.current = null }
     setHoveredItem(item)

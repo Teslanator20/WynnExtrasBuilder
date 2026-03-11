@@ -318,14 +318,18 @@ function readCraftedBits(cursor: BitCursor): CraftedSourceData {
 function decodePowdersBinary(cursor: BitCursor, powderTiers: number, powderIdBitLen: number): PowderAssignment[] {
   const powders: PowderAssignment[] = []
 
+  // Guard: need at least powderIdBitLen bits for the first powder
+  if (cursor.remaining < powderIdBitLen) return powders
+
   // First powder
   const firstId = cursor.read(powderIdBitLen)
   const element = Math.floor(firstId / powderTiers)
   const tier = (firstId % powderTiers) + 1
   powders.push({ element: ELEMENT_REVERSE[element], tier })
 
-  // Subsequent powders
-  while (true) {
+  // Subsequent powders — guard against truncated streams (cursor.read returns 0 forever
+  // for out-of-bounds bits, so without this check we'd loop infinitely)
+  while (cursor.remaining > 0) {
     const repeatOp = cursor.read(1)
     if (repeatOp === 0) {
       // REPEAT: same powder again
@@ -531,7 +535,7 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
             if (elemFlag === 1) {
               const raw = cursor.read(12)
               const sp = (raw << 20) >> 20
-              if (skillKeys[i]) skillPoints[skillKeys[i]] = Math.max(0, sp)
+              if (skillKeys[i]) skillPoints[skillKeys[i]] = sp
             }
           }
         }
@@ -646,7 +650,7 @@ function decodeLegacyFormat(hash: string, isBeta?: boolean): WynnBuilderImportRe
       if (version >= 3 && data.length >= 12) {
         // SP: 5 × 2 chars, signed encoding
         for (let i = 0; i < 5; i++) {
-          skillPoints[skillKeys[i]] = Math.max(0, wbB64ToIntSigned(data.substring(i * 2, i * 2 + 2)))
+          skillPoints[skillKeys[i]] = wbB64ToIntSigned(data.substring(i * 2, i * 2 + 2))
         }
         // Level: 2 chars (unsigned)
         level = wbB64ToInt(data.substring(10, 12))
@@ -664,12 +668,13 @@ function decodeLegacyFormat(hash: string, isBeta?: boolean): WynnBuilderImportRe
         for (let b = 0; b < numBlocks && data.length >= 5; b++) {
           let blockVal = wbB64ToInt(data.substring(0, 5))
           data = data.slice(5)
+          const tiersPerElem = isBeta ? 7 : 6
           for (let k = 0; k < 6 && blockVal !== 0; k++) {
             const pid = (blockVal & 0x1F) - 1
             blockVal >>>= 5
             if (pid < 0) continue
-            const element = Math.floor(pid / 6)
-            const tier = (pid % 6) + 1
+            const element = Math.floor(pid / tiersPerElem)
+            const tier = (pid % tiersPerElem) + 1
             if (element < 5) {
               wbPowders[wbSlot].push({ element: ELEMENT_REVERSE[element], tier })
             }
@@ -1399,9 +1404,13 @@ export function decodeWPBHash(hash: string): WPBDecodeResult | null {
     // JSON parsing failed entirely — return defaults (empty build)
   }
 
-  // Pad itemIds/craftedItems to 9 slots if items parsing was partial
+  // Normalize arrays to exact expected lengths (pad short, truncate long)
   while (itemIds.length < 9) { itemIds.push(null); craftedItems.push(null) }
   while (powders.length < 9) powders.push([])
+  while (aspects.length < 5) aspects.push(null)
+  while (aspectTiers.length < 5) aspectTiers.push(0)
+  itemIds.length = 9; craftedItems.length = 9; powders.length = 9
+  aspects.length = 5; aspectTiers.length = 5
 
   return {
     buildName,

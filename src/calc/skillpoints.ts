@@ -19,11 +19,13 @@ function num(v: unknown): number {
 /**
  * Compute the minimum manual skill points needed to satisfy all item requirements.
  *
- * Matches WynnBuilder behavior:
+ * Uses a permutation search over equip orders (matching WynnBuilder's algorithm):
+ * items equipped earlier contribute their bonuses toward meeting later items'
+ * requirements, so the order matters. We find the order that minimizes total
+ * manual SP assigned.
+ *
  * - Crafted items' skill bonuses do NOT count during equip ordering
- *   (only non-crafted bonuses help meet requirements)
  * - All items (crafted + non-crafted) still have their requirements checked
- * - Self-boost: a non-crafted item's own bonus doesn't count toward its own req
  */
 export function optimizeSkillPoints(
   equipment: Record<EquipmentSlot, Item | null>,
@@ -35,154 +37,81 @@ export function optimizeSkillPoints(
 
   if (items.length === 0) return zeroSP()
 
-  // WB only counts non-crafted item bonuses during equip ordering.
-  // Crafted bonuses are applied after everything is equipped.
-  const nonCraftedBonuses = zeroSP()
-  for (const item of items) {
-    if (item.isCrafted) continue
-    for (const skill of SKILLS) {
-      nonCraftedBonuses[skill] += num(item.skillBonuses[skill])
-    }
-  }
+  const n = items.length
+  const guild = SKILLS.map(s => num(guildTomeSP[s]))
 
-  // Step 1: For each item, compute manual SP needed per skill
-  // using only non-crafted bonuses (excluding self-boost for non-crafted items)
-  const manualSP = zeroSP()
+  // Precompute requirements and bonuses as flat arrays for speed
+  const reqs: number[][] = items.map(item => SKILLS.map(s => num(item.skillReqs[s])))
+  const bonuses: number[][] = items.map(item =>
+    item.isCrafted ? [0, 0, 0, 0, 0] : SKILLS.map(s => num(item.skillBonuses[s])),
+  )
 
-  for (const item of items) {
-    for (const skill of SKILLS) {
-      const req = num(item.skillReqs[skill])
-      if (req <= 0) continue
+  // Recursive permutation search with backtracking
+  const bestAssigned = [100, 100, 100, 100, 100]
+  let bestTotal = 501
 
-      // Self-boost exclusion: only for non-crafted items (WB behavior)
-      const ownBonus = item.isCrafted ? 0 : num(item.skillBonuses[skill])
-      const otherBonuses = nonCraftedBonuses[skill] - ownBonus
+  const assigned = [0, 0, 0, 0, 0]
+  const accumulated = [0, 0, 0, 0, 0]
+  const used = new Array<boolean>(n).fill(false)
 
-      const gap = req - otherBonuses - num(guildTomeSP[skill])
-      if (gap > manualSP[skill]) {
-        manualSP[skill] = gap
+  function recurse(totalAssigned: number, depth: number) {
+    if (depth === n) {
+      if (totalAssigned < bestTotal) {
+        for (let s = 0; s < 5; s++) bestAssigned[s] = assigned[s]
+        bestTotal = totalAssigned
       }
+      return
     }
-  }
+    if (totalAssigned >= bestTotal) return
 
-  // Step 2: Clamp each skill to [0, 100]
-  for (const skill of SKILLS) {
-    manualSP[skill] = Math.max(0, Math.min(100, Math.ceil(manualSP[skill])))
-  }
+    for (let i = 0; i < n; i++) {
+      if (used[i]) continue
 
-  // Step 2.5: Safety — never assign points to skills with no requirement
-  for (const skill of SKILLS) {
-    if (manualSP[skill] > 0) {
-      const hasReq = items.some(item => num(item.skillReqs[skill]) > 0)
-      if (!hasReq) manualSP[skill] = 0
-    }
-  }
+      // Compute additional SP needed to equip item i
+      const deltas = [0, 0, 0, 0, 0]
+      let newTotal = totalAssigned
+      let valid = true
 
-  // Step 3: Verify — ensure all requirements are actually met, fix any shortfalls
-  for (const item of items) {
-    for (const skill of SKILLS) {
-      const req = num(item.skillReqs[skill])
-      if (req <= 0) continue
-      const ownBonus = item.isCrafted ? 0 : num(item.skillBonuses[skill])
-      const effective = manualSP[skill] + nonCraftedBonuses[skill] - ownBonus + num(guildTomeSP[skill])
-      if (effective < req) {
-        manualSP[skill] += Math.ceil(req - effective)
-        manualSP[skill] = Math.min(100, manualSP[skill])
-      }
-    }
-  }
-
-  // Step 3.5: Re-verify using ALL bonuses (including crafted) since that's what
-  // the display shows as effective SP. Crafted items' negative bonuses can lower
-  // effective SP below requirements even though the equip-order check passed.
-  const allBonuses = zeroSP()
-  for (const item of items) {
-    for (const skill of SKILLS) {
-      allBonuses[skill] += num(item.skillBonuses[skill])
-    }
-  }
-  for (const item of items) {
-    for (const skill of SKILLS) {
-      const req = num(item.skillReqs[skill])
-      if (req <= 0) continue
-      const ownBonus = item.isCrafted ? 0 : num(item.skillBonuses[skill])
-      const effective = manualSP[skill] + allBonuses[skill] - ownBonus + num(guildTomeSP[skill])
-      if (effective < req) {
-        manualSP[skill] += Math.ceil(req - effective)
-        manualSP[skill] = Math.min(100, manualSP[skill])
-      }
-    }
-  }
-
-  // Step 4: Equip-order validation — simulate greedy equip order using only
-  // non-crafted bonuses. If there's a circular dependency, bump SP to break it.
-  for (let iter = 0; iter < 20; iter++) {
-    const equippedBonuses = zeroSP()
-    const remaining = [...items]
-    let deadlocked = false
-
-    while (remaining.length > 0) {
-      const canEquip = remaining.filter(item => {
-        for (const skill of SKILLS) {
-          const req = num(item.skillReqs[skill])
-          if (req <= 0) continue
-          if (manualSP[skill] + equippedBonuses[skill] + num(guildTomeSP[skill]) < req) return false
-        }
-        return true
-      })
-
-      if (canEquip.length === 0) {
-        deadlocked = true
-        // Find the cheapest item to unblock
-        let bestItem: Item | null = null
-        let bestExtraCost = Infinity
-        for (const item of remaining) {
-          let extraCost = 0
-          for (const skill of SKILLS) {
-            const req = num(item.skillReqs[skill])
-            if (req <= 0) continue
-            const have = manualSP[skill] + equippedBonuses[skill] + num(guildTomeSP[skill])
-            if (have < req) extraCost += Math.ceil(req - have)
-          }
-          if (extraCost < bestExtraCost) {
-            bestExtraCost = extraCost
-            bestItem = item
-          }
-        }
-        if (bestItem) {
-          for (const skill of SKILLS) {
-            const req = num(bestItem.skillReqs[skill])
-            if (req <= 0) continue
-            const have = manualSP[skill] + equippedBonuses[skill] + num(guildTomeSP[skill])
-            if (have < req) {
-              manualSP[skill] += Math.ceil(req - have)
-              manualSP[skill] = Math.min(100, manualSP[skill])
-            }
-          }
-        }
-        break
-      }
-
-      // Pick item with most non-crafted bonuses (crafted bonuses don't help equip chain)
-      canEquip.sort((a, b) => {
-        const at = a.isCrafted ? 0 : SKILLS.reduce((s, sk) => s + num(a.skillBonuses[sk]), 0)
-        const bt = b.isCrafted ? 0 : SKILLS.reduce((s, sk) => s + num(b.skillBonuses[sk]), 0)
-        return bt - at
-      })
-      const chosen = canEquip[0]
-      // Only add non-crafted bonuses to the equip pool
-      if (!chosen.isCrafted) {
-        for (const skill of SKILLS) {
-          equippedBonuses[skill] += num(chosen.skillBonuses[skill])
+      for (let s = 0; s < 5; s++) {
+        if (reqs[i][s] <= 0) continue
+        const have = assigned[s] + accumulated[s] + guild[s]
+        if (have < reqs[i][s]) {
+          const diff = Math.ceil(reqs[i][s] - have)
+          deltas[s] = diff
+          newTotal += diff
+          if (assigned[s] + diff > 100) { valid = false; break }
         }
       }
-      remaining.splice(remaining.indexOf(chosen), 1)
-    }
 
-    if (!deadlocked) break
+      if (!valid || newTotal >= bestTotal) continue
+
+      // Apply changes
+      for (let s = 0; s < 5; s++) {
+        assigned[s] += deltas[s]
+        accumulated[s] += bonuses[i][s]
+      }
+      used[i] = true
+
+      recurse(newTotal, depth + 1)
+
+      // Undo changes
+      for (let s = 0; s < 5; s++) {
+        assigned[s] -= deltas[s]
+        accumulated[s] -= bonuses[i][s]
+      }
+      used[i] = false
+    }
   }
 
-  return manualSP
+  recurse(0, 0)
+
+  // Convert to SkillPoints
+  const result = zeroSP()
+  SKILLS.forEach((s, i) => {
+    result[s] = Math.max(0, Math.min(100, bestAssigned[i]))
+  })
+
+  return result
 }
 
 /**
@@ -242,51 +171,36 @@ export function computeEquipOrder(
   return order
 }
 
-// Validate that all skill requirements are met
+// Validate that all skill requirements are met using equip-order simulation.
+// Items are equipped greedily; once an item is on, later items' negative bonuses
+// don't retroactively un-equip it (matching WynnBuilder / in-game behavior).
 export function validateSkillPoints(
   equipment: Record<EquipmentSlot, Item | null>,
   manualPoints: SkillPoints,
   guildTomeSP: SkillPoints = zeroSP(),
 ): { valid: boolean; unmet: { item: string; skill: string; required: number; current: number }[] } {
-  const slots = Object.keys(equipment) as EquipmentSlot[]
+  const order = computeEquipOrder(equipment, manualPoints, guildTomeSP)
   const unmet: { item: string; skill: string; required: number; current: number }[] = []
 
-  // Only non-crafted bonuses count for equip requirement validation
-  const nonCraftedBonuses = zeroSP()
-  for (const slot of slots) {
-    const item = equipment[slot]
-    if (!item || item.isCrafted) continue
-    for (const skill of SKILLS) {
-      nonCraftedBonuses[skill] += num(item.skillBonuses[skill])
-    }
-  }
+  // Re-simulate the equip order and check each item at equip time
+  const accumulated = zeroSP()
+  const equipped = new Set<Item>()
 
-  const effective: SkillPoints = {
-    strength: num(manualPoints.strength) + nonCraftedBonuses.strength + num(guildTomeSP.strength),
-    dexterity: num(manualPoints.dexterity) + nonCraftedBonuses.dexterity + num(guildTomeSP.dexterity),
-    intelligence: num(manualPoints.intelligence) + nonCraftedBonuses.intelligence + num(guildTomeSP.intelligence),
-    defense: num(manualPoints.defense) + nonCraftedBonuses.defense + num(guildTomeSP.defense),
-    agility: num(manualPoints.agility) + nonCraftedBonuses.agility + num(guildTomeSP.agility),
-  }
-
-  for (const slot of slots) {
-    const item = equipment[slot]
-    if (!item) continue
+  for (const { item } of order) {
     for (const skill of SKILLS) {
       const req = num(item.skillReqs[skill])
       if (req <= 0) continue
-      // Self-boost exclusion only for non-crafted items
-      const ownBonus = item.isCrafted ? 0 : num(item.skillBonuses[skill])
-      const effectiveWithoutSelf = effective[skill] - ownBonus
-      if (effectiveWithoutSelf < req) {
-        unmet.push({
-          item: item.name,
-          skill,
-          required: req,
-          current: effectiveWithoutSelf,
-        })
+      const have = num(manualPoints[skill]) + accumulated[skill] + num(guildTomeSP[skill])
+      if (have < req) {
+        unmet.push({ item: item.name, skill, required: req, current: have })
       }
     }
+    if (!item.isCrafted && !equipped.has(item)) {
+      for (const skill of SKILLS) {
+        accumulated[skill] += num(item.skillBonuses[skill])
+      }
+    }
+    equipped.add(item)
   }
 
   return { valid: unmet.length === 0, unmet }

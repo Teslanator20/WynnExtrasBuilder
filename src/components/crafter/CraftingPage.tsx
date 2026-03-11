@@ -204,8 +204,8 @@ function IngredientSlotCard({
 
       {tooltipPos && ingredient && createPortal(
         <div
-          className="fixed z-[9999] glass-strong rounded-lg px-3 py-2 shadow-xl pointer-events-none"
-          style={{ top: tooltipPos.y, left: tooltipPos.x, maxWidth: 280 }}
+          className="fixed z-[9999] rounded-lg px-3 py-2 shadow-xl pointer-events-none"
+          style={{ top: tooltipPos.y, left: tooltipPos.x, maxWidth: 280, background: 'var(--tooltip-bg)', border: '1px solid var(--tooltip-border)' }}
         >
           <IngredientTooltipContent ingredient={ingredient} />
         </div>,
@@ -772,6 +772,12 @@ export function CraftingPage() {
   const [slots, setSlots] = useState<CraftingSlot[]>(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
   const [craftMinLevel, setCraftMinLevel] = useState(isBeta ? 117 : 103)
   const [craftMaxLevel, setCraftMaxLevel] = useState(isBeta ? 119 : 105)
+
+  // Reset level range when data source changes (beta recipes use different level ranges)
+  useEffect(() => {
+    setCraftMinLevel(isBeta ? 117 : 103)
+    setCraftMaxLevel(isBeta ? 119 : 105)
+  }, [isBeta])
   const [materialTiers, setMaterialTiers] = useState<[number, number]>([3, 3])
   const [speedMode, setSpeedMode] = useState(false)
   const [attackSpeed, setAttackSpeed] = useState<AttackSpeedCraft>('NORMAL')

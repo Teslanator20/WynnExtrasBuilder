@@ -296,18 +296,22 @@ export function SeqPage() {
 
   async function handleSaveThread(title: string, content: string, buildLinks: string[], tags: string[], classType: string | null) {
     if (!userId) return
-    if (editingThread) {
-      await updateThread(editingThread.id, { title, content, buildLinks, tags, classType }, userId, username ?? 'Anonymous')
-    } else {
-      await createThread(title, content, buildLinks, tags, classType, userId, username ?? 'Anonymous')
-    }
-    setEditingThread(null)
+    try {
+      if (editingThread) {
+        await updateThread(editingThread.id, { title, content, buildLinks, tags, classType }, userId, username ?? 'Anonymous')
+      } else {
+        await createThread(title, content, buildLinks, tags, classType, userId, username ?? 'Anonymous')
+      }
+      setEditingThread(null)
+    } catch { /* store handles error state */ }
   }
 
   async function handleDelete(threadId: string) {
     if (!userId) return
-    await removeThread(threadId, userId)
-    setViewingThread(null)
+    try {
+      await removeThread(threadId, userId)
+      setViewingThread(null)
+    } catch { /* store handles error state */ }
   }
 
   function toggleFilterTag(tag: string) {

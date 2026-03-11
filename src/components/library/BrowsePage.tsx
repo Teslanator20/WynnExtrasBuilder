@@ -155,15 +155,21 @@ export function BrowsePage() {
     if (found) removeBuild(found.id, userId)
     const published = builds.find(b => b.hash === hash)
     if (published) {
-      await decrementBuildSaves(published.id)
-      setBuilds(prev => prev.map(b => b.id === published.id ? { ...b, saves: Math.max(0, b.saves - 1) } : b))
+      try {
+        await decrementBuildSaves(published.id)
+        setBuilds(prev => prev.map(b => b.id === published.id ? { ...b, saves: Math.max(0, b.saves - 1) } : b))
+      } catch {
+        // Local unsave already succeeded; server decrement failed silently
+      }
     }
   }
 
   async function handleDelist(build: PublishedBuild) {
     if (!userId) return
-    await unpublishBuild(userId, build.id)
-    setBuilds(prev => prev.filter(b => b.id !== build.id))
+    try {
+      await unpublishBuild(userId, build.id)
+      setBuilds(prev => prev.filter(b => b.id !== build.id))
+    } catch { /* supabase helper handles error logging */ }
   }
 
   const atLimit = localBuilds.length >= 200
@@ -181,9 +187,11 @@ export function BrowsePage() {
       weaponName: build.weaponName,
       dataSource: detectHashDataSource(build.hash),
     }, userId)
-    await incrementBuildSaves(build.id)
-    // Optimistically update local count
-    setBuilds(prev => prev.map(b => b.id === build.id ? { ...b, saves: b.saves + 1 } : b))
+    try {
+      await incrementBuildSaves(build.id)
+      // Optimistically update local count
+      setBuilds(prev => prev.map(b => b.id === build.id ? { ...b, saves: b.saves + 1 } : b))
+    } catch { /* local save still succeeds even if server increment fails */ }
   }
 
   return (

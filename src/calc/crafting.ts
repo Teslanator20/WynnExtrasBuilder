@@ -421,7 +421,7 @@ export function craftedResultToItem(result: CraftedItemResult, name: string, cra
         agility: get('rawAgility'),
       }
     })(),
-    health: result.category === 'armor' ? result.hpLow : undefined,
+    health: result.category === 'armor' ? result.hp : undefined,
     damage: isWeapon ? {
       neutral: { min: result.nDam.min, max: result.nDam.max },
     } : undefined,

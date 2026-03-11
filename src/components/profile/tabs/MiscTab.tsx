@@ -32,7 +32,7 @@ export function MiscTab({ player }: Props) {
   const pvp = g.pvp
 
   // globalData.killedMobs may be missing in some API responses — sum from characters as fallback
-  const killedMobs = g.killedMobs ||
+  const killedMobs = g.killedMobs ??
     Object.values(player.characters).reduce((s, c) => s + (c.mobsKilled ?? 0), 0)
 
   return (

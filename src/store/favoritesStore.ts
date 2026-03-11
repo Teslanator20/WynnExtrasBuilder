@@ -342,7 +342,7 @@ export const useFavoritesStore = create<FavoritesState>()(
               ? s.builds.map((b) => reIdMap.has(b.id) ? { ...b, id: reIdMap.get(b.id)! } : b)
               : s.builds
             const localBuildIds = new Set(localWithNewIds.map((b) => b.id))
-            const mergedBuilds = [...localWithNewIds, ...remote.builds.filter((b) => !localBuildIds.has(b.id))]
+            const mergedBuilds = [...localWithNewIds, ...remote.builds.filter((b) => !localBuildIds.has(b.id))].slice(0, 200)
             const localItemNames = new Set(s.items.map((i) => i.name))
             const mergedItems = [...s.items, ...remote.items.filter((i) => !localItemNames.has(i.name))]
             const localRecipeHashes = new Set(s.recipes.map((r) => r.crHash))

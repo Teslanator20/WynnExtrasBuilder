@@ -146,8 +146,6 @@ export function Tooltip({
                   className="relative rounded-lg px-3 py-2 text-sm text-text-primary"
                   style={{
                     background: 'var(--tooltip-bg)',
-                    backdropFilter: 'blur(24px)',
-                    WebkitBackdropFilter: 'blur(24px)',
                     border: '1px solid var(--tooltip-border)',
                     boxShadow: 'var(--color-tooltip-shadow)',
                   }}
