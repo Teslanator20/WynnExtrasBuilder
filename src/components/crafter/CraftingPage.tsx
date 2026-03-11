@@ -772,7 +772,7 @@ export function CraftingPage() {
   const [slots, setSlots] = useState<CraftingSlot[]>(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
   const [craftMinLevel, setCraftMinLevel] = useState(isBeta ? 117 : 103)
   const [craftMaxLevel, setCraftMaxLevel] = useState(isBeta ? 119 : 105)
-  const [materialTiers, setMaterialTiers] = useState<[number, number]>([1, 1])
+  const [materialTiers, setMaterialTiers] = useState<[number, number]>([3, 3])
   const [speedMode, setSpeedMode] = useState(false)
   const [attackSpeed, setAttackSpeed] = useState<AttackSpeedCraft>('NORMAL')
 

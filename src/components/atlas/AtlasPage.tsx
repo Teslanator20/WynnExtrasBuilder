@@ -207,8 +207,21 @@ const STAT_FILTER_OPTIONS: { value: string; label: string }[] = [
   { value: 'stealing', label: 'Stealing' },
   { value: 'sprint', label: 'Sprint' },
   { value: 'knockback', label: 'Knockback' },
-  { value: 'soulPointRegen', label: 'Soul Pt Regen' },
   { value: 'jumpHeight', label: 'Jump Height' },
+  { value: 'healingBonus', label: 'Healing Efficiency' },
+  { value: 'criticalDamageBonus', label: 'Critical Damage' },
+  { value: 'weakenEnemy', label: 'Weaken Enemy' },
+  { value: 'slowEnemy', label: 'Slow Enemy' },
+  { value: 'lootQuality', label: 'Loot Quality' },
+  { value: 'sprintRegen', label: 'Sprint Regen' },
+  { value: 'spellCostPct1', label: '1st Spell Cost %' },
+  { value: 'spellCostRaw1', label: '1st Spell Cost Raw' },
+  { value: 'spellCostPct2', label: '2nd Spell Cost %' },
+  { value: 'spellCostRaw2', label: '2nd Spell Cost Raw' },
+  { value: 'spellCostPct3', label: '3rd Spell Cost %' },
+  { value: 'spellCostRaw3', label: '3rd Spell Cost Raw' },
+  { value: 'spellCostPct4', label: '4th Spell Cost %' },
+  { value: 'spellCostRaw4', label: '4th Spell Cost Raw' },
 ]
 
 function getStatValue(item: Item, statName: string): number {

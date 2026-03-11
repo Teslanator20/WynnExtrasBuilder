@@ -675,7 +675,7 @@ const STAT_DISPLAY_NAMES: Record<string, string> = {
   lifeSteal: 'Life Steal',
   healthRegen: 'Health Regen',
   rawHealthRegen: 'Health Regen',
-  healingBonus: 'Healing',
+  healingBonus: 'Healing Efficiency',
   // Spell costs (negative = good)
   spellCostPct1: '1st Spell Cost',
   spellCostRaw1: '1st Spell Cost',
@@ -726,7 +726,7 @@ const STAT_DISPLAY_NAMES: Record<string, string> = {
   spRegen: 'Soul Point Regen', eSteal: 'Emerald Stealing',
   expd: 'Exploding', ref: 'Reflection',
   critDamPct: 'Critical Damage', kb: 'Knockback',
-  healPct: 'Healing',
+  healPct: 'Healing Efficiency',
   rSdPct: 'Elemental Spell Damage', rSdRaw: 'Elemental Spell Damage',
   rMdPct: 'Elemental Main Attack Damage', rMdRaw: 'Elemental Main Attack Damage',
   rDamPct: 'Elemental Damage', rDamRaw: 'Elemental Damage',

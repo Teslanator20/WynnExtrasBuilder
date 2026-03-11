@@ -227,10 +227,10 @@ export function calculateCraft(
   // WynnBuilder: consumables get duration scaled, non-consumables get durability scaled
   if (isConsumable) {
     if (allNone) {
-      // allNone: show hp from recipe + recipe.duration as the base (basicDuration = 3s for potions
-      // is meaningless for display — recipe.duration is the practical baseline)
+      // allNone: use basicDuration as base (matches WynnBuilder), show hp from recipe
       hp = Math.floor(high * matmult)
       hpLow = Math.floor(low * matmult)
+      duration = { min: recipe.basicDuration.minimum, max: recipe.basicDuration.maximum }
     }
     // Duration always scaled by matmult
     duration = {
