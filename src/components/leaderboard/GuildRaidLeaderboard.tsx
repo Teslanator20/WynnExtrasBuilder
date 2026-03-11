@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { GlassCard } from '../ui/GlassCard'
 import { PillButton } from '../ui/PillButton'
@@ -47,6 +47,41 @@ interface LeaderboardData {
 
 type Tab = 'ALL' | 'TCC' | 'NOL' | 'NOTG' | 'TNA' | 'GUILDS'
 type SortKey = 'total' | 'TCC' | 'NOL' | 'NOTG' | 'TNA'
+
+const WYNN_GUILD = import.meta.env.DEV ? '/wynncraft/v3/guild' : '/api/wynncraft/v3/guild'
+
+interface FreshRaidData {
+  total: number
+  TCC: number
+  NOL: number
+  NOTG: number
+  TNA: number
+}
+
+async function fetchPlayerGuildRaids(guildName: string, username: string): Promise<FreshRaidData | null> {
+  const res = await fetch(`${WYNN_GUILD}/${encodeURIComponent(guildName)}`, { signal: AbortSignal.timeout(10_000) })
+  if (!res.ok) return null
+  const data = await res.json()
+  const members = data?.members ?? {}
+  for (const role of ['owner', 'chief', 'strategist', 'captain', 'recruiter', 'recruit']) {
+    const roleMembers = members[role]
+    if (!roleMembers || typeof roleMembers !== 'object') continue
+    for (const [name, info] of Object.entries(roleMembers)) {
+      if (name.toLowerCase() !== username.toLowerCase()) continue
+      const gr = (info as Record<string, unknown>)?.guildRaids as Record<string, unknown> | undefined
+      if (!gr) return { total: 0, TCC: 0, NOL: 0, NOTG: 0, TNA: 0 }
+      const raidList = (gr.list ?? {}) as Record<string, number>
+      return {
+        total: (gr.total as number) ?? 0,
+        TCC: raidList['The Canyon Colossus'] ?? 0,
+        NOL: raidList["Orphion's Nexus of Light"] ?? 0,
+        NOTG: raidList['Nest of the Grootslangs'] ?? 0,
+        TNA: raidList['The Nameless Anomaly'] ?? 0,
+      }
+    }
+  }
+  return null
+}
 
 const TABS: { key: Tab; label: string }[] = [
   { key: 'ALL', label: 'All Raids' },
@@ -113,6 +148,33 @@ function GuildBadge({ prefix, onClick }: { prefix: string; onClick?: () => void 
   )
 }
 
+function RefreshButton({ loading, onClick }: { loading: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); onClick() }}
+      disabled={loading}
+      className="inline-flex items-center justify-center w-5 h-5 rounded text-text-muted hover:text-text-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
+      title="Refresh live data"
+    >
+      <svg
+        width="12"
+        height="12"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={loading ? 'animate-spin' : ''}
+      >
+        <polyline points="23 4 23 10 17 10" />
+        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+      </svg>
+    </button>
+  )
+}
+
 function SortIndicator({ active }: { active: boolean }) {
   if (!active) return null
   return <span className="ml-0.5 text-glow-purple">▼</span>
@@ -126,9 +188,11 @@ interface AllTableProps {
   sortBy: SortKey
   onSort: (key: SortKey) => void
   onFilterGuild: (prefix: string) => void
+  refreshingUsers: Set<string>
+  onRefresh: (username: string, guild: string) => void
 }
 
-function AllTable({ entries, search, sortBy, onSort, onFilterGuild }: AllTableProps) {
+function AllTable({ entries, search, sortBy, onSort, onFilterGuild, refreshingUsers, onRefresh }: AllTableProps) {
   const sorted = useMemo(() => {
     const ranked = [...entries].sort((a, b) => b[sortBy] - a[sortBy])
     return ranked.map((e, i) => ({ ...e, rank: i + 1 }))
@@ -175,7 +239,12 @@ function AllTable({ entries, search, sortBy, onSort, onFilterGuild }: AllTablePr
                   style={medal && e.rank <= 3 ? { borderLeft: `2px solid ${medal.color}44` } : undefined}
                 >
                   <td className="px-3 py-2"><RankCell rank={e.rank} /></td>
-                  <td className="px-3 py-2 font-medium text-text-primary">{e.username}</td>
+                  <td className="px-3 py-2 font-medium text-text-primary">
+                    <span className="inline-flex items-center gap-1.5">
+                      {e.username}
+                      <RefreshButton loading={refreshingUsers.has(e.username)} onClick={() => onRefresh(e.username, e.guild)} />
+                    </span>
+                  </td>
                   <td className="px-3 py-2"><GuildBadge prefix={e.guild_prefix} onClick={() => onFilterGuild(e.guild_prefix)} /></td>
                   <td className={`px-3 py-2 text-right font-bold tabular-nums ${sortBy === 'total' ? 'text-text-primary' : 'text-text-secondary'}`}>{e.total.toLocaleString()}</td>
                   <td className={`px-3 py-2 text-right tabular-nums ${sortBy === 'TCC' ? 'font-bold text-text-primary' : 'text-text-secondary'}`}>{e.TCC.toLocaleString()}</td>
@@ -203,6 +272,7 @@ function AllTable({ entries, search, sortBy, onSort, onFilterGuild }: AllTablePr
                 <div className="flex items-center gap-2">
                   <RankCell rank={e.rank} />
                   <span className="font-medium text-sm text-text-primary">{e.username}</span>
+                  <RefreshButton loading={refreshingUsers.has(e.username)} onClick={() => onRefresh(e.username, e.guild)} />
                 </div>
                 <GuildBadge prefix={e.guild_prefix} onClick={() => onFilterGuild(e.guild_prefix)} />
               </div>
@@ -229,9 +299,11 @@ interface RaidTableProps {
   raid: string
   search: string
   onFilterGuild: (prefix: string) => void
+  refreshingUsers: Set<string>
+  onRefreshRaid: (username: string, guildPrefix: string, raid: string) => void
 }
 
-function RaidTable({ entries, raid, search, onFilterGuild }: RaidTableProps) {
+function RaidTable({ entries, raid, search, onFilterGuild, refreshingUsers, onRefreshRaid }: RaidTableProps) {
   const filtered = useMemo(() => {
     if (!search) return entries.map((e, i) => ({ ...e, rank: i + 1 }))
     const q = search.toLowerCase()
@@ -269,7 +341,12 @@ function RaidTable({ entries, raid, search, onFilterGuild }: RaidTableProps) {
                   style={medal && e.rank <= 3 ? { borderLeft: `2px solid ${medal.color}44` } : undefined}
                 >
                   <td className="px-3 py-2"><RankCell rank={e.rank} /></td>
-                  <td className="px-3 py-2 font-medium text-text-primary">{e.username}</td>
+                  <td className="px-3 py-2 font-medium text-text-primary">
+                    <span className="inline-flex items-center gap-1.5">
+                      {e.username}
+                      <RefreshButton loading={refreshingUsers.has(e.username)} onClick={() => onRefreshRaid(e.username, e.guild_prefix, raid)} />
+                    </span>
+                  </td>
                   <td className="px-3 py-2"><GuildBadge prefix={e.guild_prefix} onClick={() => onFilterGuild(e.guild_prefix)} /></td>
                   <td className="px-3 py-2 text-right font-bold tabular-nums text-text-primary">{e.count.toLocaleString()}</td>
                 </tr>
@@ -292,6 +369,7 @@ function RaidTable({ entries, raid, search, onFilterGuild }: RaidTableProps) {
               <div className="flex items-center gap-2">
                 <RankCell rank={e.rank} />
                 <span className="font-medium text-sm text-text-primary">{e.username}</span>
+                <RefreshButton loading={refreshingUsers.has(e.username)} onClick={() => onRefreshRaid(e.username, e.guild_prefix, raid)} />
                 <GuildBadge prefix={e.guild_prefix} onClick={() => onFilterGuild(e.guild_prefix)} />
               </div>
               <span className="font-bold text-sm tabular-nums text-text-primary">{e.count.toLocaleString()}</span>
@@ -399,6 +477,7 @@ export function GuildRaidLeaderboard() {
   const [tab, setTab] = useState<Tab>('ALL')
   const [search, setSearch] = useState('')
   const [sortBy, setSortBy] = useState<SortKey>('total')
+  const [refreshing, setRefreshing] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     fetch('/data/guild_raid_leaderboard.json')
@@ -410,6 +489,57 @@ export function GuildRaidLeaderboard() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
   }, [])
+
+  // Lookup: guild_prefix → guild name (from ALL entries)
+  const guildNameByPrefix = useMemo(() => {
+    if (!data) return new Map<string, string>()
+    const map = new Map<string, string>()
+    for (const e of data.leaderboards.ALL) {
+      if (!map.has(e.guild_prefix)) map.set(e.guild_prefix, e.guild)
+    }
+    return map
+  }, [data])
+
+  const handleRefreshAll = useCallback(async (username: string, guildName: string) => {
+    if (refreshing.has(username) || !data) return
+    setRefreshing((s) => new Set(s).add(username))
+    try {
+      const fresh = await fetchPlayerGuildRaids(guildName, username)
+      if (!fresh) return
+      setData((prev) => {
+        if (!prev) return prev
+        const allEntries = prev.leaderboards.ALL.map((e) =>
+          e.username.toLowerCase() === username.toLowerCase()
+            ? { ...e, total: fresh.total, TCC: fresh.TCC, NOL: fresh.NOL, NOTG: fresh.NOTG, TNA: fresh.TNA }
+            : e,
+        )
+        const updateRaid = (entries: RaidEntry[], raid: keyof FreshRaidData) =>
+          entries.map((e) =>
+            e.username.toLowerCase() === username.toLowerCase()
+              ? { ...e, count: fresh[raid] as number }
+              : e,
+          )
+        return {
+          ...prev,
+          leaderboards: {
+            ALL: allEntries,
+            TCC: updateRaid(prev.leaderboards.TCC, 'TCC'),
+            NOL: updateRaid(prev.leaderboards.NOL, 'NOL'),
+            NOTG: updateRaid(prev.leaderboards.NOTG, 'NOTG'),
+            TNA: updateRaid(prev.leaderboards.TNA, 'TNA'),
+          },
+        }
+      })
+    } finally {
+      setRefreshing((s) => { const n = new Set(s); n.delete(username); return n })
+    }
+  }, [refreshing, data])
+
+  const handleRefreshRaid = useCallback(async (username: string, guildPrefix: string, _raid: string) => {
+    const guildName = guildNameByPrefix.get(guildPrefix)
+    if (!guildName) return
+    handleRefreshAll(username, guildName)
+  }, [guildNameByPrefix, handleRefreshAll])
 
   function handleFilterGuild(prefix: string) {
     setSearch(search === prefix ? '' : prefix)
@@ -487,11 +617,11 @@ export function GuildRaidLeaderboard() {
 
         {/* Content */}
         <GlassCard padding="sm">
-          {tab === 'ALL' && <AllTable entries={data.leaderboards.ALL} search={search} sortBy={sortBy} onSort={handleSort} onFilterGuild={handleFilterGuild} />}
-          {tab === 'TCC' && <RaidTable entries={data.leaderboards.TCC} raid="TCC" search={search} onFilterGuild={handleFilterGuild} />}
-          {tab === 'NOL' && <RaidTable entries={data.leaderboards.NOL} raid="NOL" search={search} onFilterGuild={handleFilterGuild} />}
-          {tab === 'NOTG' && <RaidTable entries={data.leaderboards.NOTG} raid="NOTG" search={search} onFilterGuild={handleFilterGuild} />}
-          {tab === 'TNA' && <RaidTable entries={data.leaderboards.TNA} raid="TNA" search={search} onFilterGuild={handleFilterGuild} />}
+          {tab === 'ALL' && <AllTable entries={data.leaderboards.ALL} search={search} sortBy={sortBy} onSort={handleSort} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefresh={handleRefreshAll} />}
+          {tab === 'TCC' && <RaidTable entries={data.leaderboards.TCC} raid="TCC" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
+          {tab === 'NOL' && <RaidTable entries={data.leaderboards.NOL} raid="NOL" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
+          {tab === 'NOTG' && <RaidTable entries={data.leaderboards.NOTG} raid="NOTG" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
+          {tab === 'TNA' && <RaidTable entries={data.leaderboards.TNA} raid="TNA" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
           {tab === 'GUILDS' && <GuildsTable entries={data.guild_totals} search={search} onFilterGuild={handleFilterGuild} />}
         </GlassCard>
       </motion.div>
