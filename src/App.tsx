@@ -18,6 +18,7 @@ import { BrowsePage } from './components/library/BrowsePage'
 import { ComparePage } from './components/compare/ComparePage'
 import { BetaBuilderPage } from './components/beta/BetaBuilderPage'
 import { SeqPage } from './components/seq/SeqPage'
+import { GuildRaidLeaderboard } from './components/leaderboard/GuildRaidLeaderboard'
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string)?.trim()
 const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string)?.replace(/\s/g, '')
@@ -99,6 +100,7 @@ function App() {
         <Route path="/gambits" element={<GambitsPage />} />
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/seq" element={<SeqPage />} />
+        <Route path="/leaderboard" element={<GuildRaidLeaderboard />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
