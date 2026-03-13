@@ -1199,7 +1199,7 @@ export function CraftingPage() {
             slots={slots}
             materialTiers={materialTiers}
             attackSpeed={attackSpeed}
-            durabilityBonus={craftMaxLevel >= 115 ? 60 : 0}
+            durabilityBonus={0}
             itemName={itemName}
             onItemNameChange={setItemName}
             onCopyCRHash={selectedRecipe ? handleCopyCRHash : undefined}
