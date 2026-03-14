@@ -1,8 +1,10 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react'
 import { motion } from 'framer-motion'
 import { GlassCard } from '../ui/GlassCard'
 import { PillButton } from '../ui/PillButton'
 import { GlowInput } from '../ui/GlowInput'
+
+const PlayerHistoryChart = lazy(() => import('./PlayerHistoryChart').then(m => ({ default: m.PlayerHistoryChart })))
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -60,7 +62,7 @@ type SortKey = 'total' | 'TCC' | 'NOL' | 'NOTG' | 'TNA'
 
 const QUICK_PERIODS = [
   { label: 'All Time', hours: 0 },
-  { label: '1h', hours: 1 },
+  { label: '2h', hours: 2 },
   { label: '6h', hours: 6 },
   { label: '1d', hours: 24 },
   { label: '7d', hours: 168 },
@@ -231,7 +233,7 @@ function GuildBadge({ prefix, onClick }: { prefix: string; onClick?: () => void 
   return (
     <span
       className={`text-xs px-1.5 py-0.5 rounded bg-white/5 border border-white/8 text-text-secondary font-mono ${onClick ? 'cursor-pointer hover:bg-white/10 hover:border-white/15 transition-colors' : ''}`}
-      onClick={onClick}
+      onClick={(e) => { e.stopPropagation(); onClick?.() }}
     >
       {prefix}
     </span>
@@ -280,9 +282,10 @@ interface AllTableProps {
   onFilterGuild: (prefix: string) => void
   refreshingUsers: Set<string>
   onRefresh: (username: string, guild: string) => void
+  onPlayerClick?: (username: string) => void
 }
 
-function AllTable({ entries, search, sortBy, onSort, onFilterGuild, refreshingUsers, onRefresh }: AllTableProps) {
+function AllTable({ entries, search, sortBy, onSort, onFilterGuild, refreshingUsers, onRefresh, onPlayerClick }: AllTableProps) {
   const sorted = useMemo(() => {
     const ranked = [...entries].sort((a, b) => b[sortBy] - a[sortBy])
     return ranked.map((e, i) => ({ ...e, rank: i + 1 }))
@@ -325,8 +328,9 @@ function AllTable({ entries, search, sortBy, onSort, onFilterGuild, refreshingUs
               return (
                 <tr
                   key={e.username}
-                  className="border-b border-white/5 hover:bg-white/[0.03] transition-colors"
+                  className="border-b border-white/5 hover:bg-white/[0.03] transition-colors cursor-pointer"
                   style={medal && e.rank <= 3 ? { borderLeft: `2px solid ${medal.color}44` } : undefined}
+                  onClick={() => onPlayerClick?.(e.username)}
                 >
                   <td className="px-3 py-2"><RankCell rank={e.rank} /></td>
                   <td className="px-3 py-2 font-medium text-text-primary">
@@ -355,8 +359,9 @@ function AllTable({ entries, search, sortBy, onSort, onFilterGuild, refreshingUs
           return (
             <div
               key={e.username}
-              className="glass rounded-lg px-3 py-2.5"
+              className="glass rounded-lg px-3 py-2.5 cursor-pointer"
               style={medal && e.rank <= 3 ? { borderLeft: `2px solid ${medal.color}44` } : undefined}
+              onClick={() => onPlayerClick?.(e.username)}
             >
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">
@@ -368,7 +373,7 @@ function AllTable({ entries, search, sortBy, onSort, onFilterGuild, refreshingUs
               </div>
               <div className="grid grid-cols-5 gap-1 text-xs">
                 {([['total', 'Total'], ['TCC', 'TCC'], ['NOL', 'NOL'], ['NOTG', 'NOTG'], ['TNA', 'TNA']] as const).map(([key, label]) => (
-                  <div key={key} className="text-center cursor-pointer" onClick={() => onSort(key)}>
+                  <div key={key} className="text-center cursor-pointer" onClick={(ev) => { ev.stopPropagation(); onSort(key) }}>
                     <div className={`${sortBy === key ? 'text-text-primary' : 'text-text-muted'}`}>{label}</div>
                     <div className={`tabular-nums ${sortBy === key ? 'font-bold text-text-primary' : 'text-text-secondary'}`}>{e[key].toLocaleString()}</div>
                   </div>
@@ -391,9 +396,10 @@ interface RaidTableProps {
   onFilterGuild: (prefix: string) => void
   refreshingUsers: Set<string>
   onRefreshRaid: (username: string, guildPrefix: string, raid: string) => void
+  onPlayerClick?: (username: string) => void
 }
 
-function RaidTable({ entries, raid, search, onFilterGuild, refreshingUsers, onRefreshRaid }: RaidTableProps) {
+function RaidTable({ entries, raid, search, onFilterGuild, refreshingUsers, onRefreshRaid, onPlayerClick }: RaidTableProps) {
   const filtered = useMemo(() => {
     if (!search) return entries.map((e, i) => ({ ...e, rank: i + 1 }))
     const q = search.toLowerCase()
@@ -427,8 +433,9 @@ function RaidTable({ entries, raid, search, onFilterGuild, refreshingUsers, onRe
               return (
                 <tr
                   key={e.username}
-                  className="border-b border-white/5 hover:bg-white/[0.03] transition-colors"
+                  className="border-b border-white/5 hover:bg-white/[0.03] transition-colors cursor-pointer"
                   style={medal && e.rank <= 3 ? { borderLeft: `2px solid ${medal.color}44` } : undefined}
+                  onClick={() => onPlayerClick?.(e.username)}
                 >
                   <td className="px-3 py-2"><RankCell rank={e.rank} /></td>
                   <td className="px-3 py-2 font-medium text-text-primary">
@@ -453,8 +460,9 @@ function RaidTable({ entries, raid, search, onFilterGuild, refreshingUsers, onRe
           return (
             <div
               key={e.username}
-              className="glass rounded-lg px-3 py-2.5 flex items-center justify-between"
+              className="glass rounded-lg px-3 py-2.5 flex items-center justify-between cursor-pointer"
               style={medal && e.rank <= 3 ? { borderLeft: `2px solid ${medal.color}44` } : undefined}
+              onClick={() => onPlayerClick?.(e.username)}
             >
               <div className="flex items-center gap-2">
                 <RankCell rank={e.rank} />
@@ -570,6 +578,7 @@ export function GuildRaidLeaderboard() {
   const [search, setSearch] = useState('')
   const [sortBy, setSortBy] = useState<SortKey>('total')
   const [refreshing, setRefreshing] = useState<Set<string>>(new Set())
+  const [graphPlayer, setGraphPlayer] = useState<string | null>(null)
 
   // Snapshot cache: filename -> data
   const snapshotCache = useRef<Map<string, SnapshotData>>(new Map())
@@ -857,14 +866,27 @@ export function GuildRaidLeaderboard() {
 
         {/* Content */}
         <GlassCard padding="sm">
-          {tab === 'ALL' && <AllTable entries={effectiveAllEntries} search={search} sortBy={sortBy} onSort={handleSort} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefresh={handleRefreshAll} />}
-          {tab === 'TCC' && <RaidTable entries={effectiveRaidEntries('TCC')} raid="TCC" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
-          {tab === 'NOL' && <RaidTable entries={effectiveRaidEntries('NOL')} raid="NOL" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
-          {tab === 'NOTG' && <RaidTable entries={effectiveRaidEntries('NOTG')} raid="NOTG" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
-          {tab === 'TNA' && <RaidTable entries={effectiveRaidEntries('TNA')} raid="TNA" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
+          {tab === 'ALL' && <AllTable entries={effectiveAllEntries} search={search} sortBy={sortBy} onSort={handleSort} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefresh={handleRefreshAll} onPlayerClick={setGraphPlayer} />}
+          {tab === 'TCC' && <RaidTable entries={effectiveRaidEntries('TCC')} raid="TCC" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} onPlayerClick={setGraphPlayer} />}
+          {tab === 'NOL' && <RaidTable entries={effectiveRaidEntries('NOL')} raid="NOL" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} onPlayerClick={setGraphPlayer} />}
+          {tab === 'NOTG' && <RaidTable entries={effectiveRaidEntries('NOTG')} raid="NOTG" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} onPlayerClick={setGraphPlayer} />}
+          {tab === 'TNA' && <RaidTable entries={effectiveRaidEntries('TNA')} raid="TNA" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} onPlayerClick={setGraphPlayer} />}
           {tab === 'GUILDS' && <GuildsTable entries={data.guild_totals} search={search} onFilterGuild={handleFilterGuild} />}
         </GlassCard>
       </motion.div>
+
+      {/* Player history chart modal */}
+      {graphPlayer && data.snapshots && data.snapshots.length > 0 && (
+        <Suspense fallback={null}>
+          <PlayerHistoryChart
+            username={graphPlayer}
+            snapshots={data.snapshots}
+            snapshotCache={snapshotCache}
+            currentData={data.leaderboards.ALL.find(e => e.username === graphPlayer)}
+            onClose={() => setGraphPlayer(null)}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }
