@@ -166,10 +166,12 @@ def fetch_sr_leaderboards() -> dict[str, list[dict]]:
     return sr_data
 
 
-def fetch_player_guild_raids(username: str) -> dict | None:
-    """Fetch a player's profile to get their guildRaids breakdown."""
+def fetch_player_guild_raids(username: str, uuid: str = "") -> dict | None:
+    """Fetch a player's profile to get their guild info. Falls back to UUID if name fails."""
     encoded = urllib.parse.quote(username, safe="")
-    data = rate_limited_fetch(f"{BASE_URL}/player/{encoded}?fullResult=True")
+    data = rate_limited_fetch(f"{BASE_URL}/player/{encoded}")
+    if not data and uuid:
+        data = rate_limited_fetch(f"{BASE_URL}/player/{uuid}")
     if not data:
         return None
 
@@ -209,12 +211,12 @@ def main():
     # Step 2: Fetch SR leaderboards
     sr_data = fetch_sr_leaderboards()
 
-    # Collect SR player names we might need to look up
+    # Collect SR players we might need to look up (dedupe by username)
     guild_names_set = {g["name"] for g in top_guilds}
-    sr_player_names = set()
+    sr_players = {}  # username -> uuid
     for raid, entries in sr_data.items():
         for entry in entries:
-            sr_player_names.add(entry["username"])
+            sr_players[entry["username"]] = entry.get("uuid", "")
 
     # Step 3: Fetch each guild's members
     print(f"\nFetching {len(top_guilds)} guild details...")
@@ -228,7 +230,7 @@ def main():
 
     # Step 4: Identify SR leaderboard players NOT already in our data
     known_usernames = {p["username"].lower() for p in all_players}
-    missing_sr_players = [name for name in sr_player_names if name.lower() not in known_usernames]
+    missing_sr_players = [(name, uuid) for name, uuid in sr_players.items() if name.lower() not in known_usernames]
 
     if missing_sr_players:
         print(f"\n{len(missing_sr_players)} SR leaderboard players not in top {TOP_N_GUILDS} guilds.")
@@ -236,8 +238,8 @@ def main():
 
         # We need to find their guilds first, then fetch those guilds
         guilds_to_fetch = {}
-        for username in missing_sr_players:
-            info = fetch_player_guild_raids(username)
+        for username, uuid in missing_sr_players:
+            info = fetch_player_guild_raids(username, uuid)
             if info and info["guild"] and info["guild"] not in guild_names_set:
                 guilds_to_fetch[info["guild"]] = info["guild_prefix"]
 
