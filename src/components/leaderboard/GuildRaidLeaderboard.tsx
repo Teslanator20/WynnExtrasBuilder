@@ -42,11 +42,24 @@ interface LeaderboardData {
     NOTG: RaidEntry[]
     TNA: RaidEntry[]
   }
+  delta_leaderboards?: {
+    '1d'?: AllEntry[]
+    '7d'?: AllEntry[]
+    '30d'?: AllEntry[]
+  }
   guild_totals: GuildEntry[]
 }
 
+type TimePeriod = 'all' | '1d' | '7d' | '30d'
 type Tab = 'ALL' | 'TCC' | 'NOL' | 'NOTG' | 'TNA' | 'GUILDS'
 type SortKey = 'total' | 'TCC' | 'NOL' | 'NOTG' | 'TNA'
+
+const TIME_PERIODS: { key: TimePeriod; label: string }[] = [
+  { key: 'all', label: 'All Time' },
+  { key: '1d', label: '1 Day' },
+  { key: '7d', label: '7 Days' },
+  { key: '30d', label: '30 Days' },
+]
 
 const WYNN_GUILD = import.meta.env.DEV ? '/wynncraft/v3/guild' : '/api/wynn-guild'
 
@@ -475,6 +488,7 @@ export function GuildRaidLeaderboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('ALL')
+  const [period, setPeriod] = useState<TimePeriod>('all')
   const [search, setSearch] = useState('')
   const [sortBy, setSortBy] = useState<SortKey>('total')
   const [refreshing, setRefreshing] = useState<Set<string>>(new Set())
@@ -541,6 +555,26 @@ export function GuildRaidLeaderboard() {
     handleRefreshAll(username, guildName)
   }, [guildNameByPrefix, handleRefreshAll])
 
+  // Get effective ALL entries based on time period
+  const effectiveAllEntries = useMemo(() => {
+    if (!data) return []
+    if (period === 'all') return data.leaderboards.ALL
+    return data.delta_leaderboards?.[period] ?? []
+  }, [data, period])
+
+  // Get effective per-raid entries from delta data
+  const effectiveRaidEntries = useCallback((raid: 'TCC' | 'NOL' | 'NOTG' | 'TNA'): RaidEntry[] => {
+    if (!data) return []
+    if (period === 'all') return data.leaderboards[raid]
+    const deltaEntries = data.delta_leaderboards?.[period] ?? []
+    return deltaEntries
+      .filter(e => e[raid] > 0)
+      .sort((a, b) => b[raid] - a[raid])
+      .map(e => ({ username: e.username, guild_prefix: e.guild_prefix, count: e[raid] }))
+  }, [data, period])
+
+  const hasDeltaData = data?.delta_leaderboards && Object.keys(data.delta_leaderboards).length > 0
+
   function handleFilterGuild(prefix: string) {
     setSearch(prev => prev === prefix ? '' : prefix)
   }
@@ -601,13 +635,33 @@ export function GuildRaidLeaderboard() {
           ))}
         </div>
 
-        {/* Search */}
-        <div className="mb-4 max-w-xs">
-          <GlowInput
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={tab === 'GUILDS' ? 'Search guilds...' : 'Search players...'}
-          />
+        {/* Time Period + Search */}
+        <div className="flex flex-wrap items-center gap-4 mb-4">
+          {hasDeltaData && tab !== 'GUILDS' && (
+            <div className="flex items-center gap-1.5">
+              {TIME_PERIODS.map((tp) => (
+                <button
+                  key={tp.key}
+                  type="button"
+                  onClick={() => setPeriod(tp.key)}
+                  className={`px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer ${
+                    period === tp.key
+                      ? 'bg-glow-purple/20 text-glow-purple border border-glow-purple/40'
+                      : 'text-text-muted hover:text-text-secondary border border-white/8 hover:border-white/15'
+                  }`}
+                >
+                  {tp.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="max-w-xs flex-1">
+            <GlowInput
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={tab === 'GUILDS' ? 'Search guilds...' : 'Search players...'}
+            />
+          </div>
         </div>
 
         {/* Subtitle for per-raid tabs */}
@@ -615,13 +669,20 @@ export function GuildRaidLeaderboard() {
           <p className="text-xs text-text-muted mb-3">{RAID_FULL_NAMES[tab]}</p>
         )}
 
+        {/* No data message for delta periods */}
+        {period !== 'all' && tab !== 'GUILDS' && effectiveAllEntries.length === 0 && (
+          <p className="text-center py-4 text-sm text-text-muted mb-4">
+            No historical data yet for this period. Data will accumulate over time.
+          </p>
+        )}
+
         {/* Content */}
         <GlassCard padding="sm">
-          {tab === 'ALL' && <AllTable entries={data.leaderboards.ALL} search={search} sortBy={sortBy} onSort={handleSort} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefresh={handleRefreshAll} />}
-          {tab === 'TCC' && <RaidTable entries={data.leaderboards.TCC} raid="TCC" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
-          {tab === 'NOL' && <RaidTable entries={data.leaderboards.NOL} raid="NOL" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
-          {tab === 'NOTG' && <RaidTable entries={data.leaderboards.NOTG} raid="NOTG" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
-          {tab === 'TNA' && <RaidTable entries={data.leaderboards.TNA} raid="TNA" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
+          {tab === 'ALL' && <AllTable entries={effectiveAllEntries} search={search} sortBy={sortBy} onSort={handleSort} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefresh={handleRefreshAll} />}
+          {tab === 'TCC' && <RaidTable entries={effectiveRaidEntries('TCC')} raid="TCC" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
+          {tab === 'NOL' && <RaidTable entries={effectiveRaidEntries('NOL')} raid="NOL" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
+          {tab === 'NOTG' && <RaidTable entries={effectiveRaidEntries('NOTG')} raid="NOTG" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
+          {tab === 'TNA' && <RaidTable entries={effectiveRaidEntries('TNA')} raid="TNA" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} />}
           {tab === 'GUILDS' && <GuildsTable entries={data.guild_totals} search={search} onFilterGuild={handleFilterGuild} />}
         </GlassCard>
       </motion.div>

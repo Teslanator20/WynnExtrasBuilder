@@ -16,7 +16,8 @@ import urllib.request
 import urllib.parse
 import urllib.error
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+import glob
 
 # SSL context for environments with missing CA bundle
 _ssl_ctx = ssl.create_default_context()
@@ -319,6 +320,89 @@ def main():
         for name, data in guild_ranking[:100]
     ]
 
+    # Step 7: Save daily snapshot and compute deltas
+    data_dir = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "public", "data"))
+    history_dir = os.path.join(data_dir, "leaderboard_history")
+    os.makedirs(history_dir, exist_ok=True)
+
+    # Build current snapshot: {username: {total, TCC, NOL, NOTG, TNA, guild, guild_prefix}}
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    current_snapshot = {}
+    for p in unique_players:
+        if p["total_guild_raids"] > 0:
+            current_snapshot[p["username"]] = {
+                "t": p["total_guild_raids"],
+                "r": [p["raids"]["TCC"], p["raids"]["NOL"], p["raids"]["NOTG"], p["raids"]["TNA"]],
+                "g": p["guild_prefix"],
+                "gn": p["guild"],
+            }
+
+    # Save today's snapshot (overwrite if already exists today)
+    snapshot_path = os.path.join(history_dir, f"{today}.json")
+    with open(snapshot_path, "w") as f:
+        json.dump(current_snapshot, f, separators=(",", ":"))
+    print(f"\nSaved snapshot: {snapshot_path} ({os.path.getsize(snapshot_path) / 1024:.1f} KB)")
+
+    # Clean up snapshots older than 31 days
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=31)).strftime("%Y-%m-%d")
+    for old_file in glob.glob(os.path.join(history_dir, "*.json")):
+        basename = os.path.splitext(os.path.basename(old_file))[0]
+        if basename < cutoff:
+            os.remove(old_file)
+            print(f"  Removed old snapshot: {basename}")
+
+    # Compute deltas for 1d, 7d, 30d
+    delta_periods = {"1d": 1, "7d": 7, "30d": 30}
+    delta_leaderboards = {}
+
+    for period_name, days_ago in delta_periods.items():
+        target_date = (datetime.now(timezone.utc) - timedelta(days=days_ago)).strftime("%Y-%m-%d")
+        # Find closest snapshot on or before the target date
+        snapshot_files = sorted(glob.glob(os.path.join(history_dir, "*.json")))
+        old_snapshot_path = None
+        for sf in snapshot_files:
+            sf_date = os.path.splitext(os.path.basename(sf))[0]
+            if sf_date <= target_date:
+                old_snapshot_path = sf
+
+        if not old_snapshot_path:
+            print(f"  No snapshot found for {period_name} (need {target_date})")
+            continue
+
+        sf_date = os.path.splitext(os.path.basename(old_snapshot_path))[0]
+        print(f"  Delta {period_name}: comparing vs {sf_date}")
+
+        with open(old_snapshot_path) as f:
+            old_snapshot = json.load(f)
+
+        # Compute deltas
+        deltas = []
+        for username, cur in current_snapshot.items():
+            old = old_snapshot.get(username)
+            if not old:
+                # New player since snapshot - their entire count is the delta
+                dt = cur["t"]
+                dr = cur["r"][:]
+            else:
+                dt = cur["t"] - old["t"]
+                dr = [cur["r"][i] - old["r"][i] for i in range(4)]
+
+            if dt > 0:
+                deltas.append({
+                    "username": username,
+                    "guild": cur["gn"],
+                    "guild_prefix": cur["g"],
+                    "total": dt,
+                    "TCC": dr[0],
+                    "NOL": dr[1],
+                    "NOTG": dr[2],
+                    "TNA": dr[3],
+                })
+
+        deltas.sort(key=lambda x: x["total"], reverse=True)
+        delta_leaderboards[period_name] = deltas[:200]
+        print(f"    {len(deltas)} players with activity, top: {deltas[0]['username'] if deltas else 'n/a'} (+{deltas[0]['total'] if deltas else 0})")
+
     output = {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "guilds_scanned": len(top_guilds),
@@ -331,12 +415,12 @@ def main():
             "NOTG": per_raid.get("NOTG", []),
             "TNA": per_raid.get("TNA", []),
         },
+        "delta_leaderboards": delta_leaderboards,
         "guild_totals": guild_totals,
     }
 
     # Write output
-    output_path = os.path.join(os.path.dirname(__file__), "..", "public", "data", "guild_raid_leaderboard.json")
-    output_path = os.path.normpath(output_path)
+    output_path = os.path.join(data_dir, "guild_raid_leaderboard.json")
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
 
     with open(output_path, "w") as f:
@@ -348,6 +432,7 @@ def main():
     print(f"Output: {output_path} ({file_size / 1024:.1f} KB)")
     print(f"  {len(all_leaderboard)} players in ALL leaderboard")
     print(f"  {len(guild_totals)} guilds in totals")
+    print(f"  Delta periods: {list(delta_leaderboards.keys())}")
 
 
 if __name__ == "__main__":
