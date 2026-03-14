@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { GlassCard } from '../ui/GlassCard'
 import { PillButton } from '../ui/PillButton'
@@ -30,6 +30,15 @@ interface GuildEntry {
   total: number
 }
 
+interface SnapshotData {
+  [username: string]: {
+    t: number
+    r: [number, number, number, number]
+    g: string
+    gn: string
+  }
+}
+
 interface LeaderboardData {
   generated_at: string
   guilds_scanned: number
@@ -42,23 +51,20 @@ interface LeaderboardData {
     NOTG: RaidEntry[]
     TNA: RaidEntry[]
   }
-  delta_leaderboards?: {
-    '1d'?: AllEntry[]
-    '7d'?: AllEntry[]
-    '30d'?: AllEntry[]
-  }
+  snapshots?: string[]
   guild_totals: GuildEntry[]
 }
 
-type TimePeriod = 'all' | '1d' | '7d' | '30d'
 type Tab = 'ALL' | 'TCC' | 'NOL' | 'NOTG' | 'TNA' | 'GUILDS'
 type SortKey = 'total' | 'TCC' | 'NOL' | 'NOTG' | 'TNA'
 
-const TIME_PERIODS: { key: TimePeriod; label: string }[] = [
-  { key: 'all', label: 'All Time' },
-  { key: '1d', label: '1 Day' },
-  { key: '7d', label: '7 Days' },
-  { key: '30d', label: '30 Days' },
+const QUICK_PERIODS = [
+  { label: 'All Time', hours: 0 },
+  { label: '1h', hours: 1 },
+  { label: '6h', hours: 6 },
+  { label: '1d', hours: 24 },
+  { label: '7d', hours: 168 },
+  { label: '30d', hours: 720 },
 ]
 
 const WYNN_GUILD = import.meta.env.DEV ? '/wynncraft/v3/guild' : '/api/wynn-guild'
@@ -131,6 +137,77 @@ function timeAgo(isoStr: string): string {
   const days = Math.floor(hours / 24)
   if (days === 1) return '1 day ago'
   return `${days} days ago`
+}
+
+/** Parse a snapshot filename like "2026-03-14_06" to a Date (UTC). */
+function parseSnapshotDate(name: string): Date {
+  // Format: YYYY-MM-DD_HH or legacy YYYY-MM-DD
+  if (name.length === 13 && name[10] === '_') {
+    const [datePart, hourPart] = name.split('_')
+    return new Date(`${datePart}T${hourPart.padStart(2, '0')}:00:00Z`)
+  }
+  return new Date(`${name}T00:00:00Z`)
+}
+
+/** Parse user input like "12h", "7d", "365d" to hours. Returns 0 for invalid input. */
+function parseTimeframeToHours(input: string): number {
+  const trimmed = input.trim().toLowerCase()
+  const match = trimmed.match(/^(\d+)\s*(h|d)$/)
+  if (!match) return 0
+  const value = parseInt(match[1], 10)
+  if (isNaN(value) || value <= 0) return 0
+  return match[2] === 'd' ? value * 24 : value
+}
+
+/** Find the closest snapshot that is at least `hours` old from the snapshots list. */
+function findClosestSnapshot(snapshots: string[], hours: number): string | null {
+  if (!snapshots.length || hours <= 0) return null
+  const targetTime = Date.now() - hours * 3_600_000
+  // Find the snapshot closest to (but not after) the target time
+  let best: string | null = null
+  let bestDiff = Infinity
+  for (const name of snapshots) {
+    const snapTime = parseSnapshotDate(name).getTime()
+    if (snapTime <= targetTime) {
+      const diff = targetTime - snapTime
+      if (diff < bestDiff) {
+        bestDiff = diff
+        best = name
+      }
+    }
+  }
+  return best
+}
+
+/** Compute delta entries from current data vs a historical snapshot. */
+function computeDeltas(currentEntries: AllEntry[], snapshot: SnapshotData): AllEntry[] {
+  const deltas: AllEntry[] = []
+  for (const entry of currentEntries) {
+    const old = snapshot[entry.username]
+    if (!old) {
+      // Player not in old snapshot — skip (we can't tell if they're new or just not tracked)
+      continue
+    }
+    const dt = entry.total - old.t
+    const dTCC = entry.TCC - old.r[0]
+    const dNOL = entry.NOL - old.r[1]
+    const dNOTG = entry.NOTG - old.r[2]
+    const dTNA = entry.TNA - old.r[3]
+    if (dt > 0) {
+      deltas.push({
+        username: entry.username,
+        guild: entry.guild,
+        guild_prefix: entry.guild_prefix,
+        total: dt,
+        TCC: dTCC,
+        NOL: dNOL,
+        NOTG: dNOTG,
+        TNA: dTNA,
+      })
+    }
+  }
+  deltas.sort((a, b) => b.total - a.total)
+  return deltas
 }
 
 // ─── Sub-components ──────────────────────────────────────────────────
@@ -488,10 +565,17 @@ export function GuildRaidLeaderboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('ALL')
-  const [period, setPeriod] = useState<TimePeriod>('all')
+  const [selectedHours, setSelectedHours] = useState(0) // 0 = all time
+  const [customInput, setCustomInput] = useState('')
   const [search, setSearch] = useState('')
   const [sortBy, setSortBy] = useState<SortKey>('total')
   const [refreshing, setRefreshing] = useState<Set<string>>(new Set())
+
+  // Snapshot cache: filename -> data
+  const snapshotCache = useRef<Map<string, SnapshotData>>(new Map())
+  const [activeSnapshot, setActiveSnapshot] = useState<SnapshotData | null>(null)
+  const [snapshotLoading, setSnapshotLoading] = useState(false)
+  const [snapshotLabel, setSnapshotLabel] = useState<string | null>(null)
 
   useEffect(() => {
     fetch('/data/guild_raid_leaderboard.json')
@@ -503,6 +587,53 @@ export function GuildRaidLeaderboard() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
   }, [])
+
+  // Fetch a snapshot when selectedHours changes
+  const loadSnapshot = useCallback(async (hours: number) => {
+    if (hours === 0 || !data?.snapshots?.length) {
+      setActiveSnapshot(null)
+      setSnapshotLabel(null)
+      return
+    }
+
+    const snapshotName = findClosestSnapshot(data.snapshots, hours)
+    if (!snapshotName) {
+      setActiveSnapshot(null)
+      setSnapshotLabel('no data')
+      return
+    }
+
+    // Check cache
+    const cached = snapshotCache.current.get(snapshotName)
+    if (cached) {
+      setActiveSnapshot(cached)
+      setSnapshotLabel(snapshotName)
+      return
+    }
+
+    setSnapshotLoading(true)
+    try {
+      const res = await fetch(`/data/leaderboard_history/${snapshotName}.json`)
+      if (!res.ok) {
+        setActiveSnapshot(null)
+        setSnapshotLabel('fetch error')
+        return
+      }
+      const snapData: SnapshotData = await res.json()
+      snapshotCache.current.set(snapshotName, snapData)
+      setActiveSnapshot(snapData)
+      setSnapshotLabel(snapshotName)
+    } catch {
+      setActiveSnapshot(null)
+      setSnapshotLabel('fetch error')
+    } finally {
+      setSnapshotLoading(false)
+    }
+  }, [data?.snapshots])
+
+  useEffect(() => {
+    loadSnapshot(selectedHours)
+  }, [selectedHours, loadSnapshot])
 
   // Lookup: guild_prefix → guild name (from ALL entries)
   const guildNameByPrefix = useMemo(() => {
@@ -558,22 +689,24 @@ export function GuildRaidLeaderboard() {
   // Get effective ALL entries based on time period
   const effectiveAllEntries = useMemo(() => {
     if (!data) return []
-    if (period === 'all') return data.leaderboards.ALL
-    return data.delta_leaderboards?.[period] ?? []
-  }, [data, period])
+    if (selectedHours === 0) return data.leaderboards.ALL
+    if (!activeSnapshot) return [] // no snapshot old enough — show empty
+    return computeDeltas(data.leaderboards.ALL, activeSnapshot)
+  }, [data, selectedHours, activeSnapshot])
 
   // Get effective per-raid entries from delta data
   const effectiveRaidEntries = useCallback((raid: 'TCC' | 'NOL' | 'NOTG' | 'TNA'): RaidEntry[] => {
     if (!data) return []
-    if (period === 'all') return data.leaderboards[raid]
-    const deltaEntries = data.delta_leaderboards?.[period] ?? []
+    if (selectedHours === 0) return data.leaderboards[raid]
+    if (!activeSnapshot) return [] // no snapshot old enough
+    const deltaEntries = computeDeltas(data.leaderboards.ALL, activeSnapshot)
     return deltaEntries
       .filter(e => e[raid] > 0)
       .sort((a, b) => b[raid] - a[raid])
       .map(e => ({ username: e.username, guild_prefix: e.guild_prefix, count: e[raid] }))
-  }, [data, period])
+  }, [data, selectedHours, activeSnapshot])
 
-  const hasDeltaData = data?.delta_leaderboards && Object.keys(data.delta_leaderboards).length > 0
+  const hasSnapshots = (data?.snapshots?.length ?? 0) > 0
 
   function handleFilterGuild(prefix: string) {
     setSearch(prev => prev === prefix ? '' : prefix)
@@ -581,6 +714,18 @@ export function GuildRaidLeaderboard() {
 
   function handleSort(key: SortKey) {
     setSortBy(key === sortBy ? 'total' : key)
+  }
+
+  function handleQuickPeriod(hours: number) {
+    setSelectedHours(hours)
+    setCustomInput('')
+  }
+
+  function handleCustomSubmit() {
+    const hours = parseTimeframeToHours(customInput)
+    if (hours > 0) {
+      setSelectedHours(hours)
+    }
   }
 
   if (loading) {
@@ -637,15 +782,15 @@ export function GuildRaidLeaderboard() {
 
         {/* Time Period + Search */}
         <div className="flex flex-wrap items-center gap-4 mb-4">
-          {hasDeltaData && tab !== 'GUILDS' && (
-            <div className="flex items-center gap-1.5">
-              {TIME_PERIODS.map((tp) => (
+          {hasSnapshots && tab !== 'GUILDS' && (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {QUICK_PERIODS.map((tp) => (
                 <button
-                  key={tp.key}
+                  key={tp.hours}
                   type="button"
-                  onClick={() => setPeriod(tp.key)}
+                  onClick={() => handleQuickPeriod(tp.hours)}
                   className={`px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer ${
-                    period === tp.key
+                    selectedHours === tp.hours && !customInput
                       ? 'bg-glow-purple/20 text-glow-purple border border-glow-purple/40'
                       : 'text-text-muted hover:text-text-secondary border border-white/8 hover:border-white/15'
                   }`}
@@ -653,6 +798,25 @@ export function GuildRaidLeaderboard() {
                   {tp.label}
                 </button>
               ))}
+              <form
+                onSubmit={(e) => { e.preventDefault(); handleCustomSubmit() }}
+                className="flex items-center gap-1"
+              >
+                <input
+                  type="text"
+                  value={customInput}
+                  onChange={(e) => setCustomInput(e.target.value)}
+                  placeholder="e.g. 12h, 5d"
+                  className={`w-24 px-2 py-1 text-xs rounded-md bg-white/5 border transition-colors outline-none ${
+                    customInput && selectedHours > 0 && !QUICK_PERIODS.some(p => p.hours === selectedHours)
+                      ? 'border-glow-purple/40 text-glow-purple'
+                      : 'border-white/8 text-text-secondary focus:border-white/20'
+                  }`}
+                />
+              </form>
+              {snapshotLoading && (
+                <div className="w-4 h-4 rounded-full border-2 border-glow-purple border-t-transparent animate-spin" />
+              )}
             </div>
           )}
           <div className="max-w-xs flex-1">
@@ -669,10 +833,25 @@ export function GuildRaidLeaderboard() {
           <p className="text-xs text-text-muted mb-3">{RAID_FULL_NAMES[tab]}</p>
         )}
 
+        {/* Snapshot info */}
+        {selectedHours > 0 && tab !== 'GUILDS' && snapshotLabel && snapshotLabel !== 'no data' && snapshotLabel !== 'fetch error' && (
+          <p className="text-xs text-text-muted mb-3">
+            Comparing against snapshot from {snapshotLabel.replace('_', ' at ')}:00 UTC
+          </p>
+        )}
+
         {/* No data message for delta periods */}
-        {period !== 'all' && tab !== 'GUILDS' && effectiveAllEntries.length === 0 && (
+        {selectedHours > 0 && tab !== 'GUILDS' && (snapshotLabel === 'no data' || snapshotLabel === 'fetch error') && (
           <p className="text-center py-4 text-sm text-text-muted mb-4">
-            No historical data yet for this period. Data will accumulate over time.
+            {snapshotLabel === 'no data'
+              ? 'No snapshot available for this time period yet. Data will accumulate over time.'
+              : 'Failed to load snapshot data.'}
+          </p>
+        )}
+
+        {selectedHours > 0 && tab !== 'GUILDS' && activeSnapshot && effectiveAllEntries.length === 0 && (
+          <p className="text-center py-4 text-sm text-text-muted mb-4">
+            No activity detected in this time period.
           </p>
         )}
 

@@ -2,7 +2,7 @@ name: Guild Raid Leaderboard
 
 on:
   schedule:
-    - cron: '0 0,6,12,18 * * *'  # Every 6 hours
+    - cron: '0 * * * *'  # Every hour
   workflow_dispatch: {}
 
 permissions:
