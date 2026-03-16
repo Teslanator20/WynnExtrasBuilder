@@ -9,7 +9,7 @@ const LOOTRUNS: { id: LootrunType; label: string }[] = [
   { id: 'SI', label: 'Sky Islands' },
   { id: 'MH', label: 'Molten Heights' },
   { id: 'CORK', label: 'Corkus' },
-  { id: 'COTL', label: 'Catacombs' },
+  { id: 'COTL', label: 'Canyon of the Lost' },
 ]
 
 const RARITY_ORDER = ['Mythic', 'Fabled', 'Legendary', 'Rare', 'Unique', 'Set', 'Normal']
