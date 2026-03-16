@@ -493,21 +493,7 @@ export function BuildShareBar() {
   }
 
   async function handleCopy() {
-    // Encode as WPB1 (our format) so the name travels with the URL
-    const namedHash = encodeWPBHash({
-      buildName,
-      classType,
-      level,
-      items: OUR_SLOTS.map(slot => equipment[slot]),
-      powders: OUR_SLOTS.map(slot => powders[slot]),
-      skillPoints,
-      aspects,
-      aspectTiers,
-      tomes: TOME_SLOT_KEYS.map(slot => tomes[slot]),
-      activeAbilityNodes,
-      dataSource: dataSource === 'beta' ? 'beta' : undefined,
-    })
-    const shareUrl = `${window.location.origin}${routePath}/#${namedHash}`
+    const shareUrl = window.location.href
     try { await navigator.clipboard.writeText(shareUrl) } catch {
       const input = document.createElement('input')
       input.value = shareUrl
