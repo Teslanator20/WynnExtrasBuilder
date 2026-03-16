@@ -106,6 +106,10 @@ export function SkillPointPanel() {
     }
   }, [equipment, maxSP, totalTomeSP]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Track which skill input is being edited and its raw string value
+  // so the user can temporarily empty the field while typing
+  const [editingSkill, setEditingSkill] = useState<{ key: keyof SkillPoints; raw: string } | null>(null)
+
   const draggingRef = useRef<{ skill: keyof SkillPoints; el: HTMLDivElement } | null>(null)
 
   const calcSliderValue = useCallback((el: HTMLDivElement, clientX: number) => {
@@ -212,9 +216,19 @@ export function SkillPointPanel() {
                     type="number"
                     min={0}
                     max={100}
-                    value={value}
+                    value={editingSkill?.key === skill.key ? editingSkill.raw : value}
+                    onFocus={() => setEditingSkill({ key: skill.key, raw: String(value) })}
+                    onBlur={() => {
+                      if (editingSkill?.key === skill.key) {
+                        const v = parseInt(editingSkill.raw)
+                        setSkillPoint(skill.key, isNaN(v) ? 0 : Math.max(0, Math.min(100, v)))
+                      }
+                      setEditingSkill(null)
+                    }}
                     onChange={(e) => {
-                      const v = parseInt(e.target.value)
+                      const raw = e.target.value
+                      setEditingSkill({ key: skill.key, raw })
+                      const v = parseInt(raw)
                       if (!isNaN(v)) {
                         setSkillPoint(skill.key, Math.max(0, Math.min(100, v)))
                       }
