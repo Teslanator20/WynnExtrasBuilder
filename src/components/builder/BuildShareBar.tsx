@@ -8,7 +8,7 @@ import type { DataSource } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import {
-  encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash,
+  encodeWynnBuilderHash, encodeWBAtreeBits,
   decodeWPBHash, extractWynnBuilderHash, decodeWynnBuilderHash,
   decodeWBAtreeBits, decodeCraftedWBHash, encodeCraftedWBHash,
 } from '../../calc/encoding'
@@ -193,6 +193,16 @@ export function BuildShareBar() {
           applyWBResult(r)
         }
       }
+      // Apply build name from ?name= query param (used by share links)
+      const nameFromUrl = new URLSearchParams(location.search).get('name')
+      if (nameFromUrl) {
+        setBuildName(nameFromUrl)
+        setCustomBuildName(nameFromUrl)
+        // Clean ?name= from URL bar so it doesn't linger during editing
+        const cleanUrl = new URL(window.location.href)
+        cleanUrl.searchParams.delete('name')
+        window.history.replaceState(null, '', cleanUrl.toString())
+      }
     }
     setHasDecoded(true)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -220,6 +230,12 @@ export function BuildShareBar() {
       redirectIfNeeded(r.dataSource, urlBuildHash)
       applyWBResult(r)
       restoreScroll()
+    }
+    // Apply build name from ?name= query param (used by share links)
+    const nameFromUrl = new URLSearchParams(location.search).get('name')
+    if (nameFromUrl) {
+      setBuildName(nameFromUrl)
+      setCustomBuildName(nameFromUrl)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, hasDecoded, urlBuildHash])
@@ -493,7 +509,9 @@ export function BuildShareBar() {
   }
 
   async function handleCopy() {
-    const shareUrl = window.location.href
+    const url = new URL(window.location.href)
+    if (buildName) url.searchParams.set('name', buildName)
+    const shareUrl = url.toString()
     try { await navigator.clipboard.writeText(shareUrl) } catch {
       const input = document.createElement('input')
       input.value = shareUrl
