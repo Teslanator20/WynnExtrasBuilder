@@ -14,7 +14,7 @@ import {
 } from '../../calc/encoding'
 import type { WPBDecodeResult } from '../../calc/encoding'
 import { reconstructCraftedItem } from '../../calc/crafting'
-import { optimizeSkillPoints } from '../../calc/skillpoints'
+import { optimizeSkillPoints, MAX_SUPPORTED_MANUAL_SP } from '../../calc/skillpoints'
 import { getMaxSkillPoints, getTomeSkillBonuses } from '../../calc/stats'
 import { getGameConstants } from '../../data/powders'
 import type { EquipmentSlot } from '../../store/buildStore'
@@ -279,10 +279,12 @@ export function BuildShareBar() {
         }
       }
     }
-    // Use stored skill points if they fit within the base budget;
-    // otherwise auto-assign to avoid forcing guild tome usage
-    const storedTotal = Object.values(result.skillPoints).reduce((a, b) => a + b, 0)
-    if (storedTotal > 0 && storedTotal <= getMaxSkillPoints(result.level)) {
+    // Preserve stored manual skill points from our own format as long as they stay
+    // within the builder's supported per-skill input range.
+    const storedValues = Object.values(result.skillPoints)
+    const hasStoredSkillPoints = storedValues.some(value => value > 0)
+    const withinSupportedCap = storedValues.every(value => value <= MAX_SUPPORTED_MANUAL_SP)
+    if (hasStoredSkillPoints && withinSupportedCap) {
       setSkillPoints(result.skillPoints)
     } else {
       const s = useBuildStore.getState()
@@ -624,7 +626,7 @@ export function BuildShareBar() {
     }
 
     // Remove trailing empty <li> spacer
-    slotsHtml = slotsHtml.replace(/    <li>   <\/li>\n$/, '')
+    slotsHtml = slotsHtml.replace(/ {4}<li> {3}<\/li>\n$/, '')
 
     const html = `<div class="build-card" id="bkmrk-${slug}">
   <span class="build-card-desc">

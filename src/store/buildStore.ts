@@ -192,6 +192,12 @@ const emptySkillPoints = (): SkillPoints => ({
   agility: 0,
 })
 
+const MAX_MANUAL_SKILL_POINTS = 150
+
+function clampManualSkillPoint(value: number): number {
+  return Math.max(0, Math.min(MAX_MANUAL_SKILL_POINTS, value))
+}
+
 const emptyTomes = (): Record<TomeSlot, string | null> => ({
   weapon_tome_1: null,
   armor_tome_1: null,
@@ -295,11 +301,19 @@ export const useBuildStore = create<BuildState>()(
   setSkillPoint: (skill, value) => set((state) => ({
     skillPoints: {
       ...state.skillPoints,
-      [skill]: Math.max(0, Math.min(100, value)),
+      [skill]: clampManualSkillPoint(value),
     },
   })),
 
-  setSkillPoints: (points) => set({ skillPoints: points }),
+  setSkillPoints: (points) => set({
+    skillPoints: {
+      strength: clampManualSkillPoint(points.strength),
+      dexterity: clampManualSkillPoint(points.dexterity),
+      intelligence: clampManualSkillPoint(points.intelligence),
+      defense: clampManualSkillPoint(points.defense),
+      agility: clampManualSkillPoint(points.agility),
+    },
+  }),
 
   resetSkillPoints: () => set({ skillPoints: emptySkillPoints() }),
 
@@ -436,7 +450,7 @@ export const useBuildStore = create<BuildState>()(
   {
     name: 'wynnextras-build',
     version: 1,
-    migrate: (s) => s as any,
+    migrate: (s) => s as BuildState,
     // Persist everything except function actions
     partialize: (state) => ({
       level: state.level,
