@@ -140,18 +140,23 @@ const REVERSED_IDS = new Set([
 const RADIANCE_RAW_DEF_FIELDS = ['earthDefense', 'thunderDefense', 'waterDefense', 'fireDefense', 'airDefense'] as const
 
 /**
- * Apply Radiance (+20%) and/or Divine Honor (+10%) boosts to stat identifications.
+ * Apply Radiance/Divine Honor/Shine/Judgement boosts to stat identifications.
  * Modifies values in-place. Only boosts positive values (or negative for reversed IDs).
- * WynnBuilder: builder_graph.js lines 929-967
+ * Reference: search.js lines 175-179
+ *   Radiance: +0.15, Divine Honor: +0.05, Shine: +0.05, Judgement: override 1.4
  */
 export function applyRadianceBoost(
   identifications: Record<string, number>,
   radiance: boolean,
   divineHonor: boolean,
+  shine?: boolean,
+  judgement?: boolean,
 ): void {
   let boost = 1
-  if (radiance) boost += 0.2
-  if (divineHonor) boost += 0.1
+  if (radiance) boost += 0.15
+  if (divineHonor) boost += 0.05
+  if (shine) boost += 0.05
+  if (judgement) boost = 1.4
   if (boost === 1) return
 
   for (const stat of RADIANCE_AFFECTED) {
@@ -174,7 +179,7 @@ export function applyRadianceBoost(
 
 // Class defense values from WynnBuilder: classDefenseMultipliers
 // defMult = (2 - classDef), so shaman gets 1.40x EHP, archer 1.30x, mage 1.20x, warrior/assassin 1.0x
-const CLASS_DEFENSE_VALUES: Record<string, number> = {
+export const CLASS_DEFENSE_VALUES: Record<string, number> = {
   relik: 0.60, bow: 0.70, wand: 0.80, dagger: 1.0, spear: 1.0,
 }
 
@@ -187,10 +192,12 @@ export function mergeEquipmentStats(
   weaponType?: string,                    // 'spear', 'bow', 'wand', 'dagger', 'relik'
   defMultMap?: Record<string, number>,    // from ability tree defMult entries
   sets?: ItemSet[],                       // item set definitions for set bonus calculation
-  radianceEnabled?: boolean,              // Radiance major ID (+20% boost)
-  divineHonorEnabled?: boolean,           // Divine Honor (+10% boost)
+  radianceEnabled?: boolean,              // Radiance (+15% boost)
+  divineHonorEnabled?: boolean,           // Divine Honor (+5% boost)
   extraIds?: Record<string, number>,      // extra identification bonuses (tomes, buffs)
   source?: DataSource,                    // 'production' or 'beta' — affects powder stats
+  shineEnabled?: boolean,                 // Shine (+5% boost)
+  judgementEnabled?: boolean,             // Judgement (override to 1.4x)
 ): MergedStats {
   const stats: MergedStats = {
     health: getBaseHealth(level, getGameConstants(source).maxLevel),
@@ -311,13 +318,15 @@ export function mergeEquipmentStats(
     }
   }
 
-  // Apply Radiance/Divine Honor boosts to identifications (WynnBuilder: applied before EHP/HPR)
-  if (radianceEnabled || divineHonorEnabled) {
-    applyRadianceBoost(stats.identifications, radianceEnabled ?? false, divineHonorEnabled ?? false)
+  // Apply Radiance/Divine Honor/Shine/Judgement boosts to identifications
+  if (radianceEnabled || divineHonorEnabled || shineEnabled || judgementEnabled) {
+    applyRadianceBoost(stats.identifications, radianceEnabled ?? false, divineHonorEnabled ?? false, shineEnabled ?? false, judgementEnabled ?? false)
     // Also boost raw defense values (stored on MergedStats, not identifications)
     let boost = 1
-    if (radianceEnabled) boost += 0.2
-    if (divineHonorEnabled) boost += 0.1
+    if (radianceEnabled) boost += 0.15
+    if (divineHonorEnabled) boost += 0.05
+    if (shineEnabled) boost += 0.05
+    if (judgementEnabled) boost = 1.4
     for (const field of RADIANCE_RAW_DEF_FIELDS) {
       const val = stats[field] as number
       if (val > 0) {
