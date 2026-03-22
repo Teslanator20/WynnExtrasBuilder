@@ -3,7 +3,13 @@ import { useBuildStore, getTotalSkillReqs } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { useDataSource } from '../../store/DataSourceContext'
 import { getTotalAssignedPoints, getMaxSkillPoints, mergeEquipmentStats, getTomeSkillBonuses } from '../../calc/stats'
-import { optimizeSkillPoints, computeEquipOrder, validateSkillPoints } from '../../calc/skillpoints'
+import {
+  optimizeSkillPoints,
+  computeEquipOrder,
+  validateSkillPoints,
+  solveSkillPoints,
+  MAX_SUPPORTED_MANUAL_SP,
+} from '../../calc/skillpoints'
 import { PillButton } from '../ui/PillButton'
 import { ELEMENT_COLORS } from '../../theme/elements'
 import type { Item, SkillPoints } from '../../data/items'
@@ -67,13 +73,32 @@ export function SkillPointPanel() {
     agility: skillPoints.agility + stats.skillBonuses.agility + totalTomeSP.agility,
   }), [skillPoints, stats.skillBonuses, totalTomeSP])
 
-  // Minimum manual SP the optimizer thinks is needed (tome-aware)
-  const idealSP = useMemo(
-    () => optimizeSkillPoints(equipment, maxSP, totalTomeSP),
+  // Solver result used for warnings and auto-assign recommendations.
+  const solveResult = useMemo(
+    () => solveSkillPoints(equipment, maxSP, totalTomeSP),
     [equipment, maxSP, totalTomeSP]
   )
-  const idealTotal = Object.values(idealSP).reduce((a, b) => a + b, 0)
-  const overflowSP = idealTotal - maxSP
+  const idealSP = solveResult.boundedAssigned
+
+  const solveWarnings = useMemo(() => {
+    const warnings: string[] = []
+    for (const skill of SKILLS) {
+      if (solveResult.overSupportedCapBySkill[skill.key] > 0) {
+        warnings.push(`Cannot assign ${solveResult.assigned[skill.key]} ${skill.label} manually.`)
+        warnings.push(`Builder supports up to ${MAX_SUPPORTED_MANUAL_SP} manual ${skill.label}.`)
+      }
+    }
+    if (solveResult.overBudgetBy > 0) {
+      if (solveResult.overBudgetBy <= 4 && solveResult.withinManualCap) {
+        warnings.push(`Needs Guild Tome (+${solveResult.overBudgetBy} SP over budget)`)
+      } else {
+        warnings.push('Too many skill points need to be assigned.')
+        warnings.push(`Assigned ${solveResult.totalAssigned} SP; only ${maxSP} available at level ${level >= 101 ? '101+' : level}.`)
+      }
+    }
+    return warnings
+  }, [level, maxSP, solveResult])
+  const showGuildTomeWarning = solveWarnings.length === 1 && solveResult.overBudgetBy > 0 && solveResult.overBudgetBy <= 4 && solveResult.withinManualCap
 
   // Equip-order-aware validity check: simulate the greedy equip order and find
   // per-skill shortfalls. Items equipped earlier contribute bonuses to later items,
@@ -115,7 +140,7 @@ export function SkillPointPanel() {
   const calcSliderValue = useCallback((el: HTMLDivElement, clientX: number) => {
     const rect = el.getBoundingClientRect()
     const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
-    return Math.round(pct * 100)
+    return Math.round(pct * MAX_SUPPORTED_MANUAL_SP)
   }, [])
 
   const handleSliderDown = useCallback((skill: keyof SkillPoints, e: React.MouseEvent<HTMLDivElement>) => {
@@ -153,11 +178,15 @@ export function SkillPointPanel() {
         </span>
       </div>
 
-      {overflowSP > 0 && (
-        <div className={`text-[10px] mb-2 px-2 py-1.5 rounded ${overflowSP <= 4 ? 'bg-yellow-500/10 text-yellow-400' : 'bg-red-500/10 text-red-400'}`}>
-          {overflowSP <= 4
-            ? `Needs Guild Tome (+${overflowSP} SP over budget)`
-            : `Build requires ${idealTotal} SP — ${overflowSP} over the ${maxSP} limit`}
+      {solveWarnings.length > 0 && (
+        <div
+          className={`text-[10px] mb-2 px-2 py-1.5 rounded flex flex-col gap-1 ${
+            showGuildTomeWarning ? 'bg-yellow-500/10 text-yellow-400' : 'bg-red-500/10 text-red-400'
+          }`}
+        >
+          {solveWarnings.map((warning) => (
+            <div key={warning}>{warning}</div>
+          ))}
         </div>
       )}
 
@@ -168,6 +197,7 @@ export function SkillPointPanel() {
           const effective = effectiveSP[skill.key]
           // Bar marker: where on the slider the optimizer wants manual SP to be
           const needed = idealSP[skill.key]
+          const neededMarker = Math.max(0, Math.min(100, (needed / MAX_SUPPORTED_MANUAL_SP) * 100))
           // isMet: direct check — every item's req must be <= (effectiveSP - item's own bonus).
           // Does NOT use the optimizer's scaled-down ideal, which can give false positives
           // when total SP budget is exceeded.
@@ -215,13 +245,13 @@ export function SkillPointPanel() {
                   <input
                     type="number"
                     min={0}
-                    max={100}
+                    max={MAX_SUPPORTED_MANUAL_SP}
                     value={editingSkill?.key === skill.key ? editingSkill.raw : value}
                     onFocus={() => setEditingSkill({ key: skill.key, raw: String(value) })}
                     onBlur={() => {
                       if (editingSkill?.key === skill.key) {
                         const v = parseInt(editingSkill.raw)
-                        setSkillPoint(skill.key, isNaN(v) ? 0 : Math.max(0, Math.min(100, v)))
+                        setSkillPoint(skill.key, isNaN(v) ? 0 : Math.max(0, Math.min(MAX_SUPPORTED_MANUAL_SP, v)))
                       }
                       setEditingSkill(null)
                     }}
@@ -230,15 +260,15 @@ export function SkillPointPanel() {
                       setEditingSkill({ key: skill.key, raw })
                       const v = parseInt(raw)
                       if (!isNaN(v)) {
-                        setSkillPoint(skill.key, Math.max(0, Math.min(100, v)))
+                        setSkillPoint(skill.key, Math.max(0, Math.min(MAX_SUPPORTED_MANUAL_SP, v)))
                       }
                     }}
                     className="w-12 text-center text-xs font-mono text-text-primary bg-surface border border-border rounded px-1 py-0.5 outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <button
                     type="button"
-                    onClick={() => setSkillPoint(skill.key, Math.min(100, value + 1))}
-                    disabled={value >= 100 || totalUsed >= maxSP}
+                    onClick={() => setSkillPoint(skill.key, Math.min(MAX_SUPPORTED_MANUAL_SP, value + 1))}
+                    disabled={value >= MAX_SUPPORTED_MANUAL_SP}
                     className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     +
@@ -254,17 +284,17 @@ export function SkillPointPanel() {
                 <div
                   className="h-full rounded-full transition-colors duration-150"
                   style={{
-                    width: `${(value / 100) * 100}%`,
+                    width: `${Math.max(0, Math.min(100, (value / MAX_SUPPORTED_MANUAL_SP) * 100))}%`,
                     backgroundColor: barColor,
                     boxShadow: `0 0 8px ${barColor}66`,
                   }}
                 />
                 {/* Requirement threshold marker — at the manual SP you need to assign */}
-                {req > 0 && needed > 0 && needed <= 100 && (
+                {req > 0 && needed > 0 && (
                   <div
                     className="absolute top-0 bottom-0 w-0.5 rounded-full pointer-events-none"
                     style={{
-                      left: `${(needed / 100) * 100}%`,
+                      left: `${neededMarker}%`,
                       backgroundColor: isMet ? `${skill.color}90` : '#FF555590',
                     }}
                   />

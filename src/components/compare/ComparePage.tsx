@@ -104,7 +104,17 @@ function decodeBuild(
       else if (r.itemIds[i] !== null) { equipment[slot] = getItemById(r.itemIds[i]!) ?? null }
       if (r.powders[i]?.length > 0) powders[slot] = r.powders[i] as PowderAssignment[]
     }
-    return { classType: r.classType, level: r.level, buildName: r.buildName || 'Build', equipment, powders, skillPoints: optimizeSkillPoints(equipment, getMaxSkillPoints(r.level)), aspects: r.aspects ?? [], activeAbilityNodes: r.activeAbilityNodes ?? [], dataSource: r.dataSource }
+    return {
+      classType: r.classType,
+      level: r.level,
+      buildName: r.buildName || 'Build',
+      equipment,
+      powders,
+      skillPoints: optimizeSkillPoints(equipment, getMaxSkillPoints(r.level)),
+      aspects: r.aspects ?? [],
+      activeAbilityNodes: r.activeAbilityNodes ?? [],
+      dataSource: r.dataSource,
+    }
   }
 
   const extractResult = extractWynnBuilderHash(hash)
