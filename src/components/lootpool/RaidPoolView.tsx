@@ -87,10 +87,15 @@ export function RaidPoolView({ playerAspects }: Props) {
     return map
   }, [allAspects])
 
-  useEffect(() => {
-    let cancelled = false
+  function handleRaidSelect(raid: RaidType) {
+    if (raid === activeRaid) return
     setLoading(true)
     setError(null)
+    setActiveRaid(raid)
+  }
+
+  useEffect(() => {
+    let cancelled = false
     fetchRaidPool(activeRaid)
       .then(data => { if (!cancelled) setAspects(data.aspects ?? []) })
       .catch(e => { if (!cancelled) setError(e.message) })
@@ -126,7 +131,7 @@ export function RaidPoolView({ playerAspects }: Props) {
           {RAIDS.map(r => (
             <button
               key={r.id}
-              onClick={() => setActiveRaid(r.id)}
+              onClick={() => handleRaidSelect(r.id)}
               className={[
                 'px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 cursor-pointer',
                 activeRaid === r.id

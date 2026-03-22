@@ -618,8 +618,7 @@ function decodeLegacyFormat(hash: string, isBeta?: boolean): WynnBuilderImportRe
         for (let i = 0; i < 9; i++) {
           if (data.slice(startIdx, startIdx + 3) === 'CR-') {
             // Crafted item: 20 chars total (CR- prefix + 17 char hash)
-            const craftHash = data.slice(startIdx, startIdx + 20)
-            try { wbCraftedData[i] = decodeCraftedFromLegacy(craftHash) } catch { /* skip */ }
+            try { wbCraftedData[i] = decodeCraftedFromLegacy() } catch { /* skip */ }
             wbItemIds[i] = null
             startIdx += 20
           } else if (data.slice(startIdx + 3, startIdx + 6) === 'CI-') {
@@ -764,7 +763,7 @@ function decodeLegacyFormat(hash: string, isBeta?: boolean): WynnBuilderImportRe
 }
 
 // Decode crafted item from legacy CR- hash (simplified — just extract the source data)
-function decodeCraftedFromLegacy(_hash: string): CraftedSourceData | null {
+function decodeCraftedFromLegacy(): CraftedSourceData | null {
   // Legacy crafted items use a 17-char hash after "CR-"
   // Full reconstruction requires the recipe/ingredient databases
   // For now, return null — crafted items in legacy hashes are rare

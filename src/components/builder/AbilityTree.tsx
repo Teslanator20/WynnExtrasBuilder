@@ -373,7 +373,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
       if ((archetypeCounts[node.archetype] || 0) < node.archetype_req) return 'locked'
     }
     return 'available'
-  }, [activeIds, archetypeCounts, totalPointsUsed])
+  }, [activeIds, archetypeCounts, totalPointsUsed, maxAP])
 
   const toggleNode = useCallback((node: AbilityNode) => {
     const status = getNodeStatus(node)
@@ -485,7 +485,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
     }
 
     return { canAfford, remainingAP, archReqMet, archReqText, deps, blockers }
-  }, [hoveredNode, totalPointsUsed, activeIds, archetypeCounts, nodeById])
+  }, [hoveredNode, totalPointsUsed, activeIds, archetypeCounts, nodeById, maxAP])
 
   const handleNodeMouseEnter = useCallback((node: AbilityNode, e: React.MouseEvent) => {
     setHoveredNode(node)

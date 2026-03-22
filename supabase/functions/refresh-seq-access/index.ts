@@ -4,6 +4,16 @@ const GUILD_ID = '1104432054717927544'
 const VIEWER_ROLE = '1265004033400242216'
 const EDITOR_ROLE = '1265004033400242216'
 
+interface ProviderIdentity {
+  provider?: string
+  id?: string
+}
+
+interface DiscordLinkedUser {
+  id: string
+  identities?: ProviderIdentity[]
+}
+
 Deno.serve(async (req) => {
   // Only allow invocation with the service role key (cron or manual)
   const authHeader = req.headers.get('Authorization') ?? ''
@@ -32,15 +42,15 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: listError.message }), { status: 500 })
   }
 
-  const discordUsers = (users?.users ?? []).filter(
-    (u: any) => u.identities?.some((i: any) => i.provider === 'discord'),
+  const discordUsers = ((users?.users ?? []) as DiscordLinkedUser[]).filter(
+    (user) => user.identities?.some((identity) => identity.provider === 'discord'),
   )
 
   let updated = 0
   let errors = 0
 
   for (const user of discordUsers) {
-    const discordIdentity = user.identities?.find((i: any) => i.provider === 'discord')
+    const discordIdentity = user.identities?.find((identity) => identity.provider === 'discord')
     if (!discordIdentity) continue
 
     const discordUserId = discordIdentity.id

@@ -689,7 +689,7 @@ export function GuildRaidLeaderboard() {
     }
   }, [refreshing, data])
 
-  const handleRefreshRaid = useCallback(async (username: string, guildPrefix: string, _raid: string) => {
+  const handleRefreshRaid = useCallback(async (username: string, guildPrefix: string) => {
     const guildName = guildNameByPrefix.get(guildPrefix)
     if (!guildName) return
     handleRefreshAll(username, guildName)

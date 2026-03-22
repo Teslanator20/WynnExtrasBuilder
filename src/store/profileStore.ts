@@ -45,6 +45,14 @@ interface ProfileState {
   setShareAspects: (v: boolean) => void
 }
 
+type ProfilePersistedState = Pick<ProfileState,
+  'userId' | 'username' | 'avatarUrl' | 'isLoggedIn' | 'provider' | 'providers' |
+  'minecraftUsername' | 'libraryPublic' | 'shareAspects' | 'seqCanView' | 'seqCanEdit'
+> & {
+  provider?: string | null
+  providers?: string[]
+}
+
 export const useProfileStore = create<ProfileState>()(
   persist(
     (set, get) => ({
@@ -142,8 +150,10 @@ export const useProfileStore = create<ProfileState>()(
     {
       name: 'wynnextras-profile',
       version: 2,
-      migrate: (s: any) => ({ ...s, providers: s.providers ?? (s.provider ? [s.provider] : []) }),
+      migrate: (state: unknown) => {
+        const s = (state ?? {}) as ProfilePersistedState
+        return { ...s, providers: s.providers ?? (s.provider ? [s.provider] : []) }
+      },
     },
   ),
 )
-

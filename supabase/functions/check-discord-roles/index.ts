@@ -10,6 +10,11 @@ const corsHeaders = {
   'Content-Type': 'application/json',
 }
 
+interface ProviderIdentity {
+  provider?: string
+  id?: string
+}
+
 function respond(body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status: 200, headers: corsHeaders })
 }
@@ -45,7 +50,8 @@ Deno.serve(async (req) => {
       return respond({ canView: false, canEdit: false, error: 'Invalid token' })
     }
 
-    const discordIdentity = user.identities?.find((i: any) => i.provider === 'discord')
+    const identities = (user.identities ?? []) as ProviderIdentity[]
+    const discordIdentity = identities.find((identity) => identity.provider === 'discord')
     if (!discordIdentity) {
       return respond({ canView: false, canEdit: false, error: 'No Discord linked' })
     }

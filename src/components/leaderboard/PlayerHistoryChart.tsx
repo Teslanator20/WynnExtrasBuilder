@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import type { MutableRefObject } from 'react'
 import {
   LineChart,
   Line,
@@ -46,7 +47,7 @@ interface ChartPoint {
 interface PlayerHistoryChartProps {
   username: string
   snapshots: string[]
-  snapshotCache: React.MutableRefObject<Map<string, SnapshotData>>
+  snapshotCache: MutableRefObject<Map<string, SnapshotData>>
   currentData: AllEntry | undefined
   onClose: () => void
 }
@@ -97,12 +98,16 @@ export function PlayerHistoryChart({
   const [loadProgress, setLoadProgress] = useState({ done: 0, total: 0 })
   const [loading, setLoading] = useState(true)
 
+  const latestSnapshotTime = useMemo(() => (
+    snapshots.reduce((max, snapshot) => Math.max(max, parseSnapshotDate(snapshot).getTime()), 0)
+  ), [snapshots])
+
   // Filter snapshots by time range
   const filteredSnapshots = useMemo(() => {
     if (rangeHours === 0) return snapshots
-    const cutoff = Date.now() - rangeHours * 3_600_000
+    const cutoff = latestSnapshotTime - rangeHours * 3_600_000
     return snapshots.filter((s) => parseSnapshotDate(s).getTime() >= cutoff)
-  }, [snapshots, rangeHours])
+  }, [snapshots, rangeHours, latestSnapshotTime])
 
   // Fetch all needed snapshots
   const fetchSnapshots = useCallback(async () => {
@@ -151,7 +156,9 @@ export function PlayerHistoryChart({
   }, [filteredSnapshots, snapshotCache])
 
   useEffect(() => {
-    fetchSnapshots()
+    queueMicrotask(() => {
+      void fetchSnapshots()
+    })
   }, [fetchSnapshots])
 
   // Build chart data
@@ -180,8 +187,9 @@ export function PlayerHistoryChart({
 
     // Add current data as the latest point
     if (currentData) {
+      const currentTime = Math.max(latestSnapshotTime + 1, points.at(-1)?.time ?? 0)
       points.push({
-        time: Date.now(),
+        time: currentTime,
         label: 'Now',
         Total: currentData.total,
         TCC: currentData.TCC,
@@ -192,7 +200,7 @@ export function PlayerHistoryChart({
     }
 
     return points
-  }, [filteredSnapshots, loadedData, username, currentData])
+  }, [filteredSnapshots, loadedData, username, currentData, latestSnapshotTime])
 
   // Compute gains (deltas between consecutive points)
   const gainsData = useMemo(() => {
@@ -319,7 +327,7 @@ export function PlayerHistoryChart({
                 dataKey="time"
                 type="number"
                 domain={['dataMin', 'dataMax']}
-                tickFormatter={(t) => formatTickLabel(t)}
+                tickFormatter={(tick: number | string) => formatTickLabel(Number(tick))}
                 stroke="#666"
                 fontSize={11}
                 tickCount={6}
@@ -327,7 +335,7 @@ export function PlayerHistoryChart({
               <YAxis
                 stroke="#666"
                 fontSize={11}
-                tickFormatter={(v) => formatNumber(v)}
+                tickFormatter={(value: number | string) => formatNumber(Number(value))}
                 width={50}
               />
               <Tooltip content={<CustomTooltip hiddenLines={hiddenLines} showGains={showGains} />} />
