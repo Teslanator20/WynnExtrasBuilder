@@ -20,6 +20,7 @@ import { ComparePage } from './components/compare/ComparePage'
 import { BetaBuilderPage } from './components/beta/BetaBuilderPage'
 import { SeqPage } from './components/seq/SeqPage'
 import { GuildRaidLeaderboard } from './components/leaderboard/GuildRaidLeaderboard'
+import { SolverPage } from './components/solver/SolverPage'
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string)?.trim()
 const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string)?.replace(/\s/g, '')
@@ -96,13 +97,13 @@ function App() {
           <Route path="/crafter" element={<CraftingPage />} />
           <Route path="/atlas" element={<AtlasPage />} />
           <Route path="/custom" element={<CustomPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/profile/:username" element={<ProfilePage />} />
+          <Route path="/profile/:username?" element={<ProfilePage />} />
           <Route path="/lootpool" element={<LootPoolPage />} />
           <Route path="/gambits" element={<GambitsPage />} />
           <Route path="/compare" element={<ComparePage />} />
           <Route path="/seq" element={<SeqPage />} />
           <Route path="/leaderboard" element={<GuildRaidLeaderboard />} />
+          <Route path="/solver" element={<SolverPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
