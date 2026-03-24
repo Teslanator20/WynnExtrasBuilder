@@ -1568,17 +1568,28 @@ export function LibraryPage() {
 
         // Folder accordion view
         return (
-          <div className="space-y-1">
-            {newFolderRow}
+          <motion.div
+            className="space-y-1"
+            initial="hidden"
+            animate="visible"
+            variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.04 } } }}
+          >
+            <motion.div variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }} transition={{ duration: 0.25, ease: 'easeOut' }}>
+              {newFolderRow}
+            </motion.div>
             {filteredBuilds.length === 0 && builds.length === 0 && <EmptyState empty emptyMsg="No saved builds yet. Click the star in the builder to save a build." filteredMsg="" />}
-            {folders.map(folder => {
+            <AnimatePresence>
+            {folders.map((folder) => {
               const folderBuilds = filteredBuilds.filter(b => getBuildFolderIds(b).includes(folder.id))
               const isCollapsed = !expandedFolders.has(folder.id)
               const isRenamingThisFolder = renamingFolderId === folder.id
               const isDragOver = dragOverFolderId === folder.id
               return (
-                <div
+                <motion.div
                   key={folder.id}
+                  variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
                   className="mb-3"
                   onDragOver={(e) => { e.preventDefault(); setDragOverFolderId(folder.id) }}
                   onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverFolderId(null) }}
@@ -1628,18 +1639,29 @@ export function LibraryPage() {
                       </button>
                     )}
                   </div>
-                  {!isCollapsed && (
-                    <div className="space-y-2 pl-5 border-l border-border/30 ml-2.5">
-                      {folderBuilds.length === 0 ? (
-                        <p className="text-xs text-text-dim py-2 pl-1">
-                          {dragBuildId ? 'Drop here to add build' : 'Empty — drag a build here or use the ⊞ tag panel.'}
-                        </p>
-                      ) : folderBuilds.map((b, i) => renderBuild(b, i))}
-                    </div>
-                  )}
-                </div>
+                  <AnimatePresence initial={false}>
+                    {!isCollapsed && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2, ease: 'easeInOut' }}
+                        className="overflow-hidden"
+                      >
+                        <div className="space-y-2 pl-5 border-l border-border/30 ml-2.5">
+                          {folderBuilds.length === 0 ? (
+                            <p className="text-xs text-text-dim py-2 pl-1">
+                              {dragBuildId ? 'Drop here to add build' : 'Empty — drag a build here or use the ⊞ tag panel.'}
+                            </p>
+                          ) : folderBuilds.map((b, i) => renderBuild(b, i))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
               )
             })}
+            </AnimatePresence>
             {/* Unfiled section */}
             {(() => {
               const unfiledBuilds = filteredBuilds.filter(b => {
@@ -1647,7 +1669,11 @@ export function LibraryPage() {
                 return ids.length === 0 || !ids.some(id => folders.find(f => f.id === id))
               })
               return (
-                <div className="mb-3">
+                <motion.div
+                  className="mb-3"
+                  variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                >
                   <div className="flex items-center gap-2 px-2 py-1.5 mb-1">
                     <span className="text-xs text-text-dim uppercase tracking-wider font-medium">Unfiled</span>
                     <span className="text-xs text-text-dim">{unfiledBuilds.length}</span>
@@ -1657,10 +1683,10 @@ export function LibraryPage() {
                       ? <p className="text-xs text-text-dim py-1 pl-1">No unfiled builds.</p>
                       : unfiledBuilds.map((b, i) => renderBuild(b, i))}
                   </div>
-                </div>
+                </motion.div>
               )
             })()}
-          </div>
+          </motion.div>
         )
       })()}
 
@@ -1917,17 +1943,28 @@ export function LibraryPage() {
         }
 
         return (
-          <div className="space-y-1">
-            {newFolderRow}
+          <motion.div
+            className="space-y-1"
+            initial="hidden"
+            animate="visible"
+            variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.04 } } }}
+          >
+            <motion.div variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }} transition={{ duration: 0.25, ease: 'easeOut' }}>
+              {newFolderRow}
+            </motion.div>
             {filteredRecipes.length === 0 && recipes.length === 0 && <EmptyState empty emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter." filteredMsg="" />}
-            {recipeFolders.map(folder => {
+            <AnimatePresence>
+            {recipeFolders.map((folder) => {
               const folderRecipes = filteredRecipes.filter(r => r.folderId === folder.id)
               const isCollapsed = !recipeExpandedFolders.has(folder.id)
               const isRenamingThisFolder = renamingRecipeFolderId === folder.id
               const isDragOver = dragOverRecipeFolderId === folder.id
               return (
-                <div
+                <motion.div
                   key={folder.id}
+                  variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
                   className="mb-3"
                   onDragOver={(e) => { e.preventDefault(); setDragOverRecipeFolderId(folder.id) }}
                   onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverRecipeFolderId(null) }}
@@ -1969,20 +2006,35 @@ export function LibraryPage() {
                       </button>
                     )}
                   </div>
-                  {!isCollapsed && (
-                    <div className="space-y-2 pl-5 border-l border-border/30 ml-2.5">
-                      {folderRecipes.length === 0 ? (
-                        <p className="text-xs text-text-dim py-2 pl-1">{dragRecipeCrHash ? 'Drop here to add recipe' : 'Empty — drag a recipe here or use the folder icon.'}</p>
-                      ) : folderRecipes.map((r, i) => renderRecipe(r, i))}
-                    </div>
-                  )}
-                </div>
+                  <AnimatePresence initial={false}>
+                    {!isCollapsed && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2, ease: 'easeInOut' }}
+                        className="overflow-hidden"
+                      >
+                        <div className="space-y-2 pl-5 border-l border-border/30 ml-2.5">
+                          {folderRecipes.length === 0 ? (
+                            <p className="text-xs text-text-dim py-2 pl-1">{dragRecipeCrHash ? 'Drop here to add recipe' : 'Empty — drag a recipe here or use the folder icon.'}</p>
+                          ) : folderRecipes.map((r, i) => renderRecipe(r, i))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
               )
             })}
+            </AnimatePresence>
             {(() => {
               const unfiled = filteredRecipes.filter(r => !r.folderId || !recipeFolders.find(f => f.id === r.folderId))
               return (
-                <div className="mb-3">
+                <motion.div
+                  className="mb-3"
+                  variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                >
                   <div className="flex items-center gap-2 px-2 py-1.5 mb-1">
                     <span className="text-xs text-text-dim uppercase tracking-wider font-medium">Unfiled</span>
                     <span className="text-xs text-text-dim">{unfiled.length}</span>
@@ -1992,10 +2044,10 @@ export function LibraryPage() {
                       ? <p className="text-xs text-text-dim py-1 pl-1">No unfiled recipes.</p>
                       : unfiled.map((r, i) => renderRecipe(r, i))}
                   </div>
-                </div>
+                </motion.div>
               )
             })()}
-          </div>
+          </motion.div>
         )
       })()}
 

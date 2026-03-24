@@ -18,7 +18,6 @@ import { LibraryPage } from './components/library/LibraryPage'
 import { BrowsePage } from './components/library/BrowsePage'
 import { ComparePage } from './components/compare/ComparePage'
 import { BetaBuilderPage } from './components/beta/BetaBuilderPage'
-import { SeqPage } from './components/seq/SeqPage'
 import { GuildRaidLeaderboard } from './components/leaderboard/GuildRaidLeaderboard'
 import { SolverPage } from './components/solver/SolverPage'
 
@@ -101,7 +100,6 @@ function App() {
           <Route path="/lootpool" element={<LootPoolPage />} />
           <Route path="/gambits" element={<GambitsPage />} />
           <Route path="/compare" element={<ComparePage />} />
-          <Route path="/seq" element={<SeqPage />} />
           <Route path="/leaderboard" element={<GuildRaidLeaderboard />} />
           <Route path="/solver" element={<SolverPage />} />
           <Route path="/login" element={<LoginPage />} />
