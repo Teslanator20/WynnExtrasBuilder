@@ -1,7 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams, Link } from 'react-router-dom'
-import type { SetURLSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useDataStore } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
@@ -10,12 +9,12 @@ import { useLoadData } from '../../data/useLoadData'
 import { GlassCard } from '../ui/GlassCard'
 import { DarkSelect } from '../ui/DarkSelect'
 import {
-  calculateCraft, craftedItemName, estimateCraftXp,
+  calculateCraft, craftedItemName, craftedResultToItem, estimateCraftXp,
   detectCraftMaterialType, computeIngBase, computeIngBaseFullTier,
   computeMatMult, estimateCraftsToLevel,
 } from '../../calc/crafting'
 import type { AttackSpeedCraft, CraftMaterialType } from '../../calc/crafting'
-import { encodeCraftedWBHash, decodeCraftedWBHash } from '../../calc/encoding'
+import { encodeCraftedWBHash, decodeCraftedWBHash, encodeCustomItemHash } from '../../calc/encoding'
 import { getStatDisplayName, STAT_ORDER_MAP, STAT_UNIT } from '../../calc/stats'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill, CraftingType } from '../../data/crafting'
 import { EQUIPPABLE_TYPES, SKILL_LABELS, TYPE_LABELS, INGRED_STAT_LABELS } from '../../data/crafting'
@@ -383,6 +382,7 @@ function CraftResultPanel({
   itemName,
   onItemNameChange,
   onCopyCRHash,
+  onCopyCIHash,
   onFavoriteRecipe,
   isRecipeFavorited,
   canFavorite,
@@ -401,6 +401,7 @@ function CraftResultPanel({
   itemName: string
   onItemNameChange: (v: string) => void
   onCopyCRHash?: () => void
+  onCopyCIHash?: () => void
   onFavoriteRecipe?: () => void
   isRecipeFavorited?: boolean
   canFavorite?: boolean
@@ -412,6 +413,7 @@ function CraftResultPanel({
   onProfessionLevelChange: (v: number) => void
 }) {
   const [copiedCR, setCopiedCR] = useState(false)
+  const [copiedCI, setCopiedCI] = useState(false)
   const [xpMultiplier, setXpMultiplier] = useState(2.0)
   const [targetLevel, setTargetLevel] = useState(110)
   const [profDraft, setProfDraft] = useState(String(professionLevel))
@@ -511,6 +513,19 @@ function CraftResultPanel({
                 }`}
               >
                 {copiedCR ? 'Copied!' : 'Copy CR'}
+              </button>
+            )}
+            {onCopyCIHash && (
+              <button
+                onClick={() => { onCopyCIHash(); setCopiedCI(true); setTimeout(() => setCopiedCI(false), 2000) }}
+                title="Copy as WynnBuilder custom item (CI-) hash — works in WynnBuilder's custom item importer"
+                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
+                  copiedCI
+                    ? 'bg-green-500/20 border-green-500/40 text-green-400'
+                    : 'bg-amber-500/20 border-amber-500/40 text-amber-400 hover:bg-amber-500/30'
+                }`}
+              >
+                {copiedCI ? 'Copied!' : 'Copy CI'}
               </button>
             )}
             {onFavoriteRecipe && (
@@ -759,13 +774,10 @@ function CraftResultPanel({
   )
 }
 
-interface CraftingPageContentProps {
-  isBeta: boolean
-  searchParams: URLSearchParams
-  setSearchParams: SetURLSearchParams
-}
-
-function CraftingPageContent({ isBeta, searchParams, setSearchParams }: CraftingPageContentProps) {
+export function CraftingPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const isBeta = searchParams.has('beta')
+  const { isLoading } = useLoadData(isBeta ? 'beta' : 'production')
   const recipes = useDataStore(s => s.recipes)
   const ingredients = useDataStore(s => s.ingredients)
   const toggleRecipe    = useFavoritesStore(s => s.toggleRecipe)
@@ -776,6 +788,12 @@ function CraftingPageContent({ isBeta, searchParams, setSearchParams }: Crafting
   const [slots, setSlots] = useState<CraftingSlot[]>(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
   const [craftMinLevel, setCraftMinLevel] = useState(isBeta ? 117 : 103)
   const [craftMaxLevel, setCraftMaxLevel] = useState(isBeta ? 119 : 105)
+
+  // Reset level range when data source changes (beta recipes use different level ranges)
+  useEffect(() => {
+    setCraftMinLevel(isBeta ? 117 : 103)
+    setCraftMaxLevel(isBeta ? 119 : 105)
+  }, [isBeta])
   const [materialTiers, setMaterialTiers] = useState<[number, number]>([3, 3])
   const [speedMode, setSpeedMode] = useState(false)
   const [attackSpeed, setAttackSpeed] = useState<AttackSpeedCraft>('NORMAL')
@@ -793,7 +811,7 @@ function CraftingPageContent({ isBeta, searchParams, setSearchParams }: Crafting
     recipes.forEach(r => pairs.add(`${r.level.minimum}-${r.level.maximum}`))
     // 113-115 and 117-119 come from beta recipes.json automatically
     return Array.from(pairs).sort((a, b) => parseInt(b) - parseInt(a))
-  }, [recipes])
+  }, [recipes, isBeta])
 
   const applyImportedCraftHash = useCallback((importHash: string) => {
     if (!importHash || recipes.length === 0 || ingredients.length === 0) return
@@ -967,6 +985,35 @@ function CraftingPageContent({ isBeta, searchParams, setSearchParams }: Crafting
       document.execCommand('copy')
       document.body.removeChild(input)
     }
+  }
+
+  async function handleCopyCIHash(): Promise<void> {
+    if (!selectedRecipe) return
+    const result = calculateCraft(selectedRecipe, slots, materialTiers, attackSpeed)
+    const name = itemName.trim() || craftedItemName(selectedRecipe, slots.find(s => s.ingredient)?.ingredient?.name)
+    const item = craftedResultToItem(result, name)
+    const hash = encodeCustomItemHash(item)
+    try {
+      await navigator.clipboard.writeText(hash)
+    } catch {
+      const input = document.createElement('input')
+      input.value = hash
+      document.body.appendChild(input)
+      input.select()
+      document.execCommand('copy')
+      document.body.removeChild(input)
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 border-glow-purple border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-text-muted text-sm">Loading crafting data...</p>
+        </div>
+      </div>
+    )
   }
 
   const isWeaponRecipe = selectedRecipe ? WEAPON_TYPES.has(selectedRecipe.type) : false
@@ -1190,6 +1237,7 @@ function CraftingPageContent({ isBeta, searchParams, setSearchParams }: Crafting
             itemName={itemName}
             onItemNameChange={setItemName}
             onCopyCRHash={selectedRecipe ? handleCopyCRHash : undefined}
+            onCopyCIHash={selectedRecipe ? handleCopyCIHash : undefined}
             onFavoriteRecipe={selectedRecipe ? handleFavoriteRecipe : undefined}
             isRecipeFavorited={isRecipeFavorited}
             canFavorite={!!currentCRHash}
@@ -1203,31 +1251,5 @@ function CraftingPageContent({ isBeta, searchParams, setSearchParams }: Crafting
         </div>
       </motion.div>
     </div>
-  )
-}
-
-export function CraftingPage() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const isBeta = searchParams.has('beta')
-  const { isLoading } = useLoadData(isBeta ? 'beta' : 'production')
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <div className="w-8 h-8 border-2 border-glow-purple border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-text-muted text-sm">Loading crafting data...</p>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <CraftingPageContent
-      key={isBeta ? 'beta' : 'production'}
-      isBeta={isBeta}
-      searchParams={searchParams}
-      setSearchParams={setSearchParams}
-    />
   )
 }

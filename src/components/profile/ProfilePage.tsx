@@ -54,11 +54,15 @@ export function ProfilePage() {
   const { linked, link } = useLinkedPlayer()
   const minecraftUsername = useProfileStore((s) => s.minecraftUsername)
 
+  const searchingRef = useRef<string | null>(null)
   const didAutoLoad = useRef(false)
 
   const search = useCallback(async (nameOrUuid: string) => {
     const name = nameOrUuid.trim()
     if (!name) return
+    // Prevent duplicate/concurrent searches for the same name
+    if (searchingRef.current === name.toLowerCase()) return
+    searchingRef.current = name.toLowerCase()
     setLoading(true)
     setError(null)
     setQuery(name)
@@ -67,10 +71,12 @@ export function ProfilePage() {
       setPlayer(p)
       setActiveTab('general')
       setSkinSrc('crafatar')
+      searchingRef.current = p.username.toLowerCase()
       navigate(`/profile/${p.username}`, { replace: true })
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Failed to fetch player')
       setPlayer(null)
+      searchingRef.current = null
     } finally {
       setLoading(false)
     }
@@ -87,14 +93,14 @@ export function ProfilePage() {
     } else if (minecraftUsername) {
       search(minecraftUsername)
     }
-  }, [linked, minecraftUsername, paramUsername, search])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Re-search when URL param changes (e.g. navigating from /profile/A to /profile/B)
   useEffect(() => {
     if (!paramUsername) return
-    if (player?.username?.toLowerCase() === paramUsername.toLowerCase()) return
+    if (searchingRef.current === paramUsername.toLowerCase()) return
     search(paramUsername)
-  }, [paramUsername, player?.username, search])
+  }, [paramUsername, search])
 
   const rankKey = player?.supportRank ?? player?.rank
   const rankColor = getRankColor(rankKey)

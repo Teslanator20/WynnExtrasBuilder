@@ -824,6 +824,355 @@ function writeCraftedBits(bw: BitWriter, src: CraftedSourceData): void {
   if (pad > 0) bw.write(0, pad)
 }
 
+// ============================================================
+// WynnBuilder Custom Item (CI-) Encoding
+// ============================================================
+
+// ci_save_order from WynnBuilder custom.js — DO NOT reorder or delete entries
+const CI_SAVE_ORDER = [
+  'name', 'lore', 'tier', 'set', 'slots', 'type',
+  'material', 'drop', 'quest',
+  'nDam', 'fDam', 'wDam', 'aDam', 'tDam', 'eDam',
+  'atkSpd', 'hp',
+  'fDef', 'wDef', 'aDef', 'tDef', 'eDef',
+  'lvl', 'classReq',
+  'strReq', 'dexReq', 'intReq', 'defReq', 'agiReq',
+  'str', 'dex', 'int', 'agi', 'def', 'id',
+  'skillpoints', 'reqs',
+  'nDam_', 'fDam_', 'wDam_', 'aDam_', 'tDam_', 'eDam_',
+  'majorIds', 'hprPct', 'mr',
+  'sdPct', 'mdPct',
+  'ls', 'ms', 'xpb', 'lb',
+  'ref', 'thorns', 'expd', 'spd', 'atkTier', 'poison', 'hpBonus', 'spRegen', 'eSteal', 'hprRaw',
+  'sdRaw', 'mdRaw',
+  'fDamPct', 'wDamPct', 'aDamPct', 'tDamPct', 'eDamPct',
+  'fDefPct', 'wDefPct', 'aDefPct', 'tDefPct', 'eDefPct',
+  'spPct1', 'spRaw1', 'spPct2', 'spRaw2', 'spPct3', 'spRaw3', 'spPct4', 'spRaw4',
+  'rSdRaw',
+  'sprint', 'sprintReg', 'jh', 'lq', 'gXp', 'gSpd', 'durability', 'duration', 'charges', 'maxMana', 'critDamPct',
+  'nSdRaw', 'eSdRaw', 'tSdRaw', 'wSdRaw', 'fSdRaw', 'aSdRaw',
+  'rSdPct', 'nSdPct', 'eSdPct', 'tSdPct', 'wSdPct', 'fSdPct', 'aSdPct',
+  'rMdRaw', 'nMdRaw', 'eMdRaw', 'tMdRaw', 'wMdRaw', 'fMdRaw', 'aMdRaw',
+  'rMdPct', 'nMdPct', 'eMdPct', 'tMdPct', 'wMdPct', 'fMdPct', 'aMdPct',
+  'damRaw', 'rDamRaw', 'nDamRaw', 'eDamRaw', 'tDamRaw', 'wDamRaw', 'fDamRaw', 'aDamRaw',
+  'damPct', 'rDamPct', 'nDamPct',
+  'healPct',
+  'mainAttackRange', 'kb', 'weakenEnemy', 'slowEnemy',
+  'rDefPct',
+]
+
+// First rolled ID index in ci_save_order
+const CI_FIRST_ROLLED = 44
+
+// WB all_types (case matters — capitalized first letter)
+const CI_ALL_TYPES = [
+  'Helmet', 'Chestplate', 'Leggings', 'Boots',
+  'Ring', 'Bracelet', 'Necklace',
+  'Wand', 'Spear', 'Bow', 'Dagger', 'Relik',
+]
+
+const CI_TIERS = ['Normal', 'Unique', 'Rare', 'Legendary', 'Fabled', 'Mythic', 'Set', 'Crafted']
+
+const CI_ATK_SPEEDS = ['SUPER_SLOW', 'VERY_SLOW', 'SLOW', 'NORMAL', 'FAST', 'VERY_FAST', 'SUPER_FAST']
+
+const CI_CLASSES = ['Warrior', 'Assassin', 'Mage', 'Archer', 'Shaman']
+
+// Map our human-readable identification names → WB ci_save_order raw names
+const ITEM_ID_TO_CI_RAW: Record<string, string> = {
+  damageBonus: 'damPct', rawDamage: 'damRaw',
+  earthDamage: 'eDamPct', thunderDamage: 'tDamPct', waterDamage: 'wDamPct',
+  fireDamage: 'fDamPct', airDamage: 'aDamPct',
+  earthDefence: 'eDefPct', thunderDefence: 'tDefPct', waterDefence: 'wDefPct',
+  fireDefence: 'fDefPct', airDefence: 'aDefPct',
+  spellDamage: 'sdPct', rawSpellDamage: 'sdRaw',
+  mainAttackDamage: 'mdPct', rawMainAttackDamage: 'mdRaw',
+  manaRegen: 'mr', manaSteal: 'ms', lifeSteal: 'ls',
+  healthRegen: 'hprPct', rawHealthRegen: 'hprRaw',
+  walkSpeed: 'spd', jumpHeight: 'jh',
+  xpBonus: 'xpb', lootBonus: 'lb', lootQuality: 'lq',
+  soulPointRegen: 'spRegen', emeraldStealing: 'eSteal',
+  exploding: 'expd', poison: 'poison', thorns: 'thorns', reflection: 'ref',
+  criticalDamageBonus: 'critDamPct', knockback: 'kb',
+  weakenEnemy: 'weakenEnemy', slowEnemy: 'slowEnemy',
+  healingBonus: 'healPct', healthBonus: 'hpBonus',
+  spellCostPct1: 'spPct1', spellCostRaw1: 'spRaw1',
+  spellCostPct2: 'spPct2', spellCostRaw2: 'spRaw2',
+  spellCostPct3: 'spPct3', spellCostRaw3: 'spRaw3',
+  spellCostPct4: 'spPct4', spellCostRaw4: 'spRaw4',
+  sprint: 'sprint', sprintRegen: 'sprintReg',
+  rawAttackSpeed: 'atkTier',
+  rawNeutralDamage: 'nDamRaw',
+  // Rainbow
+  rainbowRawSpellDamage: 'rSdRaw', rainbowSpellDamage: 'rSdPct',
+  rainbowRawMainAttackDamage: 'rMdRaw', rainbowMainAttackDamage: 'rMdPct',
+  rainbowRawDamage: 'rDamRaw', rainbowDamage: 'rDamPct',
+  rDefPct: 'rDefPct',
+  // Element-specific Sd/Md (pass through untranslated from parser)
+  nSdRaw: 'nSdRaw', eSdRaw: 'eSdRaw', tSdRaw: 'tSdRaw', wSdRaw: 'wSdRaw', fSdRaw: 'fSdRaw', aSdRaw: 'aSdRaw',
+  nSdPct: 'nSdPct', eSdPct: 'eSdPct', tSdPct: 'tSdPct', wSdPct: 'wSdPct', fSdPct: 'fSdPct', aSdPct: 'aSdPct',
+  nMdRaw: 'nMdRaw', eMdRaw: 'eMdRaw', tMdRaw: 'tMdRaw', wMdRaw: 'wMdRaw', fMdRaw: 'fMdRaw', aMdRaw: 'aMdRaw',
+  nMdPct: 'nMdPct', eMdPct: 'eMdPct', tMdPct: 'tMdPct', wMdPct: 'wMdPct', fMdPct: 'fMdPct', aMdPct: 'aMdPct',
+  nDamPct: 'nDamPct', eDamRaw: 'eDamRaw', tDamRaw: 'tDamRaw', wDamRaw: 'wDamRaw', fDamRaw: 'fDamRaw', aDamRaw: 'aDamRaw',
+  // rawStrength/rawDexterity/etc. excluded — skill point bonuses handled separately via item.skillBonuses
+}
+
+// ItemType → CI all_types capitalized name
+const ITEM_TYPE_TO_CI: Record<string, string> = {
+  helmet: 'Helmet', chestplate: 'Chestplate', leggings: 'Leggings', boots: 'Boots',
+  ring: 'Ring', bracelet: 'Bracelet', necklace: 'Necklace',
+  wand: 'Wand', spear: 'Spear', bow: 'Bow', dagger: 'Dagger', relik: 'Relik',
+}
+
+// AttackSpeed → WB SUPER_SLOW format
+const ATK_SPD_TO_CI: Record<string, string> = {
+  super_slow: 'SUPER_SLOW', very_slow: 'VERY_SLOW', slow: 'SLOW',
+  normal: 'NORMAL', fast: 'FAST', very_fast: 'VERY_FAST', super_fast: 'SUPER_FAST',
+}
+
+// ClassType → CI capitalized class name
+const CLASS_TO_CI: Record<string, string> = {
+  warrior: 'Warrior', assassin: 'Assassin', mage: 'Mage', archer: 'Archer', shaman: 'Shaman',
+}
+
+/**
+ * Encode an Item as a WynnBuilder Custom Item (CI-) hash.
+ * Uses version 2 binary format with fixedIDs = FIXED (crafted items have fixed values).
+ * The resulting hash can be pasted into WynnBuilder's custom item importer.
+ */
+export function encodeCustomItemHash(item: Item): string {
+  // Build statMap from Item
+  const stats: Record<string, string | number> = {}
+
+  // Name
+  if (item.name) stats.name = item.name
+
+  // Tier
+  stats.tier = item.isCrafted ? 'Crafted' : (capitalize(item.rarity) || 'Normal')
+
+  // Type
+  const ciType = ITEM_TYPE_TO_CI[item.type]
+  if (ciType) stats.type = ciType
+
+  // Level
+  if (item.level) stats.lvl = item.level
+
+  // Attack speed (weapons only)
+  if (item.attackSpeed) {
+    const ciSpd = ATK_SPD_TO_CI[item.attackSpeed]
+    if (ciSpd) stats.atkSpd = ciSpd
+  }
+
+  // Class requirement
+  if (item.classReq) {
+    const ciClass = CLASS_TO_CI[item.classReq]
+    if (ciClass) stats.classReq = ciClass
+  }
+
+  // HP (armor)
+  if (item.health) stats.hp = item.health
+
+  // Defenses
+  if (item.fireDefense) stats.fDef = item.fireDefense
+  if (item.waterDefense) stats.wDef = item.waterDefense
+  if (item.airDefense) stats.aDef = item.airDefense
+  if (item.thunderDefense) stats.tDef = item.thunderDefense
+  if (item.earthDefense) stats.eDef = item.earthDefense
+
+  // Damage (weapon)
+  if (item.damage) {
+    const dmgStr = (d: { min: number; max: number } | undefined) => d ? `${d.min}-${d.max}` : '0-0'
+    if (item.damage.neutral) stats.nDam = dmgStr(item.damage.neutral)
+    if (item.damage.fire) stats.fDam = dmgStr(item.damage.fire)
+    if (item.damage.water) stats.wDam = dmgStr(item.damage.water)
+    if (item.damage.air) stats.aDam = dmgStr(item.damage.air)
+    if (item.damage.thunder) stats.tDam = dmgStr(item.damage.thunder)
+    if (item.damage.earth) stats.eDam = dmgStr(item.damage.earth)
+  }
+
+  // Skill requirements
+  if (item.skillReqs.strength) stats.strReq = item.skillReqs.strength
+  if (item.skillReqs.dexterity) stats.dexReq = item.skillReqs.dexterity
+  if (item.skillReqs.intelligence) stats.intReq = item.skillReqs.intelligence
+  if (item.skillReqs.defense) stats.defReq = item.skillReqs.defense
+  if (item.skillReqs.agility) stats.agiReq = item.skillReqs.agility
+
+  // Powder slots
+  if (item.powderSlots) stats.slots = item.powderSlots
+
+  // Rolled IDs (identifications) — use fixed values (min = max)
+  const rolledIds: Record<string, number> = {}
+  for (const id of item.identifications) {
+    const rawName = ITEM_ID_TO_CI_RAW[id.name]
+    if (rawName) {
+      // For crafted items use max value as the fixed value
+      rolledIds[rawName] = id.max
+    }
+  }
+
+  // Skill bonuses — non-rolled numeric fields at ci_save_order indices 29-33
+  if (item.skillBonuses.strength) stats.str = item.skillBonuses.strength
+  if (item.skillBonuses.dexterity) stats.dex = item.skillBonuses.dexterity
+  if (item.skillBonuses.intelligence) stats.int = item.skillBonuses.intelligence
+  if (item.skillBonuses.defense) stats.def = item.skillBonuses.defense
+  if (item.skillBonuses.agility) stats.agi = item.skillBonuses.agility
+
+  // Build the binary vector
+  const bw = new BitWriter()
+
+  // Header: legacy(1) + version(7) + fixedIDs(1) = 9 bits
+  bw.write(0, 1) // legacy = 0 (binary format)
+  bw.write(2, 7) // version = 2
+  bw.write(0, 1) // fixedIDs = FIXED (0) — crafted items have fixed values
+
+  // Encode each field in ci_save_order
+  for (let i = 0; i < CI_SAVE_ORDER.length; i++) {
+    const key = CI_SAVE_ORDER[i]
+
+    if (i >= CI_FIRST_ROLLED) {
+      // Rolled ID
+      const val = rolledIds[key]
+      if (val === undefined || val === 0) continue
+
+      bw.write(i, 10) // index
+      const len = Math.max(1, Math.floor(Math.log2(Math.abs(val))) + 2)
+      const clampedLen = Math.min(len, 32)
+      const mask = clampedLen === 32 ? 0xFFFFFFFF : ((1 << clampedLen) - 1)
+      bw.write(clampedLen - 1, 5) // length - 1
+      bw.write(val & mask, clampedLen) // value (sign preserved via 2's complement masking)
+      // No max roll needed since fixedIDs = FIXED
+    } else {
+      // Non-rolled field
+      const val = stats[key]
+      if (val === undefined || val === '' || val === 0) continue
+
+      if (typeof val === 'string') {
+        const damages = ['nDam', 'eDam', 'tDam', 'wDam', 'fDam', 'aDam']
+        if (damages.includes(key) && val === '0-0') continue
+
+        bw.write(i, 10) // index
+
+        if (key === 'type') {
+          bw.write(CI_ALL_TYPES.indexOf(val), 4)
+        } else if (key === 'tier') {
+          bw.write(CI_TIERS.indexOf(val), 4)
+        } else if (key === 'atkSpd') {
+          bw.write(CI_ATK_SPEEDS.indexOf(val), 4)
+        } else if (key === 'classReq') {
+          bw.write(CI_CLASSES.indexOf(val), 4)
+        } else {
+          // Text encoding via WB bootstring
+          const encoded = encodeTextForCI(val)
+          bw.write(encoded.length, 16) // char count
+          for (const charVal of encoded) {
+            bw.write(charVal, 6)
+          }
+        }
+      } else if (typeof val === 'number' && val !== 0) {
+        bw.write(i, 10) // index
+        const len = Math.min(32, Math.floor(Math.log2(Math.abs(val))) + 2)
+        const mask = len === 32 ? 0xFFFFFFFF : ((1 << len) - 1)
+        bw.write(len - 1, 5) // length - 1
+        bw.write(val & mask, len) // value
+      }
+    }
+  }
+
+  // Pad to 6-bit alignment
+  const padBits = (6 - (bw.bitCount % 6)) % 6
+  if (padBits > 0) bw.write(0, padBits)
+
+  return 'CI-' + bw.toBase64()
+}
+
+// Bootstring encoder matching WynnBuilder's BootstringEncoder(0, 1, 52, 104, 700, 38, '-')
+// Encodes text so WB's decodeCustom can reconstruct it correctly.
+const BS_BASE = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+const BS_B = BS_BASE.length // 62
+const BS_TMIN = 1
+const BS_TMAX = 52
+const BS_INITIAL_BIAS = 104
+const BS_DAMP = 700
+const BS_SKEW = 38
+const BS_DELIM = '-'
+
+function bsThreshold(i: number, bias: number): number {
+  return Math.max(BS_TMIN, Math.min(BS_TMAX, BS_B * (i + 1) - bias))
+}
+
+function bsAdaptBias(delta: number, length: number, firstIteration: boolean): number {
+  delta = firstIteration ? Math.floor(delta / BS_DAMP) : delta >> 1
+  delta = Math.floor(delta / length)
+  let k = 0
+  const thresh = ((BS_B - BS_TMIN) * BS_TMAX) >> 1
+  while (delta > thresh) {
+    delta = Math.floor(delta / (BS_B - BS_TMIN))
+    k += BS_B
+  }
+  return k + Math.floor(((BS_B - BS_TMIN + 1) * delta) / (delta + BS_SKEW))
+}
+
+function bsEncodeVLI(value: number, bias: number): string {
+  let enc = ''
+  let i = 0
+  for (;;) {
+    const t = bsThreshold(i, bias)
+    if (value < t) { enc += BS_BASE[value]; break }
+    enc += BS_BASE[t + ((value - t) % (BS_B - t))]
+    value = Math.floor((value - t) / (BS_B - t))
+    i++
+  }
+  return enc
+}
+
+function isWBB64Char(ch: string): boolean {
+  const cp = ch.codePointAt(0)!
+  return (cp > 47 && cp < 58) || (cp > 96 && cp < 123) || (cp > 64 && cp < 91) || cp === 43 || cp === 45
+}
+
+function bootstringEncode(raw: string): string {
+  const basicChars: string[] = []
+  const nonBasicSet = new Set<number>()
+  for (const ch of raw) {
+    if (isWBB64Char(ch)) basicChars.push(ch)
+    else nonBasicSet.add(ch.codePointAt(0)!)
+  }
+  const encodedCount0 = basicChars.length
+  if (encodedCount0 > 0) basicChars.push(BS_DELIM)
+  if (nonBasicSet.size === 0) return basicChars.join('')
+
+  const nonBasic = [...nonBasicSet].sort((a, b) => a - b)
+  let delta = 0, n = 0 /* BS_INITIAL_N */, bias = BS_INITIAL_BIAS, encodedCount = encodedCount0
+  let firstIteration = true
+  for (const codepoint of nonBasic) {
+    delta += (codepoint - n) * (encodedCount + 1)
+    n = codepoint
+    for (const c of raw) {
+      const cp = c.codePointAt(0)!
+      if (cp < n || isWBB64Char(c)) delta++
+      if (cp === n) {
+        basicChars.push(bsEncodeVLI(delta, bias))
+        encodedCount++
+        bias = bsAdaptBias(delta, encodedCount, firstIteration)
+        delta = 0
+        firstIteration = false
+      }
+    }
+    delta++
+    n++
+  }
+  return basicChars.join('')
+}
+
+// Convert text to 6-bit values via bootstring encoding for BitWriter
+function encodeTextForCI(text: string): number[] {
+  const encoded = bootstringEncode(text)
+  return [...encoded].map(ch => WB_B64_MAP[ch] ?? 0)
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
 // Collect powders element-wise (matching WB's collectPowders algorithm)
 // Groups powders by element, preserving order of first appearance
 function collectPowdersElementWise(powderList: PowderAssignment[], powderTiers: number): number[] {

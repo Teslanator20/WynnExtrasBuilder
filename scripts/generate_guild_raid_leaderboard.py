@@ -254,6 +254,41 @@ def main():
                 all_players.extend(members)
                 guild_names_set.add(guild_name)
 
+    # Step 4b: Load manual overrides for players missing from guild endpoints
+    overrides_path = os.path.join(data_dir, "leaderboard_overrides.json")
+    if os.path.exists(overrides_path):
+        with open(overrides_path) as f:
+            overrides = json.load(f)
+        known_uuids = {p["uuid"] for p in all_players if p["uuid"]}
+        for entry in overrides:
+            if entry["uuid"] in known_uuids:
+                continue
+            print(f"  Fetching override player: {entry['username']}")
+            identifier = entry.get("uuid") or entry["username"]
+            encoded = urllib.parse.quote(identifier, safe="")
+            pdata = rate_limited_fetch(f"{BASE_URL}/player/{encoded}")
+            if not pdata:
+                print(f"    Failed to fetch {entry['username']}")
+                continue
+            global_raids = pdata.get("globalData", {}).get("raids", {})
+            if not isinstance(global_raids, dict):
+                global_raids = {}
+            raid_list = global_raids.get("list", {})
+            total = global_raids.get("total", 0)
+            if total > 0:
+                all_players.append({
+                    "username": entry["username"],
+                    "uuid": entry["uuid"],
+                    "guild": entry.get("guild", "???"),
+                    "guild_prefix": entry.get("guild_prefix", "???"),
+                    "total_guild_raids": total,
+                    "raids": {
+                        short: raid_list.get(full, 0)
+                        for full, short in RAID_NAMES.items()
+                    },
+                })
+                print(f"    Added {entry['username']} with {total} raids")
+
     # Step 5: Deduplicate players (by UUID, keep highest raid count)
     seen = {}
     for p in all_players:

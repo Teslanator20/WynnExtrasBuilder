@@ -1,5 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
-import type { MutableRefObject } from 'react'
+import { useState, useEffect, useMemo, useCallback, memo } from 'react'
 import {
   LineChart,
   Line,
@@ -47,7 +46,7 @@ interface ChartPoint {
 interface PlayerHistoryChartProps {
   username: string
   snapshots: string[]
-  snapshotCache: MutableRefObject<Map<string, SnapshotData>>
+  snapshotCache: React.MutableRefObject<Map<string, SnapshotData>>
   currentData: AllEntry | undefined
   onClose: () => void
 }
@@ -92,17 +91,17 @@ export function PlayerHistoryChart({
   onClose,
 }: PlayerHistoryChartProps) {
   const [rangeHours, setRangeHours] = useState(0) // 0 = all
-  const [showGains, setShowGains] = useState(false)
+  const [chartMode, setChartMode] = useState<'totals' | 'since' | 'gains'>('totals')
   const [hiddenLines, setHiddenLines] = useState<Set<RaidKey>>(new Set())
   const [loadedData, setLoadedData] = useState<Map<string, SnapshotData>>(new Map())
   const [loadProgress, setLoadProgress] = useState({ done: 0, total: 0 })
   const [loading, setLoading] = useState(true)
 
+  // Filter snapshots by time range (relative to latest snapshot, not wall clock)
   const latestSnapshotTime = useMemo(() => (
-    snapshots.reduce((max, snapshot) => Math.max(max, parseSnapshotDate(snapshot).getTime()), 0)
+    snapshots.reduce((max, s) => Math.max(max, parseSnapshotDate(s).getTime()), 0)
   ), [snapshots])
 
-  // Filter snapshots by time range
   const filteredSnapshots = useMemo(() => {
     if (rangeHours === 0) return snapshots
     const cutoff = latestSnapshotTime - rangeHours * 3_600_000
@@ -156,9 +155,7 @@ export function PlayerHistoryChart({
   }, [filteredSnapshots, snapshotCache])
 
   useEffect(() => {
-    queueMicrotask(() => {
-      void fetchSnapshots()
-    })
+    fetchSnapshots()
   }, [fetchSnapshots])
 
   // Build chart data
@@ -187,9 +184,9 @@ export function PlayerHistoryChart({
 
     // Add current data as the latest point
     if (currentData) {
-      const currentTime = Math.max(latestSnapshotTime + 1, points.at(-1)?.time ?? 0)
+      const nowTime = Math.max(latestSnapshotTime + 1, points.at(-1)?.time ?? 0)
       points.push({
-        time: currentTime,
+        time: nowTime,
         label: 'Now',
         Total: currentData.total,
         TCC: currentData.TCC,
@@ -201,6 +198,20 @@ export function PlayerHistoryChart({
 
     return points
   }, [filteredSnapshots, loadedData, username, currentData, latestSnapshotTime])
+
+  // Compute "since" data — rebase to start from 0 (cumulative gains since first point)
+  const sinceData = useMemo(() => {
+    if (chartData.length < 2) return chartData
+    const base = chartData[0]
+    return chartData.map((point) => ({
+      ...point,
+      Total: point.Total !== null && base.Total !== null ? point.Total - base.Total : null,
+      TCC: point.TCC !== null && base.TCC !== null ? point.TCC - base.TCC : null,
+      NOL: point.NOL !== null && base.NOL !== null ? point.NOL - base.NOL : null,
+      NOTG: point.NOTG !== null && base.NOTG !== null ? point.NOTG - base.NOTG : null,
+      TNA: point.TNA !== null && base.TNA !== null ? point.TNA - base.TNA : null,
+    }))
+  }, [chartData])
 
   // Compute gains (deltas between consecutive points)
   const gainsData = useMemo(() => {
@@ -219,7 +230,7 @@ export function PlayerHistoryChart({
     })
   }, [chartData])
 
-  const displayData = showGains ? gainsData : chartData
+  const displayData = chartMode === 'gains' ? gainsData : chartMode === 'since' ? sinceData : chartData
 
   function toggleLine(key: RaidKey) {
     setHiddenLines((prev) => {
@@ -254,19 +265,26 @@ export function PlayerHistoryChart({
           ))}
         </div>
 
-        {/* Totals/Gains toggle */}
+        {/* Mode toggle */}
         <div className="flex items-center gap-1 ml-auto">
           <PillButton
-            variant={!showGains ? 'primary' : 'ghost'}
+            variant={chartMode === 'totals' ? 'primary' : 'ghost'}
             size="sm"
-            onClick={() => setShowGains(false)}
+            onClick={() => setChartMode('totals')}
           >
             Totals
           </PillButton>
           <PillButton
-            variant={showGains ? 'primary' : 'ghost'}
+            variant={chartMode === 'since' ? 'primary' : 'ghost'}
             size="sm"
-            onClick={() => setShowGains(true)}
+            onClick={() => setChartMode('since')}
+          >
+            Since
+          </PillButton>
+          <PillButton
+            variant={chartMode === 'gains' ? 'primary' : 'ghost'}
+            size="sm"
+            onClick={() => setChartMode('gains')}
           >
             Gains
           </PillButton>
@@ -315,19 +333,19 @@ export function PlayerHistoryChart({
       {!loading && !hasData && (
         <p className="text-center py-12 text-sm text-text-muted">
           Not enough data points to display a chart.{' '}
-          {showGains ? 'Need at least 3 snapshots for gains view.' : 'Need at least 2 snapshots.'}
+          {chartMode === 'gains' ? 'Need at least 3 snapshots for gains view.' : 'Need at least 2 snapshots.'}
         </p>
       )}
 
       {!loading && hasData && (
         <div className="h-[350px] sm:h-[400px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={displayData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+          <ResponsiveContainer width="100%" height="100%" debounce={100}>
+            <LineChart data={displayData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }} throttleDelay={50}>
               <XAxis
                 dataKey="time"
                 type="number"
                 domain={['dataMin', 'dataMax']}
-                tickFormatter={(tick: number | string) => formatTickLabel(Number(tick))}
+                tickFormatter={formatTickLabel}
                 stroke="#666"
                 fontSize={11}
                 tickCount={6}
@@ -335,11 +353,11 @@ export function PlayerHistoryChart({
               <YAxis
                 stroke="#666"
                 fontSize={11}
-                tickFormatter={(value: number | string) => formatNumber(Number(value))}
+                tickFormatter={formatNumber}
                 width={50}
               />
-              <Tooltip content={<CustomTooltip hiddenLines={hiddenLines} showGains={showGains} />} />
-              <Legend content={() => null} />
+              <Tooltip content={<MemoTooltip hiddenLines={hiddenLines} showDelta={chartMode !== 'totals'} />} />
+              <Legend content={emptyLegend} />
               {RAID_LINES.map(({ key, color }) =>
                 hiddenLines.has(key) ? null : (
                   <Line
@@ -348,9 +366,10 @@ export function PlayerHistoryChart({
                     dataKey={key}
                     stroke={color}
                     strokeWidth={key === 'Total' ? 2.5 : 1.5}
-                    dot={displayData.length <= 30}
-                    activeDot={{ r: 4, strokeWidth: 0 }}
+                    dot={false}
+                    activeDot={ACTIVE_DOT}
                     connectNulls
+                    isAnimationActive={false}
                   />
                 ),
               )}
@@ -362,6 +381,11 @@ export function PlayerHistoryChart({
   )
 }
 
+// ─── Stable references (avoid re-creating on every render) ──────────
+
+const ACTIVE_DOT = { r: 4, strokeWidth: 0 } as const
+const emptyLegend = () => null
+
 // ─── Custom Tooltip ──────────────────────────────────────────────────
 
 interface TooltipPayloadEntry {
@@ -370,18 +394,18 @@ interface TooltipPayloadEntry {
   color: string
 }
 
-function CustomTooltip({
+const MemoTooltip = memo(function CustomTooltip({
   active,
   payload,
   label,
   hiddenLines,
-  showGains,
+  showDelta,
 }: {
   active?: boolean
   payload?: TooltipPayloadEntry[]
   label?: number
   hiddenLines: Set<RaidKey>
-  showGains: boolean
+  showDelta: boolean
 }) {
   if (!active || !payload?.length || label == null) return null
 
@@ -395,14 +419,14 @@ function CustomTooltip({
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color }} />
             <span className="text-text-secondary">{p.dataKey}:</span>
             <span className="font-bold text-text-primary tabular-nums">
-              {showGains && p.value !== null && p.value > 0 ? '+' : ''}
+              {showDelta && p.value !== null && p.value > 0 ? '+' : ''}
               {p.value?.toLocaleString() ?? '—'}
             </span>
           </div>
         ))}
     </div>
   )
-}
+})
 
 // ─── Formatters ──────────────────────────────────────────────────────
 
