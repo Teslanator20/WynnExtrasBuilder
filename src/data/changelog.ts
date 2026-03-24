@@ -9,9 +9,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '0.10.0',
     date: '2026-03-04',
     changes: [
-      'SEQ section: Discord role-gated build discussions for Sequoia guild members',
-      'Thread creation, editing, and favorites for SEQ editors',
-      'Build links in threads link directly to the builder with auto-naming (weapon prefix)',
       '200 saved builds limit with UI warnings across Builder, Library, and Browse pages',
       'Beta builder: fixed legacy v11 hash aspect gap and custom weapon class detection',
       'Unified class icons across aspects, profile, and landing page',

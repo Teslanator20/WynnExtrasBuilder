@@ -18,9 +18,8 @@ const BASE_NAV_LINKS: readonly { to: string; label: string; accent?: boolean; se
   { to: "/gambits", label: "Gambits" },
   { to: "/atlas", label: "Items" },
   { to: "/custom", label: "Custom" },
-  { to: "/solver", label: "Solver" },
+  { to: "/solver", label: "Solver", seq: true },
   { to: "/leaderboard", label: "Leaderboard" },
-  { to: "/seq", label: "SEQ", seq: true },
 ];
 
 export function Navbar() {
