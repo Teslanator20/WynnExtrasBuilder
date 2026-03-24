@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo } from "react"
 import { useBuildStore, type EquipmentSlot } from "../../store/buildStore"
 import type { PowderAssignment } from "../../store/buildStore"
 import type { Element } from "../../data/items"
@@ -30,10 +30,7 @@ export function PowderSelector({ slot }: PowderSelectorProps) {
   const removePowder = useBuildStore((s) => s.removePowder)
 
   const [selectedTier, setSelectedTier] = useState<number>(maxTiers)
-
-  useEffect(() => {
-    setSelectedTier(prev => Math.min(prev, maxTiers))
-  }, [maxTiers])
+  const effectiveSelectedTier = Math.min(selectedTier, maxTiers)
 
   if (!item || item.powderSlots <= 0) return null
 
@@ -41,7 +38,7 @@ export function PowderSelector({ slot }: PowderSelectorProps) {
   const filledCount = powders.length
 
   function handleAddPowder(element: Element) {
-    const powder: PowderAssignment = { element, tier: selectedTier }
+    const powder: PowderAssignment = { element, tier: effectiveSelectedTier }
     addPowder(slot, powder)
   }
 
@@ -108,7 +105,7 @@ export function PowderSelector({ slot }: PowderSelectorProps) {
                   key={tier}
                   onClick={() => setSelectedTier(tier)}
                   className={`flex-1 h-5 rounded text-[9px] font-bold cursor-pointer transition-all ${
-                    selectedTier === tier
+                    effectiveSelectedTier === tier
                       ? 'bg-glow-purple/35 border border-glow-purple text-pink-300'
                       : 'bg-surface border border-white/10 text-text-muted hover:bg-surface-hover'
                   }`}
@@ -132,7 +129,7 @@ export function PowderSelector({ slot }: PowderSelectorProps) {
                   border: `1px solid ${color}66`,
                   color: color,
                 }}
-                title={`Add ${element} T${selectedTier} powder`}
+                title={`Add ${element} T${effectiveSelectedTier} powder`}
               >
                 {label}
               </button>

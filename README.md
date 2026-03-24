@@ -1,73 +1,80 @@
-# React + TypeScript + Vite
+# WynnExtrasBuilder
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+WynnExtrasBuilder is a Vite + React application for Wynncraft tooling. The repo combines a build planner, beta builder, crafting planner, item/ingredient atlas, saved-build library, published build browser, profile pages, loot pool and gambit views, a guild raid leaderboard, and a small Supabase-backed community feature set.
 
-Currently, two official plugins are available:
+## Start Here
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- Project map: [docs/index.md](docs/index.md)
+- Runtime architecture: [docs/architecture/overview.md](docs/architecture/overview.md)
+- State, stores, and data loading: [docs/architecture/state-and-data.md](docs/architecture/state-and-data.md)
+- External services and deployment: [docs/architecture/integrations-and-ops.md](docs/architecture/integrations-and-ops.md)
 
-## React Compiler
+## Quickstart
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Task | Command |
+| --- | --- |
+| Install deps | `npm install` |
+| Start dev server | `npm run dev` |
+| Run tests | `npm test` |
+| Run lint | `npm run lint` |
+| Build production bundle | `npm run build` |
+| Preview build | `npm run preview` |
 
-## Expanding the ESLint configuration
+Dev mode runs on port `5957` and proxies:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- `/wynncraft/*` -> `https://api.wynncraft.com/*`
+- `/wynnextras/*` -> `https://wynnextras.com/*`
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Environment
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+The app currently expects these browser env vars:
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The repo also depends on server-side Supabase secrets for edge functions, but those are not needed for a basic frontend-only local read of the code.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Route Map
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+| Route | Purpose |
+| --- | --- |
+| `/` | Landing page and product entry |
+| `/library` | Saved builds/items/recipes library with publish flows |
+| `/browse` | Published build browser |
+| `/builder` | Main build planner |
+| `/beta` | Builder wired to beta item and ability-tree data |
+| `/crafter` | Crafting planner and crafted item sharing |
+| `/atlas` | Search/filter browser for items and ingredients |
+| `/custom` | Manual custom item creator |
+| `/profile` and `/profile/:username` | Wynncraft profile lookup and tabs |
+| `/lootpool` | Raid and lootrun pool views plus linked-player aspects |
+| `/gambits` | Daily gambit view |
+| `/compare` | Side-by-side build comparison |
+| `/seq` | Supabase-backed thread board |
+| `/leaderboard` | Guild raid leaderboard and history chart |
+| `/login` | Auth entry page |
+
+## Source Map
+
+| Area | Responsibility |
+| --- | --- |
+| `src/components` | Route pages plus reusable UI |
+| `src/calc` | Damage, stats, encoding, crafting, skillpoint, and aspect logic |
+| `src/data` | Public JSON loading, parsing, and static type definitions |
+| `src/store` | Zustand state for build data, loaded game data, profile, favorites, and seq |
+| `src/api` | Frontend wrappers for Wynncraft and WynnExtras endpoints |
+| `src/lib/supabase.ts` | Supabase client plus persistence helpers |
+| `api/` | Vercel edge proxies for Wynncraft endpoints |
+| `supabase/functions` | Supabase edge functions |
+| `public/data` | Static game data and generated leaderboard snapshots |
+| `scripts` | Offline data generation scripts |
+
+## Current Repo Health
+
+Current command status from this repo state:
+
+- `npm test`: passing
+- `npm run build`: failing in `PlayerHistoryChart.tsx` because `recharts` typing/import resolution and implicit `any` parameters are not clean
+- `npm run lint`: failing with pre-existing hook-purity, set-state-in-effect, unused-var, and `any` issues in several files
+
+Those issues are current codebase facts, not documentation regressions.

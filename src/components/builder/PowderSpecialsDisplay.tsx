@@ -96,7 +96,7 @@ export function PowderSpecialsDisplay() {
       merged[key] = (merged[key] || 0) + val
     }
     return merged
-  }, [equipment, powders, level, effectiveSP, weaponType, atreeResults, sets, radianceEnabled, divineHonorEnabled, tomeIds])
+  }, [equipment, powders, level, effectiveSP, weaponType, atreeResults, sets, radianceEnabled, divineHonorEnabled, tomeIds, source])
 
   const activeSpecials = useMemo(() => getActiveSpecials(powders, source), [powders, source])
 

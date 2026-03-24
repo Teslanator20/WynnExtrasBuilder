@@ -27,10 +27,15 @@ export function LootrunPoolView() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
+  function handleRegionSelect(region: LootrunType) {
+    if (region === activeRegion) return
     setLoading(true)
     setError(null)
+    setActiveRegion(region)
+  }
+
+  useEffect(() => {
+    let cancelled = false
     fetchLootrunPool(activeRegion)
       .then(data => { if (!cancelled) setItems(data.items ?? []) })
       .catch(e => { if (!cancelled) setError(e.message) })
@@ -55,7 +60,7 @@ export function LootrunPoolView() {
         {LOOTRUNS.map(r => (
           <button
             key={r.id}
-            onClick={() => setActiveRegion(r.id)}
+            onClick={() => handleRegionSelect(r.id)}
             className={[
               'px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 cursor-pointer',
               activeRegion === r.id ? 'text-white' : 'text-text-muted hover:text-text-secondary',

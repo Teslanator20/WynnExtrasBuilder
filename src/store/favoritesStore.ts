@@ -113,6 +113,10 @@ interface FavoritesState {
   syncFromSupabase: (userId: string) => Promise<void>
 }
 
+type FavoritesPersistedState = Pick<FavoritesState,
+  'builds' | 'items' | 'recipes' | 'recentBuilds' | 'folders' | 'recipeFolders' | 'syncing' | 'saveError'
+>
+
 export const useFavoritesStore = create<FavoritesState>()(
   persist(
     (set, get) => ({
@@ -358,6 +362,10 @@ export const useFavoritesStore = create<FavoritesState>()(
         }
       },
     }),
-    { name: 'wynnextras-favorites', version: 1, migrate: (s) => s as any },
+    {
+      name: 'wynnextras-favorites',
+      version: 1,
+      migrate: (state: unknown) => state as FavoritesPersistedState,
+    },
   ),
 )

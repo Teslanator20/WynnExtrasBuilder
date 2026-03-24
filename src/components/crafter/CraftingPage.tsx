@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams, Link } from 'react-router-dom'
+import type { SetURLSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useDataStore } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
@@ -758,10 +759,13 @@ function CraftResultPanel({
   )
 }
 
-export function CraftingPage() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const isBeta = searchParams.has('beta')
-  const { isLoading } = useLoadData(isBeta ? 'beta' : 'production')
+interface CraftingPageContentProps {
+  isBeta: boolean
+  searchParams: URLSearchParams
+  setSearchParams: SetURLSearchParams
+}
+
+function CraftingPageContent({ isBeta, searchParams, setSearchParams }: CraftingPageContentProps) {
   const recipes = useDataStore(s => s.recipes)
   const ingredients = useDataStore(s => s.ingredients)
   const toggleRecipe    = useFavoritesStore(s => s.toggleRecipe)
@@ -772,12 +776,6 @@ export function CraftingPage() {
   const [slots, setSlots] = useState<CraftingSlot[]>(Array(SLOT_COUNT).fill(null).map(() => ({ ingredient: null })))
   const [craftMinLevel, setCraftMinLevel] = useState(isBeta ? 117 : 103)
   const [craftMaxLevel, setCraftMaxLevel] = useState(isBeta ? 119 : 105)
-
-  // Reset level range when data source changes (beta recipes use different level ranges)
-  useEffect(() => {
-    setCraftMinLevel(isBeta ? 117 : 103)
-    setCraftMaxLevel(isBeta ? 119 : 105)
-  }, [isBeta])
   const [materialTiers, setMaterialTiers] = useState<[number, number]>([3, 3])
   const [speedMode, setSpeedMode] = useState(false)
   const [attackSpeed, setAttackSpeed] = useState<AttackSpeedCraft>('NORMAL')
@@ -795,7 +793,7 @@ export function CraftingPage() {
     recipes.forEach(r => pairs.add(`${r.level.minimum}-${r.level.maximum}`))
     // 113-115 and 117-119 come from beta recipes.json automatically
     return Array.from(pairs).sort((a, b) => parseInt(b) - parseInt(a))
-  }, [recipes, isBeta])
+  }, [recipes])
 
   const applyImportedCraftHash = useCallback((importHash: string) => {
     if (!importHash || recipes.length === 0 || ingredients.length === 0) return
@@ -969,17 +967,6 @@ export function CraftingPage() {
       document.execCommand('copy')
       document.body.removeChild(input)
     }
-  }
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <div className="w-8 h-8 border-2 border-glow-purple border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-text-muted text-sm">Loading crafting data...</p>
-        </div>
-      </div>
-    )
   }
 
   const isWeaponRecipe = selectedRecipe ? WEAPON_TYPES.has(selectedRecipe.type) : false
@@ -1216,5 +1203,31 @@ export function CraftingPage() {
         </div>
       </motion.div>
     </div>
+  )
+}
+
+export function CraftingPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const isBeta = searchParams.has('beta')
+  const { isLoading } = useLoadData(isBeta ? 'beta' : 'production')
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 border-glow-purple border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-text-muted text-sm">Loading crafting data...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <CraftingPageContent
+      key={isBeta ? 'beta' : 'production'}
+      isBeta={isBeta}
+      searchParams={searchParams}
+      setSearchParams={setSearchParams}
+    />
   )
 }
