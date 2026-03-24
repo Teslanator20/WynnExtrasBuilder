@@ -78,7 +78,7 @@ Dark theme with glass morphism. Key rules:
 
 ## Calc Engine
 
-All formulas match WynnBuilder reference (`~/Desktop/wynncraft/wynnbuilder-reference/`).
+All formulas match WynnBuilder reference (`~/claude/reference/wynnbuilder/`).
 
 ### Critical: ID Naming Consistency
 
@@ -145,11 +145,25 @@ Item parser (`data/parser.ts`) converts raw WB JSON → typed `Item` objects wit
 
 ## WynnBuilder Reference
 
-Located at `~/Desktop/wynncraft/wynnbuilder-reference/`. Key reference files:
+Two repos cloned at `~/claude/reference/`:
+- **`wynnbuilder/`** — Production: `wynnbuilder/wynnbuilder.github.io` (stable, latest: `data/2.1.6.0/`)
+- **`wynnbuilder-beta/`** — Beta: `Alex-Guha/wynnbuilder-beta.github.io` (latest data, latest: `data/2.2.0.14/`)
+
+Key reference files (in both repos):
 - `js/damage_calc.js` — damage formulas
 - `js/builder/build.js` — stat initialization
 - `js/display.js` — display/spell cost
 - `js/builder/atree.js` — ability tree
+- `data/<version>/` — versioned game data (items, atree, aspects, sets, tomes, recipes, ingreds, majid, etc.)
+
+### Updating game data from reference
+
+When updating items/atree/aspects/etc or comparing with WynnBuilder, **always `git pull` the reference repos first** to get the latest:
+```bash
+cd ~/claude/reference/wynnbuilder && git pull
+cd ~/claude/reference/wynnbuilder-beta && git pull
+```
+Then find the latest version directory (`ls data/ | sort -V | tail -1`) and copy files to `public/data/` and `public/data/beta/`. Sets must be extracted from `items.json` (WB embeds them with raw stat names) into a separate `sets.json` with human-readable stat names using the `RAW_ID_TO_NAME` mapping from `parser.ts`.
 
 ## Don't
 - Don't use external UI component libraries

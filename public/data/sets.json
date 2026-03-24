@@ -11,7 +11,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "emeraldStealing": 10,
           "manaSteal": 15,
@@ -20,13 +20,440 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "healthRegen": 50,
           "rawHealthRegen": 150,
           "walkSpeed": 35,
           "sprintRegen": 50,
           "manaRegen": 25
+        }
+      }
+    ]
+  },
+  "Ornate Shadow": {
+    "items": [
+      "Ornate Shadow Cowl",
+      "Ornate Shadow Garb",
+      "Ornate Shadow Cover",
+      "Ornate Shadow Cloud"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "illegal": true
+        }
+      }
+    ]
+  },
+  "Grookwarts": {
+    "items": [
+      "Dragon's Eye Bracelet",
+      "Draoi Fair",
+      "Renda Langit"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "illegal": true
+        }
+      }
+    ]
+  },
+  "Master Hive": {
+    "items": [
+      "Abyss-Imbued Leggings",
+      "Boreal-Patterned Crown",
+      "Anima-Infused Cuirass",
+      "Chaos-Woven Greaves",
+      "Elysium-Engraved Aegis",
+      "Eden-Blessed Guards",
+      "Gaea-Hewn Boots",
+      "Hephaestus-Forged Sabatons",
+      "Obsidian-Framed Helmet",
+      "Twilight-Gilded Cloak",
+      "Infused Hive Relik",
+      "Infused Hive Wand",
+      "Infused Hive Spear",
+      "Infused Hive Dagger",
+      "Infused Hive Bow",
+      "Contrast",
+      "Prowess",
+      "Intensity"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 4,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 5,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 6,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 7,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 8,
+        "bonus": {
+          "illegal": true
+        }
+      }
+    ]
+  },
+  "Thunder Hive": {
+    "items": [
+      "Sparkling Visor",
+      "Insulated Plate Mail",
+      "Static-Charged Leggings",
+      "Thunderous Step",
+      "Bottled Thunderstorm",
+      "Lightning Flash"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 4,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 5,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 6,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 7,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 8,
+        "bonus": {
+          "illegal": true
+        }
+      }
+    ]
+  },
+  "Air Hive": {
+    "items": [
+      "Pride of the Aerie",
+      "Gale's Freedom",
+      "Turbine Greaves",
+      "Flashstep",
+      "Breezehands",
+      "Vortex Bracer"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 4,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 5,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 6,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 7,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 8,
+        "bonus": {
+          "illegal": true
+        }
+      }
+    ]
+  },
+  "Earth Hive": {
+    "items": [
+      "Ambertoise Shell",
+      "Beetle Aegis",
+      "Elder Oak Roots",
+      "Humbark Moccasins",
+      "Subur Clip",
+      "Golemlus Core"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 4,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 5,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 6,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 7,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 8,
+        "bonus": {
+          "illegal": true
+        }
+      }
+    ]
+  },
+  "Water Hive": {
+    "items": [
+      "Whitecap Crown",
+      "Stillwater Blue",
+      "Trench Scourer",
+      "Silt of the Seafloor",
+      "Coral Ring",
+      "Moon Pool Circlet"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 4,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 5,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 6,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 7,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 8,
+        "bonus": {
+          "illegal": true
+        }
+      }
+    ]
+  },
+  "Fire Hive": {
+    "items": [
+      "Sparkweaver",
+      "Soulflare",
+      "Cinderchain",
+      "Mantlewalkers",
+      "Clockwork",
+      "Dupliblaze"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 4,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 5,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 6,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 7,
+        "bonus": {
+          "illegal": true
+        }
+      },
+      {
+        "count": 8,
+        "bonus": {
+          "illegal": true
         }
       }
     ]
@@ -41,7 +468,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "rawHealthRegen": -20,
           "fireDefence": -8,
@@ -53,7 +480,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "rawHealthRegen": 150,
           "fireDefence": -40,
@@ -72,7 +499,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "rawHealthRegen": 50,
           "fireDefence": 8,
@@ -99,7 +526,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "manaSteal": 4,
           "dexterity": 2,
@@ -108,7 +535,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "manaSteal": 4,
           "dexterity": 6,
@@ -117,7 +544,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "manaSteal": 12,
           "dexterity": 20,
@@ -126,6 +553,15 @@
         }
       }
     ]
+  },
+  "Red Team": {
+    "items": [
+      "Red Team Boots",
+      "Red Team Leggings",
+      "Red Team Chestplate",
+      "Red Team Helmet"
+    ],
+    "bonuses": []
   },
   "Tribal": {
     "items": [
@@ -136,14 +572,14 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "strength": 2,
           "walkSpeed": 5
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "strength": 5,
           "agility": 2,
@@ -151,7 +587,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "spellDamage": -15,
           "strength": 10,
@@ -171,7 +607,7 @@
     ],
     "bonuses": [
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "manaRegen": 30,
           "spellDamage": 75,
@@ -192,7 +628,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "lifeSteal": 11,
           "xpBonus": 5,
@@ -201,7 +637,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "lifeSteal": 22,
           "xpBonus": 10,
@@ -210,7 +646,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "lifeSteal": 45,
           "xpBonus": 25,
@@ -229,7 +665,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "strength": 7,
           "agility": -5,
@@ -241,7 +677,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "strength": 14,
           "agility": -10,
@@ -253,7 +689,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "strength": 21,
           "agility": -15,
@@ -275,39 +711,39 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "strength": 2,
           "dexterity": -2,
           "intelligence": -2,
           "agility": 2,
-          "defense": 2,
+          "defence": 2,
           "walkSpeed": 5,
           "rawHealthRegen": 55,
           "rawMainAttackDamage": 135
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "strength": 5,
           "dexterity": -5,
           "intelligence": -5,
           "agility": 5,
-          "defense": 5,
+          "defence": 5,
           "walkSpeed": 10,
           "rawHealthRegen": 210,
           "rawMainAttackDamage": 270
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "strength": 15,
           "dexterity": -15,
           "intelligence": -15,
           "agility": 15,
-          "defense": 15,
+          "defence": 15,
           "walkSpeed": 25,
           "rawAttackSpeed": 1,
           "rawHealthRegen": 525,
@@ -325,7 +761,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "manaRegen": -6,
           "manaSteal": 8,
@@ -336,7 +772,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "manaRegen": -12,
           "manaSteal": 16,
@@ -347,7 +783,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "manaRegen": -18,
           "manaSteal": 24,
@@ -369,7 +805,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "spellDamage": 4,
           "mainAttackDamage": 4,
@@ -380,7 +816,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "spellDamage": 12,
           "mainAttackDamage": 12,
@@ -391,7 +827,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "manaRegen": 12,
           "spellDamage": 25,
@@ -413,7 +849,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "xpBonus": 5,
           "lootBonus": 10,
@@ -422,7 +858,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "xpBonus": 10,
           "lootBonus": 25,
@@ -431,7 +867,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "xpBonus": 25,
           "lootBonus": 50,
@@ -450,7 +886,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "xpBonus": 10,
           "dexterity": 2,
@@ -460,7 +896,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "xpBonus": 25,
           "dexterity": 6,
@@ -478,7 +914,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "strength": 20,
           "earthDamage": 40
@@ -493,11 +929,11 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "manaRegen": 12,
           "xpBonus": 40,
-          "defense": 25,
+          "defence": 25,
           "fireDamage": 20,
           "rawHealthRegen": 180
         }
@@ -513,7 +949,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "xpBonus": 3,
           "lootBonus": 4,
@@ -521,7 +957,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "xpBonus": 7,
           "lootBonus": 9,
@@ -529,7 +965,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "xpBonus": 12,
           "lootBonus": 15,
@@ -546,14 +982,14 @@
     ],
     "bonuses": [
       {
-        "count": 1,
+        "count": 0,
         "bonus": {
           "xpBonus": 20,
           "lootBonus": 20
         }
       },
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "xpBonus": 45,
           "lootBonus": 45,
@@ -563,7 +999,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "xpBonus": 75,
           "lootBonus": 75,
@@ -575,7 +1011,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "xpBonus": 120,
           "lootBonus": 120,
@@ -595,13 +1031,13 @@
     ],
     "bonuses": [
       {
-        "count": 1,
+        "count": 0,
         "bonus": {
           "walkSpeed": 5
         }
       },
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "agility": 10,
           "thorns": 20,
@@ -619,7 +1055,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "spellDamage": -12,
           "mainAttackDamage": 12,
@@ -628,7 +1064,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "spellDamage": -35,
           "mainAttackDamage": 35,
@@ -649,7 +1085,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "healthRegen": -10,
           "manaRegen": 6,
@@ -659,7 +1095,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "healthRegen": -20,
           "manaRegen": 12,
@@ -669,7 +1105,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "healthRegen": -30,
           "manaRegen": 24,
@@ -687,7 +1123,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "mainAttackDamage": 30,
           "manaSteal": 8,
@@ -710,14 +1146,14 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "xpBonus": 5,
           "lootBonus": 5
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "manaRegen": 6,
           "xpBonus": 10,
@@ -727,7 +1163,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "manaRegen": 8,
           "xpBonus": 15,
@@ -736,13 +1172,13 @@
           "dexterity": 1,
           "intelligence": 1,
           "agility": 1,
-          "defense": 1,
+          "defence": 1,
           "healthBonus": 425,
           "spellCostRaw2": -5
         }
       },
       {
-        "count": 5,
+        "count": 4,
         "bonus": {
           "manaRegen": 12,
           "xpBonus": 35,
@@ -751,14 +1187,14 @@
           "dexterity": 1,
           "intelligence": 1,
           "agility": 1,
-          "defense": 1,
+          "defence": 1,
           "healthBonus": 1325,
           "spellCostRaw2": -5,
           "spellCostRaw4": -5
         }
       },
       {
-        "count": 6,
+        "count": 5,
         "bonus": {
           "manaRegen": 14,
           "xpBonus": 55,
@@ -767,14 +1203,14 @@
           "dexterity": 3,
           "intelligence": 3,
           "agility": 3,
-          "defense": 3,
+          "defence": 3,
           "healthBonus": 2275,
           "spellCostRaw2": -5,
           "spellCostRaw4": -5
         }
       },
       {
-        "count": 7,
+        "count": 6,
         "bonus": {
           "manaRegen": 18,
           "xpBonus": 80,
@@ -783,7 +1219,7 @@
           "dexterity": 3,
           "intelligence": 3,
           "agility": 3,
-          "defense": 3,
+          "defence": 3,
           "healthBonus": 3850,
           "spellCostRaw1": -5,
           "spellCostRaw2": -5,
@@ -791,7 +1227,7 @@
         }
       },
       {
-        "count": 8,
+        "count": 7,
         "bonus": {
           "manaRegen": 24,
           "xpBonus": 100,
@@ -800,7 +1236,7 @@
           "dexterity": 21,
           "intelligence": 21,
           "agility": 21,
-          "defense": 21,
+          "defence": 21,
           "healthBonus": 6110,
           "spellCostRaw1": -5,
           "spellCostRaw2": -5,
@@ -816,13 +1252,13 @@
     ],
     "bonuses": [
       {
-        "count": 1,
+        "count": 0,
         "bonus": {
           "xpBonus": -5
         }
       },
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "healthBonus": 650,
           "xpBonus": 25,
@@ -842,7 +1278,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "healthRegen": 5,
           "thorns": 8,
@@ -851,7 +1287,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "healthRegen": 12,
           "thorns": 13,
@@ -860,7 +1296,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "healthRegen": 25,
           "thorns": 25,
@@ -877,7 +1313,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "manaRegen": 12,
           "spellDamage": 15,
@@ -895,7 +1331,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "xpBonus": 15,
           "emeraldStealing": 5
@@ -910,7 +1346,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "lifeSteal": 20,
           "exploding": 20,
@@ -926,7 +1362,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "mainAttackDamage": 11,
           "xpBonus": 25,
@@ -948,7 +1384,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "lifeSteal": 5,
           "exploding": 2,
@@ -958,7 +1394,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "lifeSteal": 15,
           "exploding": 10,
@@ -968,10 +1404,10 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "lifeSteal": 50,
-          "defense": 15,
+          "defence": 15,
           "exploding": 60,
           "rawHealthRegen": -20,
           "fireDamage": 42,
@@ -989,7 +1425,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "xpBonus": 5,
           "lootBonus": 10,
@@ -998,7 +1434,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "xpBonus": 10,
           "lootBonus": 25,
@@ -1007,7 +1443,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "xpBonus": 25,
           "lootBonus": 50,
@@ -1027,7 +1463,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "healthRegen": 30,
           "mainAttackDamage": 10,
@@ -1038,7 +1474,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "healthRegen": 100,
           "mainAttackDamage": 25,
@@ -1049,7 +1485,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "healthRegen": 350,
           "mainAttackDamage": 50,
@@ -1068,7 +1504,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "agility": 8,
           "rawMainAttackDamage": 45,
@@ -1076,6 +1512,15 @@
         }
       }
     ]
+  },
+  "Blue Team": {
+    "items": [
+      "Blue Team Boots",
+      "Blue Team Leggings",
+      "Blue Team Chestplate",
+      "Blue Team Helmet"
+    ],
+    "bonuses": []
   },
   "Clock": {
     "items": [
@@ -1090,7 +1535,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "fireDamage": 15,
           "waterDamage": 6,
@@ -1100,7 +1545,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "fireDamage": 14,
           "waterDamage": 12,
@@ -1108,7 +1553,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "fireDamage": 13,
           "waterDamage": 18,
@@ -1118,7 +1563,7 @@
         }
       },
       {
-        "count": 5,
+        "count": 4,
         "bonus": {
           "fireDamage": 12,
           "waterDamage": 24,
@@ -1126,7 +1571,7 @@
         }
       },
       {
-        "count": 6,
+        "count": 5,
         "bonus": {
           "fireDamage": 11,
           "waterDamage": 24,
@@ -1136,7 +1581,7 @@
         }
       },
       {
-        "count": 7,
+        "count": 6,
         "bonus": {
           "fireDamage": 10,
           "waterDamage": 24,
@@ -1144,7 +1589,7 @@
         }
       },
       {
-        "count": 8,
+        "count": 7,
         "bonus": {
           "fireDamage": 9,
           "waterDamage": 24,
@@ -1164,7 +1609,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "manaRegen": 12,
           "mainAttackDamage": -24,
@@ -1175,7 +1620,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "manaRegen": 30,
           "mainAttackDamage": -54,
@@ -1186,7 +1631,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "manaRegen": 48,
           "mainAttackDamage": -90,
@@ -1207,7 +1652,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "xpBonus": 25,
           "lootBonus": 25,
@@ -1220,7 +1665,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "xpBonus": 50,
           "lootBonus": 50,
@@ -1233,7 +1678,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "xpBonus": 75,
           "lootBonus": 75,
@@ -1257,34 +1702,34 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "manaRegen": 6,
           "spellDamage": -10,
           "mainAttackDamage": -15,
-          "defense": 7,
+          "defence": 7,
           "waterDamage": 15,
           "airDamage": 15
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "manaRegen": 18,
           "spellDamage": -20,
           "mainAttackDamage": -40,
-          "defense": 15,
+          "defence": 15,
           "waterDamage": 40,
           "airDamage": 40
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "manaRegen": 36,
           "spellDamage": -40,
           "mainAttackDamage": -85,
-          "defense": 40,
+          "defence": 40,
           "waterDamage": 85,
           "airDamage": 85
         }
@@ -1298,7 +1743,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "lootBonus": 20,
           "waterDamage": 10,
@@ -1315,7 +1760,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "xpBonus": 20,
           "lootBonus": 60,
@@ -1332,7 +1777,7 @@
     ],
     "bonuses": [
       {
-        "count": 1,
+        "count": 0,
         "bonus": {
           "spellDamage": -5,
           "mainAttackDamage": -5,
@@ -1341,7 +1786,7 @@
         }
       },
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "spellDamage": -13,
           "mainAttackDamage": -13,
@@ -1351,7 +1796,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "spellDamage": -33,
           "mainAttackDamage": -33,
@@ -1372,19 +1817,19 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "intelligence": 3,
-          "defense": 3,
+          "defence": 3,
           "rawHealthRegen": 90
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "manaRegen": 30,
           "intelligence": 20,
-          "defense": 20,
+          "defence": 20,
           "healthBonus": 1500,
           "rawHealthRegen": 330,
           "fireDefence": 75,
@@ -1402,7 +1847,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "manaRegen": 6,
           "xpBonus": 5,
@@ -1411,7 +1856,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "manaRegen": 12,
           "xpBonus": 10,
@@ -1420,7 +1865,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "manaRegen": 24,
           "xpBonus": 25,
@@ -1440,32 +1885,32 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "healthRegen": 10,
           "lootBonus": 8,
           "agility": 3,
-          "defense": 3,
+          "defence": 3,
           "walkSpeed": 8
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "healthRegen": 20,
+          "lootBonus": 20,
+          "agility": 7,
+          "defence": 7,
+          "walkSpeed": 16
         }
       },
       {
         "count": 3,
         "bonus": {
-          "healthRegen": 20,
-          "lootBonus": 20,
-          "agility": 7,
-          "defense": 7,
-          "walkSpeed": 16
-        }
-      },
-      {
-        "count": 4,
-        "bonus": {
           "healthRegen": 45,
           "lootBonus": 35,
           "agility": 15,
-          "defense": 15,
+          "defence": 15,
           "walkSpeed": 25,
           "rawHealthRegen": 50
         }
@@ -1481,7 +1926,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "xpBonus": 10,
           "lootBonus": 10,
@@ -1494,7 +1939,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "xpBonus": 25,
           "lootBonus": 25,
@@ -1507,7 +1952,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "xpBonus": 50,
           "lootBonus": 50,
@@ -1515,7 +1960,7 @@
           "dexterity": 8,
           "intelligence": 8,
           "agility": 8,
-          "defense": 8,
+          "defence": 8,
           "healthBonus": 425,
           "fireDamage": 25,
           "waterDamage": 25,
@@ -1534,20 +1979,20 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "lifeSteal": 180,
           "agility": 3,
-          "defense": 3
+          "defence": 3
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "lifeSteal": 700,
           "reflection": 80,
           "agility": 25,
-          "defense": 25,
+          "defence": 25,
           "thorns": 80,
           "fireDefence": 125,
           "airDefence": 125
@@ -1564,7 +2009,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "xpBonus": 5,
           "lootBonus": 10,
@@ -1573,7 +2018,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "xpBonus": 10,
           "lootBonus": 25,
@@ -1582,11 +2027,11 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "xpBonus": 25,
           "lootBonus": 50,
-          "defense": 20,
+          "defence": 20,
           "healthBonus": 570,
           "rawHealthRegen": 100
         }
@@ -1600,7 +2045,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "walkSpeed": 8,
           "rawAttackSpeed": 1,
@@ -1609,7 +2054,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "walkSpeed": 16,
           "rawAttackSpeed": 1,
@@ -1629,7 +2074,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "mainAttackDamage": 10,
           "xpBonus": 5,
@@ -1638,7 +2083,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "mainAttackDamage": 20,
           "xpBonus": 10,
@@ -1647,7 +2092,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "mainAttackDamage": 45,
           "xpBonus": 25,
@@ -1666,7 +2111,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "mainAttackDamage": 14,
           "healthBonus": 75,
@@ -1682,7 +2127,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "healthRegen": 35,
           "thorns": 15,
@@ -1703,13 +2148,13 @@
     ],
     "bonuses": [
       {
-        "count": 1,
+        "count": 0,
         "bonus": {
           "spellDamage": 3
         }
       },
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "spellDamage": 3,
           "mainAttackDamage": 3,
@@ -1717,7 +2162,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "spellDamage": 3,
           "mainAttackDamage": 3,
@@ -1726,7 +2171,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "spellDamage": 14,
           "mainAttackDamage": 14,
@@ -1746,14 +2191,14 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "damageBonus": 10,
           "healthBonus": 50
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "damageBonus": 15,
           "walkSpeed": 10,
@@ -1761,7 +2206,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "damageBonus": 20,
           "rawDamage": 25,
@@ -1833,27 +2278,27 @@
     ],
     "bonuses": [
       {
-        "count": 1,
+        "count": 0,
         "bonus": {
           "xpBonus": 4
         }
       },
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "xpBonus": 8,
           "healthBonus": 40
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "xpBonus": 12,
           "healthBonus": 40
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "xpBonus": 16,
           "healthBonus": 40,
@@ -1862,29 +2307,29 @@
         }
       },
       {
-        "count": 5,
+        "count": 4,
         "bonus": {
           "xpBonus": 20,
-          "healthBonus": 125,
+          "hpbonus": 125,
           "walkSpeed": 8,
           "thorns": 15
         }
       },
       {
-        "count": 6,
+        "count": 5,
         "bonus": {
           "xpBonus": 24,
-          "healthBonus": 125,
+          "hpbonus": 125,
           "walkSpeed": 8,
           "thorns": 15,
           "manaSteal": 8
         }
       },
       {
-        "count": 7,
+        "count": 6,
         "bonus": {
           "xpBonus": 28,
-          "healthBonus": 125,
+          "hpbonus": 125,
           "walkSpeed": 8,
           "thorns": 15,
           "manaSteal": 8,
@@ -1893,10 +2338,10 @@
         }
       },
       {
-        "count": 8,
+        "count": 7,
         "bonus": {
           "xpBonus": 32,
-          "healthBonus": -400,
+          "hpbonus": -400,
           "walkSpeed": 15,
           "thorns": 30,
           "manaSteal": 8,
@@ -1906,10 +2351,10 @@
         }
       },
       {
-        "count": 9,
+        "count": 8,
         "bonus": {
           "xpBonus": 36,
-          "healthBonus": -1250,
+          "hpbonus": -1250,
           "walkSpeed": 20,
           "thorns": 30,
           "manaSteal": 8,
@@ -1927,7 +2372,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "strength": 85,
           "jumpHeight": 5,
@@ -1946,7 +2391,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "lifeSteal": 130,
           "jumpHeight": 1,
@@ -1956,7 +2401,7 @@
         }
       },
       {
-        "count": 3,
+        "count": 2,
         "bonus": {
           "lifeSteal": 250,
           "jumpHeight": 1,
@@ -1966,7 +2411,7 @@
         }
       },
       {
-        "count": 4,
+        "count": 3,
         "bonus": {
           "lifeSteal": 600,
           "jumpHeight": 3,
@@ -1985,7 +2430,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "manaRegen": -20,
           "manaSteal": -20,
@@ -1998,12 +2443,22 @@
   },
   "Cosmic Foundations": {
     "items": [
-      "Dark Matter\u058e",
+      "Dark Matter֎",
       "Gravity",
       "Neutrino",
       "Fermion"
     ],
     "bonuses": [
+      {
+        "count": 2,
+        "bonus": {
+          "strength": 15,
+          "dexterity": 15,
+          "intelligence": 15,
+          "agility": 15,
+          "defence": 15
+        }
+      },
       {
         "count": 3,
         "bonus": {
@@ -2011,17 +2466,7 @@
           "dexterity": 15,
           "intelligence": 15,
           "agility": 15,
-          "defense": 15
-        }
-      },
-      {
-        "count": 4,
-        "bonus": {
-          "strength": 15,
-          "dexterity": 15,
-          "intelligence": 15,
-          "agility": 15,
-          "defense": 15,
+          "defence": 15,
           "manaSteal": 24,
           "thorns": 20,
           "reflection": 20,
@@ -2040,7 +2485,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "rawAttackSpeed": 1,
           "mainAttackRange": 33,
@@ -2055,7 +2500,7 @@
     ],
     "bonuses": [
       {
-        "count": 2,
+        "count": 1,
         "bonus": {
           "lifeSteal": 400,
           "manaSteal": 15,
