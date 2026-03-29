@@ -255,6 +255,7 @@ def main():
                 guild_names_set.add(guild_name)
 
     # Step 4b: Load manual overrides for players missing from guild endpoints
+    data_dir = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "public", "data"))
     overrides_path = os.path.join(data_dir, "leaderboard_overrides.json")
     if os.path.exists(overrides_path):
         with open(overrides_path) as f:
@@ -356,7 +357,6 @@ def main():
     ]
 
     # Step 7: Save hourly snapshot and list available snapshots
-    data_dir = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "public", "data"))
     history_dir = os.path.join(data_dir, "leaderboard_history")
     os.makedirs(history_dir, exist_ok=True)
 
