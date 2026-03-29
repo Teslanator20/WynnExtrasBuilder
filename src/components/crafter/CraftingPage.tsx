@@ -681,7 +681,13 @@ function CraftResultPanel({
           <>
             <div className="flex justify-between">
               <span className="text-text-muted">Duration</span>
-              <span className="text-white">{result.duration.min}–{result.duration.max}s</span>
+              <span className="text-white">{result.duration.min}–{result.duration.max}s {(() => {
+                const avg = (result.duration.min + result.duration.max) / 2
+                const mins = Math.floor(avg / 60)
+                return mins >= 60
+                  ? `(~${Math.floor(mins / 60)}h ${mins % 60}min)`
+                  : `(~${mins} min)`
+              })()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-text-muted">Charges</span>
