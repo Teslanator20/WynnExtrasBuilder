@@ -251,6 +251,7 @@ export function BuildShareBar() {
     // Preserve the imported name — don't let autoName override it.
     // Use null (auto-naming) only when buildName is empty.
     setCustomBuildName(result.buildName || null)
+    // Set class first (this clears activeAbilityNodes), then immediately restore them
     setClass(result.classType)
     setLevel(result.level, getGameConstants(result.dataSource).maxLevel)
     if (result.aspects.length > 0) setAspects(result.aspects)
@@ -261,9 +262,11 @@ export function BuildShareBar() {
         setTome(TOME_SLOT_KEYS[i], result.tomes[i] ?? null)
       }
     }
-    // Ability tree nodes
+    // Ability tree nodes — set after a microtask so the tree component has remounted
+    // with the new class before we push the node IDs
     if (result.activeAbilityNodes?.length) {
-      setActiveAbilityNodes(result.activeAbilityNodes)
+      const nodes = result.activeAbilityNodes
+      queueMicrotask(() => setActiveAbilityNodes(nodes))
     }
     for (const slot of OUR_SLOTS) setEquipment(slot, null)
     let weaponName: string | undefined
