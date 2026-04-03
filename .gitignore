@@ -35,3 +35,6 @@ debug_atree.mjs
 
 # Security scripts (infrastructure details — never commit)
 supabase-security.sql
+.env
+__pycache__/
+supabase/.temp/
