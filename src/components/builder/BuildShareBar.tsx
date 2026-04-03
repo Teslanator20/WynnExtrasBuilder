@@ -9,7 +9,7 @@ import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import {
   encodeWynnBuilderHash, encodeWBAtreeBits,
-  decodeWPBHash, extractWynnBuilderHash, decodeWynnBuilderHash,
+  decodeWPBHashAsync, extractWynnBuilderHash, decodeWynnBuilderHash,
   decodeWBAtreeBits, decodeCraftedWBHash, encodeCraftedWBHash,
 } from '../../calc/encoding'
 import type { WPBDecodeResult } from '../../calc/encoding'
@@ -180,12 +180,26 @@ export function BuildShareBar() {
     hasDecodedRef.current = true
     const hash = location.hash.slice(1)
     if (hash && hash.length <= 4000) {
-      if (hash.startsWith('WPB1:')) {
-        const r = decodeWPBHash(hash)
-        if (r) {
-          redirectIfNeeded(r.dataSource, hash)
-          applyWPBResult(r)
+      const applyNameFromUrl = () => {
+        const nameFromUrl = new URLSearchParams(location.search).get('name')
+        if (nameFromUrl) {
+          setBuildName(nameFromUrl)
+          setCustomBuildName(nameFromUrl)
+          const cleanUrl = new URL(window.location.href)
+          cleanUrl.searchParams.delete('name')
+          window.history.replaceState(null, '', cleanUrl.toString())
         }
+      }
+      if (hash.startsWith('WPB1:') || hash.startsWith('WPB2:')) {
+        decodeWPBHashAsync(hash).then(r => {
+          if (r) {
+            redirectIfNeeded(r.dataSource, hash)
+            applyWPBResult(r)
+          }
+          applyNameFromUrl()
+          setHasDecoded(true)
+        })
+        return
       } else {
         const r = decodeWynnBuilderHash(hash)
         if (r) {
@@ -193,16 +207,7 @@ export function BuildShareBar() {
           applyWBResult(r)
         }
       }
-      // Apply build name from ?name= query param (used by share links)
-      const nameFromUrl = new URLSearchParams(location.search).get('name')
-      if (nameFromUrl) {
-        setBuildName(nameFromUrl)
-        setCustomBuildName(nameFromUrl)
-        // Clean ?name= from URL bar so it doesn't linger during editing
-        const cleanUrl = new URL(window.location.href)
-        cleanUrl.searchParams.delete('name')
-        window.history.replaceState(null, '', cleanUrl.toString())
-      }
+      applyNameFromUrl()
     }
     setHasDecoded(true)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -216,14 +221,15 @@ export function BuildShareBar() {
     if (urlBuildHash === initialHashRef.current) return  // startup hash already decoded
     const scrollY = window.scrollY
     const restoreScroll = () => requestAnimationFrame(() => window.scrollTo(0, scrollY))
-    if (urlBuildHash.startsWith('WPB1:')) {
-      const r = decodeWPBHash(urlBuildHash)
-      if (r) {
-        redirectIfNeeded(r.dataSource, urlBuildHash)
-        applyWPBResult(r)
-        restoreScroll()
-        return
-      }
+    if (urlBuildHash.startsWith('WPB1:') || urlBuildHash.startsWith('WPB2:')) {
+      decodeWPBHashAsync(urlBuildHash).then(r => {
+        if (r) {
+          redirectIfNeeded(r.dataSource, urlBuildHash)
+          applyWPBResult(r)
+          restoreScroll()
+        }
+      })
+      return
     }
     const r = decodeWynnBuilderHash(urlBuildHash)
     if (r) {
@@ -448,7 +454,7 @@ export function BuildShareBar() {
     }
   }
 
-  // Shared import logic — returns true if successfully imported
+  // Shared import logic — returns true if successfully imported (or async import started)
   function doImport(input: string): boolean {
     if (!input) return false
     // Save scroll position — re-renders after import can shift the page
@@ -456,14 +462,15 @@ export function BuildShareBar() {
     const restoreScroll = () => requestAnimationFrame(() => window.scrollTo(0, scrollY))
     // Extract fragment from a full URL (e.g. http://localhost:5957/builder/#WPB1:...)
     const fragment = input.includes('#') ? input.slice(input.indexOf('#') + 1) : input
-    if (fragment.startsWith('WPB1:')) {
-      const wpbResult = decodeWPBHash(fragment)
-      if (wpbResult) {
-        redirectIfNeeded(wpbResult.dataSource, fragment)
-        applyWPBResult(wpbResult)
-        restoreScroll()
-        return true
-      }
+    if (fragment.startsWith('WPB1:') || fragment.startsWith('WPB2:')) {
+      decodeWPBHashAsync(fragment).then(wpbResult => {
+        if (wpbResult) {
+          redirectIfNeeded(wpbResult.dataSource, fragment)
+          applyWPBResult(wpbResult)
+          restoreScroll()
+        }
+      })
+      return true
     }
     // WynnBuilder crafter URL (wynnbuilder.github.io/crafter/#HASH) or bare CR- hash
     const crafterUrlMatch = input.match(/crafter\/#([A-Za-z0-9+-]+)/)

@@ -1684,9 +1684,65 @@ export function encodeWPBHash(data: {
 
 // NEVER returns null for a valid WPB1: prefix — decodes as much as possible,
 // uses safe defaults for anything it can't parse.
+/** Decompress a WPB2 deflate-raw base64 payload to JSON string */
+async function wpb2Decompress(b64: string): Promise<string> {
+  const raw = b64.replace(/-/g, '+').replace(/_/g, '/')
+  const padded = raw + '==='.slice(0, (4 - raw.length % 4) % 4)
+  const binaryStr = atob(padded)
+  const bytes = new Uint8Array(binaryStr.length)
+  for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i)
+  const ds = new DecompressionStream('deflate-raw')
+  const writer = ds.writable.getWriter()
+  writer.write(bytes)
+  writer.close()
+  const reader = ds.readable.getReader()
+  const chunks: Uint8Array[] = []
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    chunks.push(value)
+  }
+  const totalLen = chunks.reduce((s, c) => s + c.length, 0)
+  const result = new Uint8Array(totalLen)
+  let offset = 0
+  for (const chunk of chunks) { result.set(chunk, offset); offset += chunk.length }
+  return new TextDecoder().decode(result)
+}
+
+/** Async version that handles both WPB1 (uncompressed) and WPB2 (deflate-compressed) */
+export async function decodeWPBHashAsync(hash: string): Promise<WPBDecodeResult | null> {
+  if (hash.startsWith('WPB2:')) {
+    try {
+      const json = await wpb2Decompress(hash.slice(5))
+      // Parse as WPB1 format (same JSON structure, just compressed)
+      return decodeWPBHashFromJson(json)
+    } catch (e) {
+      console.error('[WPB2] Decompression failed:', e)
+      return null
+    }
+  }
+  return decodeWPBHash(hash)
+}
+
+/** Parse WPBData JSON string into WPBDecodeResult */
+function decodeWPBHashFromJson(json: string): WPBDecodeResult {
+  const wpbData = JSON.parse(json) as WPBData
+  return decodeWPBDataToResult(wpbData)
+}
+
 export function decodeWPBHash(hash: string): WPBDecodeResult | null {
   if (!hash.startsWith('WPB1:')) return null
 
+  try {
+    const json = wpbBase64Decode(hash.slice(5))
+    const wpbData = JSON.parse(json) as WPBData
+    return decodeWPBDataToResult(wpbData)
+  } catch {
+    return null
+  }
+}
+
+function decodeWPBDataToResult(wpbData: WPBData): WPBDecodeResult {
   // Defaults — returned even if JSON parsing completely fails
   let buildName = 'My Build'
   let classType: ClassType = 'warrior'
@@ -1702,9 +1758,6 @@ export function decodeWPBHash(hash: string): WPBDecodeResult | null {
   let dataSource: DataSource | undefined
 
   try {
-    const json = wpbBase64Decode(hash.slice(5))
-    const wpbData = JSON.parse(json) as WPBData
-
     buildName = wpbData.name || 'My Build'
     classType = (wpbData.cls as ClassType) || 'warrior'
     level = wpbData.level || 106
@@ -1826,7 +1879,7 @@ export function decodeWPBHash(hash: string): WPBDecodeResult | null {
     activeAbilityNodes = wpbData.abn
     dataSource = wpbData.src
   } catch {
-    // JSON parsing failed entirely — return defaults (empty build)
+    // field parsing failed — return whatever we got
   }
 
   // Normalize arrays to exact expected lengths (pad short, truncate long)
