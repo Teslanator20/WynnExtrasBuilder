@@ -1,6 +1,6 @@
 // Solver page — import a build, tune settings, find optimal equipment
 
-import { useEffect } from 'react'
+import { useEffect, useRef, useCallback } from 'react'
 import { useSolverStore } from '../../store/solverStore'
 import { useDataStore } from '../../store/dataStore'
 import { useDataSource } from '../../store/DataSourceContext'
@@ -9,8 +9,11 @@ import { SolverConfig } from './SolverConfig'
 import { ComboEditor } from './ComboEditor'
 import { SolverBoosts } from './SolverBoosts'
 import { SolverConstraints } from './SolverConstraints'
+import { SolverEquipment } from './SolverEquipment'
+import { SolverAbilityTree } from './SolverAbilityTree'
 import { SolverResults } from './SolverResults'
 import { PillButton } from '../ui/PillButton'
+import { encodeSolverParams, getRestrictionStatIndex, SOLVER_HASH_SEP } from '../../calc/encoding'
 
 export function SolverPage() {
   const source = useDataSource()
@@ -41,6 +44,79 @@ export function SolverPage() {
     return () => { cancelSolver() }
   }, [cancelSolver])
 
+  // ── Solver URL hash sync ──────────────────────────────────────────────
+  // Encode solver state into URL hash for shareability (debounced)
+  const solverState = useSolverStore()
+  const hashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const syncHash = useCallback(() => {
+    if (!solverState.imported) return
+
+    // Build direction mask: bit0=str, bit1=dex, bit2=int, bit3=def, bit4=agi
+    const dirs = solverState.buildDirections
+    let dirEnabled = 0
+    if (dirs.strength) dirEnabled |= 1
+    if (dirs.dexterity) dirEnabled |= 2
+    if (dirs.intelligence) dirEnabled |= 4
+    if (dirs.defense) dirEnabled |= 8
+    if (dirs.agility) dirEnabled |= 16
+
+    // Guild tome mode to number
+    const gtome = solverState.guildTomeMode === 'rainbow' ? 2 : solverState.guildTomeMode === 'standard' ? 1 : 0
+
+    // Restrictions from thresholds
+    const restrictions = solverState.thresholds.map(t => ({
+      statIndex: getRestrictionStatIndex(t.stat),
+      op: t.op === 'le' ? 1 : 0,
+      value: t.value,
+    })).filter(r => r.statIndex >= 0)
+
+    // Combo rows — encode spellIndex directly as node ID
+    const comboRows = solverState.combo.map(row => ({
+      spellNodeId: row.spellIndex,
+      qty: row.qty ?? 1,
+      manaExcl: row.manaExcl,
+      dmgExcl: row.dmgExcl,
+      hasHits: row.dpsHitsOverride !== undefined,
+      hits: row.dpsHitsOverride,
+      boosts: [] as { nodeId: number; effectPos: number; hasValue: boolean; value: number }[],
+      castTime: row.castTime,
+      delay: row.delay,
+    }))
+
+    const solverB64 = encodeSolverParams({
+      rollGroups: solverState.rollGroups,
+      dirEnabled,
+      lvlMin: solverState.levelMin,
+      lvlMax: solverState.levelMax,
+      nomaj: solverState.noMajorIds,
+      gtome,
+      dtime: solverState.allowDowntime,
+      manaDisabled: !solverState.manaEnabled,
+      restrictions,
+      comboRows,
+      blacklistIds: [], // We use names not IDs for blacklist — skip for URL
+    })
+
+    // Get current build hash (before separator)
+    const currentHash = window.location.hash.replace(/^#/, '')
+    const sepIdx = currentHash.indexOf(SOLVER_HASH_SEP)
+    const buildHash = sepIdx >= 0 ? currentHash.substring(0, sepIdx) : currentHash
+
+    if (buildHash) {
+      const newHash = `#${buildHash}${SOLVER_HASH_SEP}${solverB64}`
+      if (window.location.hash !== newHash) {
+        window.history.replaceState(null, '', newHash)
+      }
+    }
+  }, [solverState])
+
+  useEffect(() => {
+    if (hashTimerRef.current) clearTimeout(hashTimerRef.current)
+    hashTimerRef.current = setTimeout(syncHash, 500)
+    return () => { if (hashTimerRef.current) clearTimeout(hashTimerRef.current) }
+  }, [syncHash])
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-6">
       <div className="mb-6">
@@ -59,6 +135,8 @@ export function SolverPage() {
           {/* Left column — config */}
           <div className="flex flex-col gap-3">
             <SolverConfig />
+            <SolverEquipment />
+            <SolverAbilityTree />
             <ComboEditor />
             <SolverBoosts />
             <SolverConstraints />

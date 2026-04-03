@@ -9,16 +9,18 @@ import { useLoadData } from '../../data/useLoadData'
 import { GlassCard } from '../ui/GlassCard'
 import { DarkSelect } from '../ui/DarkSelect'
 import {
-  calculateCraft, craftedItemName, craftedResultToItem, estimateCraftXp,
+  calculateCraft, craftedItemName, estimateCraftXp,
   detectCraftMaterialType, computeIngBase, computeIngBaseFullTier,
   computeMatMult, estimateCraftsToLevel,
 } from '../../calc/crafting'
 import type { AttackSpeedCraft, CraftMaterialType } from '../../calc/crafting'
-import { encodeCraftedWBHash, decodeCraftedWBHash, encodeCustomItemHash } from '../../calc/encoding'
+import { encodeCraftedWBHash, decodeCraftedWBHash } from '../../calc/encoding'
 import { getStatDisplayName, STAT_ORDER_MAP, STAT_UNIT } from '../../calc/stats'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill, CraftingType } from '../../data/crafting'
 import { EQUIPPABLE_TYPES, SKILL_LABELS, TYPE_LABELS, INGRED_STAT_LABELS } from '../../data/crafting'
 import type { CraftingSlot } from '../../calc/crafting'
+import { startReverseSearch, buildCandidatePool, type ReverseSearchResult } from '../../calc/craftReverse'
+import { isWynntilsEncoded, decodeWynntilsForReverseSearch } from '../../calc/wynntilsEncoding'
 
 const TIER_COLORS = ['#AAAAAA', '#55FF55', '#FFAA00', '#FF55FF']
 const TIER_LABELS = ['0', 'I', 'II', 'III']
@@ -111,6 +113,7 @@ function IngredientSlotCard({
   ingredient,
   recipeSkill,
   effectiveness,
+  recentIds,
   onSelect,
   onClear,
 }: {
@@ -118,6 +121,7 @@ function IngredientSlotCard({
   ingredient: CraftingIngredient | null
   recipeSkill: CraftingSkill | null
   effectiveness: number
+  recentIds: number[]
   onSelect: (slot: number, ing: CraftingIngredient) => void
   onClear: (slot: number) => void
 }) {
@@ -132,8 +136,14 @@ function IngredientSlotCard({
 
   const results = useMemo(() => {
     if (!searching) return []
-    return searchIngredients(query, recipeSkill || undefined)
-  }, [searching, query, searchIngredients, recipeSkill])
+    const base = searchIngredients(query, recipeSkill || undefined)
+    if (recentIds.length === 0 || query.trim()) return base
+    // Boost recently used ingredients to the top when no search query
+    const recentSet = new Set(recentIds)
+    const recent = recentIds.map(id => base.find(i => i.id === id)).filter(Boolean) as CraftingIngredient[]
+    const rest = base.filter(i => !recentSet.has(i.id))
+    return [...recent, ...rest]
+  }, [searching, query, searchIngredients, recipeSkill, recentIds])
 
   function openSearch() {
     if (buttonRef.current) {
@@ -382,7 +392,7 @@ function CraftResultPanel({
   itemName,
   onItemNameChange,
   onCopyCRHash,
-  onCopyCIHash,
+  onCopyCraftLink,
   onFavoriteRecipe,
   isRecipeFavorited,
   canFavorite,
@@ -401,7 +411,7 @@ function CraftResultPanel({
   itemName: string
   onItemNameChange: (v: string) => void
   onCopyCRHash?: () => void
-  onCopyCIHash?: () => void
+  onCopyCraftLink?: () => void
   onFavoriteRecipe?: () => void
   isRecipeFavorited?: boolean
   canFavorite?: boolean
@@ -413,7 +423,7 @@ function CraftResultPanel({
   onProfessionLevelChange: (v: number) => void
 }) {
   const [copiedCR, setCopiedCR] = useState(false)
-  const [copiedCI, setCopiedCI] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
   const [xpMultiplier, setXpMultiplier] = useState(2.0)
   const [targetLevel, setTargetLevel] = useState(110)
   const [profDraft, setProfDraft] = useState(String(professionLevel))
@@ -500,6 +510,19 @@ function CraftResultPanel({
           placeholder="Item name..."
           className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white outline-none focus:border-glow-purple/50"
         />
+        {onCopyCraftLink && (
+          <button
+            onClick={() => { onCopyCraftLink(); setCopiedLink(true); setTimeout(() => setCopiedLink(false), 2000) }}
+            title="Copy shareable link to this crafted item"
+            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
+              copiedLink
+                ? 'bg-green-500/20 border-green-500/40 text-green-400'
+                : 'bg-blue-500/20 border-blue-500/40 text-blue-400 hover:bg-blue-500/30'
+            }`}
+          >
+            {copiedLink ? 'Copied!' : 'Share Link'}
+          </button>
+        )}
         {isEquippable && (
           <>
             {onCopyCRHash && (
@@ -513,19 +536,6 @@ function CraftResultPanel({
                 }`}
               >
                 {copiedCR ? 'Copied!' : 'Copy CR'}
-              </button>
-            )}
-            {onCopyCIHash && (
-              <button
-                onClick={() => { onCopyCIHash(); setCopiedCI(true); setTimeout(() => setCopiedCI(false), 2000) }}
-                title="Copy as WynnBuilder custom item (CI-) hash — works in WynnBuilder's custom item importer"
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
-                  copiedCI
-                    ? 'bg-green-500/20 border-green-500/40 text-green-400'
-                    : 'bg-amber-500/20 border-amber-500/40 text-amber-400 hover:bg-amber-500/30'
-                }`}
-              >
-                {copiedCI ? 'Copied!' : 'Copy CI'}
               </button>
             )}
             {onFavoriteRecipe && (
@@ -780,6 +790,765 @@ function CraftResultPanel({
   )
 }
 
+// -- Stat option list for the reverse search stat picker --
+const REVERSE_STAT_OPTIONS = Object.entries(INGRED_STAT_LABELS)
+  .map(([value, label]) => ({ value, label }))
+  .sort((a, b) => a.label.localeCompare(b.label))
+
+// -- Reverse map: display name → raw ingredient stat key --
+// Built from INGRED_STAT_LABELS + Wynntils in-game display names
+const DISPLAY_NAME_TO_STAT_KEY: Record<string, string> = (() => {
+  const map: Record<string, string> = {}
+  // From INGRED_STAT_LABELS (reversed)
+  for (const [key, label] of Object.entries(INGRED_STAT_LABELS)) {
+    map[label.toLowerCase()] = key
+    // Also without trailing " %"
+    if (label.endsWith(' %')) map[label.slice(0, -2).toLowerCase()] = key
+  }
+  // Wynntils in-game aliases (American spelling, alternate names)
+  const aliases: Record<string, string> = {
+    'health bonus': 'hpBonus', 'health': 'hpBonus',
+    'health regen': 'hprPct', 'raw health regen': 'hprRaw',
+    'raw spell damage': 'sdRaw', 'raw main attack damage': 'mdRaw',
+    'critical damage bonus': 'critDamPct', 'crit damage': 'critDamPct',
+    // American "defense" spelling
+    'earth defense': 'eDefPct', 'earth defense %': 'eDefPct',
+    'thunder defense': 'tDefPct', 'thunder defense %': 'tDefPct',
+    'water defense': 'wDefPct', 'water defense %': 'wDefPct',
+    'fire defense': 'fDefPct', 'fire defense %': 'fDefPct',
+    'air defense': 'aDefPct', 'air defense %': 'aDefPct',
+    'walk speed': 'spd', 'xp bonus': 'xpb', 'loot bonus': 'lb', 'loot quality': 'lq',
+    'emerald stealing': 'eSteal', 'soul point regen': 'spRegen',
+    'healing bonus': 'healPct', 'weaken enemy': 'weakenEnemy', 'slow enemy': 'slowEnemy',
+    'spell 1 cost': 'spRaw1', '1st spell cost': 'spRaw1',
+    'spell 2 cost': 'spRaw2', '2nd spell cost': 'spRaw2',
+    'spell 3 cost': 'spRaw3', '3rd spell cost': 'spRaw3',
+    'spell 4 cost': 'spRaw4', '4th spell cost': 'spRaw4',
+    'spell 1 cost %': 'spPct1', '1st spell cost %': 'spPct1',
+    'spell 2 cost %': 'spPct2', '2nd spell cost %': 'spPct2',
+    'spell 3 cost %': 'spPct3', '3rd spell cost %': 'spPct3',
+    'spell 4 cost %': 'spPct4', '4th spell cost %': 'spPct4',
+    'neutral damage raw': 'nDamRaw', 'damage': 'damPct',
+    'knockback': 'kb', 'thorns': 'thorns', 'reflection': 'ref', 'exploding': 'expd',
+    'poison': 'poison', 'jump height': 'jh', 'sprint': 'sprint', 'sprint regen': 'sprintReg',
+    'attack speed': 'atkTier', 'raw attack speed': 'atkTier',
+    'max mana': 'maxMana', 'raw max mana': 'maxMana',
+    'gather speed': 'gSpd', 'gather xp': 'gXp', 'gather xp bonus': 'gXp',
+    'rainbow damage': 'rDamPct', 'rainbow damage %': 'rDamPct',
+    'rainbow defence': 'rDefPct', 'rainbow defense': 'rDefPct',
+    'air damage raw': 'aDamRaw', 'raw air damage': 'aDamRaw',
+    'thunder damage raw': 'tDamRaw', 'raw thunder damage': 'tDamRaw',
+    'water damage raw': 'wDamRaw', 'raw water damage': 'wDamRaw',
+    'fire damage raw': 'fDamRaw', 'raw fire damage': 'fDamRaw',
+    'earth spell damage': 'eSdPct', 'earth spell damage %': 'eSdPct',
+    'air spell damage': 'aSdPct', 'air spell damage %': 'aSdPct',
+    'fire spell damage': 'fSdPct', 'fire spell damage %': 'fSdPct',
+    'water spell damage': 'wSdPct', 'water spell damage %': 'wSdPct',
+  }
+  for (const [name, key] of Object.entries(aliases)) map[name] = key
+  return map
+})()
+
+/** Parse a Wynntils stat block paste (format: lowValue\nStatName:\nhighValue repeating) */
+function parseStatBlock(text: string): { key: string; value: string }[] {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean)
+  const results: { key: string; value: string }[] = []
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    // Check if this line is a stat name (ends with ":")
+    if (!line.endsWith(':')) continue
+
+    const statName = line.slice(0, -1).trim().toLowerCase()
+    const statKey = DISPLAY_NAME_TO_STAT_KEY[statName]
+    if (!statKey) continue
+
+    // High value is the line AFTER the stat name
+    const highLine = lines[i + 1]
+    if (!highLine) continue
+
+    // Parse value: strip %, /5s, etc.
+    const val = parseStatValue(highLine)
+    if (val === null) continue
+
+    results.push({ key: statKey, value: String(val) })
+  }
+
+  return results
+}
+
+/** Extract numeric value from Wynntils stat display (e.g. "8/5s" → 8, "11%" → 11, "-3186" → -3186) */
+function parseStatValue(raw: string): number | null {
+  const s = raw.trim()
+  // Handle "/5s" format (e.g. "8/5s" → 8)
+  if (s.includes('/')) {
+    const num = parseInt(s.split('/')[0])
+    return isNaN(num) ? null : num
+  }
+  // Strip % and parse
+  const num = parseInt(s.replace('%', ''))
+  return isNaN(num) ? null : num
+}
+
+// -- Hardcoded priority ingredients for reverse search (commonly used endgame crafting ingredients) --
+const PRIORITY_INGREDIENT_NAMES = new Set([
+  'decaying heart', 'elephelk trunk', 'negative rafflesia', 'cursed wings',
+  'enhanced behaviour microchip', 'lunar charm', 'mixed jewel deposit',
+  'enhanced pathfinding microchip', 'black hole', 'mahogany heartwood',
+  'zealous illuminator', 'deep ice core', 'defective circuits',
+  "haros' broken badge", 'remnant of the ruined', 'doom stone', 'naval stone',
+  'glowing tree sap', 'enhanced potential microchip', 'blueshift beacon',
+  "photophobic kelp", "bob's tear", 'calcified ligament', 'borange fluff', 'lost heirloom',
+  'ironwood chips', 'obelisk core',
+])
+
+// -- All type options for reverse search item type picker --
+const ALL_TYPE_OPTIONS: { value: CraftingType; label: string }[] = [
+  ...['HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS'] as CraftingType[],
+  ...['RING', 'BRACELET', 'NECKLACE'] as CraftingType[],
+  ...['SPEAR', 'BOW', 'WAND', 'DAGGER', 'RELIK'] as CraftingType[],
+  ...['FOOD', 'POTION', 'SCROLL'] as CraftingType[],
+].map(t => ({ value: t, label: TYPE_LABELS[t] }))
+
+function ReverseSearchPanel({
+  recipes,
+  ingredients,
+  onLoadResult,
+}: {
+  recipes: CraftingRecipe[]
+  ingredients: CraftingIngredient[]
+  onLoadResult: (result: ReverseSearchResult, recipe: CraftingRecipe) => void
+}) {
+  const [open, setOpen] = useState(false)
+
+  // Search inputs
+  const [revType, setRevType] = useState<CraftingType>('BOOTS')
+  const [revLevelMin, setRevLevelMin] = useState(103)
+  const [revLevelMax, setRevLevelMax] = useState(105)
+  const [revAtkSpd, setRevAtkSpd] = useState<AttackSpeedCraft>('NORMAL')
+  const [revStats, setRevStats] = useState<{ key: string; value: string }[]>([])
+  const [revReqs, setRevReqs] = useState({ str: '', dex: '', int: '', def: '', agi: '' })
+  const [revMatTiers, setRevMatTiers] = useState<[boolean, boolean, boolean]>([true, true, true])
+  const [revMinDura, setRevMinDura] = useState('')
+  const [revMinDuration, setRevMinDuration] = useState('')
+  const [revExpanded, setRevExpanded] = useState(false)
+  const [revIngMinLevel, setRevIngMinLevel] = useState('')
+  const [revIngTiers, setRevIngTiers] = useState<[boolean, boolean, boolean, boolean]>([true, true, true, true])
+  const [statQuery, setStatQuery] = useState('')
+  const [statDropdownOpen, setStatDropdownOpen] = useState(false)
+  const statInputRef = useRef<HTMLInputElement>(null)
+
+  // Search state
+  const [searching, setSearching] = useState(false)
+  const [progress, setProgress] = useState({ checked: 0, total: 0 })
+  const [results, setResults] = useState<(ReverseSearchResult & { recipe: CraftingRecipe })[]>([])
+  const [poolSize, setPoolSize] = useState<number | null>(null)
+  const [searchDone, setSearchDone] = useState(false)
+  const [searchPhase, setSearchPhase] = useState<'priority' | 'full'>('full')
+  const cancelRef = useRef<(() => void) | null>(null)
+
+  // Find matching recipe for current type + level range
+  const matchedRecipe = useMemo(() => {
+    return recipes.find(r =>
+      r.type === revType &&
+      r.level.minimum >= revLevelMin &&
+      r.level.maximum <= revLevelMax
+    ) ?? null
+  }, [recipes, revType, revLevelMin, revLevelMax])
+
+  // Available level ranges
+  const levelRangeOptions = useMemo(() => {
+    const pairs = new Set<string>()
+    recipes.forEach(r => pairs.add(`${r.level.minimum}-${r.level.maximum}`))
+    return Array.from(pairs).sort((a, b) => parseInt(b) - parseInt(a))
+  }, [recipes])
+
+  const isWeaponType = WEAPON_TYPES.has(revType)
+  const isConsumableType = new Set(['FOOD', 'POTION', 'SCROLL']).has(revType)
+
+  // Preview pool size when inputs change
+  useEffect(() => {
+    if (!matchedRecipe || revStats.length === 0) { setPoolSize(null); return }
+    const targetKeys = new Set(revStats.map(s => s.key).filter(Boolean))
+    if (targetKeys.size === 0) { setPoolSize(null); return }
+
+    const pool = buildCandidatePool(
+      ingredients, matchedRecipe.skill as CraftingSkill, targetKeys, revExpanded,
+      parseInt(revIngMinLevel) || 0, revIngTiers, 99)
+    setPoolSize(pool.length)
+  }, [matchedRecipe, revStats, ingredients, revExpanded, revIngMinLevel, revIngTiers])
+
+  // Filtered stat suggestions based on typed query
+  const statSuggestions = useMemo(() => {
+    const q = statQuery.toLowerCase().trim()
+    return REVERSE_STAT_OPTIONS
+      .filter(o => !revStats.some(s => s.key === o.value))
+      .filter(o => !q || o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q))
+  }, [statQuery, revStats])
+
+  function addStatByKey(key: string) {
+    if (revStats.some(s => s.key === key)) return
+    setRevStats(prev => [...prev, { key, value: '' }])
+    setStatQuery('')
+    setStatDropdownOpen(false)
+  }
+
+  function removeStat(idx: number) {
+    setRevStats(prev => prev.filter((_, i) => i !== idx))
+  }
+
+  function updateStatValue(idx: number, value: string) {
+    setRevStats(prev => prev.map((s, i) => i === idx ? { ...s, value } : s))
+  }
+
+  function handleSearch() {
+    if (!matchedRecipe) return
+    if (!revMatTiers.some(Boolean)) return  // at least one mat tier must be enabled
+    const targetStats: Record<string, number> = {}
+    for (const s of revStats) {
+      if (!s.key || s.value === '') continue
+      targetStats[s.key] = parseInt(s.value)
+      if (isNaN(targetStats[s.key])) return
+    }
+    if (Object.keys(targetStats).length === 0) return
+
+    const hasAnyReq = Object.values(revReqs).some(v => v !== '' && v !== '0')
+    const targetSkillReqs = hasAnyReq ? {
+      str: parseInt(revReqs.str) || 0,
+      dex: parseInt(revReqs.dex) || 0,
+      int: parseInt(revReqs.int) || 0,
+      def: parseInt(revReqs.def) || 0,
+      agi: parseInt(revReqs.agi) || 0,
+    } : undefined
+
+    const minDura = revMinDura ? parseInt(revMinDura) : undefined
+    const minDur = revMinDuration ? parseInt(revMinDuration) : undefined
+
+    // Resolve hardcoded priority ingredients
+    const priorityIngredients = ingredients.filter(ing =>
+      PRIORITY_INGREDIENT_NAMES.has(ing.name.toLowerCase()) ||
+      PRIORITY_INGREDIENT_NAMES.has(ing.displayName.toLowerCase()))
+
+    setSearching(true)
+    setSearchDone(false)
+    setResults([])
+    setProgress({ checked: 0, total: 0 })
+    setSearchPhase(priorityIngredients.length > 0 ? 'priority' : 'full')
+
+    const collected: (ReverseSearchResult & { recipe: CraftingRecipe })[] = []
+
+    const baseInput = {
+      recipe: matchedRecipe,
+      attackSpeed: revAtkSpd,
+      targetStats,
+      targetSkillReqs,
+      enabledMatTiers: revMatTiers,
+      minDurability: isNaN(minDura as number) ? undefined : minDura,
+      minDuration: isNaN(minDur as number) ? undefined : minDur,
+      expanded: revExpanded,
+      ingMinLevel: parseInt(revIngMinLevel) || 0,
+      ingTiers: revIngTiers,
+      maxExtraStats: 99,
+      priorityIngredients,
+    }
+
+    const onProgress = (checked: number, total: number, resultCount: number) => {
+      setProgress({ checked, total })
+      if (collected.length !== resultCount) setResults([...collected])
+    }
+    const onResult = (result: ReverseSearchResult) => {
+      collected.push({ ...result, recipe: matchedRecipe })
+      if (collected.length <= 10 || collected.length % 5 === 0) setResults([...collected])
+    }
+
+    // Two-phase search: priority ingredients first, then full pool
+    const hasPriority = priorityIngredients.length > 0
+
+    function startFullSearch() {
+      setSearchPhase('full')
+      const handle2 = startReverseSearch(
+        { ...baseInput, priorityOnly: false },
+        ingredients, onProgress, onResult,
+        () => { setSearching(false); setSearchDone(true); setResults([...collected]) },
+      )
+      cancelRef.current = handle2.cancel
+    }
+
+    if (hasPriority) {
+      // Phase 1: priority only (fast)
+      const handle1 = startReverseSearch(
+        { ...baseInput, priorityOnly: true },
+        ingredients, onProgress, onResult,
+        () => {
+          // Phase 1 done — if not at max results, continue with full pool
+          if (collected.length < 200) {
+            startFullSearch()
+          } else {
+            setSearching(false); setSearchDone(true); setResults([...collected])
+          }
+        },
+      )
+      cancelRef.current = handle1.cancel
+    } else {
+      // Single phase
+      const handle = startReverseSearch(
+        { ...baseInput, priorityOnly: false },
+        ingredients, onProgress, onResult,
+        () => { setSearching(false); setSearchDone(true); setResults([...collected]) },
+      )
+      cancelRef.current = handle.cancel
+    }
+  }
+
+  function handleCancel() {
+    cancelRef.current?.()
+    setSearching(false)
+  }
+
+  // Cleanup on unmount
+  useEffect(() => () => { cancelRef.current?.() }, [])
+
+  const progressPct = progress.total > 0 ? (progress.checked / progress.total) * 100 : 0
+
+  return (
+    <motion.div
+      className="mt-6"
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: 0.2, ease: 'easeOut' }}
+    >
+      <GlassCard padding="sm">
+        {/* Collapsible header */}
+        <button
+          type="button"
+          onClick={() => setOpen(v => !v)}
+          className="w-full flex items-center justify-between cursor-pointer"
+        >
+          <h3 className="text-sm font-medium text-text-secondary">Reverse Search</h3>
+          <svg
+            width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
+            className={`text-text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+          >
+            <path d="M3 5l4 4 4-4" />
+          </svg>
+        </button>
+
+        {open && (
+          <div className="mt-4 space-y-4">
+            <p className="text-[10px] text-text-dim">
+              Input the stats you see on a crafted item to find which ingredients could produce it.
+            </p>
+
+            {/* Item type + Level range row */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] text-text-muted block mb-1">Item Type</label>
+                <DarkSelect
+                  value={revType}
+                  onChange={v => setRevType(v as CraftingType)}
+                  options={ALL_TYPE_OPTIONS}
+                  className="w-full"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] text-text-muted block mb-1">Level Range</label>
+                <DarkSelect
+                  value={`${revLevelMin}-${revLevelMax}`}
+                  onChange={v => {
+                    const [min, max] = v.split('-').map(Number)
+                    setRevLevelMin(min)
+                    setRevLevelMax(max)
+                  }}
+                  options={levelRangeOptions.map(r => ({ value: r, label: r }))}
+                  className="w-full"
+                />
+              </div>
+            </div>
+
+            {/* Attack speed (weapons only) */}
+            {isWeaponType && (
+              <div>
+                <label className="text-[10px] text-text-muted block mb-1">Attack Speed</label>
+                <div className="flex gap-1.5">
+                  {ATK_SPD_OPTIONS.map(spd => (
+                    <button
+                      key={spd}
+                      type="button"
+                      onClick={() => setRevAtkSpd(spd)}
+                      className={`flex-1 py-1 rounded-md text-[10px] font-medium transition-all cursor-pointer border ${
+                        revAtkSpd === spd
+                          ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple'
+                          : 'border-white/10 text-text-muted hover:bg-white/5'
+                      }`}
+                    >
+                      {spd}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Skill requirements (optional) */}
+            <div>
+              <label className="text-[10px] text-text-muted block mb-1">Skill Requirements (optional)</label>
+              <div className="flex gap-1.5">
+                {(['str', 'dex', 'int', 'def', 'agi'] as const).map(key => (
+                  <div key={key} className="flex flex-col items-center w-10">
+                    <span className="text-[9px] text-text-dim uppercase mb-0.5">{key}</span>
+                    <input
+                      type="number"
+                      value={revReqs[key]}
+                      onChange={e => setRevReqs(prev => ({ ...prev, [key]: e.target.value }))}
+                      placeholder="0"
+                      className="w-full bg-surface border border-border rounded px-1 py-0.5 text-[10px] text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-dim text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Material Tiers */}
+            <div>
+              <label className="text-[10px] text-text-muted block mb-1">Material Tiers to try</label>
+              <div className="flex gap-1.5">
+                {([1, 2, 3] as const).map((tier, i) => (
+                  <button
+                    key={tier}
+                    type="button"
+                    onClick={() => setRevMatTiers(prev => {
+                      const next: [boolean, boolean, boolean] = [...prev]
+                      next[i] = !next[i]
+                      return next
+                    })}
+                    className={`w-9 h-7 rounded text-[10px] font-bold transition-all cursor-pointer border ${
+                      revMatTiers[i]
+                        ? 'border-current opacity-100'
+                        : 'border-white/10 text-text-muted opacity-40 hover:opacity-60'
+                    }`}
+                    style={revMatTiers[i] ? { color: MAT_TIER_COLORS[i], borderColor: MAT_TIER_COLORS[i] } : {}}
+                  >
+                    T{tier}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Durability or Duration (depends on item type) */}
+            <div className="w-40">
+              <label className="text-[10px] text-text-muted block mb-1">
+                Min {isConsumableType ? 'Duration' : 'Durability'}
+              </label>
+              <input
+                type="number"
+                value={isConsumableType ? revMinDuration : revMinDura}
+                onChange={e => isConsumableType ? setRevMinDuration(e.target.value) : setRevMinDura(e.target.value)}
+                placeholder="any"
+                className="w-full bg-surface border border-border rounded px-2 py-0.5 text-xs text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-dim [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              />
+            </div>
+
+            {/* Expanded search toggle */}
+            <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={revExpanded}
+                  onChange={e => setRevExpanded(e.target.checked)}
+                  className="w-3 h-3 accent-purple-500 cursor-pointer"
+                />
+                <span className="text-[10px] text-text-muted">
+                  Expanded search
+                </span>
+                <span className="text-[9px] text-text-dim">
+                  — includes ingredients with extra stats (slower, needed for effectiveness-based crafts)
+                </span>
+              </label>
+
+            {/* Pool filters */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] text-text-muted block mb-1">Min Ing. Level</label>
+                <input
+                  type="number"
+                  value={revIngMinLevel}
+                  onChange={e => setRevIngMinLevel(e.target.value)}
+                  placeholder="0"
+                  className="w-full bg-surface border border-border rounded px-2 py-0.5 text-xs text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-dim [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] text-text-muted block mb-1">Ing. Tiers</label>
+                <div className="flex gap-1">
+                  {([0, 1, 2, 3] as const).map(tier => (
+                    <button
+                      key={tier}
+                      type="button"
+                      onClick={() => setRevIngTiers(prev => {
+                        const next: [boolean, boolean, boolean, boolean] = [...prev]
+                        next[tier] = !next[tier]
+                        return next
+                      })}
+                      className={`w-7 h-6 rounded text-[10px] font-bold transition-all cursor-pointer border ${
+                        revIngTiers[tier]
+                          ? 'border-current opacity-100'
+                          : 'border-white/10 text-text-muted opacity-40 hover:opacity-60'
+                      }`}
+                      style={revIngTiers[tier] ? { color: TIER_COLORS[tier], borderColor: TIER_COLORS[tier] } : {}}
+                    >
+                      {TIER_LABELS[tier]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Pool info */}
+            {poolSize !== null && (
+              <div className={`text-[10px] ${poolSize > 25 ? 'text-amber-400' : 'text-text-dim'}`}>
+                Pool: {poolSize} ingredients
+                {poolSize > 25 && ' — increase min level, reduce max extra stats, or disable tiers to speed up'}
+              </div>
+            )}
+
+            {/* Recipe warning */}
+            {!matchedRecipe && revStats.length > 0 && (
+              <div className="text-[10px] text-amber-400">
+                No recipe found for {TYPE_LABELS[revType]} at level {revLevelMin}-{revLevelMax}
+              </div>
+            )}
+
+            {/* Target stats — placed last so dropdown doesn't go behind other sections */}
+            <div>
+              <label className="text-[10px] text-text-muted block mb-1">Target Stats</label>
+              <div className="space-y-1.5">
+                {revStats.map((stat, i) => (
+                  <div key={i} className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-text-secondary flex-1 truncate">
+                      {INGRED_STAT_LABELS[stat.key] || stat.key}
+                    </span>
+                    <input
+                      type="number"
+                      value={stat.value}
+                      onChange={e => updateStatValue(i, e.target.value)}
+                      placeholder="value"
+                      className="w-20 bg-surface border border-border rounded px-2 py-0.5 text-xs text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-dim text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeStat(i)}
+                      className="text-text-dim hover:text-red-400 transition-colors cursor-pointer px-0.5"
+                    >
+                      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                        <line x1="2" y1="2" x2="8" y2="8" /><line x1="8" y1="2" x2="2" y2="8" />
+                      </svg>
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {/* Add stat — typeahead input */}
+              <div className="relative mt-1.5">
+                <input
+                  ref={statInputRef}
+                  type="text"
+                  value={statQuery}
+                  onChange={e => { setStatQuery(e.target.value); setStatDropdownOpen(true) }}
+                  onFocus={() => setStatDropdownOpen(true)}
+                  onBlur={() => setTimeout(() => setStatDropdownOpen(false), 150)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' && statSuggestions.length > 0) {
+                      addStatByKey(statSuggestions[0].value)
+                    }
+                    if (e.key === 'Escape') setStatDropdownOpen(false)
+                  }}
+                  onPaste={e => {
+                    const text = e.clipboardData.getData('text')
+                    if (isWynntilsEncoded(text)) {
+                      e.preventDefault()
+                      const decoded = decodeWynntilsForReverseSearch(text)
+                      if (decoded && decoded.stats.length > 0) {
+                        setRevStats(decoded.stats.map(s => ({ key: s.key, value: String(s.value) })))
+                        if (decoded.craftType) setRevType(decoded.craftType as CraftingType)
+                        const r = decoded.skillReqs
+                        setRevReqs({
+                          str: r.str ? String(r.str) : '',
+                          dex: r.dex ? String(r.dex) : '',
+                          int: r.int ? String(r.int) : '',
+                          def: r.def ? String(r.def) : '',
+                          agi: r.agi ? String(r.agi) : '',
+                        })
+                        setStatQuery('')
+                      }
+                      return
+                    }
+                    if (text.includes('\n')) {
+                      e.preventDefault()
+                      const parsed = parseStatBlock(text)
+                      if (parsed.length > 0) {
+                        setRevStats(prev => {
+                          const existing = new Set(prev.map(s => s.key))
+                          const merged = [...prev]
+                          for (const s of parsed) {
+                            if (!existing.has(s.key)) {
+                              merged.push(s)
+                              existing.add(s.key)
+                            }
+                          }
+                          return merged
+                        })
+                        setStatQuery('')
+                      }
+                    }
+                  }}
+                  placeholder="Type to add stat, or paste Wynntils stats..."
+                  className="w-full bg-surface border border-border rounded-lg px-2.5 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-dim"
+                />
+                {statDropdownOpen && statSuggestions.length > 0 && (() => {
+                  const rect = statInputRef.current?.getBoundingClientRect()
+                  if (!rect) return null
+                  let container = document.getElementById('overlay-root')
+                  if (!container) {
+                    container = document.createElement('div')
+                    container.id = 'overlay-root'
+                    Object.assign(container.style, { position: 'fixed', top: '0', left: '0', width: '0', height: '0', zIndex: '999999', pointerEvents: 'none' })
+                    document.body.appendChild(container)
+                  }
+                  return createPortal(
+                    <div
+                      className="fixed max-h-40 overflow-y-auto border border-border rounded-lg shadow-lg backdrop-blur-xl bg-bg-deep/80"
+                      style={{ pointerEvents: 'auto', left: rect.left, top: rect.bottom + 4, width: rect.width }}
+                    >
+                      {statSuggestions.map(opt => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onMouseDown={e => { e.preventDefault(); addStatByKey(opt.value) }}
+                          className="w-full text-left px-2.5 py-1 text-xs text-text-secondary hover:bg-white/[0.06] hover:text-text-primary cursor-pointer transition-colors"
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>,
+                    container,
+                  )
+                })()}
+              </div>
+            </div>
+
+            {/* Search / Cancel buttons */}
+            <div className="flex items-center gap-2">
+              {!searching ? (
+                <button
+                  type="button"
+                  onClick={handleSearch}
+                  disabled={!matchedRecipe || revStats.length === 0 || revStats.some(s => s.value === '') || !revMatTiers.some(Boolean)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  Search
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/20 border border-red-500/30 text-red-400 hover:bg-red-500/30 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
+              {searching && (
+                <span className="text-[10px] text-text-muted">
+                  {searchPhase === 'priority' && <span className="text-glow-purple font-medium mr-1">Priority</span>}
+                  {searchPhase === 'full' && <span className="text-text-dim font-medium mr-1">Full pool</span>}
+                  {progress.checked.toLocaleString()} / {progress.total.toLocaleString()}
+                  {' '}({progressPct.toFixed(1)}%)
+                </span>
+              )}
+            </div>
+
+            {/* Progress bar */}
+            {searching && (
+              <div className="w-full bg-surface rounded-full h-1.5 overflow-hidden">
+                <div
+                  className="h-full bg-glow-purple/60 transition-all duration-300 rounded-full"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            )}
+
+            {/* Results */}
+            {(results.length > 0 || searchDone) && (
+              <div>
+                <div className="text-[10px] text-text-muted mb-2">
+                  {results.length} match{results.length !== 1 ? 'es' : ''} found
+                  {searchDone && results.length >= 200 && ' (limit reached)'}
+                </div>
+                <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
+                  {results.map((result, i) => (
+                    <div
+                      key={i}
+                      className="p-2 rounded-lg bg-surface/50 border border-white/[0.06] hover:border-glow-purple/20 transition-colors"
+                    >
+                      {/* 3x2 ingredient grid */}
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 mb-1.5">
+                        {result.ingredients.map((ing, s) => (
+                          <div key={s} className="flex items-center justify-between text-[10px]">
+                            <span style={{ color: ing ? TIER_COLORS[ing.tier] : '#555' }}>
+                              {ing ? ing.displayName : 'Empty'}
+                            </span>
+                            <span className="text-text-dim ml-1">{result.effectiveness[s]}%</span>
+                          </div>
+                        ))}
+                      </div>
+                      {/* Computed stats summary */}
+                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[9px] text-text-muted border-t border-white/[0.04] pt-1">
+                        {Object.entries(result.stats).map(([key, range]) => (
+                          <span key={key}>
+                            {INGRED_STAT_LABELS[key] || key}: {range.min === range.max
+                              ? (range.max > 0 ? `+${range.max}` : `${range.max}`)
+                              : `${range.min > 0 ? '+' : ''}${range.min} to ${range.max > 0 ? '+' : ''}${range.max}`}
+                          </span>
+                        ))}
+                      </div>
+                      {/* Material tiers + durability or duration */}
+                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[9px] text-text-dim mt-0.5">
+                        <span>Mat: T{result.materialTiers[0]}/T{result.materialTiers[1]}</span>
+                        {result.duration.max > 0 ? (
+                          <span>Duration: {result.duration.min === result.duration.max
+                            ? result.duration.max
+                            : `${result.duration.min}-${result.duration.max}`}s</span>
+                        ) : (
+                          <span>Dura: {result.durability.min === result.durability.max
+                            ? result.durability.max
+                            : `${result.durability.min}-${result.durability.max}`}</span>
+                        )}
+                      </div>
+                      {/* Skill reqs if non-zero */}
+                      {Object.values(result.skillReqs).some(v => v !== 0) && (
+                        <div className="text-[9px] text-text-dim mt-0.5">
+                          Reqs: {(['str', 'dex', 'int', 'def', 'agi'] as const)
+                            .filter(k => result.skillReqs[k] !== 0)
+                            .map(k => `${k} ${result.skillReqs[k]}`)
+                            .join(', ')}
+                        </div>
+                      )}
+                      {/* Load button */}
+                      <button
+                        type="button"
+                        onClick={() => onLoadResult(result, result.recipe)}
+                        className="mt-1.5 px-2 py-0.5 rounded text-[10px] font-medium bg-glow-purple/15 border border-glow-purple/25 text-glow-purple hover:bg-glow-purple/25 transition-colors cursor-pointer"
+                      >
+                        Load in Crafter
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </GlassCard>
+    </motion.div>
+  )
+}
+
 export function CraftingPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const isBeta = searchParams.has('beta')
@@ -795,11 +1564,24 @@ export function CraftingPage() {
   const [craftMinLevel, setCraftMinLevel] = useState(isBeta ? 117 : 103)
   const [craftMaxLevel, setCraftMaxLevel] = useState(isBeta ? 119 : 105)
 
-  // Reset level range when data source changes (beta recipes use different level ranges)
+  // Reset level range and re-match recipe when data source changes
   useEffect(() => {
-    setCraftMinLevel(isBeta ? 117 : 103)
-    setCraftMaxLevel(isBeta ? 119 : 105)
-  }, [isBeta])
+    const newMin = isBeta ? 117 : 103
+    const newMax = isBeta ? 119 : 105
+    setCraftMinLevel(newMin)
+    setCraftMaxLevel(newMax)
+    // Re-match selected recipe to equivalent in new data source
+    setSelectedRecipe(prev => {
+      if (!prev || recipes.length === 0) return null
+      const match = recipes.find(r =>
+        r.type === prev.type &&
+        r.level.minimum >= newMin &&
+        r.level.maximum <= newMax
+      )
+      if (match) setItemName(craftedItemName(match))
+      return match ?? null
+    })
+  }, [isBeta, recipes])
   const [materialTiers, setMaterialTiers] = useState<[number, number]>([3, 3])
   const [speedMode, setSpeedMode] = useState(false)
   const [attackSpeed, setAttackSpeed] = useState<AttackSpeedCraft>('NORMAL')
@@ -807,6 +1589,8 @@ export function CraftingPage() {
   const [itemName, setItemName] = useState('Crafted Item')
 
   const [professionLevel, setProfessionLevel] = useState(1)
+
+  const [recentIngredientIds, setRecentIngredientIds] = useState<number[]>([])
 
   const [importCROpen, setImportCROpen] = useState(false)
   const [importCRInput, setImportCRInput] = useState('')
@@ -844,11 +1628,11 @@ export function CraftingPage() {
   }, [recipes, ingredients, savedRecipes, setSearchParams])
 
   // Auto-import from URL ?import=HASH (used by Library "Load" button)
-  // Also supports /crafter/#CR-HASH format (hash fragment)
+  // Also supports /crafter/#CR-HASH or /crafter/#BAREHASH format (hash fragment)
   useEffect(() => {
     const importHash = searchParams.get('import')
     const fragment = window.location.hash.slice(1)
-    const hash = importHash || (fragment.startsWith('CR-') ? fragment : null)
+    const hash = importHash || (fragment.startsWith('CR-') ? fragment : fragment.length >= 17 ? fragment : null)
     if (!hash) return
     queueMicrotask(() => applyImportedCraftHash(hash))
   }, [searchParams, applyImportedCraftHash])
@@ -863,6 +1647,7 @@ export function CraftingPage() {
 
   function handleIngredientSelect(slotIdx: number, ing: CraftingIngredient) {
     setSlots(prev => prev.map((s, i) => i === slotIdx ? { ingredient: ing } : s))
+    setRecentIngredientIds(prev => [ing.id, ...prev.filter(id => id !== ing.id)].slice(0, 20))
   }
 
   function handleIngredientClear(slotIdx: number) {
@@ -941,12 +1726,23 @@ export function CraftingPage() {
   }, [selectedRecipe, slots, materialTiers, attackSpeed])
 
   function handleImportCR() {
-    const hash = importCRInput.trim()
-    if (!hash) return
+    const raw = importCRInput.trim()
+    if (!raw) return
     setImportCRError(null)
+    // Extract hash from WynnBuilder crafter URLs (e.g. wynnbuilder.github.io/crafter/#HASH or wynnbuilder-beta.github.io/crafter/#HASH)
+    const urlMatch = raw.match(/crafter\/#([A-Za-z0-9+\-_]+)/)
+    const hash = urlMatch ? urlMatch[1] : raw
+    const fromBetaUrl = raw.includes('wynnbuilder-beta')
     const srcData = decodeCraftedWBHash(hash)
     if (!srcData) { setImportCRError('Invalid CR hash'); return }
-    const recipe = recipes.find(r => r.id === srcData.recipeId)
+    let recipe = recipes.find(r => r.id === srcData.recipeId)
+    if (!recipe && !isBeta) {
+      // Recipe not in production data — suggest switching to beta
+      setImportCRError(fromBetaUrl
+        ? 'This is a beta crafter hash. Switch to Beta mode first (click the Beta button).'
+        : 'Recipe not found — try switching to Beta mode if this hash is from WynnBuilder Beta')
+      return
+    }
     if (!recipe) { setImportCRError('Recipe not found in database'); return }
     const newSlots: CraftingSlot[] = srcData.ingredientIds.map(id => ({
       ingredient: id === 4000 ? null : (ingredients.find(i => i.id === id) ?? null),
@@ -993,23 +1789,23 @@ export function CraftingPage() {
     }
   }
 
-  async function handleCopyCIHash(): Promise<void> {
-    if (!selectedRecipe) return
-    const result = calculateCraft(selectedRecipe, slots, materialTiers, attackSpeed)
-    const name = itemName.trim() || craftedItemName(selectedRecipe, slots.find(s => s.ingredient)?.ingredient?.name)
-    const item = craftedResultToItem(result, name)
-    const hash = encodeCustomItemHash(item)
+  async function handleCopyCraftLink(): Promise<void> {
+    const srcData = buildCraftSourceData()
+    if (!srcData) return
+    const hash = encodeCraftedWBHash(srcData)
+    const base = `${window.location.origin}/crafter/${isBeta ? '?beta' : ''}#${hash}`
     try {
-      await navigator.clipboard.writeText(hash)
+      await navigator.clipboard.writeText(base)
     } catch {
       const input = document.createElement('input')
-      input.value = hash
+      input.value = base
       document.body.appendChild(input)
       input.select()
       document.execCommand('copy')
       document.body.removeChild(input)
     }
   }
+
 
   if (isLoading) {
     return (
@@ -1025,7 +1821,7 @@ export function CraftingPage() {
   const isWeaponRecipe = selectedRecipe ? WEAPON_TYPES.has(selectedRecipe.type) : false
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-4 py-8 pb-[50vh]">
       <motion.div
         className="mb-6 flex items-start justify-between gap-4 flex-wrap"
         initial={{ opacity: 0, y: 20 }}
@@ -1047,9 +1843,9 @@ export function CraftingPage() {
                 value={importCRInput}
                 onChange={e => { setImportCRInput(e.target.value); setImportCRError(null) }}
                 onKeyDown={e => { if (e.key === 'Enter') handleImportCR(); if (e.key === 'Escape') { setImportCROpen(false); setImportCRError(null) } }}
-                placeholder="Paste CR- hash..."
+                placeholder="Paste CR- hash or WynnBuilder URL..."
                 autoFocus
-                className="w-52 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-muted"
+                className="w-72 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-muted"
               />
               <button
                 onClick={handleImportCR}
@@ -1143,6 +1939,7 @@ export function CraftingPage() {
                       ingredient={slot.ingredient}
                       recipeSkill={selectedRecipe.skill}
                       effectiveness={effectivenessPerSlot[i]}
+                      recentIds={recentIngredientIds}
                       onSelect={handleIngredientSelect}
                       onClear={handleIngredientClear}
                     />
@@ -1243,7 +2040,8 @@ export function CraftingPage() {
             itemName={itemName}
             onItemNameChange={setItemName}
             onCopyCRHash={selectedRecipe ? handleCopyCRHash : undefined}
-            onCopyCIHash={selectedRecipe ? handleCopyCIHash : undefined}
+            onCopyCraftLink={selectedRecipe ? handleCopyCraftLink : undefined}
+
             onFavoriteRecipe={selectedRecipe ? handleFavoriteRecipe : undefined}
             isRecipeFavorited={isRecipeFavorited}
             canFavorite={!!currentCRHash}
@@ -1256,6 +2054,21 @@ export function CraftingPage() {
           />
         </div>
       </motion.div>
+
+      {/* Reverse Search */}
+      <ReverseSearchPanel
+        recipes={recipes}
+        ingredients={ingredients}
+        onLoadResult={(result, recipe) => {
+          setSelectedRecipe(recipe)
+          setCraftMinLevel(recipe.level.minimum)
+          setCraftMaxLevel(recipe.level.maximum)
+          setSlots(result.ingredients.map(ing => ({ ingredient: ing })))
+          setMaterialTiers(result.materialTiers)
+          setAttackSpeed('NORMAL')
+          setItemName(craftedItemName(recipe))
+        }}
+      />
     </div>
   )
 }

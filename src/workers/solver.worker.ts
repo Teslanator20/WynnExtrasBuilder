@@ -104,11 +104,12 @@ function runPartition(partitionStart: number, partitionEnd: number, partitionId?
     if (cancelled || (err instanceof Error && err.message === 'cancelled')) {
       return
     }
+    console.error('[solver worker] error in partition:', err)
     self.postMessage({
       type: 'done',
-      checked: 0,
-      feasible: 0,
-      top5: [],
+      checked: lastProgress.checked,
+      feasible: lastProgress.feasible,
+      top5: lastProgress.top5,
       workerIndex: storedWorkerIndex,
       partitionId,
       error: String(err),

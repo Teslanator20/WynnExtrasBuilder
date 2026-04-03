@@ -2,6 +2,10 @@
 
 Wynncraft build planner — React SPA with Supabase backend, deployed on Vercel.
 
+## Working Style
+
+- Enter plan mode proactively whenever a task is complex, ambiguous, or touches multiple files/systems. Don't wait to be asked.
+
 ## Quick Start
 
 ```bash

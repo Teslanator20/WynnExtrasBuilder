@@ -6,10 +6,13 @@ import type { PowderAssignment } from './buildStore'
 import type {
   ComboRow, GuildTomeMode, SolverConfig, SolverResult,
   SerializedItem, StatThreshold, RollGroups, BuildScoreResult,
+  BuildDirections,
 } from '../calc/solverEngine'
-import { ROLL_GROUP_DEFAULTS, computeBuildScore } from '../calc/solverEngine'
+import { ROLL_GROUP_DEFAULTS, DEFAULT_BUILD_DIRECTIONS, computeBuildScore } from '../calc/solverEngine'
 import { computeSensitivityWeights, preparePools, filterItemsForSolver } from '../calc/solverEngine'
 import type { SpellDefinition } from '../calc/damage'
+import type { ParsedComboRow } from '../calc/comboDamage'
+import { computeComboCycleTime } from '../calc/gameRules'
 import { useBuildStore } from './buildStore'
 import type { ItemSet } from '../data/sets'
 import type { DataSource } from './dataStore'
@@ -49,6 +52,17 @@ interface SolverState {
   blacklist: string[]
   // Roll modes
   rollGroups: RollGroups
+  // Build directions
+  buildDirections: BuildDirections
+  // Level range
+  levelMin: number
+  levelMax: number
+  // No Major IDs
+  noMajorIds: boolean
+  // Mana constraint
+  manaEnabled: boolean
+  // Allow downtime
+  allowDowntime: boolean
   // Optimization target
   target: OptimizationTarget
   // Atree data (pre-computed on main thread)
@@ -64,6 +78,11 @@ interface SolverState {
   tomeSkillBonuses: SkillPoints
   // Build name (for display)
   buildName: string
+  // Combo engine data (from atree)
+  _boostRegistry: import('../calc/boostRegistry').BoostEntry[]
+  _healthConfig: import('../calc/manaSimulation').HealthConfig | null
+  _atreeMerged: Map<number, any> | null
+  _activeMajorIDs: Set<string> | null
 
   // Solver status
   status: SolverStatus
@@ -96,6 +115,13 @@ interface SolverState {
   updateThreshold: (index: number, threshold: StatThreshold) => void
   setRollGroups: (rollGroups: RollGroups) => void
   setRollGroup: (group: keyof RollGroups, value: number) => void
+  setBuildDirections: (dirs: BuildDirections) => void
+  toggleBuildDirection: (dir: keyof BuildDirections) => void
+  setLevelMin: (value: number) => void
+  setLevelMax: (value: number) => void
+  setNoMajorIds: (value: boolean) => void
+  setManaEnabled: (value: boolean) => void
+  setAllowDowntime: (value: boolean) => void
   setLockedSlots: (slots: Partial<Record<import('./buildStore').EquipmentSlot, Item>>) => void
   lockSlot: (slot: import('./buildStore').EquipmentSlot, item: Item) => void
   unlockSlot: (slot: import('./buildStore').EquipmentSlot) => void
@@ -126,6 +152,10 @@ interface SolverState {
     tomeIdentifications: Record<string, number>
     tomeSkillBonuses: SkillPoints
     guildTomeMode: GuildTomeMode
+    boostRegistry?: import('../calc/boostRegistry').BoostEntry[]
+    healthConfig?: import('../calc/manaSimulation').HealthConfig
+    atreeMerged?: Map<number, any>
+    activeMajorIDs?: Set<string>
   }) => void
 }
 
@@ -137,7 +167,7 @@ export const useSolverStore = create<SolverState>((set, get) => ({
   // Defaults
   imported: false,
   classType: 'warrior',
-  level: 106,
+  level: 121,
   weapon: null,
   weaponPowders: [],
   combo: [],
@@ -149,11 +179,17 @@ export const useSolverStore = create<SolverState>((set, get) => ({
   fortitudeEnabled: false,
   eldritchCallEnabled: false,
   shineEnabled: false,
-  guildTomeMode: 'off',
+  guildTomeMode: 'standard',
   minEHP: 0,
   minWalkSpeed: 0,
   thresholds: [],
   rollGroups: { ...ROLL_GROUP_DEFAULTS },
+  buildDirections: { ...DEFAULT_BUILD_DIRECTIONS },
+  levelMin: 1,
+  levelMax: 121,
+  noMajorIds: false,
+  manaEnabled: false,
+  allowDowntime: false,
   lockedSlots: {},
   blacklist: [],
   target: 'combo_damage',
@@ -167,6 +203,11 @@ export const useSolverStore = create<SolverState>((set, get) => ({
   tomeIdentifications: {},
   tomeSkillBonuses: zeroSP(),
   buildName: '',
+  // Combo engine fields
+  _boostRegistry: [] as import('../calc/boostRegistry').BoostEntry[],
+  _healthConfig: null as import('../calc/manaSimulation').HealthConfig | null,
+  _atreeMerged: null as Map<number, any> | null,
+  _activeMajorIDs: null as Set<string> | null,
 
   // Status
   status: 'idle',
@@ -206,6 +247,15 @@ export const useSolverStore = create<SolverState>((set, get) => ({
   setRollGroup: (group, value) => set((s) => ({
     rollGroups: { ...s.rollGroups, [group]: Math.max(0, Math.min(100, value)) },
   })),
+  setBuildDirections: (dirs) => set({ buildDirections: dirs }),
+  toggleBuildDirection: (dir) => set((s) => ({
+    buildDirections: { ...s.buildDirections, [dir]: !s.buildDirections[dir] },
+  })),
+  setLevelMin: (value) => set({ levelMin: Math.max(1, Math.min(121, value)) }),
+  setLevelMax: (value) => set({ levelMax: Math.max(1, Math.min(121, value)) }),
+  setNoMajorIds: (value) => set({ noMajorIds: value }),
+  setManaEnabled: (value) => set({ manaEnabled: value }),
+  setAllowDowntime: (value) => set({ allowDowntime: value }),
   setLockedSlots: (slots) => set({ lockedSlots: slots }),
   lockSlot: (slot, item) => set((s) => ({ lockedSlots: { ...s.lockedSlots, [slot]: item } })),
   unlockSlot: (slot) => set((s) => {
@@ -260,6 +310,11 @@ export const useSolverStore = create<SolverState>((set, get) => ({
       tomeSkillBonuses: state.tomeSkillBonuses,
       guildTomeMode: gtMode,
       combo,
+      // Combo engine data
+      _boostRegistry: state.boostRegistry ?? [],
+      _healthConfig: state.healthConfig ?? null,
+      _atreeMerged: state.atreeMerged ?? null,
+      _activeMajorIDs: state.activeMajorIDs ?? null,
       // Reset results
       status: 'idle',
       totalChecked: 0,
@@ -282,6 +337,46 @@ export const useSolverStore = create<SolverState>((set, get) => ({
 
     set({ status: 'preparing', totalChecked: 0, totalFeasible: 0, totalPossibilities: 0, results: [], currentBuildScore: null })
 
+    // Build parsed combo rows with resolved spell definitions
+    const parsedCombo: ParsedComboRow[] = state.combo.map(row => {
+      let spell: any = null
+      if (row.spellIndex === 0) {
+        // Melee — use meleeSpell definition if available
+        spell = state.meleeSpell ? {
+          ...state.meleeSpell,
+          cost: null,         // Melee has no mana cost
+          base_spell: 0,
+          scaling: 'melee',
+        } : { name: 'Melee', base_spell: 0, cost: null, scaling: 'melee', parts: [] }
+      } else {
+        const spellDef = state.spells.find(s => s.base_spell === row.spellIndex)
+        if (spellDef) {
+          spell = {
+            ...spellDef,
+            cost: spellDef.manaCost,  // WB uses .cost, we use .manaCost
+          }
+        }
+      }
+      return {
+        qty: row.qty ?? 1,
+        spell,
+        boostTokens: row.boostTokens ?? [],
+        dmgExcl: row.dmgExcl ?? false,
+        manaExcl: row.manaExcl ?? false,
+        pseudo: row.pseudo ?? null,
+        isMeleeTime: row.isMeleeTime,
+        castTime: row.castTime,
+        delay: row.delay,
+        dpsHitsOverride: row.dpsHitsOverride,
+      }
+    })
+
+    // Build a minimal weapon stat map for cycle time calculation
+    const weaponStatMap = new Map<string, any>()
+    if (state.weapon?.attackSpeed) {
+      weaponStatMap.set('atkSpd', state.weapon.attackSpeed)
+    }
+
     const config: SolverConfig = {
       classType: state.classType,
       level: state.level,
@@ -301,6 +396,11 @@ export const useSolverStore = create<SolverState>((set, get) => ({
       minWalkSpeed: state.minWalkSpeed,
       thresholds: state.thresholds,
       rollGroups: state.rollGroups,
+      buildDirections: state.buildDirections,
+      levelMin: state.levelMin,
+      levelMax: state.levelMax,
+      noMajorIds: state.noMajorIds,
+      manaEnabled: state.manaEnabled,
       lockedSlots: state.lockedSlots,
       blacklist: state.blacklist,
       target: state.target,
@@ -313,6 +413,14 @@ export const useSolverStore = create<SolverState>((set, get) => ({
       atreeRawStatIds: state.atreeRawStatIds,
       tomeIdentifications: state.tomeIdentifications,
       tomeSkillBonuses: state.tomeSkillBonuses,
+      // Combo engine fields
+      parsedCombo,
+      boostRegistry: state._boostRegistry,
+      healthConfig: state._healthConfig,
+      atreeMerged: state._atreeMerged,
+      activeMajorIDs: state._activeMajorIDs,
+      comboTime: state.manaEnabled ? computeComboCycleTime(parsedCombo, weaponStatMap) : 0,
+      allowDowntime: state.allowDowntime,
     }
 
     // Compute current build's score for comparison
@@ -322,8 +430,22 @@ export const useSolverStore = create<SolverState>((set, get) => ({
 
     // Use requestAnimationFrame to let UI update before heavy computation
     requestAnimationFrame(() => {
+      // Build disabled SP types from build directions
+      const disabledSP = new Set<string>()
+      const dirMap: Record<string, string> = {
+        strength: 'strength', dexterity: 'dexterity', intelligence: 'intelligence',
+        defense: 'defense', agility: 'agility',
+      }
+      for (const [dir, skill] of Object.entries(dirMap)) {
+        if (!config.buildDirections[dir as keyof BuildDirections]) disabledSP.add(skill)
+      }
+
       // Filter items first, then use pools for calibrated sensitivity weights
-      const rawPools = filterItemsForSolver(items, config.level, config.classType, new Set(config.blacklist))
+      const rawPools = filterItemsForSolver(items, config.levelMax, config.classType, new Set(config.blacklist), {
+        minLevel: config.levelMin,
+        excludeMajorIds: config.noMajorIds,
+        disabledSPTypes: disabledSP.size > 0 ? disabledSP : undefined,
+      })
       const weights = computeSensitivityWeights(config, sets, source, rawPools)
 
       // Prepare pools (pass rawPools to avoid re-filtering)
@@ -388,7 +510,7 @@ export const useSolverStore = create<SolverState>((set, get) => ({
       function mergeAndUpdateResults() {
         const allResults = workerTop5.flat()
         allResults.sort((a, b) => b.score - a.score)
-        const merged = allResults.slice(0, 5)
+        const merged = allResults.slice(0, 15)
         set({
           totalChecked: workerChecked.reduce((a: number, b: number) => a + b, 0),
           totalFeasible: workerFeasible.reduce((a: number, b: number) => a + b, 0),
@@ -402,7 +524,7 @@ export const useSolverStore = create<SolverState>((set, get) => ({
           allDone = true
           const allResults = workerTop5.flat()
           allResults.sort((a, b) => b.score - a.score)
-          const merged = allResults.slice(0, 5)
+          const merged = allResults.slice(0, 15)
 
           clearInterval(timerInterval)
           set({
@@ -442,6 +564,7 @@ export const useSolverStore = create<SolverState>((set, get) => ({
           }
 
           if (msg.type === 'done') {
+            if (msg.error) console.error(`[solver] worker ${wi} error:`, msg.error)
             // Accumulate completed partition stats
             workerChecked[wi] = msg.checked >= 0 ? msg.checked : workerChecked[wi]
             workerFeasible[wi] = msg.feasible >= 0 ? msg.feasible : workerFeasible[wi]

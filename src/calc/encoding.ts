@@ -1482,25 +1482,49 @@ export function decodeWynnBuilderHash(hash: string, isBeta?: boolean): WynnBuild
 
 // Extract hash from a WynnBuilder URL
 // Returns { hash, isBeta } where isBeta indicates a beta WynnBuilder URL
-export function extractWynnBuilderHash(input: string): { hash: string, isBeta: boolean } | null {
-  // Accept WynnBuilder URLs (both production and beta)
-  // Matches: wynnbuilder.github.io, wynnbuilder-beta.github.io, hppeng-wynn.github.io/builder-beta/
-  const wbMatch = input.match(/(?:wynnbuilder(?:-beta)?\.github\.io|hppeng-wynn\.github\.io)\/(?:builder(?:-beta)?\/)?#(.+)/)
+export function extractWynnBuilderHash(input: string): { hash: string, isBeta: boolean, solverParams?: string } | null {
+  // Accept WynnBuilder URLs (production, beta, alex-guha fork, solver pages)
+  // Matches: wynnbuilder.github.io, wynnbuilder-beta.github.io,
+  //          alex-guha.github.io/wynnbuilder-beta.github.io,
+  //          hppeng-wynn.github.io/builder-beta/
+  const wbMatch = input.match(/(?:wynnbuilder(?:-beta)?\.github\.io|alex-guha\.github\.io\/wynnbuilder-beta\.github\.io|hppeng-wynn\.github\.io)\/(?:(?:builder|solver)(?:-beta)?\/)?#(.+)/)
   if (wbMatch) {
-    const isBeta = /builder-beta|wynnbuilder-beta/.test(input)
-    return { hash: wbMatch[1], isBeta }
+    let hash = wbMatch[1]
+    let solverParams: string | undefined
+    // Split solver params suffix (WB solver URLs use '_' separator)
+    const sepIdx = hash.indexOf('_')
+    if (sepIdx >= 0) {
+      solverParams = hash.substring(sepIdx + 1)
+      hash = hash.substring(0, sepIdx)
+    }
+    const isBeta = /builder-beta|wynnbuilder-beta|alex-guha/.test(input)
+    return { hash, isBeta, solverParams }
   }
 
   // Accept any URL with a # fragment (e.g. WynnPalace URLs)
   const fragmentMatch = input.match(/https?:\/\/[^#]+#(.+)/)
   if (fragmentMatch) {
-    const isBeta = /\/beta\b/.test(input)
-    return { hash: fragmentMatch[1], isBeta }
+    let hash = fragmentMatch[1]
+    let solverParams: string | undefined
+    const sepIdx = hash.indexOf('_')
+    if (sepIdx >= 0) {
+      solverParams = hash.substring(sepIdx + 1)
+      hash = hash.substring(0, sepIdx)
+    }
+    const isBeta = /\/beta\b|alex-guha/.test(input)
+    return { hash, isBeta, solverParams }
   }
 
   // Accept raw hash starting with a WB Base64 char
   if (input.length > 10 && !input.includes(' ') && !input.includes('/')) {
-    return { hash: input, isBeta: false }
+    let hash = input
+    let solverParams: string | undefined
+    const sepIdx = hash.indexOf('_')
+    if (sepIdx >= 0) {
+      solverParams = hash.substring(sepIdx + 1)
+      hash = hash.substring(0, sepIdx)
+    }
+    return { hash, isBeta: false, solverParams }
   }
 
   return null
@@ -1553,7 +1577,7 @@ interface WPBData {
   level: number
   cls: string
   sp: [number, number, number, number, number]
-  items: Array<{ id: number } | { c: WPBCraftedItem } | null>
+  items: Array<{ id: number } | { c: WPBCraftedItem } | { custom: true } | { crafted: true } | null>
   pw: Array<Array<[number, number]>>
   asp: Array<string | null>
   aspt?: number[]              // aspect tiers (parallel to asp)
@@ -1701,7 +1725,7 @@ export function decodeWPBHash(hash: string): WPBDecodeResult | null {
         } else if ('id' in itemData) {
           itemIds.push(itemData.id)
           craftedItems.push(null)
-        } else {
+        } else if ('c' in itemData && itemData.c) {
           const c = itemData.c
           const craftedItem: Item = {
             name: c.n,
@@ -1730,6 +1754,41 @@ export function decodeWPBHash(hash: string): WPBDecodeResult | null {
           }
           itemIds.push(null)
           craftedItems.push(craftedItem)
+        } else if ('custom' in itemData || 'crafted' in itemData) {
+          // Custom/crafted item from mod: {custom: true, name, type, level, identifications: {stat: value}, damages: {element: [min,max]}, defences: {element: value}, ...}
+          const raw = itemData as Record<string, unknown>
+          const idObj = (raw.identifications ?? {}) as Record<string, number>
+          const defObj = (raw.defences ?? {}) as Record<string, number>
+          const dmgObj = (raw.damages ?? {}) as Record<string, [number, number]>
+          const craftedItem: Item = {
+            name: (raw.name as string) || '',
+            type: (raw.type as string as ItemType) || 'helmet',
+            category: getItemCategory((raw.type as string as ItemType) || 'helmet'),
+            rarity: 'crafted',
+            level: (raw.level as number) || 1,
+            health: raw.health as number | undefined,
+            healthBonus: raw.healthBonus as number | undefined,
+            damage: Object.keys(dmgObj).length > 0
+              ? Object.fromEntries(Object.entries(dmgObj).map(([k, v]) => [k, { min: v[0], max: v[1] }]))
+              : undefined,
+            attackSpeed: raw.attackSpeed as AttackSpeed | undefined,
+            earthDefense: defObj.earth,
+            thunderDefense: defObj.thunder,
+            waterDefense: defObj.water,
+            fireDefense: defObj.fire,
+            airDefense: defObj.air,
+            skillReqs: {},
+            skillBonuses: {},
+            identifications: Object.entries(idObj).map(([name, value]) => ({ name, min: value, max: value })),
+            powderSlots: (raw.powderSlots as number) ?? 0,
+            id: -1,
+            isCrafted: true,
+          }
+          itemIds.push(null)
+          craftedItems.push(craftedItem)
+        } else {
+          itemIds.push(null)
+          craftedItems.push(null)
         }
       }
     } catch { /* keep whatever items we parsed */ }
@@ -1742,6 +1801,24 @@ export function decodeWPBHash(hash: string): WPBDecodeResult | null {
         }))
       )
     } catch { /* keep empty powders */ }
+
+    // Extract embedded powders from custom/crafted item format
+    // (e.g. {custom: true, powders: ["WATER","WATER","WATER"]})
+    try {
+      const ELEM_NAME_MAP: Record<string, Element> = {
+        EARTH: 'earth', THUNDER: 'thunder', WATER: 'water', FIRE: 'fire', AIR: 'air',
+        earth: 'earth', thunder: 'thunder', water: 'water', fire: 'fire', air: 'air',
+      }
+      for (let i = 0; i < (wpbData.items || []).length && i < 9; i++) {
+        const raw = wpbData.items[i] as Record<string, unknown> | null
+        if (!raw || (!('custom' in raw) && !('crafted' in raw)) || !Array.isArray(raw.powders)) continue
+        if (powders[i] && powders[i].length > 0) continue // already set from pw
+        powders[i] = (raw.powders as string[]).map(name => ({
+          element: ELEM_NAME_MAP[name] || 'earth',
+          tier: 6, // assume T6 if not specified
+        }))
+      }
+    } catch { /* ignore */ }
 
     aspects = wpbData.asp || []
     aspectTiers = wpbData.aspt || []
@@ -1774,4 +1851,460 @@ export function decodeWPBHash(hash: string): WPBDecodeResult | null {
     activeAbilityNodes,
     dataSource,
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SOLVER URL ENCODING / DECODING
+// Ported from WynnBuilder Beta: js/core/build_encode.js (encodeSolverParams)
+// and js/core/build_decode.js (decodeSolverParams)
+// ═══════════════════════════════════════════════════════════════════════════
+
+export const SOLVER_HASH_SEP = '_'
+
+// ── Restriction stats index list (must match reference RESTRICTION_STATS) ──
+// The index in this array is the `stat_index` encoded in the binary URL.
+const RESTRICTION_STAT_KEYS = [
+  'ehp', 'ehp_no_agi', 'ehpr', 'hpr', 'total_hp',
+  'hprRaw', 'hprPct', 'healPct', 'ls',
+  'mr', 'ms',
+  'str', 'dex', 'int', 'def', 'agi',
+  'sdRaw', 'sdPct', 'mdRaw', 'mdPct', 'damRaw', 'damPct', 'critDamPct',
+  'nDamPct', 'nDamRaw', 'nSdPct', 'nSdRaw', 'nMdPct', 'nMdRaw',
+  'eDamPct', 'tDamPct', 'wDamPct', 'fDamPct', 'aDamPct',
+  'eDamRaw', 'tDamRaw', 'wDamRaw', 'fDamRaw', 'aDamRaw',
+  'eSdPct', 'tSdPct', 'wSdPct', 'fSdPct', 'aSdPct',
+  'eSdRaw', 'tSdRaw', 'wSdRaw', 'fSdRaw', 'aSdRaw',
+  'eMdPct', 'tMdPct', 'wMdPct', 'fMdPct', 'aMdPct',
+  'eMdRaw', 'tMdRaw', 'wMdRaw', 'fMdRaw', 'aMdRaw',
+  'rDamPct', 'rDamRaw', 'rSdRaw', 'rSdPct', 'rMdPct', 'rMdRaw',
+  'spRaw1', 'spRaw2', 'spRaw3', 'spRaw4',
+  'spPct1', 'spPct2', 'spPct3', 'spPct4',
+  'spd', 'atkTier', 'mainAttackRange',
+  'poison', 'thorns', 'expd', 'ref', 'spRegen', 'eSteal',
+  'sprint', 'sprintReg', 'jh', 'kb', 'weakenEnemy', 'slowEnemy',
+  'lb', 'lq', 'xpb', 'gXp', 'gSpd',
+  'finalSpellCost1', 'finalSpellCost2', 'finalSpellCost3', 'finalSpellCost4',
+  'maxMana',
+]
+
+const RESTR_VALUE_BITS = [6, 8, 16, 26]
+const RESTR_VALUE_SIGNED = [false, true, true, true]
+const TIMING_BITS = [3, 5, 6, 10]
+const TIMING_DIVISOR = [20, 1, 20, 100]
+
+const SOLVER_DEFAULTS = {
+  roll_groups: { damage: 85, mana: 100, healing: 85, misc: 85 },
+  sfree: 0,
+  dir_enabled: 0x1F,
+  lvl_min: 1,
+  nomaj: false,
+  gtome: 0,
+  dtime: false,
+  mana_disabled: false,
+}
+
+// Default max level — callers should use getGameConstants(source).maxLevel when available
+const MAX_PLAYER_LEVEL = 121
+
+// ── Helper: size class selection ──
+
+function restrSizeClass(value: number): number {
+  if (value >= 0 && value <= 63) return 0
+  if (value >= -127 && value <= 127) return 1
+  if (value >= -32767 && value <= 32767) return 2
+  return 3
+}
+
+function timingSizeClass(seconds: number): number {
+  const v20 = Math.round(seconds * 20)
+  if (v20 >= 0 && v20 <= 7) return 0
+  const vi = Math.round(seconds)
+  if (vi >= 0 && vi <= 31) return 1
+  if (v20 >= 0 && v20 <= 63) return 2
+  return 3
+}
+
+function decodeSigned(cursor: BitCursor, bits: number): number {
+  const raw = cursor.read(bits)
+  const signBit = 1 << (bits - 1)
+  if (raw & signBit) return raw - (1 << bits)
+  return raw
+}
+
+function encodeSigned(bw: BitWriter, value: number, bits: number): void {
+  const mask = (1 << bits) - 1
+  bw.write(value & mask, bits)
+}
+
+function encodeTiming(bw: BitWriter, seconds: number, sc: number): void {
+  const div = TIMING_DIVISOR[sc]
+  const bits = TIMING_BITS[sc]
+  const raw = Math.min((1 << bits) - 1, Math.max(0, Math.round(seconds * div)))
+  bw.write(raw, bits)
+}
+
+function decodeTiming(cursor: BitCursor, sc: number): number {
+  const raw = cursor.read(TIMING_BITS[sc])
+  return raw / TIMING_DIVISOR[sc]
+}
+
+// ── Decoded solver params interface ──
+
+export interface DecodedSolverParams {
+  rollGroups: { damage: number; mana: number; healing: number; misc: number }
+  sfree: number
+  dirEnabled: number  // 5-bit bitmask: bit0=str, bit1=dex, bit2=int, bit3=def, bit4=agi
+  lvlMin: number
+  lvlMax: number
+  nomaj: boolean
+  gtome: number  // 0=off, 1=standard, 2=rainbow
+  dtime: boolean
+  manaDisabled: boolean
+  restrictions: { statIndex: number; op: number; value: number }[]
+  comboRows: DecodedComboRow[]
+  blacklistIds: number[]
+}
+
+export interface DecodedComboRow {
+  spellNodeId: number
+  qty: number
+  manaExcl: boolean
+  dmgExcl: boolean
+  hasHits: boolean
+  hits: number
+  boosts: { nodeId: number; effectPos: number; hasValue: boolean; value: number }[]
+  castTime?: number
+  delay?: number
+  meleeCd?: number
+}
+
+// ── Decode ──
+
+export function decodeSolverParams(b64Str: string): DecodedSolverParams | null {
+  if (!b64Str) return null
+  try {
+    const bv = BitVector.fromBase64(b64Str)
+    const cursor = new BitCursor(bv)
+
+    // Version: 3 bits. 0 = extension signal → read 4 more bits.
+    let version = cursor.read(3)
+    if (version === 0) {
+      version = cursor.read(4) // extended version (8-15)
+    }
+    if (version > 8) return null
+
+    // Presence bitmask (10 bits)
+    const presence = cursor.read(10)
+
+    // Conditional fixed fields
+    let rollGroups: { damage: number; mana: number; healing: number; misc: number }
+    if (presence & (1 << 0)) {
+      if (version <= 2) {
+        const r = cursor.read(7)
+        rollGroups = { damage: r, mana: r, healing: r, misc: r }
+      } else {
+        rollGroups = {
+          damage: cursor.read(7),
+          mana: cursor.read(7),
+          healing: cursor.read(7),
+          misc: cursor.read(7),
+        }
+      }
+    } else {
+      rollGroups = { ...SOLVER_DEFAULTS.roll_groups }
+    }
+
+    const sfree = (presence & (1 << 1)) ? cursor.read(8) : SOLVER_DEFAULTS.sfree
+    const dirEnabled = (presence & (1 << 2)) ? cursor.read(5) : SOLVER_DEFAULTS.dir_enabled
+    const lvlMin = (presence & (1 << 3)) ? cursor.read(7) + 1 : SOLVER_DEFAULTS.lvl_min
+    const lvlMax = (presence & (1 << 4)) ? cursor.read(7) + 1 : MAX_PLAYER_LEVEL
+    const nomaj = (presence & (1 << 5)) ? cursor.read(1) === 1 : SOLVER_DEFAULTS.nomaj
+    const gtome = (presence & (1 << 6)) ? cursor.read(2) : SOLVER_DEFAULTS.gtome
+    const dtime = (presence & (1 << 7)) ? cursor.read(1) === 1 : SOLVER_DEFAULTS.dtime
+
+    let manaDisabled: boolean
+    if (version >= 5) {
+      manaDisabled = !!(presence & (1 << 8))
+    } else {
+      if (presence & (1 << 8)) cursor.read(10) // v3/v4: discard ctime payload
+      manaDisabled = false
+    }
+    // v5 and earlier: bit 9 was flat_mana — discard
+    if (version <= 5 && (presence & (1 << 9))) decodeSigned(cursor, 10)
+
+    // Restrictions
+    const restrictionCount = cursor.read(4)
+    const restrictions: DecodedSolverParams['restrictions'] = []
+    for (let i = 0; i < restrictionCount; i++) {
+      const statIndex = cursor.read(7)
+      const op = cursor.read(1)
+      const sc = cursor.read(2)
+      const bits = RESTR_VALUE_BITS[sc]
+      const value = RESTR_VALUE_SIGNED[sc] ? decodeSigned(cursor, bits) : cursor.read(bits)
+      restrictions.push({ statIndex, op, value })
+    }
+
+    // Combo rows
+    const comboRowCount = cursor.read(8)
+    const comboRows: DecodedComboRow[] = []
+    const ADD_FLAT_MANA_NID = 117
+    for (let i = 0; i < comboRowCount; i++) {
+      const spellNodeId = cursor.read(7)
+
+      // v7: Add Flat Mana short row
+      if (version >= 7 && spellNodeId === ADD_FLAT_MANA_NID) {
+        const absQty = cursor.read(7)
+        const manaExcl = cursor.read(1) === 1
+        const sign = cursor.read(1)
+        comboRows.push({
+          spellNodeId, qty: sign ? -absQty : absQty,
+          manaExcl, dmgExcl: false, hasHits: false, hits: 0,
+          boosts: [],
+        })
+        continue
+      }
+
+      const qty = cursor.read(7)
+      const manaExcl = cursor.read(1) === 1
+      const dmgExcl = cursor.read(1) === 1
+
+      let hasHits = false, hits = 0
+      if (version >= 2) {
+        hasHits = cursor.read(1) === 1
+        if (hasHits) hits = cursor.read(16) / 100
+      }
+
+      const boostCount = cursor.read(4)
+      const boosts: DecodedComboRow['boosts'] = []
+      for (let j = 0; j < boostCount; j++) {
+        const nodeId = cursor.read(7)
+        const effectPos = cursor.read(2)
+        const hasValue = cursor.read(1) === 1
+        const value = hasValue ? cursor.read(version >= 4 ? 10 : 7) : 0
+        boosts.push({ nodeId, effectPos, hasValue, value })
+      }
+
+      let castTime: number | undefined
+      let delay: number | undefined
+      if (version >= 5) {
+        const hasTiming = cursor.read(1) === 1
+        if (hasTiming) {
+          const ctSc = cursor.read(2)
+          castTime = decodeTiming(cursor, ctSc)
+          const dlSc = cursor.read(2)
+          delay = decodeTiming(cursor, dlSc)
+        }
+      }
+
+      let meleeCd: number | undefined
+      if (version >= 8) {
+        const hasMcd = cursor.read(1) === 1
+        if (hasMcd) {
+          const mcdSc = cursor.read(2)
+          meleeCd = decodeTiming(cursor, mcdSc)
+        }
+      }
+
+      comboRows.push({ spellNodeId, qty, manaExcl, dmgExcl, hasHits, hits, boosts, castTime, delay, meleeCd })
+    }
+
+    // Blacklist
+    const blacklistCount = cursor.read(4)
+    const blacklistIds: number[] = []
+    for (let i = 0; i < blacklistCount; i++) {
+      blacklistIds.push(cursor.read(14))
+    }
+
+    return {
+      rollGroups, sfree, dirEnabled, lvlMin, lvlMax, nomaj, gtome, dtime, manaDisabled,
+      restrictions, comboRows, blacklistIds,
+    }
+  } catch {
+    return null
+  }
+}
+
+// ── Encode ──
+
+export interface SolverEncodeParams {
+  rollGroups?: { damage: number; mana: number; healing: number; misc: number }
+  sfree?: number
+  dirEnabled?: number
+  lvlMin?: number
+  lvlMax?: number
+  nomaj?: boolean
+  gtome?: number
+  dtime?: boolean
+  manaDisabled?: boolean
+  restrictions?: { statIndex: number; op: number; value: number }[]
+  comboRows?: {
+    spellNodeId: number; qty: number; manaExcl?: boolean; dmgExcl?: boolean
+    hasHits?: boolean; hits?: number
+    boosts?: { nodeId: number; effectPos: number; hasValue: boolean; value: number }[]
+    castTime?: number; delay?: number; meleeCd?: number
+  }[]
+  blacklistIds?: number[]
+}
+
+export function encodeSolverParams(params: SolverEncodeParams): string {
+  const bw = new BitWriter()
+
+  const comboRowsArr = params.comboRows ?? []
+  const needsV8 = comboRowsArr.some(r => r.meleeCd !== undefined)
+
+  // Version
+  if (needsV8) {
+    bw.write(0, 3)   // extension signal
+    bw.write(8, 4)   // extended version = 8
+  } else {
+    bw.write(7, 3)   // v7
+  }
+
+  // Presence bitmask
+  const rg = params.rollGroups ?? SOLVER_DEFAULTS.roll_groups
+  const rollDmg = Math.max(0, Math.min(100, rg.damage ?? 85))
+  const rollMana = Math.max(0, Math.min(100, rg.mana ?? 100))
+  const rollHeal = Math.max(0, Math.min(100, rg.healing ?? 85))
+  const rollMisc = Math.max(0, Math.min(100, rg.misc ?? 85))
+  const sfree = (params.sfree ?? 0) & 0xFF
+  const dir = (params.dirEnabled ?? 0x1F) & 0x1F
+  const lvlMin = Math.max(0, Math.min(MAX_PLAYER_LEVEL - 1, (params.lvlMin ?? 1) - 1))
+  const lvlMax = Math.max(0, Math.min(MAX_PLAYER_LEVEL - 1, (params.lvlMax ?? MAX_PLAYER_LEVEL) - 1))
+  const nomaj = params.nomaj ? 1 : 0
+  const gtome = (params.gtome ?? 0) & 0x3
+  const dtime = params.dtime ? 1 : 0
+  const manaDisabled = params.manaDisabled ?? false
+
+  let presence = 0
+  const rd = SOLVER_DEFAULTS.roll_groups
+  if (rollDmg !== rd.damage || rollMana !== rd.mana || rollHeal !== rd.healing || rollMisc !== rd.misc) presence |= (1 << 0)
+  if (sfree !== SOLVER_DEFAULTS.sfree) presence |= (1 << 1)
+  if (dir !== SOLVER_DEFAULTS.dir_enabled) presence |= (1 << 2)
+  if (lvlMin !== (SOLVER_DEFAULTS.lvl_min - 1)) presence |= (1 << 3)
+  if (lvlMax !== (MAX_PLAYER_LEVEL - 1)) presence |= (1 << 4)
+  if (nomaj !== 0) presence |= (1 << 5)
+  if (gtome !== SOLVER_DEFAULTS.gtome) presence |= (1 << 6)
+  if (dtime !== 0) presence |= (1 << 7)
+  if (manaDisabled) presence |= (1 << 8)
+
+  bw.write(presence, 10)
+
+  // Conditional fixed fields
+  if (presence & (1 << 0)) {
+    bw.write(rollDmg, 7); bw.write(rollMana, 7); bw.write(rollHeal, 7); bw.write(rollMisc, 7)
+  }
+  if (presence & (1 << 1)) bw.write(sfree, 8)
+  if (presence & (1 << 2)) bw.write(dir, 5)
+  if (presence & (1 << 3)) bw.write(lvlMin, 7)
+  if (presence & (1 << 4)) bw.write(lvlMax, 7)
+  if (presence & (1 << 5)) bw.write(nomaj, 1)
+  if (presence & (1 << 6)) bw.write(gtome, 2)
+  if (presence & (1 << 7)) bw.write(dtime, 1)
+
+  // Restrictions
+  const restrictions = params.restrictions ?? []
+  bw.write(Math.min(15, restrictions.length), 4)
+  for (let i = 0; i < Math.min(15, restrictions.length); i++) {
+    const r = restrictions[i]
+    bw.write(r.statIndex & 0x7F, 7)
+    bw.write(r.op & 1, 1)
+    const sc = restrSizeClass(r.value)
+    bw.write(sc, 2)
+    if (RESTR_VALUE_SIGNED[sc]) {
+      encodeSigned(bw, r.value, RESTR_VALUE_BITS[sc])
+    } else {
+      bw.write(Math.max(0, r.value), RESTR_VALUE_BITS[sc])
+    }
+  }
+
+  // Combo rows
+  const comboRows = params.comboRows ?? []
+  bw.write(Math.min(255, comboRows.length), 8)
+  const ADD_FLAT_MANA_NID = 117
+  for (let i = 0; i < Math.min(255, comboRows.length); i++) {
+    const row = comboRows[i]
+    const nodeId = row.spellNodeId & 0x7F
+    bw.write(nodeId, 7)
+
+    // v7: Add Flat Mana short row
+    if (nodeId === ADD_FLAT_MANA_NID) {
+      const rawQty = row.qty || 0
+      bw.write(Math.min(127, Math.abs(rawQty)), 7)
+      bw.write(row.manaExcl ? 1 : 0, 1)
+      bw.write(rawQty < 0 ? 1 : 0, 1) // sign bit
+      continue
+    }
+
+    bw.write(Math.min(127, Math.max(0, row.qty || 0)), 7)
+    bw.write(row.manaExcl ? 1 : 0, 1)
+    bw.write(row.dmgExcl ? 1 : 0, 1)
+
+    // Has hits
+    const hasHits = row.hasHits ?? false
+    bw.write(hasHits ? 1 : 0, 1)
+    if (hasHits) bw.write(Math.round((row.hits ?? 0) * 100), 16)
+
+    // Boosts
+    const boosts = row.boosts ?? []
+    bw.write(Math.min(15, boosts.length), 4)
+    for (let j = 0; j < Math.min(15, boosts.length); j++) {
+      const b = boosts[j]
+      bw.write(b.nodeId & 0x7F, 7)
+      bw.write(b.effectPos & 0x3, 2)
+      bw.write(b.hasValue ? 1 : 0, 1)
+      if (b.hasValue) bw.write(Math.min(1023, b.value), 10) // v4+ = 10 bits
+    }
+
+    // Timing (v5+)
+    const hasTiming = row.castTime !== undefined && row.delay !== undefined
+    bw.write(hasTiming ? 1 : 0, 1)
+    if (hasTiming) {
+      const ctSc = timingSizeClass(row.castTime!)
+      bw.write(ctSc, 2)
+      encodeTiming(bw, row.castTime!, ctSc)
+      const dlSc = timingSizeClass(row.delay!)
+      bw.write(dlSc, 2)
+      encodeTiming(bw, row.delay!, dlSc)
+    }
+
+    // Melee CD (v8+)
+    if (needsV8) {
+      const hasMcd = row.meleeCd !== undefined
+      bw.write(hasMcd ? 1 : 0, 1)
+      if (hasMcd) {
+        const mcdSc = timingSizeClass(row.meleeCd!)
+        bw.write(mcdSc, 2)
+        encodeTiming(bw, row.meleeCd!, mcdSc)
+      }
+    }
+  }
+
+  // Blacklist
+  const blacklistIds = params.blacklistIds ?? []
+  bw.write(Math.min(15, blacklistIds.length), 4)
+  for (let i = 0; i < Math.min(15, blacklistIds.length); i++) {
+    bw.write(blacklistIds[i] & 0x3FFF, 14)
+  }
+
+  return bw.toBase64()
+}
+
+/** Get the stat key for a restriction stat index. */
+export function getRestrictionStatKey(index: number): string | undefined {
+  return RESTRICTION_STAT_KEYS[index]
+}
+
+/** Get the restriction stat index for a stat key. Returns -1 if not found. */
+export function getRestrictionStatIndex(key: string): number {
+  return RESTRICTION_STAT_KEYS.indexOf(key)
+}
+
+/**
+ * Split a WynnBuilder/solver URL hash into build hash and solver params.
+ * Returns [buildHash, solverParamsB64 | null].
+ */
+export function splitSolverHash(hash: string): [string, string | null] {
+  const sep = hash.indexOf(SOLVER_HASH_SEP)
+  if (sep < 0) return [hash, null]
+  return [hash.substring(0, sep), hash.substring(sep + 1)]
 }

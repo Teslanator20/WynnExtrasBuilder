@@ -10,6 +10,7 @@ import type { Item, ClassType, SkillPoints } from '../../data/items'
 import { RARITY_COLORS, hexToRgb } from '../../theme/colors'
 import { decodeCraftedId, reconstructCraftedItem } from '../../calc/crafting'
 import { decodeCraftedWBHash } from '../../calc/encoding'
+import { isWynntilsEncoded, decodeWynntilsToItem } from '../../calc/wynntilsEncoding'
 import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '../../calc/stats'
 import { calculateMeleeDamage, calculateSpellDamage, calculateSpellCost, CLASS_SPELLS, getCraftedIngredientPowderPids } from '../../calc/damage'
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
@@ -385,6 +386,17 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
                 const scrollY = window.scrollY
                 saveCraftedItem(decoded)
                 handleSelect(decoded)
+                requestAnimationFrame(() => window.scrollTo(0, scrollY))
+                return
+              }
+            }
+            // If user pastes a Wynntils SPUA-encoded item, decode and equip
+            if (isWynntilsEncoded(v)) {
+              const item = decodeWynntilsToItem(v)
+              if (item && validTypes.includes(item.type)) {
+                const scrollY = window.scrollY
+                saveCraftedItem(item)
+                handleSelect(item)
                 requestAnimationFrame(() => window.scrollTo(0, scrollY))
                 return
               }

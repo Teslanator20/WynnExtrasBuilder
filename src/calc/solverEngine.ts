@@ -7,26 +7,70 @@ import type { EquipmentSlot, PowderAssignment } from '../store/buildStore'
 import type { SpellDefinition } from './damage'
 import type { ItemSet } from '../data/sets'
 import type { DataSource } from '../store/dataStore'
-import { calculateSpellDamage, calculateMeleeDamage, skillPointsToPercentage } from './damage'
+import { calculateSpellDamage, calculateMeleeDamage, skillPointsToPercentage, applyWeaponPowders } from './damage'
 import { mergeEquipmentStats, applyRadianceBoost, getBaseHealth, CLASS_DEFENSE_VALUES, type MergedStats } from './stats'
 import { getGameConstants } from '../data/powders'
 import { getActiveSetBonuses } from '../data/sets'
 import { RAW_ID_TO_NAME } from '../data/parser'
 import { classToWeaponType } from '../store/buildStore'
+import type { SolverStatMap, BoostEntry } from './boostRegistry'
+import type { ParsedComboRow, BpConfig } from './comboDamage'
+import {
+  evalComboDamageWithBP, evalComboManaCheck,
+  evalComboHealing, evalScoreDispatch,
+} from './comboDamage'
+import type { HealthConfig } from './manaSimulation'
+import { computeRecastPenalties, DEFAULT_HEALTH_CONFIG } from './manaSimulation'
+
+// ─── Human-readable → WB raw name mapping ─────────────────────────────────
+// Inverse of RAW_ID_TO_NAME from parser.ts. Used to build SolverStatMaps.
+const NAME_TO_RAW_ID: Record<string, string> = {}
+for (const [raw, human] of Object.entries(RAW_ID_TO_NAME)) {
+  NAME_TO_RAW_ID[human] = raw
+}
 
 // ─── Types ───────────────────────────────────────────────────────────────────
+
+export interface BoostToken {
+  name: string
+  value: number
+  is_pct?: boolean
+  manual?: boolean // true = user-set, not auto-injected
+}
 
 export interface ComboRow {
   id: string
   spellIndex: number // 0=melee, 1-4=spells
   spellName: string
+  qty?: number                    // cast count (default 1, supports fractional)
+  boostTokens?: BoostToken[]      // per-row boost tokens
+  dmgExcl?: boolean               // exclude from damage total
+  manaExcl?: boolean              // exclude from mana tracking
+  pseudo?: string                 // 'cancel_state:<name>' | 'mana_reset' | 'add_flat_mana'
+  isMeleeTime?: boolean           // qty is seconds, not cast count
+  castTime?: number               // override spell cast time (seconds)
+  delay?: number                  // override post-cast delay (seconds)
+  dpsHitsOverride?: number        // manual DPS hit count override
 }
 
 export type GuildTomeMode = 'off' | 'standard' | 'rainbow'
 
+export interface BuildDirections {
+  strength: boolean
+  dexterity: boolean
+  intelligence: boolean
+  defense: boolean
+  agility: boolean
+}
+
+export const DEFAULT_BUILD_DIRECTIONS: BuildDirections = {
+  strength: true, dexterity: true, intelligence: true, defense: true, agility: true,
+}
+
 export type SolverTarget =
   | 'combo_damage' | 'ehp' | 'ehp_no_agi' | 'total_hp'
   | 'hpr' | 'ehpr' | 'spd' | 'poison' | 'lb' | 'xpb'
+  | 'total_healing'
 
 // ─── Roll Modes ──────────────────────────────────────────────────────────────
 // Four roll groups with independent percentages (0-100).
@@ -184,6 +228,15 @@ export interface SolverConfig {
   blacklist: string[]
   // Roll modes — per-group identification roll percentages (0-100)
   rollGroups: RollGroups
+  // Build directions — which SP types are enabled for item filtering
+  buildDirections: BuildDirections
+  // Level range — min/max item level for filtering
+  levelMin: number
+  levelMax: number
+  // No Major IDs — exclude items with major IDs from pools
+  noMajorIds: boolean
+  // Mana constraint — whether to check mana sustainability
+  manaEnabled: boolean
   // Optimization target
   target: SolverTarget
   // Atree pre-computed data
@@ -197,6 +250,23 @@ export interface SolverConfig {
   // Tomes
   tomeIdentifications: Record<string, number>
   tomeSkillBonuses: SkillPoints
+  // ─── New: Combo engine parity fields ─────────────────────────────────────
+  // Pre-parsed combo rows with spells resolved (null = use legacy path)
+  parsedCombo?: ParsedComboRow[] | null
+  // Boost registry from atree (null = no per-row boosts)
+  boostRegistry?: BoostEntry[] | null
+  // Health config for Blood Pact/mana simulation (null = no BP)
+  healthConfig?: HealthConfig | null
+  // Merged atree data for spell prop overrides (null = no overrides)
+  atreeMerged?: Map<number, any> | null
+  // Mana constraint: combo cycle time in seconds (0 = no mana constraint)
+  comboTime?: number
+  // Mana check mode: true = end_mana > 0, false = deficit <= 5
+  allowDowntime?: boolean
+  // Weapon statMap for combo engine (null = build from weapon Item)
+  weaponStatMap?: SolverStatMap | null
+  // Active major IDs on equipped items
+  activeMajorIDs?: Set<string> | null
 }
 
 export interface SolverResult {
@@ -369,6 +439,7 @@ function extractTargetScore(
     case 'poison': return merged.identifications['poison'] || 0
     case 'lb': return merged.identifications['lootBonus'] || 0
     case 'xpb': return merged.identifications['xpBonus'] || 0
+    case 'total_healing': return 0 // Only computed via combo engine
     case 'combo_damage':
     default:
       return computeComboScore(config, merged.identifications, skillPoints, config.weaponPowders, config.damMult, merged.health, config.healMult, source)
@@ -534,7 +605,12 @@ const INDIRECT_CONSTRAINT_STATS = new Set([
 ])
 
 const CONSTRAINT_WEIGHT_FRACTION = 1.0
-const MANA_WEIGHT_FRACTION = 1.5
+const MANA_WEIGHT_FRACTION = 3
+// Matching WB Beta constants for sensitivity weights
+const _MANA_RATIO_EXPONENT = 0.5
+// TODO: Wire into sensitivity weight computation for full parity
+export const SP_FEASIBILITY_SCALE = 3
+export const INDIRECT_SENS_SCALE = 0.5
 
 export function computeSensitivityWeights(
   config: SolverConfig,
@@ -629,7 +705,7 @@ export function computeSensitivityWeights(
       : 0
 
     if (ratio > 0) {
-      const manaBonus = maxAbs * MANA_WEIGHT_FRACTION * ratio
+      const manaBonus = maxAbs * MANA_WEIGHT_FRACTION * Math.pow(ratio, _MANA_RATIO_EXPONENT)
 
       // Mana regen gets full bonus
       weights['manaRegen'] = (weights['manaRegen'] ?? 0) + manaBonus
@@ -886,13 +962,16 @@ export function computeComboScore(
   let totalDamage = 0
 
   for (const row of config.combo) {
+    const qty = row.qty ?? 1
+    if (row.dmgExcl) continue
+
     if (row.spellIndex === 0) {
       // Melee
       const result = calculateMeleeDamage(
         config.weapon, skillPoints, identifications,
         weaponPowders, damMult, undefined, config.meleeSpell ?? undefined, source,
       )
-      if (result) totalDamage += result.averageDamage
+      if (result) totalDamage += result.averageDamage * qty
     } else {
       // Find spell by base_spell index
       const spell = config.spells.find(s => s.base_spell === row.spellIndex)
@@ -901,7 +980,7 @@ export function computeComboScore(
           spell, config.weapon, skillPoints, identifications,
           weaponPowders, damMult, totalHP, healMult, undefined, source,
         )
-        if (result) totalDamage += result.averageDamage
+        if (result) totalDamage += result.averageDamage * qty
       }
     }
   }
@@ -1078,6 +1157,7 @@ function greedyOptimizeSP(
   equipSkillBonuses?: SkillPoints,
   spFloors?: number[] | null,
   spCaps?: number[] | null,
+  externalScoreFn?: ((sp: SkillPoints) => number) | null,
 ): SkillPoints {
   const sp = { ...baseSP }
   let remaining = spBudget - Object.values(sp).reduce((a, b) => a + b, 0)
@@ -1113,6 +1193,9 @@ function greedyOptimizeSP(
   }
 
   const evalScore = (testSP: SkillPoints) => {
+    if (externalScoreFn) {
+      return externalScoreFn(testSP)
+    }
     const effSP = getEffectiveSP(testSP)
     switch (config.target) {
       case 'ehp':
@@ -1130,6 +1213,7 @@ function greedyOptimizeSP(
       }
       case 'total_hp':
         return totalHP
+      case 'total_healing':
       case 'hpr':
       case 'ehpr':
       case 'spd':
@@ -1190,12 +1274,123 @@ function greedyOptimizeSP(
   return sp
 }
 
+// ─── Combo Engine Bridge ─────────────────────────────────────────────────────
+// Converts our Record-based accumulated stats to WB-compatible SolverStatMap.
+
+/**
+ * Build a SolverStatMap (WB-compatible Map) from solver accumulated stats.
+ * Maps human-readable ID names to WB raw names for the combo engine.
+ */
+function buildComboStatMap(
+  identifications: Record<string, number>,
+  health: number,
+  defenses: number[],
+  sp: SkillPoints,
+  skillBonuses: SkillPoints,
+  config: SolverConfig,
+): SolverStatMap {
+  const sm: SolverStatMap = new Map()
+
+  // Base health
+  sm.set('hp', health)
+
+  // Skill points (total = assigned + equipment bonuses + tome bonuses)
+  const spNames = ['str', 'dex', 'int', 'def', 'agi'] as const
+  const spHuman = ['strength', 'dexterity', 'intelligence', 'defense', 'agility'] as const
+  for (let i = 0; i < 5; i++) {
+    const total = sp[spHuman[i]] + (skillBonuses[spHuman[i]] || 0) + (config.tomeSkillBonuses?.[spHuman[i]] || 0)
+    sm.set(spNames[i], total)
+  }
+
+  // Class defense and agility defense angle
+  const weaponType = classToWeaponType(config.classType)
+  sm.set('classDef', CLASS_DEFENSE_VALUES[weaponType] ?? 1)
+  sm.set('agiDef', 90)
+
+  // Weapon attack speed
+  if (config.weapon) {
+    sm.set('atkSpd', (config.weapon.attackSpeed || 'normal').toUpperCase())
+  }
+
+  // Identifications — convert human-readable names to raw WB names
+  for (const [name, value] of Object.entries(identifications)) {
+    const rawName = NAME_TO_RAW_ID[name] || name
+    sm.set(rawName, (sm.get(rawName) ?? 0) + value)
+  }
+
+  // Element defenses (raw values, in WB format: eDef, tDef, etc.)
+  const elemPrefixes = ['e', 't', 'w', 'f', 'a']
+  for (let i = 0; i < 5; i++) {
+    sm.set(elemPrefixes[i] + 'Def', defenses[i])
+  }
+
+  // damMult, defMult, healMult as nested Maps
+  const damMultMap = new Map<string, number>()
+  if (config.damMult) {
+    for (const [k, v] of Object.entries(config.damMult)) damMultMap.set(k, v)
+  }
+  sm.set('damMult', damMultMap)
+
+  const defMultMap = new Map<string, number>()
+  if (config.defMult) {
+    for (const [k, v] of Object.entries(config.defMult)) defMultMap.set(k, v)
+  }
+  sm.set('defMult', defMultMap)
+
+  const healMultMap = new Map<string, number>()
+  if (config.healMult) {
+    for (const [k, v] of Object.entries(config.healMult)) healMultMap.set(k, v)
+  }
+  sm.set('healMult', healMultMap)
+
+  // Active major IDs
+  sm.set('activeMajorIDs', config.activeMajorIDs ?? new Set())
+
+  return sm
+}
+
+/**
+ * Build a weapon SolverStatMap from an Item for the combo engine.
+ * Contains weapon damage values and attack speed.
+ */
+function buildWeaponStatMap(weapon: Item, weaponPowders: PowderAssignment[], source: DataSource): SolverStatMap {
+  const sm: SolverStatMap = new Map()
+  // WB uses UPPERCASE attack speed names (SUPER_FAST), our Items use lowercase (super_fast)
+  sm.set('atkSpd', (weapon.attackSpeed || 'normal').toUpperCase())
+
+  // Base weapon damages: [neutral, earth, thunder, water, fire, air]
+  const elements = ['neutral', 'earth', 'thunder', 'water', 'fire', 'air'] as const
+  const baseDamages: [number, number][] = elements.map(elem => {
+    const dmg = weapon.damage?.[elem]
+    return dmg ? [dmg.min, dmg.max] : [0, 0]
+  })
+
+  // Apply weapon powders (neutral conversion + element damage addition)
+  const powderResult = applyWeaponPowders(baseDamages, weaponPowders, undefined, source)
+  const damages = powderResult.damages
+  const present = powderResult.present
+
+  // Write to WB stat map format: nDam_ = [min, max], eDam_ = [min, max], etc.
+  const damKeys = ['nDam_', 'eDam_', 'tDam_', 'wDam_', 'fDam_', 'aDam_']
+  for (let i = 0; i < 6; i++) {
+    sm.set(damKeys[i], [damages[i][0], damages[i][1]])
+  }
+
+  sm.set('damPresent', present)
+  sm.set('type', classToWeaponType(weapon.classReq as ClassType || 'warrior'))
+
+  return sm
+}
+
 // ─── Main Search Loop ────────────────────────────────────────────────────────
+
+/** Number of top results to keep (matches WB Beta: 15) */
+const TOP_N = 15
 
 export interface SearchProgress {
   checked: number
   feasible: number
-  top5: SolverResult[]
+  top5: SolverResult[] // name kept for backward compat, actually TOP_N results
 }
 
 /**
@@ -1237,10 +1432,10 @@ export function solverSearchLoop(
     // Insert in sorted order (highest score first)
     const idx = top5.findIndex(r => result.score > r.score)
     if (idx === -1) {
-      if (top5.length < 5) top5.push(result)
+      if (top5.length < TOP_N) top5.push(result)
     } else {
       top5.splice(idx, 0, result)
-      if (top5.length > 5) top5.pop()
+      if (top5.length > TOP_N) top5.pop()
     }
   }
 
@@ -1527,6 +1722,34 @@ export function solverSearchLoop(
     }
   }
 
+  // ─── Combo engine setup (when parsedCombo is provided) ──────────────────
+  const useComboEngine = !!(config.parsedCombo && config.parsedCombo.length > 0)
+  const parsedCombo = config.parsedCombo ?? []
+  const comboRegistry = config.boostRegistry ?? []
+  const healthConfig = config.healthConfig ?? DEFAULT_HEALTH_CONFIG
+  const atreeMerged = config.atreeMerged ?? null
+  const hpCasting = healthConfig.hpCasting
+  const comboTime = config.comboTime ?? 0
+  const allowDowntime = config.allowDowntime ?? false
+
+  // Pre-compute recast penalties on the parsed combo
+  if (useComboEngine) {
+    computeRecastPenalties(parsedCombo)
+  }
+
+  // Build weapon stat map once
+  const weaponSm = useComboEngine && config.weapon
+    ? (config.weaponStatMap ?? buildWeaponStatMap(config.weapon, config.weaponPowders, source))
+    : null
+
+  // BP config for combo engine
+  const bpConfig: BpConfig | null = useComboEngine ? {
+    hpCasting,
+    healthConfig,
+    boostRegistry: comboRegistry,
+    atreeMerged,
+  } : null
+
   const evaluateLeaf = (
     helmet: Item | null,
     chestplate: Item | null,
@@ -1576,10 +1799,37 @@ export function solverSearchLoop(
 
     // ── Step 2: Greedy SP optimization ──
     // Must happen BEFORE threshold check — thresholds should be checked against final SP
+    // When combo engine is active, provide a scoring function that uses the combo engine
+    let comboScoreFn: ((testSP: SkillPoints) => number) | null = null
+    if (useComboEngine && weaponSm && bpConfig) {
+      comboScoreFn = (testSP: SkillPoints) => {
+        try {
+          const effSP: SkillPoints = { ...testSP }
+          for (const skill of SKILLS) {
+            effSP[skill] += merged.skillBonuses[skill] || 0
+            effSP[skill] += config.tomeSkillBonuses[skill] || 0
+          }
+          const comboBase = buildComboStatMap(
+            merged.identifications, merged.health,
+            [merged.earthDefense, merged.thunderDefense, merged.waterDefense,
+             merged.fireDefense, merged.airDefense],
+            testSP, merged.skillBonuses, evalConfig,
+          )
+          return evalScoreDispatch(
+            config.target,
+            comboBase,
+            () => evalComboDamageWithBP(comboBase, weaponSm, parsedCombo, bpConfig).totalDamage,
+            () => evalComboHealing(parsedCombo, comboBase, comboRegistry),
+          )
+        } catch {
+          return 0 // Fall back silently if combo engine errors
+        }
+      }
+    }
     const optimizedSP = greedyOptimizeSP(
       evalConfig, sp, spBudget, merged.identifications,
       wpnPowders, merged.health, sets, source,
-      merged.skillBonuses, spFloors, spCaps,
+      merged.skillBonuses, spFloors, spCaps, comboScoreFn,
     )
 
     // ── Step 3: Effective SP = assigned + equipment bonuses + tome bonuses ──
@@ -1599,17 +1849,77 @@ export function solverSearchLoop(
     const comboDetails: { name: string; damage: number }[] = []
     let score: number
 
-    if (config.target === 'combo_damage') {
-      // Combo damage: compute per-spell details
+    // Debug: log scoring path for first few feasible builds
+    if (feasible <= 3) {
+      console.log('[solver-debug] feasible#' + feasible, 'useComboEngine=' + useComboEngine,
+        'weaponSm=' + !!weaponSm, 'bpConfig=' + !!bpConfig,
+        'parsedCombo.length=' + parsedCombo.length,
+        'combo.length=' + config.combo.length,
+        'target=' + config.target)
+    }
+
+    if (useComboEngine && weaponSm && bpConfig) {
+      // ── NEW: Combo engine scoring (WB Beta parity) ──
+      // Wrapped in try/catch — falls back to legacy on error so the solver doesn't crash
+      try {
+        const comboBase = buildComboStatMap(
+          finalMerged.identifications, finalMerged.health,
+          [finalMerged.earthDefense, finalMerged.thunderDefense, finalMerged.waterDefense,
+           finalMerged.fireDefense, finalMerged.airDefense],
+          optimizedSP, finalMerged.skillBonuses, evalConfig,
+        )
+
+        // Mana constraint check
+        if (comboTime > 0 || hpCasting) {
+          const manaCheck = evalComboManaCheck({
+            parsedCombo, comboBase, hpCasting, comboTime, allowDowntime,
+            healthConfig, boostRegistry: comboRegistry, useFastSim: true,
+          })
+          if (!manaCheck.passed) return
+        }
+
+        // Score via combo engine dispatch
+        score = evalScoreDispatch(
+          config.target,
+          comboBase,
+          () => {
+            const result = evalComboDamageWithBP(comboBase, weaponSm, parsedCombo, bpConfig)
+            if (feasible <= 3) {
+              console.log('[solver-debug] combo engine totalDamage=' + result.totalDamage,
+                'totalHealing=' + result.totalHealing,
+                'parsedCombo rows=' + parsedCombo.length,
+                'spells:', parsedCombo.map(r => r.spell?.name + '(q=' + r.qty + ',disp=' + r.spell?.display + ')').join(', '))
+            }
+            for (const row of parsedCombo) {
+              if (row.spell && !row.pseudo) {
+                comboDetails.push({ name: row.spell.name ?? 'Unknown', damage: 0 })
+              }
+            }
+            return result.totalDamage
+          },
+          () => evalComboHealing(parsedCombo, comboBase, comboRegistry),
+        )
+        if (feasible <= 3) console.log('[solver-debug] combo engine score=' + score)
+      } catch (comboErr) {
+        // Combo engine error — fall back to legacy scoring (log so we can debug)
+        console.warn('[solver] combo engine error, falling back to legacy:', comboErr)
+        score = config.target === 'combo_damage'
+          ? computeComboScore(evalConfig, finalMerged.identifications, effectiveSP, wpnPowders, damMult, finalMerged.health, config.healMult, source)
+          : extractTargetScore(config.target, finalMerged, config, effectiveSP, weaponType, sets, source)
+      }
+    } else if (config.target === 'combo_damage') {
+      // ── LEGACY: Per-row damage calculation ──
       score = 0
       for (const row of config.combo) {
+        const qty = row.qty ?? 1
         let dmg = 0
+        if (row.dmgExcl) { comboDetails.push({ name: row.spellName, damage: 0 }); continue }
         if (row.spellIndex === 0) {
           const result = calculateMeleeDamage(
             config.weapon, effectiveSP, finalMerged.identifications,
             wpnPowders, damMult, undefined, config.meleeSpell ?? undefined, source,
           )
-          if (result) dmg = result.averageDamage
+          if (result) dmg = result.averageDamage * qty
         } else {
           const spell = config.spells.find(s => s.base_spell === row.spellIndex)
           if (spell) {
@@ -1617,7 +1927,7 @@ export function solverSearchLoop(
               spell, config.weapon, effectiveSP, finalMerged.identifications,
               wpnPowders, damMult, finalMerged.health, config.healMult, undefined, source,
             )
-            if (result) dmg = result.averageDamage
+            if (result) dmg = result.averageDamage * qty
           }
         }
         score += dmg
@@ -1629,7 +1939,7 @@ export function solverSearchLoop(
     }
 
     // Check if this result is worth keeping
-    if (top5.length >= 5 && score <= top5[top5.length - 1].score) return
+    if (top5.length >= TOP_N && score <= top5[top5.length - 1].score) return
 
     insertResult({
       equipment,
@@ -2015,15 +2325,16 @@ export function computeBuildScore(
   const evalConfig = { ...config, damMult }
   const score = extractTargetScore(evalConfig.target, merged, evalConfig, effectiveSP, weaponType, sets, source)
 
-  // Compute per-spell combo details
+  // Compute per-spell combo details (multiply by qty to get total per row)
   const comboDetails: { name: string; damage: number }[] = []
   for (const row of config.combo) {
+    const qty = row.qty ?? 1
     if (row.spellIndex === 0) {
       const result = calculateMeleeDamage(
         config.weapon, effectiveSP, merged.identifications,
         config.weaponPowders, damMult, undefined, config.meleeSpell ?? undefined, source,
       )
-      comboDetails.push({ name: 'Melee', damage: result?.averageDamage ?? 0 })
+      comboDetails.push({ name: `Melee${qty !== 1 ? ' x' + qty : ''}`, damage: (result?.averageDamage ?? 0) * qty })
     } else {
       const spell = config.spells.find(s => s.base_spell === row.spellIndex)
       if (spell) {
@@ -2031,7 +2342,7 @@ export function computeBuildScore(
           spell, config.weapon, effectiveSP, merged.identifications,
           config.weaponPowders, damMult, merged.health, config.healMult, undefined, source,
         )
-        comboDetails.push({ name: spell.display || spell.name, damage: result?.averageDamage ?? 0 })
+        comboDetails.push({ name: `${spell.display || spell.name}${qty !== 1 ? ' x' + qty : ''}`, damage: (result?.averageDamage ?? 0) * qty })
       }
     }
   }

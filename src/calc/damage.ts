@@ -217,7 +217,7 @@ const ELEMENT_TO_IDX: Record<Element, number> = {
  * The hidden remainder follows sequential powder conversion so neutral-
  * specific and raw IDs can revive it without changing baseline parity.
  */
-function applyWeaponPowders(
+export function applyWeaponPowders(
   damages: [number, number][],
   powders: PowderAssignment[],
   ingredPowders?: number[], // WynnBuilder pid values (0-29) from crafted ingredient slots

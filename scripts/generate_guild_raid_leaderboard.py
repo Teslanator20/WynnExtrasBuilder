@@ -306,9 +306,9 @@ def main():
 
     # Step 6: Build output JSON
 
-    # ALL leaderboard (top 200)
+    # ALL leaderboard (top 500)
     all_leaderboard = []
-    for p in active_players[:200]:
+    for p in active_players[:500]:
         all_leaderboard.append({
             "username": p["username"],
             "guild": p["guild"],
@@ -334,7 +334,7 @@ def main():
                 "guild_prefix": p["guild_prefix"],
                 "count": p["raids"][short],
             }
-            for p in sorted_by_raid[:200]
+            for p in sorted_by_raid[:500]
         ]
 
     # Guild totals
