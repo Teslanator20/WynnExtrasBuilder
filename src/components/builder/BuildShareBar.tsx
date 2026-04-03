@@ -262,11 +262,9 @@ export function BuildShareBar() {
         setTome(TOME_SLOT_KEYS[i], result.tomes[i] ?? null)
       }
     }
-    // Ability tree nodes — set after a microtask so the tree component has remounted
-    // with the new class before we push the node IDs
+    // Ability tree nodes
     if (result.activeAbilityNodes?.length) {
-      const nodes = result.activeAbilityNodes
-      queueMicrotask(() => setActiveAbilityNodes(nodes))
+      setActiveAbilityNodes(result.activeAbilityNodes)
     }
     for (const slot of OUR_SLOTS) setEquipment(slot, null)
     let weaponName: string | undefined
