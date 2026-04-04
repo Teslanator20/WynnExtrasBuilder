@@ -185,4 +185,11 @@ export const INGRED_STAT_LABELS: Record<string, string> = {
   fSdRaw: 'Fire Spell Damage Raw',
   wSdPct: 'Water Spell Damage %',
   wSdRaw: 'Water Spell Damage Raw',
+  aMdRaw: 'Air Main Attack Raw',
+  aSdRaw: 'Air Spell Damage Raw',
+  eDamRaw: 'Earth Damage Raw',
+  tSdRaw: 'Thunder Spell Damage Raw',
+  nDamPct: 'Neutral Damage %',
+  rSdPct: 'Elemental Spell Dmg %',
+  mainAttackRange: 'Main Attack Range',
 }

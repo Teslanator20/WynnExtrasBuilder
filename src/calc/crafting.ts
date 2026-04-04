@@ -66,11 +66,23 @@ const INGRED_ID_TO_ITEM_ID: Record<string, string> = {
   def: 'rawDefence',
   agi: 'rawAgility',
   atkTier: 'rawAttackSpeed',
+  rDamPct: 'rainbowDamage',
+  rDefPct: 'rDefPct',
+  rSdPct: 'rainbowSpellDamage',
+  nDamPct: 'nDamPct',
+  mainAttackRange: 'mainAttackRange',
+  maxMana: 'maxMana',
+  gSpd: 'gatherSpeed',
+  gXp: 'gatherXpBonus',
 }
 
 const RAW_IDS = new Set([
   'sdRaw', 'mdRaw', 'mr', 'ms', 'ls', 'hprRaw', 'poison', 'jh', 'spRaw1', 'spRaw2', 'spRaw3', 'spRaw4',
   'nDamRaw', 'str', 'dex', 'int', 'def', 'agi', 'hpBonus', 'atkTier',
+  'aDamRaw', 'eDamRaw', 'fDamRaw', 'tDamRaw', 'wDamRaw',
+  'aMdRaw', 'eMdRaw', 'fMdRaw', 'nMdRaw', 'tMdRaw', 'wMdRaw',
+  'aSdRaw', 'eSdRaw', 'fSdRaw', 'tSdRaw', 'wSdRaw',
+  'maxMana',
 ])
 
 const WEAPON_TYPES = new Set(['SPEAR', 'BOW', 'WAND', 'DAGGER', 'RELIK'])
