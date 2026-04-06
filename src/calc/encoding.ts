@@ -467,11 +467,13 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
     // Header
     cursor.read(6) // binary flag (should be >= 12)
     const wynnVersionId = cursor.read(10)
-    // Known versions: 23 = production (2.1.6.0), 24 = beta (2.2.0.0).
+    // Known versions: 23 = legacy/pre-Fruma (2.1.6.0), 24 = production/Fruma (2.2.0.0).
     // Unknown future versions (≥25) fall back to the highest known constants
     // so decoding still attempts a best-effort result rather than failing.
-    const decSource: DataSource = wynnVersionId >= 24 ? 'beta' : 'production'
-    detectedSource = decSource === 'beta' ? 'beta' : undefined
+    const decSource: DataSource = wynnVersionId >= 25 ? 'beta'
+                                : wynnVersionId >= 24 ? 'production'
+                                : 'legacy'
+    detectedSource = decSource
     const decConsts = getGameConstants(decSource)
     level = decConsts.maxLevel
 
@@ -596,7 +598,7 @@ const LEGACY_POWDER_WB_SLOTS = [0, 1, 2, 3, 8]
 // Decode legacy format (version <= 11)
 // NEVER returns null — decodes as much as possible, uses safe defaults for the rest.
 // Matches WynnBuilder's decodeHashLegacy: items → SP → level → powders → tomes → aspects → atree
-function decodeLegacyFormat(hash: string, isBeta?: boolean): WynnBuilderImportResult {
+function decodeLegacyFormat(hash: string, sourceHint?: DataSource): WynnBuilderImportResult {
   const wbItemIds: (number | null)[] = new Array(9).fill(null)
   const wbCraftedData: (CraftedSourceData | null)[] = new Array(9).fill(null)
   const skillPoints: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
@@ -667,7 +669,7 @@ function decodeLegacyFormat(hash: string, isBeta?: boolean): WynnBuilderImportRe
         for (let b = 0; b < numBlocks && data.length >= 5; b++) {
           let blockVal = wbB64ToInt(data.substring(0, 5))
           data = data.slice(5)
-          const tiersPerElem = isBeta ? 7 : 6
+          const tiersPerElem = sourceHint === 'legacy' ? 6 : 7
           for (let k = 0; k < 6 && blockVal !== 0; k++) {
             const pid = (blockVal & 0x1F) - 1
             blockVal >>>= 5
@@ -758,7 +760,7 @@ function decodeLegacyFormat(hash: string, isBeta?: boolean): WynnBuilderImportRe
     aspectIds: wbAspectIds,
     tomeIds: wbTomeIds,
     atreeBits: atreeBits.length > 0 ? atreeBits : undefined,
-    dataSource: isBeta ? 'beta' : undefined,
+    dataSource: sourceHint ?? 'legacy',
   }
 }
 
@@ -1465,8 +1467,8 @@ export function decodeWBAtreeBits(
 }
 
 // Main WynnBuilder import function
-// isBeta: hint from URL detection — used for legacy format which can't self-detect data source
-export function decodeWynnBuilderHash(hash: string, isBeta?: boolean): WynnBuilderImportResult | null {
+// sourceHint: hint from URL detection — used for legacy format which can't self-detect data source
+export function decodeWynnBuilderHash(hash: string, sourceHint?: DataSource): WynnBuilderImportResult | null {
   if (!hash || hash.length < 2) return null
 
   // Detect format: first char value > 11 = binary, <= 11 = legacy
@@ -1474,15 +1476,15 @@ export function decodeWynnBuilderHash(hash: string, isBeta?: boolean): WynnBuild
   if (firstCharVal > 11) {
     // Binary decoder returns null only for completely unparseable base64.
     // In that case, try legacy as a fallback — it always returns a result.
-    return decodeBinaryFormat(hash) ?? decodeLegacyFormat(hash, isBeta)
+    return decodeBinaryFormat(hash) ?? decodeLegacyFormat(hash, sourceHint)
   } else {
-    return decodeLegacyFormat(hash, isBeta)
+    return decodeLegacyFormat(hash, sourceHint)
   }
 }
 
 // Extract hash from a WynnBuilder URL
-// Returns { hash, isBeta } where isBeta indicates a beta WynnBuilder URL
-export function extractWynnBuilderHash(input: string): { hash: string, isBeta: boolean, solverParams?: string } | null {
+// Returns { hash, sourceHint } where sourceHint indicates the data source based on URL patterns
+export function extractWynnBuilderHash(input: string): { hash: string, sourceHint?: DataSource, solverParams?: string } | null {
   // Accept WynnBuilder URLs (production, beta, alex-guha fork, solver pages)
   // Matches: wynnbuilder.github.io, wynnbuilder-beta.github.io,
   //          alex-guha.github.io/wynnbuilder-beta.github.io,
@@ -1497,8 +1499,9 @@ export function extractWynnBuilderHash(input: string): { hash: string, isBeta: b
       solverParams = hash.substring(sepIdx + 1)
       hash = hash.substring(0, sepIdx)
     }
-    const isBeta = /builder-beta|wynnbuilder-beta|alex-guha/.test(input)
-    return { hash, isBeta, solverParams }
+    // WynnBuilder-beta was Fruma beta, now live as production
+    const sourceHint: DataSource = /builder-beta|wynnbuilder-beta|alex-guha/.test(input) ? 'production' : 'legacy'
+    return { hash, sourceHint, solverParams }
   }
 
   // Accept any URL with a # fragment (e.g. WynnPalace URLs)
@@ -1511,8 +1514,11 @@ export function extractWynnBuilderHash(input: string): { hash: string, isBeta: b
       solverParams = hash.substring(sepIdx + 1)
       hash = hash.substring(0, sepIdx)
     }
-    const isBeta = /\/beta\b|alex-guha/.test(input)
-    return { hash, isBeta, solverParams }
+    // Our /beta route was Fruma, now production; /legacy is legacy
+    const sourceHint: DataSource | undefined = /\/legacy\b/.test(input) ? 'legacy'
+      : /\/beta\b|alex-guha/.test(input) ? 'production'
+      : undefined
+    return { hash, sourceHint, solverParams }
   }
 
   // Accept raw hash starting with a WB Base64 char
@@ -1524,29 +1530,38 @@ export function extractWynnBuilderHash(input: string): { hash: string, isBeta: b
       solverParams = hash.substring(sepIdx + 1)
       hash = hash.substring(0, sepIdx)
     }
-    return { hash, isBeta: false, solverParams }
+    return { hash, solverParams }
   }
 
   return null
 }
 
 // Lightweight check: peek at a hash to determine its data source
-// without performing a full decode. Works for both WPB1 and WB binary hashes.
+// without performing a full decode. Works for WPB1, WPB2, and WB binary hashes.
 export function detectHashDataSource(hash: string): DataSource | undefined {
   if (hash.startsWith('WPB1:')) {
     try {
       const json = JSON.parse(wpbBase64Decode(hash.slice(5)))
-      return json.src === 'beta' ? 'beta' : undefined
+      // Post-Fruma WPB1 (mv >= 2): src field maps directly
+      if (json.mv >= 2) return json.src === 'legacy' ? 'legacy' : json.src === 'beta' ? 'beta' : 'production'
+      // Pre-Fruma WPB1: src='beta' meant Fruma (now production), no src = old production (now legacy)
+      return json.src === 'beta' ? 'production' : 'legacy'
     } catch { return undefined }
+  }
+  if (hash.startsWith('WPB2:')) {
+    // WPB2 is compressed — can't peek cheaply. Assume production (most common).
+    return undefined
   }
   // WB binary: chars encode 6 bits each (LSB first via BitVector)
   // Bits 0-5: format flag (char 0), bits 6-15: wynnVersionId (chars 1-2)
   const firstCharVal = WB_B64_MAP[hash[0]] ?? 0
-  if (firstCharVal <= 11 || hash.length < 3) return undefined // legacy format, not binary
+  if (firstCharVal <= 11 || hash.length < 3) return 'legacy' // legacy format (v1-11) = pre-Fruma
   const c1 = WB_B64_MAP[hash[1]] ?? 0 // bits 6-11
   const c2 = WB_B64_MAP[hash[2]] ?? 0 // bits 12-17
   const wynnVersionId = c1 | ((c2 & 0xF) << 6) // 10-bit value from bits 6-15
-  return wynnVersionId >= 24 ? 'beta' : undefined
+  if (wynnVersionId >= 25) return 'beta'
+  if (wynnVersionId >= 24) return 'production'
+  return 'legacy'
 }
 
 // ============================================================
@@ -1583,7 +1598,8 @@ interface WPBData {
   aspt?: number[]              // aspect tiers (parallel to asp)
   tm?: Array<string | null>  // 14 tome slot names (omitted if all null)
   abn?: number[]             // active ability tree node IDs (omitted if empty)
-  src?: 'beta'               // data source — omitted for production (backward compat)
+  src?: 'beta' | 'legacy'    // data source — omitted for production (backward compat)
+  mv?: number                // migration version: 2 = post-Fruma encoding
 }
 
 function wpbBase64Encode(str: string): string {
@@ -1678,7 +1694,9 @@ export function encodeWPBHash(data: {
   if (data.aspectTiers?.some(t => t > 0)) wpbData.aspt = data.aspectTiers
   if (data.tomes?.some(t => t !== null)) wpbData.tm = data.tomes
   if (data.activeAbilityNodes?.length) wpbData.abn = data.activeAbilityNodes
+  wpbData.mv = 2 // migration version: post-Fruma encoding
   if (data.dataSource === 'beta') wpbData.src = 'beta'
+  else if (data.dataSource === 'legacy') wpbData.src = 'legacy'
   return 'WPB1:' + wpbBase64Encode(JSON.stringify(wpbData))
 }
 
@@ -1877,7 +1895,13 @@ function decodeWPBDataToResult(wpbData: WPBData): WPBDecodeResult {
     aspectTiers = wpbData.aspt || []
     tomes = wpbData.tm
     activeAbilityNodes = wpbData.abn
-    dataSource = wpbData.src
+    // Post-Fruma (mv >= 2): src maps directly to DataSource
+    // Pre-Fruma (no mv): src='beta' meant Fruma (now production), no src = old production (now legacy)
+    if ((wpbData.mv ?? 0) >= 2) {
+      dataSource = wpbData.src === 'legacy' ? 'legacy' : wpbData.src === 'beta' ? 'beta' : 'production'
+    } else {
+      dataSource = wpbData.src === 'beta' ? 'production' : 'legacy'
+    }
   } catch {
     // field parsing failed — return whatever we got
   }

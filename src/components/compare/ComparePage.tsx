@@ -119,7 +119,7 @@ function decodeBuild(
 
   const extractResult = extractWynnBuilderHash(hash)
   const rawHash = extractResult?.hash ?? hash
-  const r = decodeWynnBuilderHash(rawHash, extractResult?.isBeta)
+  const r = decodeWynnBuilderHash(rawHash, extractResult?.sourceHint)
   if (!r) return null
   const equipment = { ...emptyEquip }
   const powders = { ...emptyPowders }
@@ -558,7 +558,7 @@ export function ComparePage() {
           {buildA && (
             <button onClick={() => {
               const h = encodeWPBHash({ buildName: buildA.buildName, classType: buildA.classType, level: buildA.level, items: OUR_SLOTS.map(s => buildA.equipment[s]), powders: OUR_SLOTS.map(s => buildA.powders[s] ?? []), skillPoints: buildA.skillPoints, aspects: buildA.aspects, dataSource: buildA.dataSource })
-              navigate(`/${buildA.dataSource === 'beta' ? 'beta' : 'builder'}/#${h}`)
+              navigate(`/${buildA.dataSource === 'beta' ? 'beta' : buildA.dataSource === 'legacy' ? 'legacy' : 'builder'}/#${h}`)
             }} className="px-4 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer">
               Load Build A in Builder
             </button>
@@ -566,7 +566,7 @@ export function ComparePage() {
           {buildB && (
             <button onClick={() => {
               const h = encodeWPBHash({ buildName: buildB.buildName, classType: buildB.classType, level: buildB.level, items: OUR_SLOTS.map(s => buildB.equipment[s]), powders: OUR_SLOTS.map(s => buildB.powders[s] ?? []), skillPoints: buildB.skillPoints, aspects: buildB.aspects, dataSource: buildB.dataSource })
-              navigate(`/${buildB.dataSource === 'beta' ? 'beta' : 'builder'}/#${h}`)
+              navigate(`/${buildB.dataSource === 'beta' ? 'beta' : buildB.dataSource === 'legacy' ? 'legacy' : 'builder'}/#${h}`)
             }} className="px-4 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer">
               Load Build B in Builder
             </button>

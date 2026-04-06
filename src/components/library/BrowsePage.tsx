@@ -472,7 +472,7 @@ export function BrowsePage() {
                             </button>
                           ))}
                           <button
-                            onClick={() => navigate(`/${detectHashDataSource(build.hash) === 'beta' ? 'beta' : 'builder'}#${build.hash}`, { state: { linkName: build.name } })}
+                            onClick={() => { const ds = detectHashDataSource(build.hash); navigate(`/${ds === 'beta' ? 'beta' : ds === 'legacy' ? 'legacy' : 'builder'}#${build.hash}`, { state: { linkName: build.name } }) }}
                             className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/25 transition-all cursor-pointer"
                           >
                             Open

@@ -589,7 +589,7 @@ export function LibraryPage() {
 
     const extracted = extractWynnBuilderHash(input)
     if (extracted) {
-      const r = decodeWynnBuilderHash(extracted.hash, extracted.isBeta)
+      const r = decodeWynnBuilderHash(extracted.hash, extracted.sourceHint)
       if (r) {
         let detectedClass: ClassType = 'warrior'
         let buildName = ''
@@ -998,7 +998,7 @@ export function LibraryPage() {
 
   async function handleShare(hash: string, id: string) {
     const build = builds.find(b => b.id === id)
-    const route = build?.dataSource === 'beta' ? 'beta' : 'builder'
+    const route = build?.dataSource === 'beta' ? 'beta' : build?.dataSource === 'legacy' ? 'legacy' : 'builder'
     const url = `${window.location.origin}/${route}/#${hash}`
     try { await navigator.clipboard.writeText(url) } catch {
       const inp = document.createElement('input')
@@ -1403,7 +1403,7 @@ export function LibraryPage() {
                   className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors select-none"
                   onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(build.id) } }}
                   onMouseEnter={() => continueDragSelect(build.id)}
-                  onClick={() => { if (!selectMode && !isRenaming) navigate(`/${build.dataSource === 'beta' ? 'beta' : 'builder'}#${build.hash}`) }}
+                  onClick={() => { if (!selectMode && !isRenaming) navigate(`/${build.dataSource === 'beta' ? 'beta' : build.dataSource === 'legacy' ? 'legacy' : 'builder'}#${build.hash}`) }}
                 >
                   {selectMode && (
                     <button onClick={e => { e.stopPropagation(); toggleSelect(build.id) }} className="cursor-pointer shrink-0" title="Select">
@@ -1424,7 +1424,12 @@ export function LibraryPage() {
                       {weaponName && <>{' · '}<span className="text-text-secondary">{weaponName}</span></>}
                       {' · '}{timeAgo(build.savedAt)}
                     </div>
-                    <TagChips tags={build.tags} archetypes={build.archetypes ?? buildAutoArchetypes.get(build.id) ?? []} classType={build.classType} />
+                    <div className="flex items-center gap-1 flex-wrap">
+                      {build.dataSource === 'legacy' && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">PRE-FRUMA</span>
+                      )}
+                      <TagChips tags={build.tags} archetypes={build.archetypes ?? buildAutoArchetypes.get(build.id) ?? []} classType={build.classType} />
+                    </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
                     <button onClick={() => handleShare(build.hash, build.id)} className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${copied ? 'bg-green-500/15 text-green-400 border-green-500/25' : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`} title="Copy share link">

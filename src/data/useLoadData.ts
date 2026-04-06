@@ -31,9 +31,13 @@ export function useLoadData(source: DataSource = 'production') {
     if (isLoaded || isLoading) return
     switchingRef.current = false
 
-    const basePath = source === 'beta' ? '/data/beta' : '/data'
-    // Version suffix busts IndexedDB cache when beta data format changes
-    const cachePrefix = source === 'beta' ? 'beta_v7_' : ''
+    const basePath = source === 'beta' ? '/data/beta'
+                   : source === 'legacy' ? '/data/legacy'
+                   : '/data'
+    // Version suffix busts IndexedDB cache when data format changes
+    const cachePrefix = source === 'beta' ? 'beta_v8_'
+                      : source === 'legacy' ? 'legacy_v1_'
+                      : 'prod_v2_'
 
     async function load() {
       setLoading(true)

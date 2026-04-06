@@ -364,8 +364,20 @@ export const useFavoritesStore = create<FavoritesState>()(
     }),
     {
       name: 'wynnextras-favorites',
-      version: 1,
-      migrate: (state: unknown) => state as FavoritesPersistedState,
+      version: 2,
+      migrate: (state: unknown, version: number) => {
+        const s = state as FavoritesPersistedState
+        if (version <= 1 && s.builds) {
+          // Post-Fruma migration: old production builds → legacy, old beta builds → production
+          s.builds = s.builds.map(b => ({
+            ...b,
+            dataSource: b.dataSource === 'beta' ? 'production'
+                      : b.dataSource ? b.dataSource
+                      : 'legacy',
+          }))
+        }
+        return s
+      },
     },
   ),
 )

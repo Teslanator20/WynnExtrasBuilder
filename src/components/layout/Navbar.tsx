@@ -9,7 +9,8 @@ import { useFavoritesStore } from "../../store/favoritesStore";
 
 const BASE_NAV_LINKS: readonly { to: string; label: string; accent?: boolean; seq?: boolean }[] = [
   { to: "/builder", label: "Builder" },
-  { to: "/beta", label: "Beta", accent: true },
+  // Beta hidden post-Fruma (kept at /beta for direct navigation)
+  // { to: "/beta", label: "Beta", accent: true },
   { to: "/library", label: "Library" },
   { to: "/browse", label: "Browse" },
   { to: "/lootpool", label: "Loot Pool" },

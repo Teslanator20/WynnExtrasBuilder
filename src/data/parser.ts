@@ -408,6 +408,9 @@ export const RAW_ID_TO_NAME: Record<string, string> = {
   critDamPct: 'criticalDamageBonus', kb: 'knockback',
   healPct: 'healingBonus', hpBonus: 'healthBonus',
   atkTier: 'rawAttackSpeed',
+  str: 'rawStrength', dex: 'rawDexterity', int: 'rawIntelligence',
+  def: 'rawDefence', agi: 'rawAgility',
+  rDefPct: 'rainbowDefence',
 }
 
 // Parse a single raw item

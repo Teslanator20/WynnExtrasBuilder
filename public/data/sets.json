@@ -1,801 +1,4 @@
 {
-  "Boundless": {
-    "items": [
-      "Continuum",
-      "Divergence",
-      "Aleph Null",
-      "Fractal",
-      "Nonexistence",
-      "Infinitesimal",
-      "Recursion"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "emeraldStealing": 10,
-          "manaSteal": 15,
-          "lifeSteal": 250,
-          "walkSpeed": 25
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "healthRegen": 50,
-          "rawHealthRegen": 150,
-          "walkSpeed": 35,
-          "sprintRegen": 50,
-          "manaRegen": 25
-        }
-      }
-    ]
-  },
-  "Ornate Shadow": {
-    "items": [
-      "Ornate Shadow Cowl",
-      "Ornate Shadow Garb",
-      "Ornate Shadow Cover",
-      "Ornate Shadow Cloud"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "illegal": true
-        }
-      }
-    ]
-  },
-  "Grookwarts": {
-    "items": [
-      "Dragon's Eye Bracelet",
-      "Draoi Fair",
-      "Renda Langit"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "illegal": true
-        }
-      }
-    ]
-  },
-  "Master Hive": {
-    "items": [
-      "Abyss-Imbued Leggings",
-      "Boreal-Patterned Crown",
-      "Anima-Infused Cuirass",
-      "Chaos-Woven Greaves",
-      "Elysium-Engraved Aegis",
-      "Eden-Blessed Guards",
-      "Gaea-Hewn Boots",
-      "Hephaestus-Forged Sabatons",
-      "Obsidian-Framed Helmet",
-      "Twilight-Gilded Cloak",
-      "Infused Hive Relik",
-      "Infused Hive Wand",
-      "Infused Hive Spear",
-      "Infused Hive Dagger",
-      "Infused Hive Bow",
-      "Contrast",
-      "Prowess",
-      "Intensity"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 4,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 5,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 6,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 7,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 8,
-        "bonus": {
-          "illegal": true
-        }
-      }
-    ]
-  },
-  "Thunder Hive": {
-    "items": [
-      "Sparkling Visor",
-      "Insulated Plate Mail",
-      "Static-Charged Leggings",
-      "Thunderous Step",
-      "Bottled Thunderstorm",
-      "Lightning Flash"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 4,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 5,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 6,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 7,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 8,
-        "bonus": {
-          "illegal": true
-        }
-      }
-    ]
-  },
-  "Air Hive": {
-    "items": [
-      "Pride of the Aerie",
-      "Gale's Freedom",
-      "Turbine Greaves",
-      "Flashstep",
-      "Breezehands",
-      "Vortex Bracer"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 4,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 5,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 6,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 7,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 8,
-        "bonus": {
-          "illegal": true
-        }
-      }
-    ]
-  },
-  "Earth Hive": {
-    "items": [
-      "Ambertoise Shell",
-      "Beetle Aegis",
-      "Elder Oak Roots",
-      "Humbark Moccasins",
-      "Subur Clip",
-      "Golemlus Core"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 4,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 5,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 6,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 7,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 8,
-        "bonus": {
-          "illegal": true
-        }
-      }
-    ]
-  },
-  "Water Hive": {
-    "items": [
-      "Whitecap Crown",
-      "Stillwater Blue",
-      "Trench Scourer",
-      "Silt of the Seafloor",
-      "Coral Ring",
-      "Moon Pool Circlet"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 4,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 5,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 6,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 7,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 8,
-        "bonus": {
-          "illegal": true
-        }
-      }
-    ]
-  },
-  "Fire Hive": {
-    "items": [
-      "Sparkweaver",
-      "Soulflare",
-      "Cinderchain",
-      "Mantlewalkers",
-      "Clockwork",
-      "Dupliblaze"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 4,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 5,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 6,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 7,
-        "bonus": {
-          "illegal": true
-        }
-      },
-      {
-        "count": 8,
-        "bonus": {
-          "illegal": true
-        }
-      }
-    ]
-  },
-  "Synch Core": {
-    "items": [
-      "Overload Core",
-      "Synchro Core",
-      "Dodge Core",
-      "Harden Core",
-      "Hustle Core"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "rawHealthRegen": -20,
-          "fireDefence": -8,
-          "waterDefence": -8,
-          "airDefence": -8,
-          "thunderDefence": -8,
-          "earthDefence": -8,
-          "sprint": -8
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "rawHealthRegen": 150,
-          "fireDefence": -40,
-          "waterDefence": -40,
-          "airDefence": -40,
-          "thunderDefence": -40,
-          "earthDefence": -40,
-          "sprint": -35,
-          "walkSpeed": 16,
-          "healthBonus": 1150,
-          "spellDamage": 14,
-          "mainAttackDamage": 14,
-          "jumpHeight": 1,
-          "manaRegen": -6,
-          "manaSteal": -4
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "rawHealthRegen": 50,
-          "fireDefence": 8,
-          "waterDefence": 8,
-          "airDefence": 8,
-          "thunderDefence": 8,
-          "earthDefence": 8,
-          "sprint": 8,
-          "walkSpeed": 8,
-          "healthBonus": 666,
-          "spellDamage": 7,
-          "mainAttackDamage": 7,
-          "jumpHeight": 1
-        }
-      }
-    ]
-  },
-  "Black": {
-    "items": [
-      "Black Cap",
-      "Black Boots",
-      "Black Pants",
-      "Black Tunic"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "manaSteal": 4,
-          "dexterity": 2,
-          "rawSpellDamage": 15,
-          "rawMainAttackDamage": 5
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "manaSteal": 4,
-          "dexterity": 6,
-          "rawSpellDamage": 35,
-          "rawMainAttackDamage": 10
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "manaSteal": 12,
-          "dexterity": 20,
-          "rawSpellDamage": 65,
-          "rawMainAttackDamage": 70
-        }
-      }
-    ]
-  },
-  "Red Team": {
-    "items": [
-      "Red Team Boots",
-      "Red Team Leggings",
-      "Red Team Chestplate",
-      "Red Team Helmet"
-    ],
-    "bonuses": []
-  },
-  "Tribal": {
-    "items": [
-      "Tribal Cap",
-      "Tribal Boots",
-      "Tribal Pants",
-      "Tribal Tunic"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "strength": 2,
-          "walkSpeed": 5
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "strength": 5,
-          "agility": 2,
-          "walkSpeed": 10
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "spellDamage": -15,
-          "strength": 10,
-          "agility": 5,
-          "walkSpeed": 15,
-          "rawAttackSpeed": 1
-        }
-      }
-    ]
-  },
-  "Champion": {
-    "items": [
-      "Champion Helmet",
-      "Champion Boots",
-      "Champion Leggings",
-      "Champion Chestplate"
-    ],
-    "bonuses": [
-      {
-        "count": 3,
-        "bonus": {
-          "manaRegen": 30,
-          "spellDamage": 75,
-          "mainAttackDamage": 75,
-          "manaSteal": 20,
-          "lifeSteal": 400,
-          "rawHealthRegen": 600
-        }
-      }
-    ]
-  },
-  "Outlaw": {
-    "items": [
-      "Outlaw Cap",
-      "Outlaw Boots",
-      "Outlaw Pants",
-      "Outlaw Tunic"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "lifeSteal": 11,
-          "xpBonus": 5,
-          "agility": 4,
-          "emeraldStealing": 2
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "lifeSteal": 22,
-          "xpBonus": 10,
-          "agility": 8,
-          "emeraldStealing": 4
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "lifeSteal": 45,
-          "xpBonus": 25,
-          "agility": 28,
-          "emeraldStealing": 8
-        }
-      }
-    ]
-  },
-  "Snail": {
-    "items": [
-      "Snail Helm",
-      "Snail Boots",
-      "Snail Leggings",
-      "Snail Mail"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "strength": 7,
-          "agility": -5,
-          "thorns": 10,
-          "walkSpeed": -5,
-          "poison": 9500,
-          "healthBonus": 1100,
-          "rawHealthRegen": 125
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "strength": 14,
-          "agility": -10,
-          "thorns": 20,
-          "walkSpeed": -10,
-          "poison": 21000,
-          "healthBonus": 2675,
-          "rawHealthRegen": 275
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "strength": 21,
-          "agility": -15,
-          "thorns": 40,
-          "walkSpeed": -15,
-          "poison": 56000,
-          "healthBonus": 5500,
-          "rawHealthRegen": 575
-        }
-      }
-    ]
-  },
-  "Thanos Legionnaire": {
-    "items": [
-      "Thanos Legionnaire Helm",
-      "Thanos Legionnaire Greaves",
-      "Thanos Legionnaire Leggings",
-      "Thanos Legionnaire Plate"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "strength": 2,
-          "dexterity": -2,
-          "intelligence": -2,
-          "agility": 2,
-          "defence": 2,
-          "walkSpeed": 5,
-          "rawHealthRegen": 55,
-          "rawMainAttackDamage": 135
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "strength": 5,
-          "dexterity": -5,
-          "intelligence": -5,
-          "agility": 5,
-          "defence": 5,
-          "walkSpeed": 10,
-          "rawHealthRegen": 210,
-          "rawMainAttackDamage": 270
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "strength": 15,
-          "dexterity": -15,
-          "intelligence": -15,
-          "agility": 15,
-          "defence": 15,
-          "walkSpeed": 25,
-          "rawAttackSpeed": 1,
-          "rawHealthRegen": 525,
-          "rawMainAttackDamage": 540
-        }
-      }
-    ]
-  },
-  "Ghostly": {
-    "items": [
-      "Ghostly Cap",
-      "Ghostly Boots",
-      "Ghostly Pants",
-      "Ghostly Tunic"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "manaRegen": -6,
-          "manaSteal": 8,
-          "rawSpellDamage": 40,
-          "waterDamage": 5,
-          "thunderDamage": 5,
-          "earthDamage": -34
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "manaRegen": -12,
-          "manaSteal": 16,
-          "rawSpellDamage": 115,
-          "waterDamage": 10,
-          "thunderDamage": 10,
-          "earthDamage": -67
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "manaRegen": -18,
-          "manaSteal": 24,
-          "rawSpellDamage": 230,
-          "waterDamage": 32,
-          "thunderDamage": 32,
-          "earthDamage": -100,
-          "rawAttackSpeed": -2
-        }
-      }
-    ]
-  },
   "Adventurer's": {
     "items": [
       "Adventurer's Cap",
@@ -840,6 +43,17 @@
       }
     ]
   },
+  "Air Hive": {
+    "items": [
+      "Pride of the Aerie",
+      "Gale's Freedom",
+      "Turbine Greaves",
+      "Flashstep",
+      "Breezehands",
+      "Vortex Bracer"
+    ],
+    "bonuses": []
+  },
   "Air Relic": {
     "items": [
       "Air Relic Helmet",
@@ -871,71 +85,9 @@
         "bonus": {
           "xpBonus": 25,
           "lootBonus": 50,
-          "agility": 20,
+          "rawAgility": 20,
           "walkSpeed": 60,
           "healthBonus": 400
-        }
-      }
-    ]
-  },
-  "Spider": {
-    "items": [
-      "Spinneret",
-      "Abdomen",
-      "Cephalothorax"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "xpBonus": 10,
-          "dexterity": 2,
-          "agility": 2,
-          "walkSpeed": 7,
-          "poison": 35
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "xpBonus": 25,
-          "dexterity": 6,
-          "agility": 6,
-          "walkSpeed": 19,
-          "poison": 130
-        }
-      }
-    ]
-  },
-  "Pigman": {
-    "items": [
-      "Pigman Helmet",
-      "Pigman Battle Hammer"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "strength": 20,
-          "earthDamage": 40
-        }
-      }
-    ]
-  },
-  "Kaerynn's": {
-    "items": [
-      "Kaerynn's Mind",
-      "Kaerynn's Body"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "manaRegen": 12,
-          "xpBonus": 40,
-          "defence": 25,
-          "fireDamage": 20,
-          "rawHealthRegen": 180
         }
       }
     ]
@@ -974,274 +126,73 @@
       }
     ]
   },
-  "Jester": {
+  "Beachside": {
     "items": [
-      "Jester Necklace",
-      "Jester Bracelet",
-      "Jester Ring"
+      "Beachside Headwrap",
+      "Beachside Conch"
     ],
     "bonuses": [
       {
-        "count": 0,
+        "count": 1,
         "bonus": {
-          "xpBonus": 20,
-          "lootBonus": 20
+          "lootBonus": 20,
+          "waterDamage": 10,
+          "waterDefence": 25,
+          "healingBonus": 27
         }
-      },
+      }
+    ]
+  },
+  "Bear": {
+    "items": [
+      "Bear Mask",
+      "Bear Head",
+      "Bear Body"
+    ],
+    "bonuses": [
       {
         "count": 1,
         "bonus": {
-          "xpBonus": 45,
-          "lootBonus": 45,
-          "walkSpeed": 5,
-          "healthBonus": 240,
-          "emeraldStealing": 5
+          "mainAttackDamage": 14,
+          "healthBonus": 75,
+          "rawMainAttackDamage": 25
+        }
+      }
+    ]
+  },
+  "Black": {
+    "items": [
+      "Black Cap",
+      "Black Boots",
+      "Black Pants",
+      "Black Tunic"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "manaSteal": 4,
+          "rawDexterity": 2,
+          "rawSpellDamage": 15,
+          "rawMainAttackDamage": 5
         }
       },
       {
         "count": 2,
         "bonus": {
-          "xpBonus": 75,
-          "lootBonus": 75,
-          "walkSpeed": 10,
-          "healthBonus": 480,
-          "emeraldStealing": 15,
-          "thorns": 12,
-          "reflection": 12
+          "manaSteal": 4,
+          "rawDexterity": 6,
+          "rawSpellDamage": 35,
+          "rawMainAttackDamage": 10
         }
       },
       {
         "count": 3,
         "bonus": {
-          "xpBonus": 120,
-          "lootBonus": 120,
-          "walkSpeed": 25,
-          "healthBonus": 720,
-          "emeraldStealing": 20,
-          "thorns": 30,
-          "reflection": 30
-        }
-      }
-    ]
-  },
-  "Silverfish": {
-    "items": [
-      "Silverfish Helm",
-      "Silverfish Boots"
-    ],
-    "bonuses": [
-      {
-        "count": 0,
-        "bonus": {
-          "walkSpeed": 5
-        }
-      },
-      {
-        "count": 1,
-        "bonus": {
-          "agility": 10,
-          "thorns": 20,
-          "walkSpeed": 20,
-          "poison": 800
-        }
-      }
-    ]
-  },
-  "Skien's": {
-    "items": [
-      "Skien Boots",
-      "Skien Leggings",
-      "Skien's Fatigues"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "spellDamage": -12,
-          "mainAttackDamage": 12,
-          "rawSpellDamage": -50,
-          "rawMainAttackDamage": 60
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "spellDamage": -35,
-          "mainAttackDamage": 35,
-          "dexterity": 30,
-          "walkSpeed": 11,
-          "rawSpellDamage": -150,
-          "rawMainAttackDamage": 180
-        }
-      }
-    ]
-  },
-  "Snow": {
-    "items": [
-      "Snow Helmet",
-      "Snow Boots",
-      "Snow Pants",
-      "Snow Tunic"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "healthRegen": -10,
-          "manaRegen": 6,
-          "spellDamage": 6,
-          "reflection": 10,
-          "thorns": 8
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "healthRegen": -20,
-          "manaRegen": 12,
-          "spellDamage": 14,
-          "reflection": 35,
-          "thorns": 24
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "healthRegen": -30,
-          "manaRegen": 24,
-          "spellDamage": 30,
-          "reflection": 75,
-          "thorns": 70
-        }
-      }
-    ]
-  },
-  "Veekhat's": {
-    "items": [
-      "Veekhat's Horns",
-      "Veekhat's Udders"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "mainAttackDamage": 30,
-          "manaSteal": 8,
-          "walkSpeed": 25,
-          "spellCostPct2": -28
-        }
-      }
-    ]
-  },
-  "Morph": {
-    "items": [
-      "Morph-Stardust",
-      "Morph-Ruby",
-      "Morph-Amethyst",
-      "Morph-Emerald",
-      "Morph-Topaz",
-      "Morph-Gold",
-      "Morph-Iron",
-      "Morph-Steel"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "xpBonus": 5,
-          "lootBonus": 5
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "manaRegen": 6,
-          "xpBonus": 10,
-          "lootBonus": 10,
-          "spellCostRaw2": -5,
-          "healthBonus": 125
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "manaRegen": 8,
-          "xpBonus": 15,
-          "lootBonus": 15,
-          "strength": 1,
-          "dexterity": 1,
-          "intelligence": 1,
-          "agility": 1,
-          "defence": 1,
-          "healthBonus": 425,
-          "spellCostRaw2": -5
-        }
-      },
-      {
-        "count": 4,
-        "bonus": {
-          "manaRegen": 12,
-          "xpBonus": 35,
-          "lootBonus": 35,
-          "strength": 1,
-          "dexterity": 1,
-          "intelligence": 1,
-          "agility": 1,
-          "defence": 1,
-          "healthBonus": 1325,
-          "spellCostRaw2": -5,
-          "spellCostRaw4": -5
-        }
-      },
-      {
-        "count": 5,
-        "bonus": {
-          "manaRegen": 14,
-          "xpBonus": 55,
-          "lootBonus": 55,
-          "strength": 3,
-          "dexterity": 3,
-          "intelligence": 3,
-          "agility": 3,
-          "defence": 3,
-          "healthBonus": 2275,
-          "spellCostRaw2": -5,
-          "spellCostRaw4": -5
-        }
-      },
-      {
-        "count": 6,
-        "bonus": {
-          "manaRegen": 18,
-          "xpBonus": 80,
-          "lootBonus": 80,
-          "strength": 3,
-          "dexterity": 3,
-          "intelligence": 3,
-          "agility": 3,
-          "defence": 3,
-          "healthBonus": 3850,
-          "spellCostRaw1": -5,
-          "spellCostRaw2": -5,
-          "spellCostRaw4": -5
-        }
-      },
-      {
-        "count": 7,
-        "bonus": {
-          "manaRegen": 24,
-          "xpBonus": 100,
-          "lootBonus": 100,
-          "strength": 21,
-          "dexterity": 21,
-          "intelligence": 21,
-          "agility": 21,
-          "defence": 21,
-          "healthBonus": 6110,
-          "spellCostRaw1": -5,
-          "spellCostRaw2": -5,
-          "spellCostRaw3": -5,
-          "spellCostRaw4": -5
+          "manaSteal": 12,
+          "rawDexterity": 20,
+          "rawSpellDamage": 65,
+          "rawMainAttackDamage": 70
         }
       }
     ]
@@ -1269,233 +220,14 @@
       }
     ]
   },
-  "Leaf": {
+  "Blue Team": {
     "items": [
-      "Leaf Cap",
-      "Leaf Boots",
-      "Leaf Pants",
-      "Leaf Tunic"
+      "Blue Team Boots",
+      "Blue Team Leggings",
+      "Blue Team Chestplate",
+      "Blue Team Helmet"
     ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "healthRegen": 5,
-          "thorns": 8,
-          "healthBonus": 10,
-          "rawHealthRegen": 4
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "healthRegen": 12,
-          "thorns": 13,
-          "healthBonus": 25,
-          "rawHealthRegen": 8
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "healthRegen": 25,
-          "thorns": 25,
-          "healthBonus": 65,
-          "rawHealthRegen": 15
-        }
-      }
-    ]
-  },
-  "Vexing": {
-    "items": [
-      "Mask of the Dark Vexations",
-      "Staff of the Dark Vexations"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "manaRegen": 12,
-          "spellDamage": 15,
-          "mainAttackDamage": -15,
-          "rawSpellDamage": 30,
-          "spellCostPct2": -50
-        }
-      }
-    ]
-  },
-  "Hallowynn 2016": {
-    "items": [
-      "Treat",
-      "Trick"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "xpBonus": 15,
-          "emeraldStealing": 5
-        }
-      }
-    ]
-  },
-  "Spore": {
-    "items": [
-      "Spore Cap",
-      "Spore Shortsword"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "lifeSteal": 20,
-          "exploding": 20,
-          "poison": 175
-        }
-      }
-    ]
-  },
-  "Horse": {
-    "items": [
-      "Horse Mask",
-      "Horse Hoof"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "mainAttackDamage": 11,
-          "xpBonus": 25,
-          "walkSpeed": 17,
-          "airDamage": 15,
-          "earthDamage": 15,
-          "sprint": 25,
-          "sprintRegen": 50
-        }
-      }
-    ]
-  },
-  "Nether": {
-    "items": [
-      "Nether Cap",
-      "Nether Boots",
-      "Nether Pants",
-      "Nether Tunic"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "lifeSteal": 5,
-          "exploding": 2,
-          "rawHealthRegen": -1,
-          "fireDamage": 2,
-          "waterDamage": -10
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "lifeSteal": 15,
-          "exploding": 10,
-          "rawHealthRegen": -2,
-          "fireDamage": 8,
-          "waterDamage": -25
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "lifeSteal": 50,
-          "defence": 15,
-          "exploding": 60,
-          "rawHealthRegen": -20,
-          "fireDamage": 42,
-          "waterDamage": -45
-        }
-      }
-    ]
-  },
-  "Thunder Relic": {
-    "items": [
-      "Thunder Relic Helmet",
-      "Thunder Relic Boots",
-      "Thunder Relic Leggings",
-      "Thunder Relic Chestplate"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "xpBonus": 5,
-          "lootBonus": 10,
-          "healthBonus": 55,
-          "rawMainAttackDamage": 12
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "xpBonus": 10,
-          "lootBonus": 25,
-          "healthBonus": 180,
-          "rawMainAttackDamage": 32
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "xpBonus": 25,
-          "lootBonus": 50,
-          "dexterity": 20,
-          "healthBonus": 380,
-          "rawMainAttackDamage": 105
-        }
-      }
-    ]
-  },
-  "Visceral": {
-    "items": [
-      "Visceral Skullcap",
-      "Visceral Toe",
-      "Visceral Legs",
-      "Visceral Chest"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "healthRegen": 30,
-          "mainAttackDamage": 10,
-          "lifeSteal": 45,
-          "healthBonus": -1000,
-          "rawHealthRegen": 35,
-          "rawMainAttackDamage": 40
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "healthRegen": 100,
-          "mainAttackDamage": 25,
-          "lifeSteal": 90,
-          "healthBonus": -2500,
-          "rawHealthRegen": 75,
-          "rawMainAttackDamage": 80
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "healthRegen": 350,
-          "mainAttackDamage": 50,
-          "lifeSteal": 180,
-          "healthBonus": -4000,
-          "rawHealthRegen": 145,
-          "rawMainAttackDamage": 165
-        }
-      }
-    ]
+    "bonuses": []
   },
   "Bony": {
     "items": [
@@ -1506,21 +238,65 @@
       {
         "count": 1,
         "bonus": {
-          "agility": 8,
+          "rawAgility": 8,
           "rawMainAttackDamage": 45,
           "airDamage": 15
         }
       }
     ]
   },
-  "Blue Team": {
+  "Boundless": {
     "items": [
-      "Blue Team Boots",
-      "Blue Team Leggings",
-      "Blue Team Chestplate",
-      "Blue Team Helmet"
+      "Continuum",
+      "Divergence",
+      "Aleph Null",
+      "Fractal",
+      "Nonexistence",
+      "Infinitesimal",
+      "Recursion"
     ],
-    "bonuses": []
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "emeraldStealing": 10,
+          "manaSteal": 15,
+          "lifeSteal": 250,
+          "walkSpeed": 25
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "healthRegen": 50,
+          "rawHealthRegen": 150,
+          "walkSpeed": 35,
+          "sprintRegen": 50,
+          "manaRegen": 25
+        }
+      }
+    ]
+  },
+  "Champion": {
+    "items": [
+      "Champion Helmet",
+      "Champion Boots",
+      "Champion Leggings",
+      "Champion Chestplate"
+    ],
+    "bonuses": [
+      {
+        "count": 3,
+        "bonus": {
+          "manaRegen": 30,
+          "spellDamage": 75,
+          "mainAttackDamage": 75,
+          "manaSteal": 20,
+          "lifeSteal": 400,
+          "rawHealthRegen": 600
+        }
+      }
+    ]
   },
   "Clock": {
     "items": [
@@ -1600,618 +376,19 @@
       }
     ]
   },
-  "Ultramarine": {
+  "Conquered Skies": {
     "items": [
-      "Ultramarine Crown",
-      "Ultramarine Boots",
-      "Ultramarine Belt",
-      "Ultramarine Cape"
+      "Greatbird Eyrie",
+      "Perch of the Shrouded Sun"
     ],
     "bonuses": [
       {
         "count": 1,
         "bonus": {
-          "manaRegen": 12,
-          "mainAttackDamage": -24,
-          "intelligence": 5,
-          "waterDamage": 10,
-          "thunderDamage": -8,
-          "waterDefence": 16
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "manaRegen": 30,
-          "mainAttackDamage": -54,
-          "intelligence": 15,
-          "waterDamage": 20,
-          "thunderDamage": -18,
-          "waterDefence": 36
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "manaRegen": 48,
-          "mainAttackDamage": -90,
-          "intelligence": 25,
-          "waterDamage": 40,
-          "thunderDamage": -30,
-          "waterDefence": 56
-        }
-      }
-    ]
-  },
-  "Cosmic": {
-    "items": [
-      "Cosmic Visor",
-      "Cosmic Walkers",
-      "Cosmic Ward",
-      "Cosmic Vest"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "xpBonus": 25,
-          "lootBonus": 25,
-          "fireDefence": 20,
-          "waterDefence": 20,
-          "airDefence": 20,
-          "thunderDefence": 20,
-          "earthDefence": 20,
-          "manaSteal": 4
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "xpBonus": 50,
-          "lootBonus": 50,
-          "fireDefence": 50,
-          "waterDefence": 50,
-          "airDefence": 50,
-          "thunderDefence": 50,
-          "earthDefence": 50,
-          "manaSteal": 8
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "xpBonus": 75,
-          "lootBonus": 75,
-          "fireDefence": 100,
-          "waterDefence": 100,
-          "airDefence": 100,
-          "thunderDefence": 100,
-          "earthDefence": 100,
-          "spellDamage": 40,
-          "manaSteal": 24
-        }
-      }
-    ]
-  },
-  "Saint's": {
-    "items": [
-      "Saint's Shawl",
-      "Saint's Sandals",
-      "Saint's Leggings",
-      "Saint's Tunic"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "manaRegen": 6,
-          "spellDamage": -10,
-          "mainAttackDamage": -15,
-          "defence": 7,
-          "waterDamage": 15,
-          "airDamage": 15
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "manaRegen": 18,
-          "spellDamage": -20,
-          "mainAttackDamage": -40,
-          "defence": 15,
-          "waterDamage": 40,
-          "airDamage": 40
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "manaRegen": 36,
-          "spellDamage": -40,
-          "mainAttackDamage": -85,
-          "defence": 40,
-          "waterDamage": 85,
-          "airDamage": 85
-        }
-      }
-    ]
-  },
-  "Beachside": {
-    "items": [
-      "Beachside Headwrap",
-      "Beachside Conch"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "lootBonus": 20,
-          "waterDamage": 10,
-          "waterDefence": 25,
-          "healingBonus": 27
-        }
-      }
-    ]
-  },
-  "Villager": {
-    "items": [
-      "Villager Pants",
-      "Villager Mail"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "xpBonus": 20,
-          "lootBonus": 60,
-          "emeraldStealing": 8
-        }
-      }
-    ]
-  },
-  "Goblin": {
-    "items": [
-      "Goblin Hood",
-      "Goblin Runners",
-      "Goblin Cloak"
-    ],
-    "bonuses": [
-      {
-        "count": 0,
-        "bonus": {
-          "spellDamage": -5,
-          "mainAttackDamage": -5,
-          "rawSpellDamage": 27,
-          "rawMainAttackDamage": 25
-        }
-      },
-      {
-        "count": 1,
-        "bonus": {
-          "spellDamage": -13,
-          "mainAttackDamage": -13,
-          "lifeSteal": 30,
-          "rawSpellDamage": 55,
-          "rawMainAttackDamage": 70
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "spellDamage": -33,
-          "mainAttackDamage": -33,
-          "lifeSteal": 90,
-          "manaSteal": 8,
-          "rawSpellDamage": 160,
-          "rawMainAttackDamage": 105,
-          "rawAttackSpeed": 1
-        }
-      }
-    ]
-  },
-  "Corrupted Nii": {
-    "items": [
-      "Corrupted Nii Mukluk",
-      "Corrupted Nii Plate",
-      "Corrupted Nii Shako"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "intelligence": 3,
-          "defence": 3,
-          "rawHealthRegen": 90
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "manaRegen": 30,
-          "intelligence": 20,
-          "defence": 20,
-          "healthBonus": 1500,
-          "rawHealthRegen": 330,
-          "fireDefence": 75,
-          "waterDefence": 75
-        }
-      }
-    ]
-  },
-  "Water Relic": {
-    "items": [
-      "Water Relic Helmet",
-      "Water Relic Boots",
-      "Water Relic Leggings",
-      "Water Relic Chestplate"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "manaRegen": 6,
-          "xpBonus": 5,
-          "lootBonus": 10,
-          "healthBonus": 55
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "manaRegen": 12,
-          "xpBonus": 10,
-          "lootBonus": 25,
-          "healthBonus": 170
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "manaRegen": 24,
-          "xpBonus": 25,
-          "lootBonus": 50,
-          "intelligence": 20,
-          "healthBonus": 360
-        }
-      }
-    ]
-  },
-  "Elf": {
-    "items": [
-      "Elf Cap",
-      "Elf Shoes",
-      "Elf Pants",
-      "Elf Robe"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "healthRegen": 10,
-          "lootBonus": 8,
-          "agility": 3,
-          "defence": 3,
-          "walkSpeed": 8
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "healthRegen": 20,
-          "lootBonus": 20,
-          "agility": 7,
-          "defence": 7,
-          "walkSpeed": 16
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "healthRegen": 45,
-          "lootBonus": 35,
-          "agility": 15,
-          "defence": 15,
-          "walkSpeed": 25,
-          "rawHealthRegen": 50
-        }
-      }
-    ]
-  },
-  "Relic": {
-    "items": [
-      "Relic Helmet",
-      "Relic Boots",
-      "Relic Leggings",
-      "Relic Chestplate"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "xpBonus": 10,
-          "lootBonus": 10,
-          "healthBonus": 65,
-          "fireDamage": 5,
-          "waterDamage": 5,
-          "airDamage": 5,
-          "thunderDamage": 5,
-          "earthDamage": 5
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "xpBonus": 25,
-          "lootBonus": 25,
-          "healthBonus": 200,
-          "fireDamage": 12,
-          "waterDamage": 12,
-          "airDamage": 12,
-          "thunderDamage": 12,
-          "earthDamage": 12
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "xpBonus": 50,
-          "lootBonus": 50,
-          "strength": 8,
-          "dexterity": 8,
-          "intelligence": 8,
-          "agility": 8,
-          "defence": 8,
-          "healthBonus": 425,
-          "fireDamage": 25,
-          "waterDamage": 25,
-          "airDamage": 25,
-          "thunderDamage": 25,
-          "earthDamage": 25
-        }
-      }
-    ]
-  },
-  "Corrupted Uth": {
-    "items": [
-      "Corrupted Uth Sandals",
-      "Corrupted Uth Belt",
-      "Corrupted Uth Plume"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "lifeSteal": 180,
-          "agility": 3,
-          "defence": 3
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "lifeSteal": 700,
-          "reflection": 80,
-          "agility": 25,
-          "defence": 25,
-          "thorns": 80,
-          "fireDefence": 125,
-          "airDefence": 125
-        }
-      }
-    ]
-  },
-  "Fire Relic": {
-    "items": [
-      "Fire Relic Helmet",
-      "Fire Relic Boots",
-      "Fire Relic Leggings",
-      "Fire Relic Chestplate"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "xpBonus": 5,
-          "lootBonus": 10,
-          "healthBonus": 90,
-          "rawHealthRegen": 12
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "xpBonus": 10,
-          "lootBonus": 25,
-          "healthBonus": 270,
-          "rawHealthRegen": 40
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "xpBonus": 25,
-          "lootBonus": 50,
-          "defence": 20,
-          "healthBonus": 570,
-          "rawHealthRegen": 100
-        }
-      }
-    ]
-  },
-  "Flashfire": {
-    "items": [
-      "Flashfire Gauntlet",
-      "Flashfire Knuckle"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "walkSpeed": 8,
-          "rawAttackSpeed": 1,
-          "waterDamage": -15,
-          "waterDefence": -15
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "walkSpeed": 16,
-          "rawAttackSpeed": 1,
-          "fireDamage": 12,
-          "waterDamage": -15,
-          "waterDefence": -15
-        }
-      }
-    ]
-  },
-  "Earth Relic": {
-    "items": [
-      "Earth Relic Helmet",
-      "Earth Relic Boots",
-      "Earth Relic Leggings",
-      "Earth Relic Chestplate"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "mainAttackDamage": 10,
-          "xpBonus": 5,
-          "lootBonus": 10,
-          "healthBonus": 65
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "mainAttackDamage": 20,
-          "xpBonus": 10,
-          "lootBonus": 25,
-          "healthBonus": 200
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "mainAttackDamage": 45,
-          "xpBonus": 25,
-          "lootBonus": 50,
-          "strength": 20,
-          "healthBonus": 425
-        }
-      }
-    ]
-  },
-  "Bear": {
-    "items": [
-      "Bear Mask",
-      "Bear Head",
-      "Bear Body"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "mainAttackDamage": 14,
-          "healthBonus": 75,
-          "rawMainAttackDamage": 25
-        }
-      }
-    ]
-  },
-  "Slime": {
-    "items": [
-      "Slime Boots",
-      "Slime Plate"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "healthRegen": 35,
-          "thorns": 15,
-          "walkSpeed": -6,
-          "poison": 2400,
-          "healthBonus": 600,
-          "jumpHeight": 1
-        }
-      }
-    ]
-  },
-  "Wynnterfest 2016": {
-    "items": [
-      "Green Ornament",
-      "Red Ornament",
-      "Blue Ornament",
-      "Yellow Ornament"
-    ],
-    "bonuses": [
-      {
-        "count": 0,
-        "bonus": {
-          "spellDamage": 3
-        }
-      },
-      {
-        "count": 1,
-        "bonus": {
-          "spellDamage": 3,
-          "mainAttackDamage": 3,
-          "xpBonus": 6
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "spellDamage": 3,
-          "mainAttackDamage": 3,
-          "xpBonus": 12,
-          "healthBonus": 120
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "spellDamage": 14,
-          "mainAttackDamage": 14,
-          "xpBonus": 24,
-          "healthBonus": 480
-        }
-      }
-    ]
-  },
-  "Desert": {
-    "items": [
-      "Desert Stalker",
-      "Desert Sands",
-      "Desert Sepulcher",
-      "Desert Wretch",
-      "Desert Winds"
-    ],
-    "bonuses": [
-      {
-        "count": 1,
-        "bonus": {
-          "damageBonus": 10,
-          "healthBonus": 50
-        }
-      },
-      {
-        "count": 2,
-        "bonus": {
-          "damageBonus": 15,
-          "walkSpeed": 10,
-          "healthBonus": 60
-        }
-      },
-      {
-        "count": 3,
-        "bonus": {
-          "damageBonus": 20,
-          "rawDamage": 25,
-          "walkSpeed": 20,
-          "healthBonus": 75
+          "rawStrength": 85,
+          "jumpHeight": 5,
+          "lifeSteal": 250,
+          "slowEnemy": 8
         }
       }
     ]
@@ -2310,7 +487,7 @@
         "count": 4,
         "bonus": {
           "xpBonus": 20,
-          "hpbonus": 125,
+          "healthBonus": 125,
           "walkSpeed": 8,
           "thorns": 15
         }
@@ -2319,7 +496,7 @@
         "count": 5,
         "bonus": {
           "xpBonus": 24,
-          "hpbonus": 125,
+          "healthBonus": 125,
           "walkSpeed": 8,
           "thorns": 15,
           "manaSteal": 8
@@ -2329,7 +506,7 @@
         "count": 6,
         "bonus": {
           "xpBonus": 28,
-          "hpbonus": 125,
+          "healthBonus": 125,
           "walkSpeed": 8,
           "thorns": 15,
           "manaSteal": 8,
@@ -2341,7 +518,7 @@
         "count": 7,
         "bonus": {
           "xpBonus": 32,
-          "hpbonus": -400,
+          "healthBonus": -400,
           "walkSpeed": 15,
           "thorns": 30,
           "manaSteal": 8,
@@ -2354,7 +531,7 @@
         "count": 8,
         "bonus": {
           "xpBonus": 36,
-          "hpbonus": -1250,
+          "healthBonus": -1250,
           "walkSpeed": 20,
           "thorns": 30,
           "manaSteal": 8,
@@ -2365,19 +542,1505 @@
       }
     ]
   },
-  "Conquered Skies": {
+  "Corrupted Nii": {
     "items": [
-      "Greatbird Eyrie",
-      "Perch of the Shrouded Sun"
+      "Corrupted Nii Mukluk",
+      "Corrupted Nii Plate",
+      "Corrupted Nii Shako"
     ],
     "bonuses": [
       {
         "count": 1,
         "bonus": {
-          "strength": 85,
-          "jumpHeight": 5,
-          "lifeSteal": 250,
-          "slowEnemy": 8
+          "rawIntelligence": 3,
+          "rawDefence": 3,
+          "rawHealthRegen": 90
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "manaRegen": 30,
+          "rawIntelligence": 20,
+          "rawDefence": 20,
+          "healthBonus": 1500,
+          "rawHealthRegen": 330,
+          "fireDefence": 75,
+          "waterDefence": 75
+        }
+      }
+    ]
+  },
+  "Corrupted Uth": {
+    "items": [
+      "Corrupted Uth Sandals",
+      "Corrupted Uth Belt",
+      "Corrupted Uth Plume"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "lifeSteal": 180,
+          "rawAgility": 3,
+          "rawDefence": 3
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "lifeSteal": 700,
+          "reflection": 80,
+          "rawAgility": 25,
+          "rawDefence": 25,
+          "thorns": 80,
+          "fireDefence": 125,
+          "airDefence": 125
+        }
+      }
+    ]
+  },
+  "Cosmic": {
+    "items": [
+      "Cosmic Visor",
+      "Cosmic Walkers",
+      "Cosmic Ward",
+      "Cosmic Vest"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "xpBonus": 25,
+          "lootBonus": 25,
+          "fireDefence": 20,
+          "waterDefence": 20,
+          "airDefence": 20,
+          "thunderDefence": 20,
+          "earthDefence": 20,
+          "manaSteal": 4
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "xpBonus": 50,
+          "lootBonus": 50,
+          "fireDefence": 50,
+          "waterDefence": 50,
+          "airDefence": 50,
+          "thunderDefence": 50,
+          "earthDefence": 50,
+          "manaSteal": 8
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "xpBonus": 75,
+          "lootBonus": 75,
+          "fireDefence": 100,
+          "waterDefence": 100,
+          "airDefence": 100,
+          "thunderDefence": 100,
+          "earthDefence": 100,
+          "spellDamage": 40,
+          "manaSteal": 24
+        }
+      }
+    ]
+  },
+  "Cosmic Foundations": {
+    "items": [
+      "Dark Matter֎",
+      "Gravity",
+      "Neutrino",
+      "Fermion"
+    ],
+    "bonuses": [
+      {
+        "count": 2,
+        "bonus": {
+          "rawStrength": 15,
+          "rawDexterity": 15,
+          "rawIntelligence": 15,
+          "rawAgility": 15,
+          "rawDefence": 15
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "rawStrength": 15,
+          "rawDexterity": 15,
+          "rawIntelligence": 15,
+          "rawAgility": 15,
+          "rawDefence": 15,
+          "manaSteal": 24,
+          "thorns": 20,
+          "reflection": 20,
+          "rainbowDefence": 50,
+          "healthBonus": 1500,
+          "rainbowSpellDamage": 40,
+          "rainbowRawSpellDamage": 200
+        }
+      }
+    ]
+  },
+  "Darkened": {
+    "items": [
+      "Darkened Mind",
+      "Darkened Heart"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "manaRegen": -20,
+          "manaSteal": -20,
+          "maxMana": 175,
+          "tDamRaw": 100,
+          "fDamRaw": 100
+        }
+      }
+    ]
+  },
+  "Desert": {
+    "items": [
+      "Desert Stalker",
+      "Desert Sands",
+      "Desert Sepulcher",
+      "Desert Wretch",
+      "Desert Winds"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "damageBonus": 10,
+          "healthBonus": 50
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "damageBonus": 15,
+          "walkSpeed": 10,
+          "healthBonus": 60
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "damageBonus": 20,
+          "rawDamage": 25,
+          "walkSpeed": 20,
+          "healthBonus": 75
+        }
+      }
+    ]
+  },
+  "Earth Hive": {
+    "items": [
+      "Ambertoise Shell",
+      "Beetle Aegis",
+      "Elder Oak Roots",
+      "Humbark Moccasins",
+      "Subur Clip",
+      "Golemlus Core"
+    ],
+    "bonuses": []
+  },
+  "Earth Relic": {
+    "items": [
+      "Earth Relic Helmet",
+      "Earth Relic Boots",
+      "Earth Relic Leggings",
+      "Earth Relic Chestplate"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "mainAttackDamage": 10,
+          "xpBonus": 5,
+          "lootBonus": 10,
+          "healthBonus": 65
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "mainAttackDamage": 20,
+          "xpBonus": 10,
+          "lootBonus": 25,
+          "healthBonus": 200
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "mainAttackDamage": 45,
+          "xpBonus": 25,
+          "lootBonus": 50,
+          "rawStrength": 20,
+          "healthBonus": 425
+        }
+      }
+    ]
+  },
+  "Elf": {
+    "items": [
+      "Elf Cap",
+      "Elf Shoes",
+      "Elf Pants",
+      "Elf Robe"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "healthRegen": 10,
+          "lootBonus": 8,
+          "rawAgility": 3,
+          "rawDefence": 3,
+          "walkSpeed": 8
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "healthRegen": 20,
+          "lootBonus": 20,
+          "rawAgility": 7,
+          "rawDefence": 7,
+          "walkSpeed": 16
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "healthRegen": 45,
+          "lootBonus": 35,
+          "rawAgility": 15,
+          "rawDefence": 15,
+          "walkSpeed": 25,
+          "rawHealthRegen": 50
+        }
+      }
+    ]
+  },
+  "Fire Hive": {
+    "items": [
+      "Sparkweaver",
+      "Soulflare",
+      "Cinderchain",
+      "Mantlewalkers",
+      "Clockwork",
+      "Dupliblaze"
+    ],
+    "bonuses": []
+  },
+  "Fire Relic": {
+    "items": [
+      "Fire Relic Helmet",
+      "Fire Relic Boots",
+      "Fire Relic Leggings",
+      "Fire Relic Chestplate"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "xpBonus": 5,
+          "lootBonus": 10,
+          "healthBonus": 90,
+          "rawHealthRegen": 12
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "xpBonus": 10,
+          "lootBonus": 25,
+          "healthBonus": 270,
+          "rawHealthRegen": 40
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "xpBonus": 25,
+          "lootBonus": 50,
+          "rawDefence": 20,
+          "healthBonus": 570,
+          "rawHealthRegen": 100
+        }
+      }
+    ]
+  },
+  "Flashfire": {
+    "items": [
+      "Flashfire Gauntlet",
+      "Flashfire Knuckle"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "walkSpeed": 8,
+          "rawAttackSpeed": 1,
+          "waterDamage": -15,
+          "waterDefence": -15
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "walkSpeed": 16,
+          "rawAttackSpeed": 1,
+          "fireDamage": 12,
+          "waterDamage": -15,
+          "waterDefence": -15
+        }
+      }
+    ]
+  },
+  "Ghostly": {
+    "items": [
+      "Ghostly Cap",
+      "Ghostly Boots",
+      "Ghostly Pants",
+      "Ghostly Tunic"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "manaRegen": -6,
+          "manaSteal": 8,
+          "rawSpellDamage": 40,
+          "waterDamage": 5,
+          "thunderDamage": 5,
+          "earthDamage": -34
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "manaRegen": -12,
+          "manaSteal": 16,
+          "rawSpellDamage": 115,
+          "waterDamage": 10,
+          "thunderDamage": 10,
+          "earthDamage": -67
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "manaRegen": -18,
+          "manaSteal": 24,
+          "rawSpellDamage": 230,
+          "waterDamage": 32,
+          "thunderDamage": 32,
+          "earthDamage": -100,
+          "rawAttackSpeed": -2
+        }
+      }
+    ]
+  },
+  "Goblin": {
+    "items": [
+      "Goblin Hood",
+      "Goblin Runners",
+      "Goblin Cloak"
+    ],
+    "bonuses": [
+      {
+        "count": 0,
+        "bonus": {
+          "spellDamage": -5,
+          "mainAttackDamage": -5,
+          "rawSpellDamage": 27,
+          "rawMainAttackDamage": 25
+        }
+      },
+      {
+        "count": 1,
+        "bonus": {
+          "spellDamage": -13,
+          "mainAttackDamage": -13,
+          "lifeSteal": 30,
+          "rawSpellDamage": 55,
+          "rawMainAttackDamage": 70
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "spellDamage": -33,
+          "mainAttackDamage": -33,
+          "lifeSteal": 90,
+          "manaSteal": 8,
+          "rawSpellDamage": 160,
+          "rawMainAttackDamage": 105,
+          "rawAttackSpeed": 1
+        }
+      }
+    ]
+  },
+  "Grookwarts": {
+    "items": [
+      "Dragon's Eye Bracelet",
+      "Draoi Fair",
+      "Renda Langit"
+    ],
+    "bonuses": []
+  },
+  "Hallowynn 2016": {
+    "items": [
+      "Treat",
+      "Trick"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "xpBonus": 15,
+          "emeraldStealing": 5
+        }
+      }
+    ]
+  },
+  "Horse": {
+    "items": [
+      "Horse Mask",
+      "Horse Hoof"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "mainAttackDamage": 11,
+          "xpBonus": 25,
+          "walkSpeed": 17,
+          "airDamage": 15,
+          "earthDamage": 15,
+          "sprint": 25,
+          "sprintRegen": 50
+        }
+      }
+    ]
+  },
+  "Jester": {
+    "items": [
+      "Jester Necklace",
+      "Jester Bracelet",
+      "Jester Ring"
+    ],
+    "bonuses": [
+      {
+        "count": 0,
+        "bonus": {
+          "xpBonus": 20,
+          "lootBonus": 20
+        }
+      },
+      {
+        "count": 1,
+        "bonus": {
+          "xpBonus": 45,
+          "lootBonus": 45,
+          "walkSpeed": 5,
+          "healthBonus": 240,
+          "emeraldStealing": 5
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "xpBonus": 75,
+          "lootBonus": 75,
+          "walkSpeed": 10,
+          "healthBonus": 480,
+          "emeraldStealing": 15,
+          "thorns": 12,
+          "reflection": 12
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "xpBonus": 120,
+          "lootBonus": 120,
+          "walkSpeed": 25,
+          "healthBonus": 720,
+          "emeraldStealing": 20,
+          "thorns": 30,
+          "reflection": 30
+        }
+      }
+    ]
+  },
+  "Kaerynn's": {
+    "items": [
+      "Kaerynn's Mind",
+      "Kaerynn's Body"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "manaRegen": 12,
+          "xpBonus": 40,
+          "rawDefence": 25,
+          "fireDamage": 20,
+          "rawHealthRegen": 180
+        }
+      }
+    ]
+  },
+  "Leaf": {
+    "items": [
+      "Leaf Cap",
+      "Leaf Boots",
+      "Leaf Pants",
+      "Leaf Tunic"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "healthRegen": 5,
+          "thorns": 8,
+          "healthBonus": 10,
+          "rawHealthRegen": 4
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "healthRegen": 12,
+          "thorns": 13,
+          "healthBonus": 25,
+          "rawHealthRegen": 8
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "healthRegen": 25,
+          "thorns": 25,
+          "healthBonus": 65,
+          "rawHealthRegen": 15
+        }
+      }
+    ]
+  },
+  "Master Hive": {
+    "items": [
+      "Abyss-Imbued Leggings",
+      "Boreal-Patterned Crown",
+      "Anima-Infused Cuirass",
+      "Chaos-Woven Greaves",
+      "Elysium-Engraved Aegis",
+      "Eden-Blessed Guards",
+      "Gaea-Hewn Boots",
+      "Hephaestus-Forged Sabatons",
+      "Obsidian-Framed Helmet",
+      "Twilight-Gilded Cloak",
+      "Infused Hive Relik",
+      "Infused Hive Wand",
+      "Infused Hive Spear",
+      "Infused Hive Dagger",
+      "Infused Hive Bow",
+      "Contrast",
+      "Prowess",
+      "Intensity"
+    ],
+    "bonuses": []
+  },
+  "Morph": {
+    "items": [
+      "Morph-Stardust",
+      "Morph-Ruby",
+      "Morph-Amethyst",
+      "Morph-Emerald",
+      "Morph-Topaz",
+      "Morph-Gold",
+      "Morph-Iron",
+      "Morph-Steel"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "xpBonus": 5,
+          "lootBonus": 5
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "manaRegen": 6,
+          "xpBonus": 10,
+          "lootBonus": 10,
+          "spellCostRaw2": -5,
+          "healthBonus": 125
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "manaRegen": 8,
+          "xpBonus": 15,
+          "lootBonus": 15,
+          "rawStrength": 1,
+          "rawDexterity": 1,
+          "rawIntelligence": 1,
+          "rawAgility": 1,
+          "rawDefence": 1,
+          "healthBonus": 425,
+          "spellCostRaw2": -5
+        }
+      },
+      {
+        "count": 4,
+        "bonus": {
+          "manaRegen": 12,
+          "xpBonus": 35,
+          "lootBonus": 35,
+          "rawStrength": 1,
+          "rawDexterity": 1,
+          "rawIntelligence": 1,
+          "rawAgility": 1,
+          "rawDefence": 1,
+          "healthBonus": 1325,
+          "spellCostRaw2": -5,
+          "spellCostRaw4": -5
+        }
+      },
+      {
+        "count": 5,
+        "bonus": {
+          "manaRegen": 14,
+          "xpBonus": 55,
+          "lootBonus": 55,
+          "rawStrength": 3,
+          "rawDexterity": 3,
+          "rawIntelligence": 3,
+          "rawAgility": 3,
+          "rawDefence": 3,
+          "healthBonus": 2275,
+          "spellCostRaw2": -5,
+          "spellCostRaw4": -5
+        }
+      },
+      {
+        "count": 6,
+        "bonus": {
+          "manaRegen": 18,
+          "xpBonus": 80,
+          "lootBonus": 80,
+          "rawStrength": 3,
+          "rawDexterity": 3,
+          "rawIntelligence": 3,
+          "rawAgility": 3,
+          "rawDefence": 3,
+          "healthBonus": 3850,
+          "spellCostRaw1": -5,
+          "spellCostRaw2": -5,
+          "spellCostRaw4": -5
+        }
+      },
+      {
+        "count": 7,
+        "bonus": {
+          "manaRegen": 24,
+          "xpBonus": 100,
+          "lootBonus": 100,
+          "rawStrength": 21,
+          "rawDexterity": 21,
+          "rawIntelligence": 21,
+          "rawAgility": 21,
+          "rawDefence": 21,
+          "healthBonus": 6110,
+          "spellCostRaw1": -5,
+          "spellCostRaw2": -5,
+          "spellCostRaw3": -5,
+          "spellCostRaw4": -5
+        }
+      }
+    ]
+  },
+  "Nether": {
+    "items": [
+      "Nether Cap",
+      "Nether Boots",
+      "Nether Pants",
+      "Nether Tunic"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "lifeSteal": 5,
+          "exploding": 2,
+          "rawHealthRegen": -1,
+          "fireDamage": 2,
+          "waterDamage": -10
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "lifeSteal": 15,
+          "exploding": 10,
+          "rawHealthRegen": -2,
+          "fireDamage": 8,
+          "waterDamage": -25
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "lifeSteal": 50,
+          "rawDefence": 15,
+          "exploding": 60,
+          "rawHealthRegen": -20,
+          "fireDamage": 42,
+          "waterDamage": -45
+        }
+      }
+    ]
+  },
+  "Ornate Shadow": {
+    "items": [
+      "Ornate Shadow Cowl",
+      "Ornate Shadow Garb",
+      "Ornate Shadow Cover",
+      "Ornate Shadow Cloud"
+    ],
+    "bonuses": []
+  },
+  "Outlaw": {
+    "items": [
+      "Outlaw Cap",
+      "Outlaw Boots",
+      "Outlaw Pants",
+      "Outlaw Tunic"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "lifeSteal": 11,
+          "xpBonus": 5,
+          "rawAgility": 4,
+          "emeraldStealing": 2
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "lifeSteal": 22,
+          "xpBonus": 10,
+          "rawAgility": 8,
+          "emeraldStealing": 4
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "lifeSteal": 45,
+          "xpBonus": 25,
+          "rawAgility": 28,
+          "emeraldStealing": 8
+        }
+      }
+    ]
+  },
+  "Pigman": {
+    "items": [
+      "Pigman Helmet",
+      "Pigman Battle Hammer"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "rawStrength": 20,
+          "earthDamage": 40
+        }
+      }
+    ]
+  },
+  "Red Team": {
+    "items": [
+      "Red Team Boots",
+      "Red Team Leggings",
+      "Red Team Chestplate",
+      "Red Team Helmet"
+    ],
+    "bonuses": []
+  },
+  "Relic": {
+    "items": [
+      "Relic Helmet",
+      "Relic Boots",
+      "Relic Leggings",
+      "Relic Chestplate"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "xpBonus": 10,
+          "lootBonus": 10,
+          "healthBonus": 65,
+          "fireDamage": 5,
+          "waterDamage": 5,
+          "airDamage": 5,
+          "thunderDamage": 5,
+          "earthDamage": 5
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "xpBonus": 25,
+          "lootBonus": 25,
+          "healthBonus": 200,
+          "fireDamage": 12,
+          "waterDamage": 12,
+          "airDamage": 12,
+          "thunderDamage": 12,
+          "earthDamage": 12
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "xpBonus": 50,
+          "lootBonus": 50,
+          "rawStrength": 8,
+          "rawDexterity": 8,
+          "rawIntelligence": 8,
+          "rawAgility": 8,
+          "rawDefence": 8,
+          "healthBonus": 425,
+          "fireDamage": 25,
+          "waterDamage": 25,
+          "airDamage": 25,
+          "thunderDamage": 25,
+          "earthDamage": 25
+        }
+      }
+    ]
+  },
+  "Saint's": {
+    "items": [
+      "Saint's Shawl",
+      "Saint's Sandals",
+      "Saint's Leggings",
+      "Saint's Tunic"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "manaRegen": 6,
+          "spellDamage": -10,
+          "mainAttackDamage": -15,
+          "rawDefence": 7,
+          "waterDamage": 15,
+          "airDamage": 15
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "manaRegen": 18,
+          "spellDamage": -20,
+          "mainAttackDamage": -40,
+          "rawDefence": 15,
+          "waterDamage": 40,
+          "airDamage": 40
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "manaRegen": 36,
+          "spellDamage": -40,
+          "mainAttackDamage": -85,
+          "rawDefence": 40,
+          "waterDamage": 85,
+          "airDamage": 85
+        }
+      }
+    ]
+  },
+  "Silverfish": {
+    "items": [
+      "Silverfish Helm",
+      "Silverfish Boots"
+    ],
+    "bonuses": [
+      {
+        "count": 0,
+        "bonus": {
+          "walkSpeed": 5
+        }
+      },
+      {
+        "count": 1,
+        "bonus": {
+          "rawAgility": 10,
+          "thorns": 20,
+          "walkSpeed": 20,
+          "poison": 800
+        }
+      }
+    ]
+  },
+  "Skien's": {
+    "items": [
+      "Skien Boots",
+      "Skien Leggings",
+      "Skien's Fatigues"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "spellDamage": -12,
+          "mainAttackDamage": 12,
+          "rawSpellDamage": -50,
+          "rawMainAttackDamage": 60
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "spellDamage": -35,
+          "mainAttackDamage": 35,
+          "rawDexterity": 30,
+          "walkSpeed": 11,
+          "rawSpellDamage": -150,
+          "rawMainAttackDamage": 180
+        }
+      }
+    ]
+  },
+  "Slime": {
+    "items": [
+      "Slime Boots",
+      "Slime Plate"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "healthRegen": 35,
+          "thorns": 15,
+          "walkSpeed": -6,
+          "poison": 2400,
+          "healthBonus": 600,
+          "jumpHeight": 1
+        }
+      }
+    ]
+  },
+  "Snail": {
+    "items": [
+      "Snail Helm",
+      "Snail Boots",
+      "Snail Leggings",
+      "Snail Mail"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "rawStrength": 7,
+          "rawAgility": -5,
+          "thorns": 10,
+          "walkSpeed": -5,
+          "poison": 9500,
+          "healthBonus": 1100,
+          "rawHealthRegen": 125
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "rawStrength": 14,
+          "rawAgility": -10,
+          "thorns": 20,
+          "walkSpeed": -10,
+          "poison": 21000,
+          "healthBonus": 2675,
+          "rawHealthRegen": 275
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "rawStrength": 21,
+          "rawAgility": -15,
+          "thorns": 40,
+          "walkSpeed": -15,
+          "poison": 56000,
+          "healthBonus": 5500,
+          "rawHealthRegen": 575
+        }
+      }
+    ]
+  },
+  "Snow": {
+    "items": [
+      "Snow Helmet",
+      "Snow Boots",
+      "Snow Pants",
+      "Snow Tunic"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "healthRegen": -10,
+          "manaRegen": 6,
+          "spellDamage": 6,
+          "reflection": 10,
+          "thorns": 8
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "healthRegen": -20,
+          "manaRegen": 12,
+          "spellDamage": 14,
+          "reflection": 35,
+          "thorns": 24
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "healthRegen": -30,
+          "manaRegen": 24,
+          "spellDamage": 30,
+          "reflection": 75,
+          "thorns": 70
+        }
+      }
+    ]
+  },
+  "Spider": {
+    "items": [
+      "Spinneret",
+      "Abdomen",
+      "Cephalothorax"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "xpBonus": 10,
+          "rawDexterity": 2,
+          "rawAgility": 2,
+          "walkSpeed": 7,
+          "poison": 35
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "xpBonus": 25,
+          "rawDexterity": 6,
+          "rawAgility": 6,
+          "walkSpeed": 19,
+          "poison": 130
+        }
+      }
+    ]
+  },
+  "Spore": {
+    "items": [
+      "Spore Cap",
+      "Spore Shortsword"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "lifeSteal": 20,
+          "exploding": 20,
+          "poison": 175
+        }
+      }
+    ]
+  },
+  "Stargazing": {
+    "items": [
+      "Stargazing Lens"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "lifeSteal": 400,
+          "manaSteal": 15,
+          "xpBonus": 20
+        }
+      }
+    ]
+  },
+  "Synch Core": {
+    "items": [
+      "Overload Core",
+      "Synchro Core",
+      "Dodge Core",
+      "Harden Core",
+      "Hustle Core"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "rawHealthRegen": -20,
+          "fireDefence": -8,
+          "waterDefence": -8,
+          "airDefence": -8,
+          "thunderDefence": -8,
+          "earthDefence": -8,
+          "sprint": -8
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "rawHealthRegen": 150,
+          "fireDefence": -40,
+          "waterDefence": -40,
+          "airDefence": -40,
+          "thunderDefence": -40,
+          "earthDefence": -40,
+          "sprint": -35,
+          "walkSpeed": 16,
+          "healthBonus": 1150,
+          "spellDamage": 14,
+          "mainAttackDamage": 14,
+          "jumpHeight": 1,
+          "manaRegen": -6,
+          "manaSteal": -4
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "rawHealthRegen": 50,
+          "fireDefence": 8,
+          "waterDefence": 8,
+          "airDefence": 8,
+          "thunderDefence": 8,
+          "earthDefence": 8,
+          "sprint": 8,
+          "walkSpeed": 8,
+          "healthBonus": 666,
+          "spellDamage": 7,
+          "mainAttackDamage": 7,
+          "jumpHeight": 1
+        }
+      }
+    ]
+  },
+  "Taiga Elk": {
+    "items": [
+      "Rime-Webbed Antlers",
+      "Elk's Hoof"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "rawAttackSpeed": 1,
+          "mainAttackRange": 33,
+          "spellCostPct2": -14
+        }
+      }
+    ]
+  },
+  "Thanos Legionnaire": {
+    "items": [
+      "Thanos Legionnaire Helm",
+      "Thanos Legionnaire Greaves",
+      "Thanos Legionnaire Leggings",
+      "Thanos Legionnaire Plate"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "rawStrength": 2,
+          "rawDexterity": -2,
+          "rawIntelligence": -2,
+          "rawAgility": 2,
+          "rawDefence": 2,
+          "walkSpeed": 5,
+          "rawHealthRegen": 55,
+          "rawMainAttackDamage": 135
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "rawStrength": 5,
+          "rawDexterity": -5,
+          "rawIntelligence": -5,
+          "rawAgility": 5,
+          "rawDefence": 5,
+          "walkSpeed": 10,
+          "rawHealthRegen": 210,
+          "rawMainAttackDamage": 270
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "rawStrength": 15,
+          "rawDexterity": -15,
+          "rawIntelligence": -15,
+          "rawAgility": 15,
+          "rawDefence": 15,
+          "walkSpeed": 25,
+          "rawAttackSpeed": 1,
+          "rawHealthRegen": 525,
+          "rawMainAttackDamage": 540
+        }
+      }
+    ]
+  },
+  "Thunder Hive": {
+    "items": [
+      "Sparkling Visor",
+      "Insulated Plate Mail",
+      "Static-Charged Leggings",
+      "Thunderous Step",
+      "Bottled Thunderstorm",
+      "Lightning Flash"
+    ],
+    "bonuses": []
+  },
+  "Thunder Relic": {
+    "items": [
+      "Thunder Relic Helmet",
+      "Thunder Relic Boots",
+      "Thunder Relic Leggings",
+      "Thunder Relic Chestplate"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "xpBonus": 5,
+          "lootBonus": 10,
+          "healthBonus": 55,
+          "rawMainAttackDamage": 12
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "xpBonus": 10,
+          "lootBonus": 25,
+          "healthBonus": 180,
+          "rawMainAttackDamage": 32
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "xpBonus": 25,
+          "lootBonus": 50,
+          "rawDexterity": 20,
+          "healthBonus": 380,
+          "rawMainAttackDamage": 105
+        }
+      }
+    ]
+  },
+  "Tribal": {
+    "items": [
+      "Tribal Cap",
+      "Tribal Boots",
+      "Tribal Pants",
+      "Tribal Tunic"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "rawStrength": 2,
+          "walkSpeed": 5
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "rawStrength": 5,
+          "rawAgility": 2,
+          "walkSpeed": 10
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "spellDamage": -15,
+          "rawStrength": 10,
+          "rawAgility": 5,
+          "walkSpeed": 15,
+          "rawAttackSpeed": 1
+        }
+      }
+    ]
+  },
+  "Ultramarine": {
+    "items": [
+      "Ultramarine Crown",
+      "Ultramarine Boots",
+      "Ultramarine Belt",
+      "Ultramarine Cape"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "manaRegen": 12,
+          "mainAttackDamage": -24,
+          "rawIntelligence": 5,
+          "waterDamage": 10,
+          "thunderDamage": -8,
+          "waterDefence": 16
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "manaRegen": 30,
+          "mainAttackDamage": -54,
+          "rawIntelligence": 15,
+          "waterDamage": 20,
+          "thunderDamage": -18,
+          "waterDefence": 36
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "manaRegen": 48,
+          "mainAttackDamage": -90,
+          "rawIntelligence": 25,
+          "waterDamage": 40,
+          "thunderDamage": -30,
+          "waterDefence": 56
+        }
+      }
+    ]
+  },
+  "Veekhat's": {
+    "items": [
+      "Veekhat's Horns",
+      "Veekhat's Udders"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "mainAttackDamage": 30,
+          "manaSteal": 8,
+          "walkSpeed": 25,
+          "spellCostPct2": -28
+        }
+      }
+    ]
+  },
+  "Vexing": {
+    "items": [
+      "Mask of the Dark Vexations",
+      "Staff of the Dark Vexations"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "manaRegen": 12,
+          "spellDamage": 15,
+          "mainAttackDamage": -15,
+          "rawSpellDamage": 30,
+          "spellCostPct2": -50
+        }
+      }
+    ]
+  },
+  "Villager": {
+    "items": [
+      "Villager Pants",
+      "Villager Mail"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "xpBonus": 20,
+          "lootBonus": 60,
+          "emeraldStealing": 8
+        }
+      }
+    ]
+  },
+  "Visceral": {
+    "items": [
+      "Visceral Skullcap",
+      "Visceral Toe",
+      "Visceral Legs",
+      "Visceral Chest"
+    ],
+    "bonuses": [
+      {
+        "count": 1,
+        "bonus": {
+          "healthRegen": 30,
+          "mainAttackDamage": 10,
+          "lifeSteal": 45,
+          "healthBonus": -1000,
+          "rawHealthRegen": 35,
+          "rawMainAttackDamage": 40
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "healthRegen": 100,
+          "mainAttackDamage": 25,
+          "lifeSteal": 90,
+          "healthBonus": -2500,
+          "rawHealthRegen": 75,
+          "rawMainAttackDamage": 80
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "healthRegen": 350,
+          "mainAttackDamage": 50,
+          "lifeSteal": 180,
+          "healthBonus": -4000,
+          "rawHealthRegen": 145,
+          "rawMainAttackDamage": 165
         }
       }
     ]
@@ -2423,88 +2086,93 @@
       }
     ]
   },
-  "Darkened": {
+  "Water Hive": {
     "items": [
-      "Darkened Mind",
-      "Darkened Heart"
+      "Whitecap Crown",
+      "Stillwater Blue",
+      "Trench Scourer",
+      "Silt of the Seafloor",
+      "Coral Ring",
+      "Moon Pool Circlet"
+    ],
+    "bonuses": []
+  },
+  "Water Relic": {
+    "items": [
+      "Water Relic Helmet",
+      "Water Relic Boots",
+      "Water Relic Leggings",
+      "Water Relic Chestplate"
     ],
     "bonuses": [
       {
         "count": 1,
         "bonus": {
-          "manaRegen": -20,
-          "manaSteal": -20,
-          "maxMana": 175,
-          "tDamRaw": 100,
-          "fDamRaw": 100
+          "manaRegen": 6,
+          "xpBonus": 5,
+          "lootBonus": 10,
+          "healthBonus": 55
         }
-      }
-    ]
-  },
-  "Cosmic Foundations": {
-    "items": [
-      "Dark Matter֎",
-      "Gravity",
-      "Neutrino",
-      "Fermion"
-    ],
-    "bonuses": [
+      },
       {
         "count": 2,
         "bonus": {
-          "strength": 15,
-          "dexterity": 15,
-          "intelligence": 15,
-          "agility": 15,
-          "defence": 15
+          "manaRegen": 12,
+          "xpBonus": 10,
+          "lootBonus": 25,
+          "healthBonus": 170
         }
       },
       {
         "count": 3,
         "bonus": {
-          "strength": 15,
-          "dexterity": 15,
-          "intelligence": 15,
-          "agility": 15,
-          "defence": 15,
-          "manaSteal": 24,
-          "thorns": 20,
-          "reflection": 20,
-          "rDefPct": 50,
-          "healthBonus": 1500,
-          "rainbowSpellDamage": 40,
-          "rainbowRawSpellDamage": 200
+          "manaRegen": 24,
+          "xpBonus": 25,
+          "lootBonus": 50,
+          "rawIntelligence": 20,
+          "healthBonus": 360
         }
       }
     ]
   },
-  "Taiga Elk": {
+  "Wynnterfest 2016": {
     "items": [
-      "Rime-Webbed Antlers",
-      "Elk's Hoof"
+      "Green Ornament",
+      "Red Ornament",
+      "Blue Ornament",
+      "Yellow Ornament"
     ],
     "bonuses": [
       {
-        "count": 1,
+        "count": 0,
         "bonus": {
-          "rawAttackSpeed": 1,
-          "mainAttackRange": 33,
-          "spellCostPct2": -14
+          "spellDamage": 3
         }
-      }
-    ]
-  },
-  "Stargazing": {
-    "items": [
-      "Stargazing Lens"
-    ],
-    "bonuses": [
+      },
       {
         "count": 1,
         "bonus": {
-          "lifeSteal": 400,
-          "manaSteal": 15,
-          "xpBonus": 20
+          "spellDamage": 3,
+          "mainAttackDamage": 3,
+          "xpBonus": 6
+        }
+      },
+      {
+        "count": 2,
+        "bonus": {
+          "spellDamage": 3,
+          "mainAttackDamage": 3,
+          "xpBonus": 12,
+          "healthBonus": 120
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "spellDamage": 14,
+          "mainAttackDamage": 14,
+          "xpBonus": 24,
+          "healthBonus": 480
         }
       }
     ]
