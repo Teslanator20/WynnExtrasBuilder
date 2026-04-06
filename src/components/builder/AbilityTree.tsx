@@ -310,33 +310,13 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
   const setActiveAbilityNodes = useBuildStore((s) => s.setActiveAbilityNodes)
   const storeActiveNodes = useBuildStore((s) => s.activeAbilityNodes)
 
-  const [activeIds, setActiveIds] = useState<Set<number>>(() => new Set(storeActiveNodes))
+  // Single source of truth: derive activeIds directly from store (no local state copy)
+  const activeIds = useMemo(() => new Set(storeActiveNodes), [storeActiveNodes])
+
   const [hoveredNode, setHoveredNode] = useState<AbilityNode | null>(null)
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const treeScrollRef = useRef<HTMLDivElement>(null)
-  const isLocalUpdate = useRef(false)
-  const isFirstRender = useRef(true)
-
-  const syncActiveIdsFromStore = useCallback((nextNodes: number[]) => {
-    if (isLocalUpdate.current) {
-      isLocalUpdate.current = false
-      return
-    }
-    setActiveIds(new Set(nextNodes))
-  }, [])
-
-  // Sync store → local
-  useEffect(() => {
-    queueMicrotask(() => syncActiveIdsFromStore(storeActiveNodes))
-  }, [storeActiveNodes, syncActiveIdsFromStore])
-
-  // Sync local → store (skip first render to avoid clearing decoded tree state)
-  useEffect(() => {
-    if (isFirstRender.current) { isFirstRender.current = false; return }
-    isLocalUpdate.current = true
-    setActiveAbilityNodes([...activeIds])
-  }, [activeIds, setActiveAbilityNodes])
 
   const classKey = classType.charAt(0).toUpperCase() + classType.slice(1)
   const nodes: AbilityNode[] = useMemo(() => atreeData[classKey] || [], [atreeData, classKey])
@@ -388,11 +368,11 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
           if (!hasRemainingParent) { toRemove.add(n.id); changed = true }
         }
       }
-      setActiveIds((prev) => { const next = new Set(prev); for (const id of toRemove) next.delete(id); return next })
+      setActiveAbilityNodes(storeActiveNodes.filter(id => !toRemove.has(id)))
     } else if (status === 'available') {
-      setActiveIds((prev) => new Set(prev).add(node.id))
+      setActiveAbilityNodes([...storeActiveNodes, node.id])
     }
-  }, [getNodeStatus, activeIds, nodes])
+  }, [getNodeStatus, activeIds, nodes, storeActiveNodes, setActiveAbilityNodes])
 
   const maxRow = useMemo(() => nodes.length === 0 ? 0 : Math.max(...nodes.map((n) => n.display.row)), [nodes])
 
