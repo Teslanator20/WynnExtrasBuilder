@@ -1025,7 +1025,7 @@ export function LibraryPage() {
       const wName = buildWeaponNames.get(b.id) ?? ''
       return b.name.toLowerCase().includes(q) || wName.toLowerCase().includes(q)
     })
-    return result
+    return result.slice().sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))
   }, [builds, filterClass, filterTags, filterArchetypes, q, buildWeaponNames, buildAutoArchetypes])
 
   const filteredItems   = items.filter((i) => (i.displayName ?? i.name).toLowerCase().includes(q))
