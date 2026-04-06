@@ -8,7 +8,7 @@ import type { DataSource } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import {
-  encodeWynnBuilderHash, encodeWBAtreeBits,
+  encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash,
   decodeWPBHashAsync, extractWynnBuilderHash, decodeWynnBuilderHash,
   decodeWBAtreeBits, decodeCraftedWBHash, encodeCraftedWBHash,
 } from '../../calc/encoding'
@@ -541,15 +541,15 @@ export function BuildShareBar() {
     return false
   }
 
-  const isSaved = hasBuild(buildHash)
+  const isSaved = hasBuild(wpbHash)
   const atLimit = allBuilds.length >= 200
   function handleSave() {
     if (isSaved) {
-      const found = allBuilds.find((b) => b.hash === buildHash)
+      const found = allBuilds.find((b) => b.hash === wpbHash)
       if (found) removeBuild(found.id, userId)
     } else {
       if (atLimit) return
-      addBuild({ name: buildName, hash: buildHash, classType, level, dataSource: dataSource === 'beta' ? 'beta' : undefined }, userId)
+      addBuild({ name: buildName, hash: wpbHash, classType, level, dataSource: dataSource === 'beta' ? 'beta' : undefined }, userId)
     }
   }
 
@@ -589,7 +589,7 @@ export function BuildShareBar() {
       await publishBuild(userId, username ?? 'Anonymous', {
         authorName: username ?? 'Anonymous',
         name: buildName,
-        hash: buildHash,
+        hash: wpbHash,
         classType,
         level,
         tags: [],
@@ -603,7 +603,7 @@ export function BuildShareBar() {
     } finally {
       setIsPublishing(false)
     }
-  }, [userId, username, buildName, buildHash, classType, level, publishDesc, equipment.weapon])
+  }, [userId, username, buildName, wpbHash, classType, level, publishDesc, equipment.weapon])
 
   function handleResetToggle() {
     if (!showReset && resetBtnRef.current) {
@@ -673,7 +673,7 @@ export function BuildShareBar() {
 
     const html = `<div class="build-card" id="bkmrk-${slug}">
   <span class="build-card-desc">
-    <a class="build-card-title" href="${window.location.origin}${routePath}/#${buildHash}" target="_blank">${name}</a><br>
+    <a class="build-card-title" href="${window.location.origin}${routePath}/#${wpbHash}" target="_blank">${name}</a><br>
   </span>
   <ol class="build-slots">
 ${slotsHtml}  </ol>
@@ -910,7 +910,7 @@ ${slotsHtml}  </ol>
       )}
 
       <button
-        onClick={() => navigate(`/compare?a=${encodeURIComponent(buildHash)}`)}
+        onClick={() => navigate(`/compare?a=${encodeURIComponent(wpbHash)}`)}
         title="Compare with another build"
         className="px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary"
       >

@@ -323,6 +323,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
       isLocalUpdate.current = false
       return
     }
+    isStoreSync.current = true
     setActiveIds(new Set(nextNodes))
   }, [])
 
@@ -331,9 +332,12 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
     queueMicrotask(() => syncActiveIdsFromStore(storeActiveNodes))
   }, [storeActiveNodes, syncActiveIdsFromStore])
 
-  // Sync local → store (skip first render to avoid clearing decoded tree state)
+  // Sync local → store (skip first render and store-initiated updates to avoid
+  // overwriting decoded tree state with stale local state)
+  const isStoreSync = useRef(false)
   useEffect(() => {
     if (isFirstRender.current) { isFirstRender.current = false; return }
+    if (isStoreSync.current) { isStoreSync.current = false; return }
     isLocalUpdate.current = true
     setActiveAbilityNodes([...activeIds])
   }, [activeIds, setActiveAbilityNodes])
