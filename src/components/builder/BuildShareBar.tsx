@@ -17,6 +17,8 @@ import { reconstructCraftedItem } from '../../calc/crafting'
 import { optimizeSkillPoints, MAX_SUPPORTED_MANUAL_SP } from '../../calc/skillpoints'
 import { getMaxSkillPoints, getTomeSkillBonuses } from '../../calc/stats'
 import { getGameConstants } from '../../data/powders'
+import { migrateAtreeNodes } from '../../calc/atreeMigration'
+import type { AbilityNode } from '../../data/atree'
 import type { EquipmentSlot } from '../../store/buildStore'
 import { publishBuild } from '../../lib/supabase'
 
@@ -36,7 +38,7 @@ export function BuildShareBar() {
   const navigate = useNavigate()
   const location = useLocation()
   const dataSource = useDataSource()
-  const routePath = dataSource === 'beta' ? '/beta' : '/builder'
+  const routePath = dataSource === 'legacy' ? '/legacy' : dataSource === 'beta' ? '/beta' : '/builder'
   // Hash-based URL: /builder#HASH  (same style as WynnBuilder's /builder/#HASH)
   const urlBuildHash = location.hash.slice(1)
   const [copied, setCopied] = useState(false)
@@ -55,6 +57,8 @@ export function BuildShareBar() {
   const [importUrl, setImportUrl] = useState('')
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle')
   const [importWarnings, setImportWarnings] = useState<string[]>([])
+  const [legacyPrompt, setLegacyPrompt] = useState<{ hash: string } | null>(null)
+  const [migrationToast, setMigrationToast] = useState<string | null>(null)
   // Track the last hash we pushed so we don't re-decode our own URL updates
   const autoSyncedHash = useRef<string | null>(null)
   // Guard: initial URL hash captured at mount, and whether we've done the first decode
@@ -166,7 +170,14 @@ export function BuildShareBar() {
   // detection stay on whatever route the user is already on.
   function redirectIfNeeded(detectedSource: DataSource | undefined, hash: string) {
     if (!detectedSource) return // unknown source — don't redirect
-    const targetRoute = detectedSource === 'beta' ? '/beta' : '/builder'
+    // Show prompt for legacy builds opened on /builder instead of auto-redirecting
+    if (detectedSource === 'legacy' && dataSource === 'production') {
+      setLegacyPrompt({ hash })
+      return // still load the build in production data (items work, atree may differ)
+    }
+    const targetRoute = detectedSource === 'legacy' ? '/legacy'
+                      : detectedSource === 'beta' ? '/beta'
+                      : '/builder'
     const currentPath = location.pathname.replace(/\/$/, '') // normalize trailing slash
     if (currentPath !== targetRoute) {
       navigate(`${targetRoute}/#${hash}`, { replace: true })
@@ -251,20 +262,24 @@ export function BuildShareBar() {
     // Preserve the imported name — don't let autoName override it.
     // Use null (auto-naming) only when buildName is empty.
     setCustomBuildName(result.buildName || null)
-    // Set class first (this clears activeAbilityNodes), then immediately restore them
-    setClass(result.classType)
+    // Set class AND ability nodes atomically to avoid the tree component seeing empty state.
+    // setClass normally clears activeAbilityNodes, so we use the store's setState directly
+    // to set class + nodes in one update.
+    const abilityNodes = result.activeAbilityNodes?.length ? result.activeAbilityNodes : []
+    useBuildStore.setState({
+      classType: result.classType,
+      aspects: result.aspects.length > 0 ? result.aspects : Array(5).fill(null),
+      aspectTiers: result.aspectTiers.length > 0 ? result.aspectTiers : Array(5).fill(0),
+      activeAbilityNodes: abilityNodes,
+      atreeToggles: {},
+      atreeSliders: {},
+    })
     setLevel(result.level, getGameConstants(result.dataSource).maxLevel)
-    if (result.aspects.length > 0) setAspects(result.aspects)
-    if (result.aspectTiers.length > 0) setAspectTiers(result.aspectTiers)
     // Tomes
     if (result.tomes) {
       for (let i = 0; i < TOME_SLOT_KEYS.length; i++) {
         setTome(TOME_SLOT_KEYS[i], result.tomes[i] ?? null)
       }
-    }
-    // Ability tree nodes
-    if (result.activeAbilityNodes?.length) {
-      setActiveAbilityNodes(result.activeAbilityNodes)
     }
     for (const slot of OUR_SLOTS) setEquipment(slot, null)
     let weaponName: string | undefined
@@ -495,7 +510,7 @@ export function BuildShareBar() {
     }
     const extracted = extractWynnBuilderHash(input)
     if (extracted) {
-      const result = decodeWynnBuilderHash(extracted.hash, extracted.isBeta)
+      const result = decodeWynnBuilderHash(extracted.hash, extracted.sourceHint)
       if (result) {
         redirectIfNeeded(result.dataSource, extracted.hash)
         applyWBResult(result)
@@ -514,7 +529,7 @@ export function BuildShareBar() {
       if (found) removeBuild(found.id, userId)
     } else {
       if (atLimit) return
-      addBuild({ name: buildName, hash: buildHash, classType, level, dataSource: dataSource === 'beta' ? 'beta' : undefined }, userId)
+      addBuild({ name: buildName, hash: buildHash, classType, level, dataSource: dataSource !== 'production' ? dataSource : undefined }, userId)
     }
   }
 
@@ -579,6 +594,7 @@ export function BuildShareBar() {
   }
 
   function handleExportWB() {
+    if (dataSource === 'legacy') return // no WynnBuilder equivalent for legacy builds
     const wbUrl = dataSource === 'beta'
       ? `https://wynnbuilder-beta.github.io/builder/#${buildHash}`
       : `https://wynnbuilder.github.io/builder/#${buildHash}`
@@ -697,6 +713,52 @@ ${slotsHtml}  </ol>
     return () => clearTimeout(t)
   }, [importWarnings])
 
+  // Auto-dismiss migration toast after 8 seconds
+  useEffect(() => {
+    if (!migrationToast) return
+    const t = setTimeout(() => setMigrationToast(null), 8000)
+    return () => clearTimeout(t)
+  }, [migrationToast])
+
+  // Handle atree migration from legacy to current data
+  const legacyAtreeRef = useRef<Record<string, AbilityNode[]> | null>(null)
+  const handleUpdateFromLegacy = useCallback(async () => {
+    setLegacyPrompt(null)
+    const activeNodes = useBuildStore.getState().activeAbilityNodes
+    const classType = useBuildStore.getState().classType
+    if (!activeNodes.length) {
+      setMigrationToast('Build updated to Fruma data.')
+      return
+    }
+    // Fetch legacy atree data on demand
+    if (!legacyAtreeRef.current) {
+      try {
+        const resp = await fetch('/data/legacy/atree.json')
+        legacyAtreeRef.current = await resp.json()
+      } catch {
+        setMigrationToast('Build updated (could not migrate ability tree — reset tree manually).')
+        return
+      }
+    }
+    const currentAtree = useDataStore.getState().atreeData
+    const result = migrateAtreeNodes(activeNodes, classType, legacyAtreeRef.current!, currentAtree)
+    useBuildStore.getState().setActiveAbilityNodes(result.migratedIds)
+    if (result.removedNames.length > 0) {
+      setMigrationToast(`Migrated ${result.migratedIds.length}/${result.totalOriginal} ability nodes. Removed: ${result.removedNames.join(', ')}`)
+    } else {
+      setMigrationToast(`Build updated — all ${result.migratedIds.length} ability nodes migrated successfully.`)
+    }
+  }, [])
+
+  // Handle migration trigger from /legacy → /builder navigation
+  useEffect(() => {
+    if (location.state?.migrateFromLegacy && dataSource === 'production') {
+      handleUpdateFromLegacy()
+      // Clear the state so it doesn't re-trigger
+      window.history.replaceState({}, '', window.location.href)
+    }
+  }, [location.state, dataSource, handleUpdateFromLegacy])
+
   return (
     <div className="flex items-center gap-2">
       {/* Import warnings banner */}
@@ -707,6 +769,43 @@ ${slotsHtml}  </ol>
         >
           <div className="font-medium mb-1">Build loaded with warnings:</div>
           {importWarnings.map((w, i) => <div key={i} className="text-amber-400/80 text-xs">- {w}</div>)}
+        </div>,
+        document.body
+      )}
+      {/* Legacy build prompt */}
+      {legacyPrompt && createPortal(
+        <div className="fixed top-16 left-1/2 z-50 -translate-x-1/2 mt-2 glass-strong rounded-xl px-5 py-3 text-sm text-amber-300 shadow-glow-md max-w-lg">
+          <div className="flex items-start gap-3">
+            <div className="flex-1">
+              <div className="font-medium mb-1">This is a pre-Fruma build</div>
+              <div className="text-amber-400/70 text-xs">Item stats and ability trees may have changed since the Fruma update.</div>
+            </div>
+            <button onClick={() => setLegacyPrompt(null)} className="text-amber-400/50 hover:text-amber-300 cursor-pointer">&times;</button>
+          </div>
+          <div className="flex gap-2 mt-3">
+            <button
+              onClick={() => { setLegacyPrompt(null); navigate(`/legacy#${legacyPrompt.hash}`) }}
+              className="px-3 py-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-medium transition-colors cursor-pointer"
+            >
+              Open in Legacy Builder
+            </button>
+            <button
+              onClick={handleUpdateFromLegacy}
+              className="px-3 py-1.5 rounded-md bg-purple-600/80 hover:bg-purple-500/80 text-white text-xs font-medium transition-colors cursor-pointer"
+            >
+              Update Build
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
+      {/* Migration toast */}
+      {migrationToast && createPortal(
+        <div
+          className="fixed top-16 left-1/2 z-50 -translate-x-1/2 mt-2 glass-strong rounded-xl px-5 py-3 text-sm text-purple-300 shadow-glow-md max-w-lg cursor-pointer"
+          onClick={() => setMigrationToast(null)}
+        >
+          {migrationToast}
         </div>,
         document.body
       )}
