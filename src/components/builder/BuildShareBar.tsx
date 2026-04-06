@@ -380,7 +380,24 @@ export function BuildShareBar() {
     // Custom weapons don't have an item ID or crafted source — use class extracted from binary blob
     if (result.detectedClassType) detectedClass = result.detectedClassType
 
-    setClass(detectedClass)
+    // Set class AND ability nodes atomically to prevent the tree component
+    // from seeing the intermediate empty state (setClass clears activeAbilityNodes)
+    {
+      const atreeIds = (result.atreeBits && result.atreeBits.length > 0)
+        ? decodeWBAtreeBits(result.atreeBits, detectedClass, atreeData)
+        : []
+      if (atreeIds.length === 0 && result.atreeBits?.some(b => b === 1)) {
+        warnings.push('Ability tree could not be decoded (tree structure may have changed)')
+      }
+      useBuildStore.setState({
+        classType: detectedClass,
+        aspects: Array(5).fill(null),
+        aspectTiers: Array(5).fill(0),
+        activeAbilityNodes: atreeIds,
+        atreeToggles: {},
+        atreeSliders: {},
+      })
+    }
     setLevel(result.level, getGameConstants(result.dataSource).maxLevel)
     for (const slot of OUR_SLOTS) setEquipment(slot, null)
     for (let i = 0; i < 9; i++) {
@@ -438,13 +455,6 @@ export function BuildShareBar() {
         setTome(TOME_SLOT_KEYS[i], tomeName)
       }
       if (missingTomes > 0) warnings.push(`${missingTomes} tome(s) not found in current data`)
-    }
-
-    // Ability tree — decode DFS bits using the detected class tree structure
-    if (result.atreeBits && result.atreeBits.length > 0) {
-      const activeIds = decodeWBAtreeBits(result.atreeBits, detectedClass, atreeData)
-      if (activeIds.length > 0) setActiveAbilityNodes(activeIds)
-      else if (result.atreeBits.some(b => b === 1)) warnings.push('Ability tree could not be decoded (tree structure may have changed)')
     }
 
     setImportWarnings(warnings)
