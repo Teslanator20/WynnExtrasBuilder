@@ -291,7 +291,7 @@ export function CustomPage() {
                 <div>
                   <label className="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Level</label>
                   <input
-                    type="number" min={1} max={106} value={level}
+                    type="number" min={1} max={121} value={level}
                     onChange={e => setLevel(e.target.value)}
                     className={inputCls + ' text-center'}
                   />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Item, SkillPoints } from '../data/items'
-import { POWDER_DATA } from '../data/powders'
+import { POWDER_DATA_BETA as POWDER_DATA } from '../data/powders'
 import type { PowderAssignment } from '../store/buildStore'
 import {
   calculateSpellDamage,

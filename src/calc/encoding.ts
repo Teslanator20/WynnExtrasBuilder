@@ -252,7 +252,7 @@ export interface WynnBuilderImportResult {
   aspectIds: (WBRawAspect | null)[]     // up to 5 aspect slots (raw WB IDs)
   tomeIds: (number | null)[]            // 14 tome slots (raw WB IDs, 0 = empty)
   atreeBits?: number[]                  // raw DFS bits for ability tree (decoded separately, needs class)
-  dataSource?: DataSource               // 'beta' if detected from version header, undefined for production
+  dataSource?: DataSource               // 'legacy' for pre-Fruma, 'production' for Fruma+
   detectedClassType?: ClassType         // class inferred from weapon type (including custom weapons)
 }
 
@@ -467,11 +467,11 @@ function decodeBinaryFormat(hash: string): WynnBuilderImportResult | null {
     // Header
     cursor.read(6) // binary flag (should be >= 12)
     const wynnVersionId = cursor.read(10)
-    // Known versions: 23 = production (2.1.6.0), 24 = beta (2.2.0.0).
+    // Known versions: 23 = pre-Fruma (legacy), 24+ = Fruma (production).
     // Unknown future versions (≥25) fall back to the highest known constants
     // so decoding still attempts a best-effort result rather than failing.
-    const decSource: DataSource = wynnVersionId >= 24 ? 'beta' : 'production'
-    detectedSource = decSource === 'beta' ? 'beta' : undefined
+    const decSource: DataSource = wynnVersionId >= 24 ? 'production' : 'legacy'
+    detectedSource = decSource
     const decConsts = getGameConstants(decSource)
     level = decConsts.maxLevel
 
@@ -758,7 +758,7 @@ function decodeLegacyFormat(hash: string, isBeta?: boolean): WynnBuilderImportRe
     aspectIds: wbAspectIds,
     tomeIds: wbTomeIds,
     atreeBits: atreeBits.length > 0 ? atreeBits : undefined,
-    dataSource: isBeta ? 'beta' : undefined,
+    dataSource: isBeta ? 'production' : 'legacy',
   }
 }
 
@@ -1532,21 +1532,25 @@ export function extractWynnBuilderHash(input: string): { hash: string, isBeta: b
 
 // Lightweight check: peek at a hash to determine its data source
 // without performing a full decode. Works for both WPB1 and WB binary hashes.
+// Post-Fruma: v23 = legacy (pre-Fruma), v24+ = production (Fruma).
 export function detectHashDataSource(hash: string): DataSource | undefined {
   if (hash.startsWith('WPB1:')) {
     try {
       const json = JSON.parse(wpbBase64Decode(hash.slice(5)))
-      return json.src === 'beta' ? 'beta' : undefined
+      if (json.gv >= 24) return 'production'       // new Fruma-era build
+      if (json.src === 'beta') return 'production'  // old beta build → now production
+      if (json.src === 'legacy') return 'legacy'    // explicitly marked legacy
+      return 'legacy'                               // old build without markers → pre-Fruma
     } catch { return undefined }
   }
   // WB binary: chars encode 6 bits each (LSB first via BitVector)
   // Bits 0-5: format flag (char 0), bits 6-15: wynnVersionId (chars 1-2)
   const firstCharVal = WB_B64_MAP[hash[0]] ?? 0
-  if (firstCharVal <= 11 || hash.length < 3) return undefined // legacy format, not binary
+  if (firstCharVal <= 11 || hash.length < 3) return 'legacy' // legacy WB format (pre-binary)
   const c1 = WB_B64_MAP[hash[1]] ?? 0 // bits 6-11
   const c2 = WB_B64_MAP[hash[2]] ?? 0 // bits 12-17
   const wynnVersionId = c1 | ((c2 & 0xF) << 6) // 10-bit value from bits 6-15
-  return wynnVersionId >= 24 ? 'beta' : undefined
+  return wynnVersionId >= 24 ? 'production' : 'legacy'
 }
 
 // ============================================================
@@ -1583,7 +1587,8 @@ interface WPBData {
   aspt?: number[]              // aspect tiers (parallel to asp)
   tm?: Array<string | null>  // 14 tome slot names (omitted if all null)
   abn?: number[]             // active ability tree node IDs (omitted if empty)
-  src?: 'beta'               // data source — omitted for production (backward compat)
+  src?: 'beta' | 'legacy'     // data source marker (legacy pre-Fruma hashes; 'beta' from old beta builds)
+  gv?: number                  // game version (24 = Fruma). Absent in pre-Fruma builds.
 }
 
 function wpbBase64Encode(str: string): string {
@@ -1616,7 +1621,7 @@ export interface WPBDecodeResult {
   aspectTiers: number[]            // parallel to aspects (tier per slot, 0 = unset)
   tomes?: (string | null)[]        // 14 tome slot names (undefined = not present in URL)
   activeAbilityNodes?: number[]    // active ability tree node IDs
-  dataSource?: DataSource          // 'beta' if build was created on beta, undefined for production
+  dataSource?: DataSource          // 'legacy' for pre-Fruma builds, 'production' or undefined for Fruma+
 }
 
 export function encodeWPBHash(data: {
@@ -1678,7 +1683,11 @@ export function encodeWPBHash(data: {
   if (data.aspectTiers?.some(t => t > 0)) wpbData.aspt = data.aspectTiers
   if (data.tomes?.some(t => t !== null)) wpbData.tm = data.tomes
   if (data.activeAbilityNodes?.length) wpbData.abn = data.activeAbilityNodes
-  if (data.dataSource === 'beta') wpbData.src = 'beta'
+  if (data.dataSource === 'legacy') {
+    wpbData.src = 'legacy'
+  } else {
+    wpbData.gv = 24 // stamp Fruma-era builds with game version
+  }
   return 'WPB1:' + wpbBase64Encode(JSON.stringify(wpbData))
 }
 
@@ -1746,7 +1755,7 @@ function decodeWPBDataToResult(wpbData: WPBData): WPBDecodeResult {
   // Defaults — returned even if JSON parsing completely fails
   let buildName = 'My Build'
   let classType: ClassType = 'warrior'
-  let level = 106
+  let level = 121
   const skillPoints: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
   const itemIds: (number | null)[] = []
   const craftedItems: (Item | null)[] = []
@@ -1760,7 +1769,7 @@ function decodeWPBDataToResult(wpbData: WPBData): WPBDecodeResult {
   try {
     buildName = wpbData.name || 'My Build'
     classType = (wpbData.cls as ClassType) || 'warrior'
-    level = wpbData.level || 106
+    level = wpbData.level || 121
 
     try {
       skillPoints.strength = wpbData.sp[0] ?? 0
@@ -1877,7 +1886,16 @@ function decodeWPBDataToResult(wpbData: WPBData): WPBDecodeResult {
     aspectTiers = wpbData.aspt || []
     tomes = wpbData.tm
     activeAbilityNodes = wpbData.abn
-    dataSource = wpbData.src
+    // Post-Fruma data source detection:
+    if (wpbData.gv && wpbData.gv >= 24) {
+      dataSource = 'production'
+    } else if (wpbData.src === 'beta') {
+      dataSource = 'production'  // old beta builds are now production
+    } else if (wpbData.src === 'legacy') {
+      dataSource = 'legacy'
+    } else {
+      dataSource = 'legacy'      // old builds without markers are pre-Fruma
+    }
   } catch {
     // field parsing failed — return whatever we got
   }

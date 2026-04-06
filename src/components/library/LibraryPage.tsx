@@ -879,7 +879,7 @@ export function LibraryPage() {
       let imported = 0
       for (const b of data.builds) {
         if (b.hash && b.name && b.classType) {
-          addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 106, folderIds: b.folderIds, dataSource: b.dataSource ?? detectHashDataSource(b.hash) }, userId)
+          addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 121, folderIds: b.folderIds, dataSource: b.dataSource ?? detectHashDataSource(b.hash) }, userId)
           imported++
         }
       }
@@ -973,7 +973,7 @@ export function LibraryPage() {
         let imported = 0
         for (const b of data.builds) {
           if (b.hash && b.name && b.classType) {
-            addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 106, folderIds: b.folderIds, dataSource: b.dataSource ?? detectHashDataSource(b.hash) }, userId)
+            addBuild({ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 121, folderIds: b.folderIds, dataSource: b.dataSource ?? detectHashDataSource(b.hash) }, userId)
             imported++
           }
         }
@@ -998,7 +998,7 @@ export function LibraryPage() {
 
   async function handleShare(hash: string, id: string) {
     const build = builds.find(b => b.id === id)
-    const route = build?.dataSource === 'beta' ? 'beta' : 'builder'
+    const route = build?.dataSource === 'legacy' ? 'legacy' : 'builder'
     const url = `${window.location.origin}/${route}/#${hash}`
     try { await navigator.clipboard.writeText(url) } catch {
       const inp = document.createElement('input')
@@ -1403,7 +1403,7 @@ export function LibraryPage() {
                   className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors select-none"
                   onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(build.id) } }}
                   onMouseEnter={() => continueDragSelect(build.id)}
-                  onClick={() => { if (!selectMode && !isRenaming) navigate(`/${build.dataSource === 'beta' ? 'beta' : 'builder'}#${build.hash}`) }}
+                  onClick={() => { if (!selectMode && !isRenaming) navigate(`/${build.dataSource === 'legacy' ? 'legacy' : 'builder'}#${build.hash}`) }}
                 >
                   {selectMode && (
                     <button onClick={e => { e.stopPropagation(); toggleSelect(build.id) }} className="cursor-pointer shrink-0" title="Select">
@@ -1417,7 +1417,12 @@ export function LibraryPage() {
                     {isRenaming ? (
                       <RenameInput value={renameValue} onChange={setRenameValue} onCommit={() => commitRename((name) => renameBuild(build.id, name, userId))} onCancel={() => setRenamingId(null)} />
                     ) : (
-                      <div className="text-sm font-semibold text-text-primary truncate">{build.name}</div>
+                      <div className="text-sm font-semibold text-text-primary truncate flex items-center gap-1.5">
+                        {build.name}
+                        {build.dataSource === 'legacy' && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/20 shrink-0">Legacy</span>
+                        )}
+                      </div>
                     )}
                     <div className="text-xs text-text-muted mt-0.5">
                       Lv.&nbsp;{build.level}{' · '}{build.classType[0].toUpperCase() + build.classType.slice(1)}

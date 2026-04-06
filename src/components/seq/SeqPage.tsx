@@ -49,7 +49,7 @@ function BuildLinkPill({ label, hash }: { label: string; hash: string }) {
       removeBuild(savedBuild.id, userId)
     } else {
       let classType: ClassType = 'warrior'
-      let level = 106
+      let level = 121
       try {
         if (hash.startsWith('WPB1:')) {
           const wpb = decodeWPBHash(hash)

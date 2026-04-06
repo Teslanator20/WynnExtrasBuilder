@@ -17,7 +17,7 @@ describe('WPB skill point encoding', () => {
         agility: 5,
       },
       aspects: [null, null, null, null, null],
-      dataSource: 'beta',
+      dataSource: 'production',
     })
 
     const decoded = decodeWPBHash(hash)
@@ -30,6 +30,6 @@ describe('WPB skill point encoding', () => {
       defense: 99,
       agility: 5,
     })
-    expect(decoded!.dataSource).toBe('beta')
+    expect(decoded!.dataSource).toBe('production')
   })
 })

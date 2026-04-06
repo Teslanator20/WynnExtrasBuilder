@@ -218,7 +218,7 @@ const emptyTomes = (): Record<TomeSlot, string | null> => ({
 export const useBuildStore = create<BuildState>()(
   persist(
   (set) => ({
-  level: 106,
+  level: 121,
   classType: 'warrior',
   equipment: emptyEquipment(),
   powders: emptyPowders(),
@@ -420,7 +420,7 @@ export const useBuildStore = create<BuildState>()(
   }),
 
   resetBuild: () => set({
-    level: 106,
+    level: 121,
     classType: 'warrior',
     equipment: emptyEquipment(),
     powders: emptyPowders(),
@@ -449,8 +449,15 @@ export const useBuildStore = create<BuildState>()(
   }),
   {
     name: 'wynnextras-build',
-    version: 1,
-    migrate: (s) => s as BuildState,
+    version: 2,
+    migrate: (s: unknown, version: number) => {
+      const state = s as Partial<BuildState>
+      if (version < 2) {
+        // Fruma migration: bump default level from 106 to 121
+        if (state.level === 106) state.level = 121
+      }
+      return state as BuildState
+    },
     // Persist everything except function actions
     partialize: (state) => ({
       level: state.level,

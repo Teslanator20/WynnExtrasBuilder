@@ -10,9 +10,8 @@ interface PageLayoutProps {
 
 export function PageLayout({ children }: PageLayoutProps) {
   const location = useLocation();
-  // Load beta data when on /beta route or when ?beta=1 query param is set
-  const isBeta = location.pathname.startsWith('/beta') || new URLSearchParams(location.search).has('beta');
-  useLoadData(isBeta ? 'beta' : 'production')
+  const isLegacy = location.pathname.startsWith('/legacy');
+  useLoadData(isLegacy ? 'legacy' : 'production')
   const { theme } = useTheme();
   const isDark = theme === "dark";
 

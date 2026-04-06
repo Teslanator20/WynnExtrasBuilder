@@ -127,7 +127,7 @@ export async function fetchBuilds(userId: string): Promise<FavoritedBuild[]> {
     weaponName: r.weapon_name ?? undefined,
     folderIds: r.folder_ids ?? [],
     publishedId: r.published_id ?? undefined,
-    dataSource: r.data_source === 'beta' ? 'beta' : undefined,
+    dataSource: r.data_source === 'beta' ? 'production' : r.data_source === 'legacy' ? 'legacy' : 'legacy',
   }))
 }
 
@@ -377,7 +377,7 @@ export async function fetchPublishedBuilds(filter?: { classType?: string }): Pro
     name: r.name,
     hash: r.hash,
     classType: r.class_type as ClassType,
-    level: r.level ?? 106,
+    level: r.level ?? 121,
     tags: r.tags ?? [],
     description: r.description ?? '',
     archetypes: r.archetypes ?? undefined,

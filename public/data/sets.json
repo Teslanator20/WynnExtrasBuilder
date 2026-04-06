@@ -34,7 +34,7 @@
   "Ornate Shadow": {
     "items": [
       "Ornate Shadow Cowl",
-      "Ornate Shadow Garb",
+      "Ornate Shadow Cloak",
       "Ornate Shadow Cover",
       "Ornate Shadow Cloud"
     ],
@@ -2395,7 +2395,7 @@
         "bonus": {
           "lifeSteal": 130,
           "jumpHeight": 1,
-          "aMdRaw": 300,
+          "aMdRaw": 500,
           "airDamage": 12,
           "manaSteal": 5
         }
@@ -2405,7 +2405,7 @@
         "bonus": {
           "lifeSteal": 250,
           "jumpHeight": 1,
-          "aMdRaw": 500,
+          "aMdRaw": 900,
           "airDamage": 20,
           "manaSteal": 8
         }
@@ -2415,7 +2415,7 @@
         "bonus": {
           "lifeSteal": 600,
           "jumpHeight": 3,
-          "aMdRaw": 1500,
+          "aMdRaw": 2100,
           "airDamage": 50,
           "manaSteal": 20,
           "rawAttackSpeed": 1
@@ -2508,5 +2508,13 @@
         }
       }
     ]
+  },
+  "Toxic": {
+    "items": [
+      "Toxic Cloak",
+      "Toxic Shackles",
+      "Toxic Spike"
+    ],
+    "bonuses": []
   }
 }

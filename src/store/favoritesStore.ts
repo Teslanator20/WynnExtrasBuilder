@@ -364,8 +364,24 @@ export const useFavoritesStore = create<FavoritesState>()(
     }),
     {
       name: 'wynnextras-favorites',
-      version: 1,
-      migrate: (state: unknown) => state as FavoritesPersistedState,
+      version: 2,
+      migrate: (state: unknown, version: number) => {
+        const s = state as FavoritesPersistedState
+        if (version < 2 && s.builds) {
+          // Fruma migration: old production (undefined) → legacy, old beta → production
+          s.builds = s.builds.map(b => ({
+            ...b,
+            dataSource: b.dataSource === 'beta' ? 'production' : (b.dataSource || 'legacy'),
+          }))
+          if (s.recentBuilds) {
+            s.recentBuilds = s.recentBuilds.map(b => ({
+              ...b,
+              dataSource: b.dataSource === 'beta' ? 'production' : (b.dataSource || 'legacy'),
+            }))
+          }
+        }
+        return s
+      },
     },
   ),
 )

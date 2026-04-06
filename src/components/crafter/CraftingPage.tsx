@@ -1551,8 +1551,8 @@ function ReverseSearchPanel({
 
 export function CraftingPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const isBeta = searchParams.has('beta')
-  const { isLoading } = useLoadData(isBeta ? 'beta' : 'production')
+  const isBeta = false // Fruma is now production — beta toggle removed
+  const { isLoading } = useLoadData('production')
   const recipes = useDataStore(s => s.recipes)
   const ingredients = useDataStore(s => s.ingredients)
   const toggleRecipe    = useFavoritesStore(s => s.toggleRecipe)
@@ -1732,15 +1732,11 @@ export function CraftingPage() {
     // Extract hash from WynnBuilder crafter URLs (e.g. wynnbuilder.github.io/crafter/#HASH or wynnbuilder-beta.github.io/crafter/#HASH)
     const urlMatch = raw.match(/crafter\/#([A-Za-z0-9+\-_]+)/)
     const hash = urlMatch ? urlMatch[1] : raw
-    const fromBetaUrl = raw.includes('wynnbuilder-beta')
     const srcData = decodeCraftedWBHash(hash)
     if (!srcData) { setImportCRError('Invalid CR hash'); return }
     let recipe = recipes.find(r => r.id === srcData.recipeId)
-    if (!recipe && !isBeta) {
-      // Recipe not in production data — suggest switching to beta
-      setImportCRError(fromBetaUrl
-        ? 'This is a beta crafter hash. Switch to Beta mode first (click the Beta button).'
-        : 'Recipe not found — try switching to Beta mode if this hash is from WynnBuilder Beta')
+    if (!recipe) {
+      setImportCRError('Recipe not found in database')
       return
     }
     if (!recipe) { setImportCRError('Recipe not found in database'); return }
@@ -1793,7 +1789,7 @@ export function CraftingPage() {
     const srcData = buildCraftSourceData()
     if (!srcData) return
     const hash = encodeCraftedWBHash(srcData)
-    const base = `${window.location.origin}/crafter/${isBeta ? '?beta' : ''}#${hash}`
+    const base = `${window.location.origin}/crafter/#${hash}`
     try {
       await navigator.clipboard.writeText(base)
     } catch {
@@ -1871,21 +1867,6 @@ export function CraftingPage() {
                 className="px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-glow-purple/30 transition-colors cursor-pointer"
               >
                 Import CR
-              </button>
-              <button
-                onClick={() => {
-                  const next = new URLSearchParams(searchParams)
-                  if (isBeta) next.delete('beta')
-                  else next.set('beta', '1')
-                  setSearchParams(next, { replace: true })
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                  isBeta
-                    ? 'bg-amber-500/20 border border-amber-500/40 text-amber-400'
-                    : 'bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-glow-purple/30'
-                }`}
-              >
-                Beta
               </button>
             </>
           )}

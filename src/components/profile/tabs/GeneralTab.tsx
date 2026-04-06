@@ -219,7 +219,7 @@ export function GeneralTab({ player }: Props) {
               {col.map((char, colRow) => {
                 const i = colIdx === 0 ? colRow * 2 : colRow * 2 + 1
                 const color = CLASS_COLORS[char.type] ?? '#AAAAAA'
-                const isMaxed = char.level >= 106
+                const isMaxed = char.level >= 121
                 const isExpanded = expandedIdx === i
 
                 const displayName = char.nickname

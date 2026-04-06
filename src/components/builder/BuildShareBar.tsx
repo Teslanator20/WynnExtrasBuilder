@@ -36,7 +36,7 @@ export function BuildShareBar() {
   const navigate = useNavigate()
   const location = useLocation()
   const dataSource = useDataSource()
-  const routePath = dataSource === 'beta' ? '/beta' : '/builder'
+  const routePath = dataSource === 'legacy' ? '/legacy' : '/builder'
   // Hash-based URL: /builder#HASH  (same style as WynnBuilder's /builder/#HASH)
   const urlBuildHash = location.hash.slice(1)
   const [copied, setCopied] = useState(false)
@@ -184,14 +184,15 @@ export function BuildShareBar() {
   }, [wpbHash, isLoaded, hasDecoded, routePath])
 
   // Redirect to the correct route if the decoded build's source doesn't match.
-  // Only redirects when data source is explicitly known — legacy hashes without beta
-  // detection stay on whatever route the user is already on.
+  // Only redirects legacy→builder (production hash on legacy page).
+  // Never redirects builder→legacy — /builder accepts any hash so that
+  // "Open with current data" works and shared legacy URLs still load.
   function redirectIfNeeded(detectedSource: DataSource | undefined, hash: string) {
     if (!detectedSource) return // unknown source — don't redirect
-    const targetRoute = detectedSource === 'beta' ? '/beta' : '/builder'
     const currentPath = location.pathname.replace(/\/$/, '') // normalize trailing slash
-    if (currentPath !== targetRoute) {
-      navigate(`${targetRoute}/#${hash}`, { replace: true })
+    // Only redirect: legacy page with a production hash → go to /builder
+    if (currentPath === '/legacy' && detectedSource !== 'legacy') {
+      navigate(`/builder/#${hash}`, { replace: true })
     }
   }
 
@@ -549,7 +550,7 @@ export function BuildShareBar() {
       if (found) removeBuild(found.id, userId)
     } else {
       if (atLimit) return
-      addBuild({ name: buildName, hash: wpbHash, classType, level, dataSource: dataSource === 'beta' ? 'beta' : undefined }, userId)
+      addBuild({ name: buildName, hash: wpbHash, classType, level, dataSource }, userId)
     }
   }
 
@@ -614,9 +615,9 @@ export function BuildShareBar() {
   }
 
   function handleExportWB() {
-    const wbUrl = dataSource === 'beta'
-      ? `https://wynnbuilder-beta.github.io/builder/#${buildHash}`
-      : `https://wynnbuilder.github.io/builder/#${buildHash}`
+    const wbUrl = dataSource === 'legacy'
+      ? `https://wynnbuilder.github.io/builder/#${buildHash}`
+      : `https://wynnbuilder-beta.github.io/builder/#${buildHash}`
     window.open(wbUrl, '_blank', 'noopener,noreferrer')
   }
 

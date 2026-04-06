@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import { supabase } from './lib/supabase'
 import { useProfileStore } from './store/profileStore'
@@ -17,10 +17,10 @@ import { GambitsPage } from './components/gambits/GambitsPage'
 import { LibraryPage } from './components/library/LibraryPage'
 import { BrowsePage } from './components/library/BrowsePage'
 import { ComparePage } from './components/compare/ComparePage'
-import { BetaBuilderPage } from './components/beta/BetaBuilderPage'
+import { LegacyBuilderPage } from './components/legacy/LegacyBuilderPage'
+import { LegacySolverPage } from './components/legacy/LegacySolverPage'
 import { GuildRaidLeaderboard } from './components/leaderboard/GuildRaidLeaderboard'
 import { SolverPage } from './components/solver/SolverPage'
-import { BetaSolverPage } from './components/solver/BetaSolverPage'
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string)?.trim()
 const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string)?.replace(/\s/g, '')
@@ -37,6 +37,12 @@ function notifyLogin(session: import('@supabase/supabase-js').Session, isNewUser
       body: JSON.stringify({ username, provider, isNewUser, avatar: meta.avatar_url }),
     }).catch(() => {})
   } catch { /* fire-and-forget */ }
+}
+
+/** Redirect that preserves the hash fragment (React Router's Navigate drops it) */
+function HashRedirect({ to }: { to: string }) {
+  const location = useLocation()
+  return <Navigate to={`${to}${location.hash}`} replace />
 }
 
 function App() {
@@ -93,7 +99,8 @@ function App() {
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/browse" element={<BrowsePage />} />
           <Route path="/builder" element={<BuilderPage />} />
-          <Route path="/beta" element={<BetaBuilderPage />} />
+          <Route path="/legacy" element={<LegacyBuilderPage />} />
+          <Route path="/beta" element={<HashRedirect to="/builder" />} />
           <Route path="/crafter" element={<CraftingPage />} />
           <Route path="/atlas" element={<AtlasPage />} />
           <Route path="/custom" element={<CustomPage />} />
@@ -103,7 +110,8 @@ function App() {
           <Route path="/compare" element={<ComparePage />} />
           <Route path="/leaderboard" element={<GuildRaidLeaderboard />} />
           <Route path="/solver" element={<SolverPage />} />
-          <Route path="/beta/solver" element={<BetaSolverPage />} />
+          <Route path="/legacy/solver" element={<LegacySolverPage />} />
+          <Route path="/beta/solver" element={<HashRedirect to="/solver" />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

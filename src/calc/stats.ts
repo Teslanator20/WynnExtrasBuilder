@@ -93,7 +93,7 @@ export function calculateEHP(health: number, defensePercent: number): number {
 }
 
 // Base health per level -- matches WynnBuilder's levelToHPBase: 5*level + 5
-export function getBaseHealth(level: number, maxLevel = 106): number {
+export function getBaseHealth(level: number, maxLevel = 121): number {
   const clamped = Math.max(1, Math.min(maxLevel, level))
   return 5 * clamped + 5
 }
@@ -195,7 +195,7 @@ export function mergeEquipmentStats(
   radianceEnabled?: boolean,              // Radiance (+15% boost)
   divineHonorEnabled?: boolean,           // Divine Honor (+5% boost)
   extraIds?: Record<string, number>,      // extra identification bonuses (tomes, buffs)
-  source?: DataSource,                    // 'production' or 'beta' — affects powder stats
+  source?: DataSource,                    // 'production', 'legacy', or 'beta' — affects powder stats
   shineEnabled?: boolean,                 // Shine (+5% boost)
   judgementEnabled?: boolean,             // Judgement (override to 1.4x)
 ): MergedStats {

@@ -52,13 +52,9 @@ function handleImportFromURL(input: string): string | true {
   if (!extracted) return 'Could not parse URL'
 
   // Auto-redirect if data source doesn't match current page
-  const isBetaPage = window.location.pathname.includes('/beta')
-  if (extracted.isBeta && !isBetaPage) {
-    sessionStorage.setItem('solver_pending_import', input.trim())
-    window.location.href = '/beta/solver'
-    return true
-  }
-  if (!extracted.isBeta && isBetaPage) {
+  const isLegacyPage = window.location.pathname.includes('/legacy')
+  if (!extracted.isBeta && isLegacyPage) {
+    // Legacy page importing a production hash — redirect to production solver
     sessionStorage.setItem('solver_pending_import', input.trim())
     window.location.href = '/solver'
     return true
@@ -488,8 +484,8 @@ export function SolverConfig() {
           {guildTomeMode !== 'off' && (
             <span className="text-text-dim">Guild: {guildTomeMode}</span>
           )}
-          <span className={`text-[10px] px-1.5 py-0.5 rounded ${window.location.pathname.includes('/beta') ? 'bg-yellow-500/20 text-yellow-300' : 'bg-green-500/20 text-green-300'}`}>
-            {window.location.pathname.includes('/beta') ? 'BETA' : 'PROD'}
+          <span className={`text-[10px] px-1.5 py-0.5 rounded ${window.location.pathname.includes('/legacy') ? 'bg-yellow-500/20 text-yellow-300' : 'bg-green-500/20 text-green-300'}`}>
+            {window.location.pathname.includes('/legacy') ? 'LEGACY' : 'PROD'}
           </span>
         </div>
         {weapon && (

@@ -327,7 +327,7 @@ const ELEM_TO_SPECIAL_IDX: Record<Element, number> = {
 }
 
 // ============================================================
-// Game constants that differ between production and beta
+// Game constants that differ between production and legacy
 // ============================================================
 
 export interface GameConstants {
@@ -339,16 +339,8 @@ export interface GameConstants {
   maxPowerIndex: number // max powder special power index
 }
 
+// Fruma update (2.2.0) — now the live production game
 const PRODUCTION_CONSTANTS: GameConstants = {
-  maxLevel: 106,
-  maxAP: 45,
-  powderTiers: 6,
-  powderIdBitLen: 5,
-  wynnVersionId: 23, // 2.1.6.0
-  maxPowerIndex: 4,
-}
-
-const BETA_CONSTANTS: GameConstants = {
   maxLevel: 121,
   maxAP: 50,
   powderTiers: 7,
@@ -357,16 +349,26 @@ const BETA_CONSTANTS: GameConstants = {
   maxPowerIndex: 6,
 }
 
+// Pre-Fruma (2.1.6) — kept for legacy builds
+const LEGACY_CONSTANTS: GameConstants = {
+  maxLevel: 106,
+  maxAP: 45,
+  powderTiers: 6,
+  powderIdBitLen: 5,
+  wynnVersionId: 23, // 2.1.6.0
+  maxPowerIndex: 4,
+}
+
 export function getGameConstants(source?: DataSource): GameConstants {
-  return source === 'beta' ? BETA_CONSTANTS : PRODUCTION_CONSTANTS
+  return source === 'legacy' ? LEGACY_CONSTANTS : PRODUCTION_CONSTANTS
 }
 
 export function getPowderDataForSource(source?: DataSource): Record<Element, PowderTier[]> {
-  return source === 'beta' ? POWDER_DATA_BETA : POWDER_DATA
+  return source === 'legacy' ? POWDER_DATA : POWDER_DATA_BETA
 }
 
 export function getPowderSpecialDataForSource(source?: DataSource): PowderSpecialFull[] {
-  return source === 'beta' ? POWDER_SPECIAL_DATA_BETA : POWDER_SPECIAL_DATA
+  return source === 'legacy' ? POWDER_SPECIAL_DATA : POWDER_SPECIAL_DATA_BETA
 }
 
 /**

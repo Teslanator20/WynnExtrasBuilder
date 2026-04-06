@@ -9,7 +9,6 @@ import { useFavoritesStore } from "../../store/favoritesStore";
 
 const BASE_NAV_LINKS: readonly { to: string; label: string; accent?: boolean; seq?: boolean }[] = [
   { to: "/builder", label: "Builder" },
-  { to: "/beta", label: "Beta", accent: true },
   { to: "/library", label: "Library" },
   { to: "/browse", label: "Browse" },
   { to: "/lootpool", label: "Loot Pool" },
@@ -84,19 +83,18 @@ export function Navbar() {
     return location.pathname === to || location.pathname.startsWith(to + "/");
   }
 
-  function handleNewBuild(route: '/builder' | '/beta') {
-    if (!isActive(route)) return
+  function handleNewBuild() {
+    if (!isActive('/builder')) return
     const { equipment, buildName, classType, level, resetBuild } = useBuildStore.getState()
     const hasItems = Object.values(equipment).some(Boolean)
     if (hasItems) {
       const hash = window.location.hash.slice(1)
       if (hash) useFavoritesStore.getState().addRecentBuild({
         hash, name: buildName, classType, level,
-        dataSource: route === '/beta' ? 'beta' : undefined,
       })
     }
     resetBuild()
-    navigate(route)
+    navigate('/builder')
   }
 
   return (
@@ -156,7 +154,7 @@ export function Navbar() {
               <Link
                 key={link.to}
                 to={link.to}
-                onClick={(link.to === '/builder' || link.to === '/beta') ? (e: React.MouseEvent) => { handleNewBuild(link.to as '/builder' | '/beta'); if (isActive(link.to)) e.preventDefault() } : undefined}
+                onClick={link.to === '/builder' ? (e: React.MouseEvent) => { handleNewBuild(); if (isActive(link.to)) e.preventDefault() } : undefined}
                 className={[
                   "px-3 py-1.5 text-sm rounded-full transition-all duration-200 no-underline whitespace-nowrap",
                   isActive(link.to)
@@ -253,7 +251,7 @@ export function Navbar() {
               <Link
                 key={link.to}
                 to={link.to}
-                onClick={(e) => { setMenuOpen(false); if (link.to === '/builder' || link.to === '/beta') { handleNewBuild(link.to as '/builder' | '/beta'); if (isActive(link.to)) e.preventDefault() } }}
+                onClick={(e) => { setMenuOpen(false); if (link.to === '/builder') { handleNewBuild(); if (isActive(link.to)) e.preventDefault() } }}
                 className={["px-4 py-3 rounded-lg text-sm no-underline transition-colors", isActive(link.to) ? "bg-surface-hover text-text-primary" : "text-text-muted hover:text-text-primary hover:bg-surface"].join(" ")}
               >
                 {link.label}
