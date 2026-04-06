@@ -18,7 +18,6 @@ import { LibraryPage } from './components/library/LibraryPage'
 import { BrowsePage } from './components/library/BrowsePage'
 import { ComparePage } from './components/compare/ComparePage'
 import { BetaBuilderPage } from './components/beta/BetaBuilderPage'
-import { LegacyBuilderPage } from './components/legacy/LegacyBuilderPage'
 import { GuildRaidLeaderboard } from './components/leaderboard/GuildRaidLeaderboard'
 import { SolverPage } from './components/solver/SolverPage'
 import { BetaSolverPage } from './components/solver/BetaSolverPage'
@@ -95,7 +94,6 @@ function App() {
           <Route path="/browse" element={<BrowsePage />} />
           <Route path="/builder" element={<BuilderPage />} />
           <Route path="/beta" element={<BetaBuilderPage />} />
-          <Route path="/legacy" element={<LegacyBuilderPage />} />
           <Route path="/crafter" element={<CraftingPage />} />
           <Route path="/atlas" element={<AtlasPage />} />
           <Route path="/custom" element={<CustomPage />} />

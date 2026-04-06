@@ -127,7 +127,7 @@ export async function fetchBuilds(userId: string): Promise<FavoritedBuild[]> {
     weaponName: r.weapon_name ?? undefined,
     folderIds: r.folder_ids ?? [],
     publishedId: r.published_id ?? undefined,
-    dataSource: r.data_source === 'beta' ? 'beta' : r.data_source === 'legacy' ? 'legacy' : undefined,
+    dataSource: r.data_source === 'beta' ? 'beta' : undefined,
   }))
 }
 

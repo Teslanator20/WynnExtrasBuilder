@@ -512,14 +512,6 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-medium text-text-secondary">Ability Tree</h3>
           <div className="flex items-center gap-3">
-            {activeIds.size > 0 && (
-              <button
-                onClick={() => { setActiveIds(new Set()); useBuildStore.setState({ atreeToggles: {}, atreeSliders: {} }) }}
-                className="text-[10px] px-2 py-0.5 rounded border border-red-500/30 text-red-400/80 hover:bg-red-500/10 transition-colors cursor-pointer"
-              >
-                Reset Tree
-              </button>
-            )}
             <span className="text-[11px] text-text-muted">AP: <span className="text-text-primary font-medium">{totalPointsUsed}</span>/{maxAP}</span>
             <span className="text-[11px] text-text-muted capitalize">{classType}</span>
           </div>

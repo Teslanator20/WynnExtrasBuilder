@@ -7,7 +7,7 @@ import type { AbilityNode } from '../data/atree'
 import type { ItemSet } from '../data/sets'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill } from '../data/crafting'
 
-export type DataSource = 'production' | 'beta' | 'legacy'
+export type DataSource = 'production' | 'beta'
 
 interface DataState {
   // Loading state

@@ -53,18 +53,18 @@ function handleImportFromURL(input: string): string | true {
 
   // Auto-redirect if data source doesn't match current page
   const isBetaPage = window.location.pathname.includes('/beta')
-  if (extracted.sourceHint === 'beta' && !isBetaPage) {
+  if (extracted.isBeta && !isBetaPage) {
     sessionStorage.setItem('solver_pending_import', input.trim())
     window.location.href = '/beta/solver'
     return true
   }
-  if (extracted.sourceHint !== 'beta' && isBetaPage) {
+  if (!extracted.isBeta && isBetaPage) {
     sessionStorage.setItem('solver_pending_import', input.trim())
     window.location.href = '/solver'
     return true
   }
 
-  const result = decodeWynnBuilderHash(extracted.hash, extracted.sourceHint)
+  const result = decodeWynnBuilderHash(extracted.hash, extracted.isBeta)
   if (!result) return 'Could not decode build hash'
 
   // Detect class from weapon

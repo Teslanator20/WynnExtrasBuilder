@@ -8,7 +8,7 @@ import type { DataSource } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import {
-  encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash,
+  encodeWynnBuilderHash, encodeWBAtreeBits,
   decodeWPBHashAsync, extractWynnBuilderHash, decodeWynnBuilderHash,
   decodeWBAtreeBits, decodeCraftedWBHash, encodeCraftedWBHash,
 } from '../../calc/encoding'
@@ -91,12 +91,11 @@ export function BuildShareBar() {
   const setPowders = useBuildStore((s) => s.setPowders)
   const setSkillPoints = useBuildStore((s) => s.setSkillPoints)
   const setLevel = useBuildStore((s) => s.setLevel)
-  const setClass = useBuildStore((s) => s.setClass)
+
   const setBuildName = useBuildStore((s) => s.setBuildName)
   const setCustomBuildName = useBuildStore((s) => s.setCustomBuildName)
   const setAspects = useBuildStore((s) => s.setAspects)
   const setAspectTiers = useBuildStore((s) => s.setAspectTiers)
-  const setActiveAbilityNodes = useBuildStore((s) => s.setActiveAbilityNodes)
   const saveCraftedItem = useBuildStore((s) => s.saveCraftedItem)
   const setCraftedSource = useBuildStore((s) => s.setCraftedSource)
   const resetBuild = useBuildStore((s) => s.resetBuild)
@@ -153,8 +152,7 @@ export function BuildShareBar() {
 
   // Encode in WPB format for the auto-sync URL.  WPB stores ability tree node
   // IDs directly (the `abn` array) instead of encoding them as lossy WB DFS
-  // bits, which drop nodes that aren't reachable through active parents in the
-  // tree traversal.
+  // bits, which drop nodes that aren't reachable through active parents.
   const wpbHash = useMemo(() => {
     const items = EQUIPMENT_SLOTS.map(slot => equipment[slot])
     const powderArrays = EQUIPMENT_SLOTS.map(slot => powders[slot])
@@ -178,8 +176,7 @@ export function BuildShareBar() {
   // overwriting the original URL hash before we've had a chance to decode it.
   // Uses replaceState directly (not navigate) to avoid React Router's hash-scroll
   // behavior, which was causing the page to jump on every equipment change.
-  // Uses WPB format to preserve ability tree nodes losslessly (WB DFS bits drop
-  // nodes whose parents aren't active in the tree traversal).
+  // Uses WPB format to preserve ability tree nodes losslessly.
   useEffect(() => {
     if (!isLoaded || !hasDecoded) return
     autoSyncedHash.current = wpbHash
@@ -380,7 +377,24 @@ export function BuildShareBar() {
     // Custom weapons don't have an item ID or crafted source — use class extracted from binary blob
     if (result.detectedClassType) detectedClass = result.detectedClassType
 
-    setClass(detectedClass)
+    // Set class AND ability nodes atomically to prevent the tree component
+    // from seeing the intermediate empty state (setClass clears activeAbilityNodes)
+    {
+      const atreeIds = (result.atreeBits && result.atreeBits.length > 0)
+        ? decodeWBAtreeBits(result.atreeBits, detectedClass, atreeData)
+        : []
+      if (atreeIds.length === 0 && result.atreeBits?.some(b => b === 1)) {
+        warnings.push('Ability tree could not be decoded (tree structure may have changed)')
+      }
+      useBuildStore.setState({
+        classType: detectedClass,
+        aspects: Array(5).fill(null),
+        aspectTiers: Array(5).fill(0),
+        activeAbilityNodes: atreeIds,
+        atreeToggles: {},
+        atreeSliders: {},
+      })
+    }
     setLevel(result.level, getGameConstants(result.dataSource).maxLevel)
     for (const slot of OUR_SLOTS) setEquipment(slot, null)
     for (let i = 0; i < 9; i++) {
@@ -438,13 +452,6 @@ export function BuildShareBar() {
         setTome(TOME_SLOT_KEYS[i], tomeName)
       }
       if (missingTomes > 0) warnings.push(`${missingTomes} tome(s) not found in current data`)
-    }
-
-    // Ability tree — decode DFS bits using the detected class tree structure
-    if (result.atreeBits && result.atreeBits.length > 0) {
-      const activeIds = decodeWBAtreeBits(result.atreeBits, detectedClass, atreeData)
-      if (activeIds.length > 0) setActiveAbilityNodes(activeIds)
-      else if (result.atreeBits.some(b => b === 1)) warnings.push('Ability tree could not be decoded (tree structure may have changed)')
     }
 
     setImportWarnings(warnings)
@@ -523,7 +530,7 @@ export function BuildShareBar() {
     }
     const extracted = extractWynnBuilderHash(input)
     if (extracted) {
-      const result = decodeWynnBuilderHash(extracted.hash, extracted.sourceHint)
+      const result = decodeWynnBuilderHash(extracted.hash, extracted.isBeta)
       if (result) {
         redirectIfNeeded(result.dataSource, extracted.hash)
         applyWBResult(result)
@@ -534,15 +541,15 @@ export function BuildShareBar() {
     return false
   }
 
-  const isSaved = hasBuild(wpbHash)
+  const isSaved = hasBuild(buildHash)
   const atLimit = allBuilds.length >= 200
   function handleSave() {
     if (isSaved) {
-      const found = allBuilds.find((b) => b.hash === wpbHash)
+      const found = allBuilds.find((b) => b.hash === buildHash)
       if (found) removeBuild(found.id, userId)
     } else {
       if (atLimit) return
-      addBuild({ name: buildName, hash: wpbHash, classType, level, dataSource: dataSource === 'beta' ? 'beta' : undefined }, userId)
+      addBuild({ name: buildName, hash: buildHash, classType, level, dataSource: dataSource === 'beta' ? 'beta' : undefined }, userId)
     }
   }
 
@@ -582,7 +589,7 @@ export function BuildShareBar() {
       await publishBuild(userId, username ?? 'Anonymous', {
         authorName: username ?? 'Anonymous',
         name: buildName,
-        hash: wpbHash,
+        hash: buildHash,
         classType,
         level,
         tags: [],
@@ -596,7 +603,7 @@ export function BuildShareBar() {
     } finally {
       setIsPublishing(false)
     }
-  }, [userId, username, buildName, wpbHash, classType, level, publishDesc, equipment.weapon])
+  }, [userId, username, buildName, buildHash, classType, level, publishDesc, equipment.weapon])
 
   function handleResetToggle() {
     if (!showReset && resetBtnRef.current) {
@@ -666,7 +673,7 @@ export function BuildShareBar() {
 
     const html = `<div class="build-card" id="bkmrk-${slug}">
   <span class="build-card-desc">
-    <a class="build-card-title" href="${window.location.origin}${routePath}/#${wpbHash}" target="_blank">${name}</a><br>
+    <a class="build-card-title" href="${window.location.origin}${routePath}/#${buildHash}" target="_blank">${name}</a><br>
   </span>
   <ol class="build-slots">
 ${slotsHtml}  </ol>
@@ -903,7 +910,7 @@ ${slotsHtml}  </ol>
       )}
 
       <button
-        onClick={() => navigate(`/compare?a=${encodeURIComponent(wpbHash)}`)}
+        onClick={() => navigate(`/compare?a=${encodeURIComponent(buildHash)}`)}
         title="Compare with another build"
         className="px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary"
       >
