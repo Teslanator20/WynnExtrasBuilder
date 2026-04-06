@@ -34,7 +34,7 @@ export function useLoadData(source: DataSource = 'production') {
     const basePath = source === 'legacy' ? '/data/legacy' : source === 'beta' ? '/data/beta' : '/data'
     // Version suffix busts IndexedDB cache when data changes.
     // 'fruma_v1_' forces cache miss for users who had old production data cached with empty prefix.
-    const cachePrefix = source === 'legacy' ? 'legacy_v1_' : 'fruma_v1_'
+    const cachePrefix = source === 'legacy' ? 'legacy_v1_' : 'fruma_v2_'
 
     async function load() {
       setLoading(true)
