@@ -9,7 +9,7 @@ import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { fetchPublishedBuildById } from '../../lib/supabase'
 import {
-  encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash,
+  encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash, compressWPBHash,
   decodeWPBHashAsync, extractWynnBuilderHash, decodeWynnBuilderHash,
   decodeWBAtreeBits, decodeCraftedWBHash, encodeCraftedWBHash,
 } from '../../calc/encoding'
@@ -177,11 +177,16 @@ export function BuildShareBar() {
   // overwriting the original URL hash before we've had a chance to decode it.
   // Uses replaceState directly (not navigate) to avoid React Router's hash-scroll
   // behavior, which was causing the page to jump on every equipment change.
-  // Uses WPB format to preserve ability tree nodes losslessly.
+  // Uses WPB2 (compressed) format for shorter URLs.
   useEffect(() => {
     if (!isLoaded || !hasDecoded) return
-    autoSyncedHash.current = wpbHash
-    window.history.replaceState(null, '', `${routePath}/#${wpbHash}`)
+    let cancelled = false
+    compressWPBHash(wpbHash).then(compressed => {
+      if (cancelled) return
+      autoSyncedHash.current = compressed
+      window.history.replaceState(null, '', `${routePath}/#${compressed}`)
+    })
+    return () => { cancelled = true }
   }, [wpbHash, isLoaded, hasDecoded, routePath])
 
   // Redirect to the correct route if the decoded build's source doesn't match.

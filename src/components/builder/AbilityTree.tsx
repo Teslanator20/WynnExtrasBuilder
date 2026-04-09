@@ -315,6 +315,8 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
 
   const [hoveredNode, setHoveredNode] = useState<AbilityNode | null>(null)
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null)
+  const [copyFlash, setCopyFlash] = useState(false)
+  const [pasteFlash, setPasteFlash] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const treeScrollRef = useRef<HTMLDivElement>(null)
 
@@ -492,6 +494,38 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-medium text-text-secondary">Ability Tree</h3>
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className="text-[11px] px-2 py-0.5 rounded border border-white/10 bg-white/[0.04] text-text-muted hover:text-text-secondary hover:border-white/20 transition-colors"
+              onClick={() => {
+                const data = JSON.stringify({ class: classType, nodes: storeActiveNodes })
+                navigator.clipboard.writeText(data).then(() => {
+                  setCopyFlash(true)
+                  setTimeout(() => setCopyFlash(false), 1500)
+                })
+              }}
+            >{copyFlash ? 'Copied!' : 'Copy Tree'}</button>
+            <button
+              type="button"
+              className="text-[11px] px-2 py-0.5 rounded border border-white/10 bg-white/[0.04] text-text-muted hover:text-text-secondary hover:border-white/20 transition-colors"
+              onClick={() => {
+                navigator.clipboard.readText().then(text => {
+                  try {
+                    const data = JSON.parse(text)
+                    if (Array.isArray(data?.nodes)) {
+                      if (data.class && data.class !== classType) {
+                        setPasteFlash('Wrong class')
+                        setTimeout(() => setPasteFlash(null), 2000)
+                        return
+                      }
+                      setActiveAbilityNodes(data.nodes)
+                      setPasteFlash('Pasted!')
+                      setTimeout(() => setPasteFlash(null), 1500)
+                    }
+                  } catch { /* ignore invalid clipboard */ }
+                })
+              }}
+            >{pasteFlash ?? 'Paste Tree'}</button>
             <span className="text-[11px] text-text-muted">AP: <span className="text-text-primary font-medium">{totalPointsUsed}</span>/{maxAP}</span>
             <span className="text-[11px] text-text-muted capitalize">{classType}</span>
           </div>

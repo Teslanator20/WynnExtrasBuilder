@@ -1691,6 +1691,37 @@ export function encodeWPBHash(data: {
   return 'WPB1:' + wpbBase64Encode(JSON.stringify(wpbData))
 }
 
+/** Compress a WPB1 hash to WPB2 (deflate-raw + base64url). Returns WPB1 as fallback if compression fails. */
+export async function compressWPBHash(wpb1: string): Promise<string> {
+  if (!wpb1.startsWith('WPB1:')) return wpb1
+  try {
+    const json = wpbBase64Decode(wpb1.slice(5))
+    const bytes = new TextEncoder().encode(json)
+    const cs = new CompressionStream('deflate-raw')
+    const writer = cs.writable.getWriter()
+    writer.write(bytes)
+    writer.close()
+    const reader = cs.readable.getReader()
+    const chunks: Uint8Array[] = []
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      chunks.push(value)
+    }
+    const totalLen = chunks.reduce((s, c) => s + c.length, 0)
+    const compressed = new Uint8Array(totalLen)
+    let offset = 0
+    for (const chunk of chunks) { compressed.set(chunk, offset); offset += chunk.length }
+    // base64url encoding (no padding)
+    let b64 = ''
+    const binStr = Array.from(compressed, b => String.fromCharCode(b)).join('')
+    b64 = btoa(binStr).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    return 'WPB2:' + b64
+  } catch {
+    return wpb1
+  }
+}
+
 // NEVER returns null for a valid WPB1: prefix — decodes as much as possible,
 // uses safe defaults for anything it can't parse.
 /** Decompress a WPB2 deflate-raw base64 payload to JSON string */
