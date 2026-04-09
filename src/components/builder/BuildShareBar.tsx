@@ -9,7 +9,7 @@ import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { fetchPublishedBuildById } from '../../lib/supabase'
 import {
-  encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash, compressWPBHash,
+  encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash,
   decodeWPBHashAsync, extractWynnBuilderHash, decodeWynnBuilderHash,
   decodeWBAtreeBits, decodeCraftedWBHash, encodeCraftedWBHash,
 } from '../../calc/encoding'
@@ -175,19 +175,16 @@ export function BuildShareBar() {
 
   // Auto-sync URL with current build — only fires after initial decode to avoid
   // overwriting the original URL hash before we've had a chance to decode it.
-  // Uses replaceState directly (not navigate) to avoid React Router's hash-scroll
-  // behavior, which was causing the page to jump on every equipment change.
-  // Uses WPB2 (compressed) format for shorter URLs.
+  // Uses WB binary format for compact URLs (~100 chars). Build name in query param.
   useEffect(() => {
     if (!isLoaded || !hasDecoded) return
-    let cancelled = false
-    compressWPBHash(wpbHash).then(compressed => {
-      if (cancelled) return
-      autoSyncedHash.current = compressed
-      window.history.replaceState(null, '', `${routePath}/#${compressed}`)
-    })
-    return () => { cancelled = true }
-  }, [wpbHash, isLoaded, hasDecoded, routePath])
+    autoSyncedHash.current = buildHash
+    const url = new URL(window.location.href)
+    url.hash = '#' + buildHash
+    if (buildName) url.searchParams.set('name', buildName)
+    else url.searchParams.delete('name')
+    window.history.replaceState(null, '', url.toString())
+  }, [buildHash, buildName, isLoaded, hasDecoded])
 
   // Redirect to the correct route if the decoded build's source doesn't match.
   // Only redirects legacy→builder (production hash on legacy page).
