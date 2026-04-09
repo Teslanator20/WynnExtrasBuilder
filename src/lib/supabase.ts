@@ -354,6 +354,24 @@ export interface PublishedBuild {
   publishedAt: number
 }
 
+export async function fetchPublishedBuildById(id: string): Promise<PublishedBuild | null> {
+  const { data, error } = await supabase
+    .from('published_builds')
+    .select('*')
+    .eq('id', id)
+    .single()
+  if (error || !data) return null
+  const r = data as PublishedBuildRow
+  return {
+    id: r.id, authorId: r.author_id ?? '', authorName: r.author_name ?? 'Unknown',
+    name: r.name, hash: r.hash, classType: r.class_type as ClassType,
+    level: r.level ?? 121, tags: r.tags ?? [], description: r.description ?? '',
+    archetypes: r.archetypes ?? undefined, weaponName: r.weapon_name ?? undefined,
+    upvotes: r.upvotes ?? 0, saves: r.saves ?? 0,
+    publishedAt: new Date(r.published_at).getTime(),
+  }
+}
+
 export async function fetchPublishedBuilds(filter?: { classType?: string }): Promise<PublishedBuild[]> {
   let query = supabase
     .from('published_builds')

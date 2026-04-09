@@ -7,6 +7,7 @@ import { useDataStore } from '../../store/dataStore'
 import type { DataSource } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
+import { fetchPublishedBuildById } from '../../lib/supabase'
 import {
   encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash,
   decodeWPBHashAsync, extractWynnBuilderHash, decodeWynnBuilderHash,
@@ -212,6 +213,31 @@ export function BuildShareBar() {
           cleanUrl.searchParams.delete('name')
           window.history.replaceState(null, '', cleanUrl.toString())
         }
+      }
+      // Short link: ID:uuid → fetch published build hash, then decode
+      if (hash.startsWith('ID:')) {
+        const buildId = hash.substring(3)
+        fetchPublishedBuildById(buildId).then(pb => {
+          if (pb?.hash) {
+            // Replace URL hash with the actual build hash
+            window.history.replaceState(null, '', '#' + pb.hash)
+            if (pb.hash.startsWith('WPB1:') || pb.hash.startsWith('WPB2:')) {
+              decodeWPBHashAsync(pb.hash).then(r => {
+                if (r) { redirectIfNeeded(r.dataSource, pb.hash); applyWPBResult(r) }
+                if (pb.name) { setBuildName(pb.name); setCustomBuildName(pb.name) }
+                setHasDecoded(true)
+              })
+            } else {
+              const r = decodeWynnBuilderHash(pb.hash)
+              if (r) { redirectIfNeeded(r.dataSource, pb.hash); applyWBResult(r) }
+              if (pb.name) { setBuildName(pb.name); setCustomBuildName(pb.name) }
+              setHasDecoded(true)
+            }
+          } else {
+            setHasDecoded(true)
+          }
+        })
+        return
       }
       if (hash.startsWith('WPB1:') || hash.startsWith('WPB2:')) {
         decodeWPBHashAsync(hash).then(r => {
