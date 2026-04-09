@@ -130,6 +130,11 @@ export interface Item {
   // Internal ID for encoding
   id: number
 
+  // Remap: old items point to their replacement
+  remapID?: number
+  // Persistent stub (remap placeholder, hidden from search)
+  persistent?: boolean
+
   // Crafted items flag
   isCrafted?: boolean
 

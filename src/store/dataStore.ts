@@ -7,7 +7,7 @@ import type { AbilityNode } from '../data/atree'
 import type { ItemSet } from '../data/sets'
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill } from '../data/crafting'
 
-export type DataSource = 'production' | 'beta' | 'legacy'
+export type DataSource = 'production' | 'legacy'
 
 interface DataState {
   // Loading state
@@ -87,6 +87,7 @@ export const useDataStore = create<DataState>((set, get) => ({
     const itemsByType = new Map<ItemType, Item[]>()
 
     for (const item of items) {
+      if (item.persistent) continue // Skip remap stubs from search/browse
       itemsByName.set(item.name.toLowerCase(), item)
       if (item.id !== undefined) {
         itemsById.set(item.id, item)
@@ -95,8 +96,15 @@ export const useDataStore = create<DataState>((set, get) => ({
       typeList.push(item)
       itemsByType.set(item.type, typeList)
     }
+    // Add remapID redirects so old IDs resolve to the replacement item
+    for (const item of items) {
+      if (item.remapID !== undefined && item.id !== undefined) {
+        const target = itemsById.get(item.remapID)
+        if (target) itemsById.set(item.id, target)
+      }
+    }
 
-    set({ items, itemsByName, itemsById, itemsByType })
+    set({ items: items.filter(i => !i.persistent), itemsByName, itemsById, itemsByType })
   },
 
   setTomes: (tomes) => {

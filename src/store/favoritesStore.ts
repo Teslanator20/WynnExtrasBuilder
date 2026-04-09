@@ -371,12 +371,12 @@ export const useFavoritesStore = create<FavoritesState>()(
           // Fruma migration: old production (undefined) → legacy, old beta → production
           s.builds = s.builds.map(b => ({
             ...b,
-            dataSource: b.dataSource === 'beta' ? 'production' : (b.dataSource || 'legacy'),
+            dataSource: (b.dataSource as string) === 'beta' ? 'production' : (b.dataSource || 'legacy'),
           }))
           if (s.recentBuilds) {
             s.recentBuilds = s.recentBuilds.map(b => ({
               ...b,
-              dataSource: b.dataSource === 'beta' ? 'production' : (b.dataSource || 'legacy'),
+              dataSource: (b.dataSource as string) === 'beta' ? 'production' : (b.dataSource || 'legacy'),
             }))
           }
         }

@@ -31,24 +31,26 @@ export function useLoadData(source: DataSource = 'production') {
     if (isLoaded || isLoading) return
     switchingRef.current = false
 
-    const basePath = source === 'legacy' ? '/data/legacy' : source === 'beta' ? '/data/beta' : '/data'
+    const basePath = source === 'legacy' ? '/data/legacy' : '/data'
     // Version suffix busts IndexedDB cache when data changes.
-    // 'fruma_v1_' forces cache miss for users who had old production data cached with empty prefix.
-    const cachePrefix = source === 'legacy' ? 'legacy_v1_' : 'fruma_v2_'
+    const cachePrefix = source === 'legacy' ? 'legacy_v1_' : 'fruma_v3_'
 
     async function load() {
       setLoading(true)
       try {
         // Load all data in parallel
-        const [rawItems, rawTomes, rawAspects, rawAtree, rawSets, rawRecipes, rawIngreds, rawMajIds] = await Promise.all([
-          fetchData<{ items: never[] }>(`${basePath}/items.json`, `${cachePrefix}items`),
+        const [rawItems, rawTomes, rawAspects, rawAtree, rawRecipes, rawIngreds, rawMajIds, rawLegacySets] = await Promise.all([
+          fetchData<{ items: never[]; sets?: Record<string, unknown> }>(`${basePath}/items.json`, `${cachePrefix}items`),
           fetchData<{ tomes: never[] }>(`${basePath}/tomes.json`, `${cachePrefix}tomes`).catch(() => ({ tomes: [] })),
           fetchData<Record<string, never[]>>(`${basePath}/aspects.json`, `${cachePrefix}aspects`).catch(() => ({})),
           fetchData<Record<string, AbilityNode[]>>(`${basePath}/atree.json`, `${cachePrefix}atree`).catch(() => ({})),
-          fetchData<Record<string, unknown>>(`${basePath}/sets.json`, `${cachePrefix}sets`).catch(() => ({})),
           fetchData<{ recipes: never[] }>(`${basePath}/recipes.json`, `${cachePrefix}recipes`).catch(() => ({ recipes: [] })),
           fetchData<never[]>(`${basePath}/ingreds.json`, `${cachePrefix}ingreds`).catch(() => []),
           fetchData<Record<string, { displayName: string; description: string }>>(`${basePath}/majid.json`, `${cachePrefix}majids`).catch(() => ({})),
+          // Legacy uses separate sets.json; production has sets embedded in items.json
+          source === 'legacy'
+            ? fetchData<Record<string, unknown>>(`${basePath}/sets.json`, `${cachePrefix}sets`).catch(() => ({}))
+            : Promise.resolve(null),
         ])
 
         const items = parseItemsData(rawItems)
@@ -62,6 +64,8 @@ export function useLoadData(source: DataSource = 'production') {
 
         setAtreeData(rawAtree)
 
+        // Sets: embedded in items.json for production, separate file for legacy
+        const rawSets = rawLegacySets ?? (rawItems as { sets?: Record<string, unknown> }).sets ?? {}
         const sets = parseSetsData(rawSets)
         // Assign set membership to items (items.json doesn't have set fields)
         for (const itemSet of sets) {

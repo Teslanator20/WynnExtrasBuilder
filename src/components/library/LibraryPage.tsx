@@ -392,6 +392,12 @@ export function LibraryPage() {
   const getItemById = useDataStore((s) => s.getItemById)
   const atreeData = useDataStore((s) => s.atreeData)
   const isDataLoaded = useDataStore((s) => s.isLoaded)
+  const syncFromSupabase = useFavoritesStore((s) => s.syncFromSupabase)
+
+  // Auto-sync from Supabase on page mount to catch changes from the mod
+  useEffect(() => {
+    if (userId) syncFromSupabase(userId)
+  }, [userId, syncFromSupabase])
 
   // Decode weapon names from build hashes (cached)
   const buildWeaponNames = useMemo(() => {

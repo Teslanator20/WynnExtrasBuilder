@@ -1587,7 +1587,7 @@ interface WPBData {
   aspt?: number[]              // aspect tiers (parallel to asp)
   tm?: Array<string | null>  // 14 tome slot names (omitted if all null)
   abn?: number[]             // active ability tree node IDs (omitted if empty)
-  src?: 'beta' | 'legacy'     // data source marker (legacy pre-Fruma hashes; 'beta' from old beta builds)
+  src?: 'beta' | 'legacy'     // data source marker (legacy pre-Fruma hashes; 'beta' from old builds, treated as production)
   gv?: number                  // game version (24 = Fruma). Absent in pre-Fruma builds.
 }
 
@@ -1635,7 +1635,7 @@ export function encodeWPBHash(data: {
   aspectTiers?: number[]           // parallel to aspects (tier per slot)
   tomes?: (string | null)[]        // 14 tome slot names
   activeAbilityNodes?: number[]    // active ability tree node IDs
-  dataSource?: DataSource          // 'beta' or undefined for production
+  dataSource?: DataSource          // data source for the build
 }): string {
   const wpbData: WPBData = {
     v: 1,

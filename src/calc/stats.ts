@@ -195,7 +195,7 @@ export function mergeEquipmentStats(
   radianceEnabled?: boolean,              // Radiance (+15% boost)
   divineHonorEnabled?: boolean,           // Divine Honor (+5% boost)
   extraIds?: Record<string, number>,      // extra identification bonuses (tomes, buffs)
-  source?: DataSource,                    // 'production', 'legacy', or 'beta' — affects powder stats
+  source?: DataSource,                    // 'production' or 'legacy' — affects powder stats
   shineEnabled?: boolean,                 // Shine (+5% boost)
   judgementEnabled?: boolean,             // Judgement (override to 1.4x)
 ): MergedStats {

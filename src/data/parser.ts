@@ -469,6 +469,8 @@ export function parseItem(raw: RawItem): Item {
     icon: parseItemIcon(raw.icon),
     fixedID: raw.fixID === true ? true : undefined,
     id: raw.id || 0,
+    remapID: typeof raw.remapID === 'number' ? raw.remapID : undefined,
+    persistent: raw.persistent === true ? true : undefined,
   }
 }
 
@@ -636,26 +638,34 @@ export function parseIngredientsData(data: unknown[]): CraftingIngredient[] {
   }))
 }
 
-// Sets JSON is a flat object: { "SetName": { items: string[], bonuses: [...] }, ... }
-interface RawSetBonus {
-  count: number
-  bonus: Record<string, number>
-}
-
-interface RawItemSet {
-  items: string[]
-  bonuses: RawSetBonus[]
-}
-
+// Sets data: either embedded in items.json (positional array format) or legacy sets.json ({count, bonus} format)
 export function parseSetsData(data: Record<string, unknown>): ItemSet[] {
   const sets: ItemSet[] = []
   for (const [name, raw] of Object.entries(data)) {
     if (!raw || typeof raw !== 'object') continue
-    const r = raw as RawItemSet
-    const bonuses: SetBonus[] = (r.bonuses || []).map(b => ({
-      requiredItems: b.count,
-      bonuses: b.bonus || {},
-    }))
+    const r = raw as { items?: string[]; bonuses?: unknown[]; hidden?: boolean }
+    if (!r.bonuses || !Array.isArray(r.bonuses)) continue
+    const bonuses: SetBonus[] = []
+    for (let i = 0; i < r.bonuses.length; i++) {
+      const b = r.bonuses[i] as Record<string, unknown>
+      if (!b || typeof b !== 'object') continue
+      // Detect format: legacy has {count, bonus}, new format is positional with raw stats
+      if ('count' in b && 'bonus' in b) {
+        // Legacy format: {count: N, bonus: {stat: val}}
+        const bonus = b.bonus as Record<string, number> | undefined
+        if (bonus && !('illegal' in bonus)) {
+          bonuses.push({ requiredItems: b.count as number, bonuses: bonus })
+        }
+      } else {
+        // Positional format: index = requiredItems count, object = raw stat bonuses
+        if (i === 0) continue // index 0 is always empty
+        if ('illegal' in b) continue
+        const statEntries = Object.entries(b).filter((e): e is [string, number] => typeof e[1] === 'number')
+        if (statEntries.length > 0) {
+          bonuses.push({ requiredItems: i, bonuses: Object.fromEntries(statEntries) })
+        }
+      }
+    }
     sets.push({ name, items: r.items || [], bonuses })
   }
   return sets

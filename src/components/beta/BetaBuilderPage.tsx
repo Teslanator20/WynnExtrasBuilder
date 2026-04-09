@@ -3,7 +3,7 @@ import { BuilderPage } from '../builder/BuilderPage'
 
 export function BetaBuilderPage() {
   return (
-    <DataSourceContext.Provider value="beta">
+    <DataSourceContext.Provider value="production">
       <div className="relative">
         {/* Beta banner */}
         <div className="mx-auto max-w-[1400px] px-3 sm:px-4 pt-4">
