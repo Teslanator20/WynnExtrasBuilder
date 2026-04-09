@@ -9,7 +9,7 @@ import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { fetchPublishedBuildById } from '../../lib/supabase'
 import {
-  encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash,
+  encodeWynnBuilderHash, encodeWBAtreeBits, encodeWPBHash, compressWPBHash,
   decodeWPBHashAsync, extractWynnBuilderHash, decodeWynnBuilderHash,
   decodeWBAtreeBits, decodeCraftedWBHash, encodeCraftedWBHash,
 } from '../../calc/encoding'
@@ -622,6 +622,24 @@ export function BuildShareBar() {
     setTimeout(() => setCopied(false), 2000)
   }
 
+  async function handleCopyLong() {
+    const compressed = await compressWPBHash(wpbHash)
+    const url = new URL(window.location.href)
+    url.hash = '#' + compressed
+    if (buildName) url.searchParams.set('name', buildName)
+    const shareUrl = url.toString()
+    try { await navigator.clipboard.writeText(shareUrl) } catch {
+      const input = document.createElement('input')
+      input.value = shareUrl
+      document.body.appendChild(input)
+      input.select()
+      document.execCommand('copy')
+      document.body.removeChild(input)
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
   function handleShareToggle() {
     if (!showShareMenu && shareBtnRef.current) {
       setShareRect(shareBtnRef.current.getBoundingClientRect())
@@ -875,7 +893,7 @@ ${slotsHtml}  </ol>
       </button>
       {showShareMenu && shareRect && createPortal(
         <>
-          <div className="fixed inset-0 z-[9998]" onClick={() => { setShowShareMenu(false); setShowPublishForm(false) }} />
+          <div className="fixed inset-0 z-[9998] backdrop-blur-sm bg-black/20" onClick={() => { setShowShareMenu(false); setShowPublishForm(false) }} />
           <div
             className="glass-strong rounded-xl border border-border overflow-hidden"
             style={{
@@ -897,6 +915,17 @@ ${slotsHtml}  </ol>
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
                   </svg>
                   Copy link
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); handleCopyLong(); setShowShareMenu(false) }}
+                  className="w-full text-left px-4 py-2 text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors cursor-pointer flex items-center gap-2"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                  Copy long link
+                  <span className="text-[10px] text-text-muted ml-auto">embeds gear</span>
                 </button>
                 <button
                   type="button"
