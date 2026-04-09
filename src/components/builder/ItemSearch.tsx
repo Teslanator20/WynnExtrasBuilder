@@ -6,7 +6,7 @@ import type { EquipmentSlot } from '../../store/buildStore'
 import { useBuildStore, slotToItemType, classToWeaponType } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
 import { useDataSource } from '../../store/DataSourceContext'
-import type { Item, ClassType, SkillPoints } from '../../data/items'
+import type { Item, ItemType, ClassType, SkillPoints } from '../../data/items'
 import { RARITY_COLORS, hexToRgb } from '../../theme/colors'
 import { decodeCraftedId, reconstructCraftedItem } from '../../calc/crafting'
 import { decodeCraftedWBHash } from '../../calc/encoding'
@@ -98,12 +98,13 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
     )
   }, [effectiveSP])
 
-  // For weapon slot, only show the class-appropriate weapon type
+  // For weapon slot, show all weapon types (selecting a different class weapon auto-swaps class)
+  const ALL_WEAPON_TYPES: ItemType[] = ['spear', 'bow', 'wand', 'dagger', 'relik']
   const validTypes = useMemo(() => {
-    if (slot === 'weapon') return [classToWeaponType(classType)]
+    if (slot === 'weapon') return ALL_WEAPON_TYPES
     const t = slotToItemType(slot)
     return Array.isArray(t) ? t : [t]
-  }, [slot, classType])
+  }, [slot])
 
   // Saved crafted items matching this slot's types — favorites first
   const matchedCraftedItems = useMemo(() => {
@@ -139,14 +140,20 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
         })
         .slice(0, 100)
     }
-    // Equippable items first, unequippable items at the bottom
+    // Equippable items first, then current-class weapons first, unequippable at bottom
+    const currentWeaponType = slot === 'weapon' ? classToWeaponType(classType) : null
     return pool.sort((a, b) => {
       const aOk = canEquip(a)
       const bOk = canEquip(b)
-      if (aOk === bOk) return 0
-      return aOk ? -1 : 1
+      if (aOk !== bOk) return aOk ? -1 : 1
+      if (currentWeaponType) {
+        const aCur = a.type === currentWeaponType
+        const bCur = b.type === currentWeaponType
+        if (aCur !== bCur) return aCur ? -1 : 1
+      }
+      return 0
     })
-  }, [query, validTypes, searchItems, getItemsByType, canEquip])
+  }, [query, validTypes, searchItems, getItemsByType, canEquip, slot, classType])
 
   // Build-level comparison for hovered item: compute EHP/damage deltas vs currently equipped item
   const hoveredBuildCompare = useMemo((): ItemCompareData | null => {
