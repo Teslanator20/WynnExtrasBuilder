@@ -1575,13 +1575,20 @@ interface WPBCraftedItem {
   ed?: [number, number, number, number, number] // element defenses [earth, thunder, water, fire, air]
 }
 
+interface WPBCraftSource {
+  r: number         // recipe ID
+  i: number[]       // ingredient IDs (6)
+  m: [number, number] // material tiers
+  s: number         // attack speed index
+}
+
 interface WPBData {
   v: 1
   name: string
   level: number
   cls: string
   sp: [number, number, number, number, number]
-  items: Array<{ id: number } | { c: WPBCraftedItem } | { custom: true } | { crafted: true } | null>
+  items: Array<{ id: number } | { c: WPBCraftedItem } | { cs: WPBCraftSource } | { custom: true } | { crafted: true } | null>
   pw: Array<Array<[number, number]>>
   asp: Array<string | null>
   aspt?: number[]              // aspect tiers (parallel to asp)
@@ -1615,6 +1622,7 @@ export interface WPBDecodeResult {
   level: number
   itemIds: (number | null)[]       // null for crafted or empty
   craftedItems: (Item | null)[]    // reconstructed Item for crafted slots, null otherwise
+  craftedSourceData: (CraftedSourceData | null)[]  // compact craft source for reconstruction (from cs entries)
   powders: PowderAssignment[][]
   skillPoints: SkillPoints
   aspects: (string | null)[]
@@ -1646,6 +1654,15 @@ export function encodeWPBHash(data: {
     items: data.items.map(item => {
       if (!item) return null
       if (item.isCrafted) {
+        // Prefer compact craft source (recipe + ingredient IDs) over full stat blob
+        if (item.craftSourceData) {
+          return { cs: {
+            r: item.craftSourceData.recipeId,
+            i: item.craftSourceData.ingredientIds,
+            m: item.craftSourceData.materialTiers,
+            s: item.craftSourceData.attackSpeedIndex,
+          } }
+        }
         const c: WPBCraftedItem = {
           n: item.name,
           t: item.type,
@@ -1790,6 +1807,7 @@ function decodeWPBDataToResult(wpbData: WPBData): WPBDecodeResult {
   const skillPoints: SkillPoints = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
   const itemIds: (number | null)[] = []
   const craftedItems: (Item | null)[] = []
+  const craftedSourceData: (CraftedSourceData | null)[] = []
   let powders: PowderAssignment[][] = []
   let aspects: (string | null)[] = []
   let aspectTiers: number[] = []
@@ -1815,9 +1833,22 @@ function decodeWPBDataToResult(wpbData: WPBData): WPBDecodeResult {
         if (!itemData) {
           itemIds.push(null)
           craftedItems.push(null)
+          craftedSourceData.push(null)
         } else if ('id' in itemData) {
           itemIds.push(itemData.id)
           craftedItems.push(null)
+          craftedSourceData.push(null)
+        } else if ('cs' in itemData && itemData.cs) {
+          // Compact craft source — reconstruct later in BuildShareBar with recipe/ingredient data
+          const cs = itemData.cs as WPBCraftSource
+          itemIds.push(null)
+          craftedItems.push(null)
+          craftedSourceData.push({
+            ingredientIds: cs.i,
+            recipeId: cs.r,
+            materialTiers: cs.m,
+            attackSpeedIndex: cs.s,
+          })
         } else if ('c' in itemData && itemData.c) {
           const c = itemData.c
           const craftedItem: Item = {
@@ -1847,6 +1878,7 @@ function decodeWPBDataToResult(wpbData: WPBData): WPBDecodeResult {
           }
           itemIds.push(null)
           craftedItems.push(craftedItem)
+          craftedSourceData.push(null)
         } else if ('custom' in itemData || 'crafted' in itemData) {
           // Custom/crafted item from mod: {custom: true, name, type, level, identifications: {stat: value}, damages: {element: [min,max]}, defences: {element: value}, ...}
           const raw = itemData as Record<string, unknown>
@@ -1879,9 +1911,11 @@ function decodeWPBDataToResult(wpbData: WPBData): WPBDecodeResult {
           }
           itemIds.push(null)
           craftedItems.push(craftedItem)
+          craftedSourceData.push(null)
         } else {
           itemIds.push(null)
           craftedItems.push(null)
+          craftedSourceData.push(null)
         }
       }
     } catch { /* keep whatever items we parsed */ }
@@ -1932,11 +1966,11 @@ function decodeWPBDataToResult(wpbData: WPBData): WPBDecodeResult {
   }
 
   // Normalize arrays to exact expected lengths (pad short, truncate long)
-  while (itemIds.length < 9) { itemIds.push(null); craftedItems.push(null) }
+  while (itemIds.length < 9) { itemIds.push(null); craftedItems.push(null); craftedSourceData.push(null) }
   while (powders.length < 9) powders.push([])
   while (aspects.length < 5) aspects.push(null)
   while (aspectTiers.length < 5) aspectTiers.push(0)
-  itemIds.length = 9; craftedItems.length = 9; powders.length = 9
+  itemIds.length = 9; craftedItems.length = 9; craftedSourceData.length = 9; powders.length = 9
   aspects.length = 5; aspectTiers.length = 5
 
   return {
@@ -1945,6 +1979,7 @@ function decodeWPBDataToResult(wpbData: WPBData): WPBDecodeResult {
     level,
     itemIds,
     craftedItems,
+    craftedSourceData,
     powders,
     skillPoints,
     aspects,

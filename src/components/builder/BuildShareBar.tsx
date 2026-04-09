@@ -324,12 +324,36 @@ export function BuildShareBar() {
       }
     }
     for (const slot of OUR_SLOTS) setEquipment(slot, null)
+    const { recipes, ingredients } = useDataStore.getState()
+    // Pre-resolve weapon name for crafted item naming
     let weaponName: string | undefined
+    const weaponCraftSrc = result.craftedSourceData?.[4]
+    if (weaponCraftSrc) {
+      const w = reconstructCraftedItem(weaponCraftSrc, recipes, ingredients)
+      weaponName = w?.displayName ?? w?.name
+    } else if (result.craftedItems[4]) {
+      weaponName = result.craftedItems[4].displayName ?? result.craftedItems[4].name
+    } else if (result.itemIds[4] !== null) {
+      const w = getItemById(result.itemIds[4])
+      weaponName = w?.displayName ?? w?.name
+    }
     for (let i = 0; i < 9; i++) {
       const slot = OUR_SLOTS[i]
       const craftedItem = result.craftedItems[i]
+      const craftSrc = result.craftedSourceData?.[i]
       const itemId = result.itemIds[i]
-      if (craftedItem) {
+      if (craftSrc) {
+        // Compact craft source — reconstruct from recipe/ingredient data
+        const prefix = i !== 4 ? weaponName : undefined
+        const item = reconstructCraftedItem(craftSrc, recipes, ingredients, prefix)
+        if (item) {
+          saveCraftedItem(item)
+          setEquipment(slot, item)
+          setCraftedSource(slot, craftSrc)
+          if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i])
+          if (i === 4) weaponName = item.displayName ?? item.name
+        }
+      } else if (craftedItem) {
         saveCraftedItem(craftedItem)
         setEquipment(slot, craftedItem)
         if (result.powders[i]?.length > 0) setPowders(slot, result.powders[i])
