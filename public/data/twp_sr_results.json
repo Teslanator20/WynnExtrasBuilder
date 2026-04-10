@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-04-10 03:42:13",
+  "timestamp": "2026-04-10 11:54:50",
   "guilds_checked": [
     "Zamn",
     "SEQ",
@@ -21,2007 +21,2224 @@
     "Maya"
   ],
   "staff_checked": 129,
-  "ranked_players": 286,
+  "ranked_players": 317,
   "results": [
     {
       "name": "15h",
       "guild": "SEQ",
       "NASrPlayers": 1,
-      "unknownRaids": 227,
-      "totalRaids": 983
+      "unknownRaids": 273,
+      "totalRaids": 1029
     },
     {
       "name": "Teslanator",
       "guild": "SEQ",
       "NASrPlayers": 2,
-      "unknownRaids": 224,
-      "totalRaids": 4882
+      "unknownRaids": 269,
+      "totalRaids": 4927
     },
     {
       "name": "NEMQNJAA",
       "guild": "SEQ",
       "NASrPlayers": 3,
-      "unknownRaids": 0,
-      "totalRaids": 0
+      "unknownRaids": 266,
+      "totalRaids": 4033
     },
     {
       "name": "Polar87",
       "guild": "SEQ",
       "NASrPlayers": 4,
-      "unknownRaids": 209,
-      "totalRaids": 1655
+      "unknownRaids": 237,
+      "totalRaids": 1683
+    },
+    {
+      "name": "SaltyHobo",
+      "guild": "SEQ",
+      "NASrPlayers": 5,
+      "unknownRaids": 141,
+      "totalRaids": 9069
     },
     {
       "name": "Caelxsti",
       "guild": "Maya",
-      "NASrPlayers": 5,
-      "unknownRaids": 120,
-      "totalRaids": 2496
+      "NASrPlayers": 6,
+      "unknownRaids": 141,
+      "totalRaids": 2517
     },
     {
       "name": "MFLR5",
       "guild": "Zamn",
-      "NASrPlayers": 6,
+      "NASrPlayers": 8,
       "unknownRaids": 0,
       "totalRaids": 0
     },
     {
       "name": "Autosmord",
       "guild": "HSP",
-      "NASrPlayers": 7,
-      "unknownRaids": 104,
-      "totalRaids": 14280
-    },
-    {
-      "name": "SaltyHobo",
-      "guild": "SEQ",
-      "NASrPlayers": 8,
-      "unknownRaids": 102,
-      "totalRaids": 9030
-    },
-    {
-      "name": "Csm1tty",
-      "guild": "HSP",
-      "NASrPlayers": 10,
-      "unknownRaids": 79,
-      "totalRaids": 13813
-    },
-    {
-      "name": "Lyrun",
-      "guild": "Zamn",
-      "NASrPlayers": 11,
-      "unknownRaids": 78,
-      "totalRaids": 7882
+      "NASrPlayers": 9,
+      "unknownRaids": 114,
+      "totalRaids": 14290
     },
     {
       "name": "1n_L",
       "guild": "Maya",
+      "NASrPlayers": 11,
+      "unknownRaids": 107,
+      "totalRaids": 5958
+    },
+    {
+      "name": "Csm1tty",
+      "guild": "HSP",
+      "NASrPlayers": 12,
+      "unknownRaids": 104,
+      "totalRaids": 13838
+    },
+    {
+      "name": "Lyrun",
+      "guild": "Zamn",
       "NASrPlayers": 13,
-      "unknownRaids": 73,
-      "totalRaids": 5924
+      "unknownRaids": 82,
+      "totalRaids": 7886
+    },
+    {
+      "name": "BatteryTheKid",
+      "guild": "Zamn",
+      "NASrPlayers": 15,
+      "unknownRaids": 77,
+      "totalRaids": 19658
     },
     {
       "name": "Shironappa",
       "guild": "SEQ",
       "NASrPlayers": 16,
-      "unknownRaids": 63,
-      "totalRaids": 3687
+      "unknownRaids": 77,
+      "totalRaids": 3701
     },
     {
-      "name": "PhoMz",
+      "name": "blaides",
       "guild": "Zamn",
-      "NASrPlayers": 18,
-      "unknownRaids": 60,
-      "totalRaids": 7235
-    },
-    {
-      "name": "puzzle_23",
-      "guild": "Zamn",
-      "NASrPlayers": 20,
-      "unknownRaids": 54,
-      "totalRaids": 7641
+      "NASrPlayers": 19,
+      "unknownRaids": 72,
+      "totalRaids": 16890
     },
     {
       "name": "omotaco",
       "guild": "SEQ",
       "NASrPlayers": 21,
-      "unknownRaids": 50,
-      "totalRaids": 2473
+      "unknownRaids": 66,
+      "totalRaids": 2489
+    },
+    {
+      "name": "puzzle_23",
+      "guild": "Zamn",
+      "NASrPlayers": 23,
+      "unknownRaids": 67,
+      "totalRaids": 7654
     },
     {
       "name": "Badpoopy",
       "guild": "HSP",
-      "NASrPlayers": 23,
-      "unknownRaids": 47,
-      "totalRaids": 9570
+      "NASrPlayers": 24,
+      "unknownRaids": 63,
+      "totalRaids": 9586
+    },
+    {
+      "name": "PhoMz",
+      "guild": "Zamn",
+      "NASrPlayers": 25,
+      "unknownRaids": 60,
+      "totalRaids": 7235
+    },
+    {
+      "name": "syntax_____error",
+      "guild": "SEQ",
+      "NASrPlayers": 35,
+      "unknownRaids": 45,
+      "totalRaids": 324
     },
     {
       "name": "LoubiOP",
       "guild": "SEQ",
-      "NASrPlayers": 25,
+      "NASrPlayers": 36,
       "unknownRaids": 45,
       "totalRaids": 2874
     },
     {
-      "name": "blaides",
+      "name": "dwagonic",
       "guild": "Zamn",
-      "NASrPlayers": 29,
-      "unknownRaids": 45,
-      "totalRaids": 16863
+      "NASrPlayers": 37,
+      "unknownRaids": 43,
+      "totalRaids": 5978
     },
     {
-      "name": "BatteryTheKid",
-      "guild": "Zamn",
-      "NASrPlayers": 33,
-      "unknownRaids": 40,
-      "totalRaids": 19621
-    },
-    {
-      "name": "LesArtisans",
-      "guild": "SEQ",
-      "NASrPlayers": 34,
-      "unknownRaids": 39,
-      "totalRaids": 9289
+      "name": "1_am_a_penguin",
+      "guild": "Aeq",
+      "NASrPlayers": 39,
+      "unknownRaids": 42,
+      "totalRaids": 1073
     },
     {
       "name": "Aethei",
       "guild": "ANO",
-      "NASrPlayers": 39,
-      "unknownRaids": 34,
-      "totalRaids": 10725
+      "NASrPlayers": 41,
+      "unknownRaids": 40,
+      "totalRaids": 10731
     },
     {
-      "name": "dwagonic",
-      "guild": "Zamn",
-      "NASrPlayers": 41,
-      "unknownRaids": 33,
-      "totalRaids": 5968
+      "name": "LesArtisans",
+      "guild": "SEQ",
+      "NASrPlayers": 43,
+      "unknownRaids": 39,
+      "totalRaids": 9310
+    },
+    {
+      "name": "Twigbones",
+      "guild": "HSP",
+      "NASrPlayers": 43,
+      "unknownRaids": 44,
+      "totalRaids": 10544
+    },
+    {
+      "name": "seekeyace",
+      "guild": "HSP",
+      "NASrPlayers": 47,
+      "unknownRaids": 35,
+      "totalRaids": 7592
+    },
+    {
+      "name": "kiLLsecure",
+      "guild": "Frmr",
+      "NASrPlayers": 47,
+      "unknownRaids": 38,
+      "totalRaids": 2570
+    },
+    {
+      "name": "MrHmar",
+      "guild": "SEQ",
+      "NASrPlayers": 48,
+      "unknownRaids": 39,
+      "totalRaids": 10698
     },
     {
       "name": "wisedrag",
       "guild": "SEQ",
-      "NASrPlayers": 42,
+      "NASrPlayers": 51,
       "unknownRaids": 33,
       "totalRaids": 15445
     },
     {
       "name": "Dwoc",
       "guild": "SEQ",
-      "NASrPlayers": 43,
+      "NASrPlayers": 52,
       "unknownRaids": 33,
-      "totalRaids": 9551
+      "totalRaids": 9557
+    },
+    {
+      "name": "Xyruh",
+      "guild": "Frmr",
+      "NASrPlayers": 52,
+      "unknownRaids": 35,
+      "totalRaids": 12360
     },
     {
       "name": "Plus1",
       "guild": "Zamn",
-      "NASrPlayers": 44,
+      "NASrPlayers": 53,
       "unknownRaids": 33,
       "totalRaids": 6833
     },
     {
       "name": "JulianH06",
       "guild": "SEQ",
-      "NASrPlayers": 45,
-      "unknownRaids": 32,
-      "totalRaids": 2867
+      "NASrPlayers": 54,
+      "unknownRaids": 34,
+      "totalRaids": 2869
     },
     {
       "name": "iHadNever",
       "guild": "ANO",
-      "NASrPlayers": 46,
-      "unknownRaids": 30,
-      "totalRaids": 995
+      "NASrPlayers": 55,
+      "unknownRaids": 31,
+      "totalRaids": 996
     },
     {
       "name": "Tannslee",
       "guild": "SEQ",
-      "NASrPlayers": 47,
+      "NASrPlayers": 56,
       "unknownRaids": 33,
       "totalRaids": 7355
     },
     {
       "name": "D4MIT",
       "guild": "SEQ",
-      "NASrPlayers": 48,
+      "NASrPlayers": 57,
       "unknownRaids": 33,
       "totalRaids": 9484
     },
     {
-      "name": "1_am_a_penguin",
-      "guild": "Aeq",
-      "NASrPlayers": 49,
-      "unknownRaids": 31,
-      "totalRaids": 1061
-    },
-    {
       "name": "_Sequoia_",
       "guild": "SEQ",
-      "NASrPlayers": 52,
+      "NASrPlayers": 61,
       "unknownRaids": 32,
       "totalRaids": 271
     },
     {
-      "name": "seekeyace",
-      "guild": "HSP",
-      "NASrPlayers": 53,
-      "unknownRaids": 29,
-      "totalRaids": 7581
-    },
-    {
-      "name": "kiLLsecure",
-      "guild": "Frmr",
-      "NASrPlayers": 54,
-      "unknownRaids": 31,
-      "totalRaids": 2562
-    },
-    {
-      "name": "Twigbones",
-      "guild": "HSP",
-      "NASrPlayers": 56,
+      "name": "kittycat317",
+      "guild": "SEQ",
+      "NASrPlayers": 62,
       "unknownRaids": 30,
-      "totalRaids": 10530
+      "totalRaids": 5043
+    },
+    {
+      "name": "Charlvtte",
+      "guild": "SEQ",
+      "NASrPlayers": 63,
+      "unknownRaids": 33,
+      "totalRaids": 6999
     },
     {
       "name": "theoplegends",
       "guild": "SEQ",
-      "NASrPlayers": 60,
+      "NASrPlayers": 66,
       "unknownRaids": 26,
       "totalRaids": 3849
     },
     {
-      "name": "syntax_____error",
-      "guild": "SEQ",
-      "NASrPlayers": 61,
-      "unknownRaids": 26,
-      "totalRaids": 305
-    },
-    {
       "name": "Remicaster1",
       "guild": "Nia",
-      "NASrPlayers": 62,
+      "NASrPlayers": 69,
       "unknownRaids": 25,
-      "totalRaids": 730
+      "totalRaids": 732
     },
     {
       "name": "Turkeyuwuosu",
       "guild": "Nia",
-      "NASrPlayers": 63,
+      "NASrPlayers": 71,
       "unknownRaids": 26,
       "totalRaids": 1043
     },
     {
       "name": "leanpanther",
       "guild": "Aeq",
-      "NASrPlayers": 64,
+      "NASrPlayers": 72,
       "unknownRaids": 25,
       "totalRaids": 870
     },
     {
       "name": "Werveh",
       "guild": "HSP",
-      "NASrPlayers": 66,
+      "NASrPlayers": 75,
       "unknownRaids": 24,
-      "totalRaids": 16377
+      "totalRaids": 16401
     },
     {
       "name": "Voidrim",
       "guild": "Zamn",
-      "NASrPlayers": 67,
+      "NASrPlayers": 76,
       "unknownRaids": 24,
       "totalRaids": 4583
     },
     {
       "name": "GooseCore",
       "guild": "Aeq",
-      "NASrPlayers": 70,
+      "NASrPlayers": 79,
       "unknownRaids": 22,
       "totalRaids": 1413
     },
     {
-      "name": "kittycat317",
-      "guild": "SEQ",
-      "NASrPlayers": 71,
-      "unknownRaids": 23,
-      "totalRaids": 5009
+      "name": "Monaiim",
+      "guild": "Zamn",
+      "NASrPlayers": 80,
+      "unknownRaids": 29,
+      "totalRaids": 7297
     },
     {
       "name": "Biscuitdogs",
       "guild": "HSP",
-      "NASrPlayers": 72,
+      "NASrPlayers": 82,
       "unknownRaids": 24,
       "totalRaids": 4441
     },
     {
       "name": "at9m",
       "guild": "Zamn",
-      "NASrPlayers": 75,
+      "NASrPlayers": 86,
       "unknownRaids": 21,
       "totalRaids": 7135
     },
     {
       "name": "NeverEmo",
       "guild": "Maya",
-      "NASrPlayers": 77,
+      "NASrPlayers": 87,
       "unknownRaids": 21,
       "totalRaids": 2501
     },
     {
       "name": "aafor",
       "guild": "Aeq",
-      "NASrPlayers": 78,
+      "NASrPlayers": 89,
       "unknownRaids": 20,
       "totalRaids": 1668
     },
     {
       "name": "PiglinRose",
       "guild": "ANO",
-      "NASrPlayers": 79,
+      "NASrPlayers": 91,
       "unknownRaids": 22,
       "totalRaids": 4646
     },
     {
-      "name": "Monaiim",
-      "guild": "Zamn",
-      "NASrPlayers": 83,
-      "unknownRaids": 23,
-      "totalRaids": 7291
+      "name": "catgirlscarlet",
+      "guild": "SEQ",
+      "NASrPlayers": 93,
+      "unknownRaids": 22,
+      "totalRaids": 2382
     },
     {
       "name": "NoPoet",
       "guild": "AVO",
-      "NASrPlayers": 84,
+      "NASrPlayers": 99,
       "unknownRaids": 22,
       "totalRaids": 1032
     },
     {
       "name": "Nergi",
       "guild": "ANO",
-      "NASrPlayers": 86,
-      "unknownRaids": 19,
-      "totalRaids": 2675
+      "NASrPlayers": 100,
+      "unknownRaids": 20,
+      "totalRaids": 2676
     },
     {
-      "name": "Xyruh",
-      "guild": "Frmr",
-      "NASrPlayers": 89,
+      "name": "Potatoking726",
+      "guild": "ANO",
+      "NASrPlayers": 105,
       "unknownRaids": 18,
-      "totalRaids": 12343
+      "totalRaids": 5014
     },
     {
       "name": "Eigha",
       "guild": "Zamn",
-      "NASrPlayers": 90,
+      "NASrPlayers": 107,
       "unknownRaids": 17,
       "totalRaids": 11889
     },
     {
-      "name": "MrHmar",
-      "guild": "SEQ",
-      "NASrPlayers": 94,
-      "unknownRaids": 19,
-      "totalRaids": 10678
-    },
-    {
       "name": "Otuclop",
       "guild": "Nia",
-      "NASrPlayers": 95,
+      "NASrPlayers": 112,
       "unknownRaids": 17,
       "totalRaids": 2259
     },
     {
       "name": "AMI_Choco",
       "guild": "ETKW",
-      "NASrPlayers": 97,
+      "NASrPlayers": 114,
       "unknownRaids": 20,
       "totalRaids": 1504
     },
     {
+      "name": "Voidshift",
+      "guild": "HSP",
+      "NASrPlayers": 115,
+      "unknownRaids": 18,
+      "totalRaids": 1611
+    },
+    {
       "name": "Pontosaurus",
       "guild": "SEQ",
-      "NASrPlayers": 99,
+      "NASrPlayers": 116,
       "unknownRaids": 16,
       "totalRaids": 3861
     },
     {
       "name": "suraimu1233301",
       "guild": "ETKW",
-      "NASrPlayers": 101,
+      "NASrPlayers": 119,
       "unknownRaids": 19,
       "totalRaids": 1957
     },
     {
-      "name": "Potatoking726",
-      "guild": "ANO",
-      "NASrPlayers": 102,
-      "unknownRaids": 16,
-      "totalRaids": 5012
-    },
-    {
       "name": "GnamBoy",
       "guild": "Nia",
-      "NASrPlayers": 103,
+      "NASrPlayers": 121,
       "unknownRaids": 18,
       "totalRaids": 1095
     },
     {
-      "name": "Voidshift",
-      "guild": "HSP",
-      "NASrPlayers": 106,
-      "unknownRaids": 17,
-      "totalRaids": 1610
+      "name": "otsukaree",
+      "guild": "ETKW",
+      "NASrPlayers": 122,
+      "unknownRaids": 16,
+      "totalRaids": 2662
+    },
+    {
+      "name": "skyrimfan1",
+      "guild": "Frmr",
+      "NASrPlayers": 124,
+      "unknownRaids": 16,
+      "totalRaids": 10613
     },
     {
       "name": "Inxialot",
       "guild": "Nia",
-      "NASrPlayers": 107,
+      "NASrPlayers": 126,
       "unknownRaids": 17,
       "totalRaids": 941
     },
     {
+      "name": "NMML",
+      "guild": "Maya",
+      "NASrPlayers": 128,
+      "unknownRaids": 14,
+      "totalRaids": 639
+    },
+    {
+      "name": "YueING",
+      "guild": "Maya",
+      "NASrPlayers": 129,
+      "unknownRaids": 15,
+      "totalRaids": 1572
+    },
+    {
       "name": "DoctorAgency",
       "guild": "BFS",
-      "NASrPlayers": 111,
+      "NASrPlayers": 132,
       "unknownRaids": 15,
       "totalRaids": 777
     },
     {
-      "name": "otsukaree",
-      "guild": "ETKW",
-      "NASrPlayers": 112,
-      "unknownRaids": 15,
-      "totalRaids": 2661
-    },
-    {
       "name": "Obstacles_",
       "guild": "SEQ",
-      "NASrPlayers": 113,
+      "NASrPlayers": 134,
       "unknownRaids": 15,
       "totalRaids": 7466
     },
     {
-      "name": "catgirlscarlet",
-      "guild": "SEQ",
-      "NASrPlayers": 123,
-      "unknownRaids": 15,
-      "totalRaids": 2369
-    },
-    {
       "name": "_Chipla",
       "guild": "ANO",
-      "NASrPlayers": 132,
-      "unknownRaids": 13,
-      "totalRaids": 2825
+      "NASrPlayers": 143,
+      "unknownRaids": 14,
+      "totalRaids": 2826
     },
     {
-      "name": "NMML",
-      "guild": "Maya",
-      "NASrPlayers": 133,
-      "unknownRaids": 12,
-      "totalRaids": 637
+      "name": "tctcc",
+      "guild": "Aeq",
+      "NASrPlayers": 148,
+      "unknownRaids": 0,
+      "totalRaids": 0
+    },
+    {
+      "name": "fweshy_",
+      "guild": "BFS",
+      "NASrPlayers": 154,
+      "unknownRaids": 15,
+      "totalRaids": 1254
     },
     {
       "name": "SmileyAlec",
       "guild": "SEQ",
-      "NASrPlayers": 134,
+      "NASrPlayers": 159,
       "unknownRaids": 13,
       "totalRaids": 2470
     },
     {
       "name": "RukasuTT",
       "guild": "Aeq",
-      "NASrPlayers": 135,
+      "NASrPlayers": 160,
       "unknownRaids": 13,
       "totalRaids": 3312
     },
     {
-      "name": "tctcc",
-      "guild": "Aeq",
-      "NASrPlayers": 139,
-      "unknownRaids": 0,
-      "totalRaids": 0
-    },
-    {
       "name": "sum00",
       "guild": "AVO",
-      "NASrPlayers": 140,
+      "NASrPlayers": 164,
       "unknownRaids": 16,
       "totalRaids": 473
     },
     {
-      "name": "skyrimfan1",
-      "guild": "Frmr",
-      "NASrPlayers": 141,
+      "name": "BlueDemonPower",
+      "guild": "SEQ",
+      "NASrPlayers": 165,
       "unknownRaids": 13,
-      "totalRaids": 10610
+      "totalRaids": 313
+    },
+    {
+      "name": "Lavaa_",
+      "guild": "Nia",
+      "NASrPlayers": 166,
+      "unknownRaids": 14,
+      "totalRaids": 1029
     },
     {
       "name": "N3phyr",
       "guild": "ETKW",
-      "NASrPlayers": 144,
+      "NASrPlayers": 168,
       "unknownRaids": 15,
       "totalRaids": 1059
     },
     {
+      "name": "ajh2012_",
+      "guild": "PUN",
+      "NASrPlayers": 174,
+      "unknownRaids": 12,
+      "totalRaids": 1658
+    },
+    {
       "name": "AmigoLukas",
       "guild": "SEQ",
-      "NASrPlayers": 148,
+      "NASrPlayers": 175,
       "unknownRaids": 13,
       "totalRaids": 975
     },
     {
-      "name": "Charlvtte",
-      "guild": "SEQ",
-      "NASrPlayers": 153,
+      "name": "ShsyY",
+      "guild": "AVO",
+      "NASrPlayers": 176,
       "unknownRaids": 13,
-      "totalRaids": 6979
+      "totalRaids": 2361
     },
     {
-      "name": "fweshy_",
-      "guild": "BFS",
-      "NASrPlayers": 154,
-      "unknownRaids": 13,
-      "totalRaids": 1251
+      "name": "Kynku",
+      "guild": "HSP",
+      "NASrPlayers": 182,
+      "unknownRaids": 12,
+      "totalRaids": 1710
+    },
+    {
+      "name": "AstolfoTh1ghs",
+      "guild": "PUN",
+      "NASrPlayers": 184,
+      "unknownRaids": 12,
+      "totalRaids": 1566
+    },
+    {
+      "name": "Vlctor",
+      "guild": "HSP",
+      "NASrPlayers": 185,
+      "unknownRaids": 12,
+      "totalRaids": 2630
     },
     {
       "name": "cowiu",
       "guild": "ETKW",
-      "NASrPlayers": 161,
+      "NASrPlayers": 192,
       "unknownRaids": 11,
       "totalRaids": 1439
     },
     {
       "name": "LesbianDream",
       "guild": "HSP",
-      "NASrPlayers": 162,
+      "NASrPlayers": 193,
       "unknownRaids": 11,
       "totalRaids": 2559
     },
     {
       "name": "gunplafan123",
       "guild": "ANO",
-      "NASrPlayers": 163,
+      "NASrPlayers": 195,
       "unknownRaids": 10,
       "totalRaids": 1705
     },
     {
-      "name": "Vlctor",
-      "guild": "HSP",
-      "NASrPlayers": 168,
-      "unknownRaids": 11,
-      "totalRaids": 2624
+      "name": "MaizeandOrange",
+      "guild": "TAq",
+      "NASrPlayers": 201,
+      "unknownRaids": 12,
+      "totalRaids": 1319
+    },
+    {
+      "name": "Mr_Pickles",
+      "guild": "SEQ",
+      "NASrPlayers": 207,
+      "unknownRaids": 10,
+      "totalRaids": 3025
     },
     {
       "name": "guywhyII",
       "guild": "TAq",
-      "NASrPlayers": 171,
+      "NASrPlayers": 211,
       "unknownRaids": 10,
       "totalRaids": 652
     },
     {
-      "name": "Lavaa_",
-      "guild": "Nia",
-      "NASrPlayers": 173,
-      "unknownRaids": 11,
-      "totalRaids": 1026
+      "name": "Skywn_",
+      "guild": "HSP",
+      "NASrPlayers": 212,
+      "unknownRaids": 10,
+      "totalRaids": 5948
     },
     {
-      "name": "AstolfoTh1ghs",
-      "guild": "PUN",
-      "NASrPlayers": 180,
+      "name": "PRETZELJR",
+      "guild": "ESI",
+      "NASrPlayers": 212,
       "unknownRaids": 10,
-      "totalRaids": 1564
+      "totalRaids": 584
     },
     {
-      "name": "Zinnig",
-      "guild": "PUN",
-      "NASrPlayers": 185,
+      "name": "VanAuDam",
+      "guild": "HSP",
+      "NASrPlayers": 214,
       "unknownRaids": 10,
-      "totalRaids": 4424
+      "totalRaids": 3308
     },
     {
       "name": "pnoot",
       "guild": "Zamn",
-      "NASrPlayers": 186,
+      "NASrPlayers": 219,
       "unknownRaids": 10,
       "totalRaids": 21101
     },
     {
+      "name": "Zinnig",
+      "guild": "PUN",
+      "NASrPlayers": 221,
+      "unknownRaids": 10,
+      "totalRaids": 4424
+    },
+    {
       "name": "villainessbian",
       "guild": "ANO",
-      "NASrPlayers": 187,
+      "NASrPlayers": 223,
       "unknownRaids": 9,
-      "totalRaids": 871
+      "totalRaids": 876
     },
     {
       "name": "Tsarista",
       "guild": "HSP",
-      "NASrPlayers": 194,
+      "NASrPlayers": 228,
       "unknownRaids": 9,
       "totalRaids": 443
     },
     {
       "name": "GoodLucker",
       "guild": "ETKW",
-      "NASrPlayers": 195,
+      "NASrPlayers": 229,
       "unknownRaids": 9,
       "totalRaids": 666
     },
     {
-      "name": "ajh2012_",
-      "guild": "PUN",
-      "NASrPlayers": 198,
+      "name": "MrBuuns",
+      "guild": "Frmr",
+      "NASrPlayers": 234,
       "unknownRaids": 9,
-      "totalRaids": 1655
-    },
-    {
-      "name": "ShsyY",
-      "guild": "AVO",
-      "NASrPlayers": 201,
-      "unknownRaids": 10,
-      "totalRaids": 2355
+      "totalRaids": 1814
     },
     {
       "name": "The_PixelChicken",
       "guild": "AVO",
-      "NASrPlayers": 202,
+      "NASrPlayers": 235,
       "unknownRaids": 9,
       "totalRaids": 4197
     },
     {
       "name": "h0de",
       "guild": "PUN",
-      "NASrPlayers": 205,
+      "NASrPlayers": 238,
       "unknownRaids": 9,
       "totalRaids": 1781
     },
     {
       "name": "thewei1",
       "guild": "Nia",
-      "NASrPlayers": 206,
+      "NASrPlayers": 239,
       "unknownRaids": 9,
       "totalRaids": 1971
     },
     {
       "name": "paRtifire",
       "guild": "SEQ",
-      "NASrPlayers": 209,
+      "NASrPlayers": 240,
       "unknownRaids": 0,
       "totalRaids": 0
     },
     {
-      "name": "HornetFan221",
-      "guild": "HSP",
-      "NASrPlayers": 214,
+      "name": "Squiz",
+      "guild": "Zamn",
+      "NASrPlayers": 242,
       "unknownRaids": 9,
-      "totalRaids": 1891
+      "totalRaids": 4997
     },
     {
-      "name": "DoomishTheMudkip",
+      "name": "HornetFan221",
       "guild": "HSP",
-      "NASrPlayers": 216,
-      "unknownRaids": 8,
-      "totalRaids": 986
+      "NASrPlayers": 245,
+      "unknownRaids": 9,
+      "totalRaids": 1892
+    },
+    {
+      "name": "Nerolly",
+      "guild": "BFS",
+      "NASrPlayers": 246,
+      "unknownRaids": 9,
+      "totalRaids": 441
     },
     {
       "name": "Crimla_the_smol",
       "guild": "SEQ",
-      "NASrPlayers": 217,
+      "NASrPlayers": 248,
       "unknownRaids": 8,
       "totalRaids": 691
     },
     {
-      "name": "PRETZELJR",
-      "guild": "ESI",
-      "NASrPlayers": 223,
+      "name": "DoomishTheMudkip",
+      "guild": "HSP",
+      "NASrPlayers": 248,
       "unknownRaids": 8,
-      "totalRaids": 582
+      "totalRaids": 986
     },
     {
       "name": "Soulbound",
       "guild": "RATC",
-      "NASrPlayers": 227,
+      "NASrPlayers": 263,
       "unknownRaids": 9,
       "totalRaids": 1105
     },
     {
+      "name": "muce",
+      "guild": "Nia",
+      "NASrPlayers": 264,
+      "unknownRaids": 9,
+      "totalRaids": 3670
+    },
+    {
       "name": "LaxMiu",
       "guild": "Nia",
-      "NASrPlayers": 236,
+      "NASrPlayers": 276,
       "unknownRaids": 7,
       "totalRaids": 1803
     },
     {
+      "name": "Mathcr0ft",
+      "guild": "Zamn",
+      "NASrPlayers": 278,
+      "unknownRaids": 7,
+      "totalRaids": 5161
+    },
+    {
       "name": "DragN_H3art",
       "guild": "SEQ",
-      "NASrPlayers": 237,
+      "NASrPlayers": 279,
       "unknownRaids": 7,
-      "totalRaids": 2750
+      "totalRaids": 2751
+    },
+    {
+      "name": "_Winteria",
+      "guild": "PUN",
+      "NASrPlayers": 279,
+      "unknownRaids": 0,
+      "totalRaids": 0
     },
     {
       "name": "QuantMan",
       "guild": "Aeq",
-      "NASrPlayers": 238,
+      "NASrPlayers": 282,
       "unknownRaids": 7,
       "totalRaids": 7383
     },
     {
       "name": "gnsp",
       "guild": "AVO",
-      "NASrPlayers": 246,
+      "NASrPlayers": 292,
       "unknownRaids": 8,
       "totalRaids": 207
     },
     {
-      "name": "MaizeandOrange",
-      "guild": "TAq",
-      "NASrPlayers": 251,
-      "unknownRaids": 8,
-      "totalRaids": 1315
+      "name": "Volkzz101",
+      "guild": "GsW",
+      "NASrPlayers": 298,
+      "unknownRaids": 0,
+      "totalRaids": 0
     },
     {
       "name": "unplase111",
       "guild": "BFS",
-      "NASrPlayers": 253,
+      "NASrPlayers": 302,
       "unknownRaids": 7,
-      "totalRaids": 2822
+      "totalRaids": 2824
     },
     {
       "name": "_GoldenShadow",
       "guild": "SEQ",
-      "NASrPlayers": 257,
+      "NASrPlayers": 308,
       "unknownRaids": 7,
       "totalRaids": 936
     },
     {
       "name": "ArcuCresyn",
       "guild": "ANO",
-      "NASrPlayers": 259,
+      "NASrPlayers": 310,
       "unknownRaids": 8,
       "totalRaids": 9243
     },
     {
-      "name": "Nerolly",
-      "guild": "BFS",
-      "NASrPlayers": 263,
+      "name": "etwcatgirl",
+      "guild": "Nia",
+      "NASrPlayers": 314,
       "unknownRaids": 7,
-      "totalRaids": 439
+      "totalRaids": 4107
+    },
+    {
+      "name": "Slushers",
+      "guild": "HSP",
+      "NASrPlayers": 315,
+      "unknownRaids": 7,
+      "totalRaids": 2136
     },
     {
       "name": "Lilith_Nyan",
       "guild": "HSP",
-      "NASrPlayers": 266,
+      "NASrPlayers": 320,
       "unknownRaids": 6,
       "totalRaids": 757
     },
     {
       "name": "Amaru48x",
       "guild": "HSP",
-      "NASrPlayers": 268,
+      "NASrPlayers": 323,
       "unknownRaids": 6,
       "totalRaids": 587
     },
     {
       "name": "Saraldar",
       "guild": "PUN",
-      "NASrPlayers": 271,
+      "NASrPlayers": 325,
       "unknownRaids": 6,
       "totalRaids": 2597
     },
     {
-      "name": "Mr_Pickles",
-      "guild": "SEQ",
-      "NASrPlayers": 274,
-      "unknownRaids": 6,
-      "totalRaids": 3018
-    },
-    {
       "name": "linnyflower",
       "guild": "AIn",
-      "NASrPlayers": 276,
+      "NASrPlayers": 329,
       "unknownRaids": 0,
       "totalRaids": 0
     },
     {
       "name": "KitsunePaws",
       "guild": "Nia",
-      "NASrPlayers": 278,
+      "NASrPlayers": 330,
       "unknownRaids": 6,
       "totalRaids": 1953
     },
     {
       "name": "Skyondeado",
       "guild": "BFS",
-      "NASrPlayers": 285,
+      "NASrPlayers": 338,
       "unknownRaids": 0,
       "totalRaids": 0
     },
     {
-      "name": "D4rken89",
-      "guild": "BFS",
-      "NASrPlayers": 288,
-      "unknownRaids": 0,
-      "totalRaids": 0
+      "name": "Flamez____",
+      "guild": "PUN",
+      "NASrPlayers": 340,
+      "unknownRaids": 7,
+      "totalRaids": 613
     },
     {
       "name": "dpsKokomi",
       "guild": "SEQ",
-      "NASrPlayers": 289,
+      "NASrPlayers": 343,
       "unknownRaids": 6,
       "totalRaids": 581
     },
     {
-      "name": "Foxfulz",
-      "guild": "TAq",
-      "NASrPlayers": 305,
-      "unknownRaids": 6,
-      "totalRaids": 2002
-    },
-    {
-      "name": "GebutterteWurst",
-      "guild": "ANO",
-      "NASrPlayers": 311,
-      "unknownRaids": 6,
-      "totalRaids": 2861
-    },
-    {
-      "name": "_Winteria",
-      "guild": "PUN",
-      "NASrPlayers": 315,
+      "name": "D4rken89",
+      "guild": "BFS",
+      "NASrPlayers": 343,
       "unknownRaids": 0,
       "totalRaids": 0
     },
     {
+      "name": "Foxfulz",
+      "guild": "TAq",
+      "NASrPlayers": 361,
+      "unknownRaids": 6,
+      "totalRaids": 2003
+    },
+    {
+      "name": "GebutterteWurst",
+      "guild": "ANO",
+      "NASrPlayers": 367,
+      "unknownRaids": 6,
+      "totalRaids": 2861
+    },
+    {
       "name": "MiLeren",
       "guild": "TAq",
-      "NASrPlayers": 323,
+      "NASrPlayers": 377,
       "unknownRaids": 5,
       "totalRaids": 3646
     },
     {
+      "name": "RanniTheWitch",
+      "guild": "SEQ",
+      "NASrPlayers": 385,
+      "unknownRaids": 5,
+      "totalRaids": 133
+    },
+    {
       "name": "Tyrex808",
       "guild": "SEQ",
-      "NASrPlayers": 333,
+      "NASrPlayers": 388,
       "unknownRaids": 5,
       "totalRaids": 793
     },
     {
       "name": "UnlimitedSkill",
       "guild": "Nia",
-      "NASrPlayers": 335,
+      "NASrPlayers": 389,
       "unknownRaids": 6,
       "totalRaids": 1025
     },
     {
-      "name": "Skywn_",
+      "name": "Sunveil",
+      "guild": "TAq",
+      "NASrPlayers": 390,
+      "unknownRaids": 6,
+      "totalRaids": 1251
+    },
+    {
+      "name": "sweeeeeeeeeeeeem",
       "guild": "HSP",
-      "NASrPlayers": 336,
+      "NASrPlayers": 393,
       "unknownRaids": 5,
-      "totalRaids": 5943
+      "totalRaids": 514
+    },
+    {
+      "name": "xSeker_",
+      "guild": "AVO",
+      "NASrPlayers": 402,
+      "unknownRaids": 6,
+      "totalRaids": 190
     },
     {
       "name": "Excalibus_",
       "guild": "Nia",
-      "NASrPlayers": 346,
+      "NASrPlayers": 403,
       "unknownRaids": 5,
       "totalRaids": 200
     },
     {
-      "name": "VanAuDam",
-      "guild": "HSP",
-      "NASrPlayers": 355,
+      "name": "StayLocked",
+      "guild": "AVO",
+      "NASrPlayers": 406,
+      "unknownRaids": 6,
+      "totalRaids": 259
+    },
+    {
+      "name": "ThreatCantAim",
+      "guild": "Nia",
+      "NASrPlayers": 411,
       "unknownRaids": 5,
-      "totalRaids": 3303
+      "totalRaids": 2047
     },
     {
       "name": "DarkofFire",
       "guild": "AVO",
-      "NASrPlayers": 357,
+      "NASrPlayers": 416,
       "unknownRaids": 5,
       "totalRaids": 1210
     },
     {
+      "name": "_Qte",
+      "guild": "AVO",
+      "NASrPlayers": 419,
+      "unknownRaids": 5,
+      "totalRaids": 1080
+    },
+    {
       "name": "ProbablyCheats",
       "guild": "AVO",
-      "NASrPlayers": 369,
+      "NASrPlayers": 426,
       "unknownRaids": 5,
       "totalRaids": 820
     },
     {
-      "name": "Flamez____",
-      "guild": "PUN",
-      "NASrPlayers": 370,
+      "name": "PokeboyM",
+      "guild": "ANO",
+      "NASrPlayers": 432,
       "unknownRaids": 5,
-      "totalRaids": 611
+      "totalRaids": 98
     },
     {
-      "name": "Squiz",
-      "guild": "Zamn",
-      "NASrPlayers": 371,
+      "name": "zweg222",
+      "guild": "AVO",
+      "NASrPlayers": 432,
       "unknownRaids": 5,
-      "totalRaids": 4993
+      "totalRaids": 1314
     },
     {
       "name": "pewpewblaster",
       "guild": "AVO",
-      "NASrPlayers": 378,
+      "NASrPlayers": 434,
       "unknownRaids": 4,
       "totalRaids": 250
     },
     {
       "name": "TheEnderMan250",
       "guild": "SOVR",
-      "NASrPlayers": 379,
+      "NASrPlayers": 435,
       "unknownRaids": 4,
-      "totalRaids": 290
-    },
-    {
-      "name": "Mathcr0ft",
-      "guild": "Zamn",
-      "NASrPlayers": 380,
-      "unknownRaids": 4,
-      "totalRaids": 5157
-    },
-    {
-      "name": "owoSilver",
-      "guild": "AVO",
-      "NASrPlayers": 394,
-      "unknownRaids": 5,
-      "totalRaids": 222
-    },
-    {
-      "name": "RanniTheWitch",
-      "guild": "SEQ",
-      "NASrPlayers": 397,
-      "unknownRaids": 4,
-      "totalRaids": 132
-    },
-    {
-      "name": "_Constellar",
-      "guild": "PROF",
-      "NASrPlayers": 398,
-      "unknownRaids": 0,
-      "totalRaids": 0
+      "totalRaids": 293
     },
     {
       "name": "Warze",
       "guild": "Zamn",
-      "NASrPlayers": 399,
+      "NASrPlayers": 454,
       "unknownRaids": 4,
       "totalRaids": 11179
     },
     {
-      "name": "xSeker_",
+      "name": "owoSilver",
       "guild": "AVO",
-      "NASrPlayers": 401,
+      "NASrPlayers": 454,
       "unknownRaids": 5,
-      "totalRaids": 189
+      "totalRaids": 222
     },
     {
-      "name": "StayLocked",
-      "guild": "AVO",
-      "NASrPlayers": 403,
-      "unknownRaids": 5,
-      "totalRaids": 258
+      "name": "_Constellar",
+      "guild": "PROF",
+      "NASrPlayers": 457,
+      "unknownRaids": 0,
+      "totalRaids": 0
     },
     {
       "name": "nekoyu_",
       "guild": "ETKW",
-      "NASrPlayers": 406,
+      "NASrPlayers": 464,
       "unknownRaids": 4,
       "totalRaids": 8605
     },
     {
       "name": "_CrystalPanda",
       "guild": "HSP",
-      "NASrPlayers": 407,
+      "NASrPlayers": 465,
       "unknownRaids": 4,
       "totalRaids": 182
     },
     {
-      "name": "Volkzz101",
-      "guild": "GsW",
-      "NASrPlayers": 411,
-      "unknownRaids": 0,
-      "totalRaids": 0
-    },
-    {
-      "name": "nikbak",
-      "guild": "AVO",
-      "NASrPlayers": 412,
-      "unknownRaids": 4,
-      "totalRaids": 190
-    },
-    {
       "name": "Syfilen",
       "guild": "Zamn",
-      "NASrPlayers": 413,
+      "NASrPlayers": 469,
       "unknownRaids": 4,
       "totalRaids": 3219
     },
     {
+      "name": "nikbak",
+      "guild": "AVO",
+      "NASrPlayers": 470,
+      "unknownRaids": 4,
+      "totalRaids": 190
+    },
+    {
       "name": "Dern_",
       "guild": "Aeq",
-      "NASrPlayers": 416,
+      "NASrPlayers": 472,
       "unknownRaids": 4,
       "totalRaids": 2444
     },
     {
-      "name": "etwcatgirl",
-      "guild": "Nia",
-      "NASrPlayers": 418,
+      "name": "noctafl",
+      "guild": "Aeq",
+      "NASrPlayers": 473,
       "unknownRaids": 4,
-      "totalRaids": 4104
-    },
-    {
-      "name": "_Adrianne_",
-      "guild": "BFS",
-      "NASrPlayers": 419,
-      "unknownRaids": 4,
-      "totalRaids": 477
+      "totalRaids": 1250
     },
     {
       "name": "neyuo",
       "guild": "HSP",
-      "NASrPlayers": 420,
+      "NASrPlayers": 476,
       "unknownRaids": 4,
       "totalRaids": 197
     },
     {
-      "name": "_Qte",
-      "guild": "AVO",
-      "NASrPlayers": 421,
+      "name": "_Adrianne_",
+      "guild": "BFS",
+      "NASrPlayers": 477,
       "unknownRaids": 4,
-      "totalRaids": 1079
+      "totalRaids": 477
+    },
+    {
+      "name": "FeodorRomanov",
+      "guild": "TAq",
+      "NASrPlayers": 479,
+      "unknownRaids": 4,
+      "totalRaids": 447
     },
     {
       "name": "Maximi7x3",
       "guild": "Nia",
-      "NASrPlayers": 423,
+      "NASrPlayers": 481,
       "unknownRaids": 4,
       "totalRaids": 787
     },
     {
       "name": "Sparked_embers",
       "guild": "PUN",
-      "NASrPlayers": 430,
+      "NASrPlayers": 486,
       "unknownRaids": 4,
       "totalRaids": 512
     },
     {
       "name": "Bynt",
       "guild": "HSP",
-      "NASrPlayers": 433,
+      "NASrPlayers": 487,
       "unknownRaids": 4,
       "totalRaids": 673
     },
     {
       "name": "AngieTape",
       "guild": "AIn",
-      "NASrPlayers": 434,
+      "NASrPlayers": 490,
       "unknownRaids": 0,
       "totalRaids": 0
     },
     {
       "name": "chaoman12345",
       "guild": "PROF",
-      "NASrPlayers": 435,
+      "NASrPlayers": 491,
       "unknownRaids": 4,
       "totalRaids": 247
     },
     {
-      "name": "muce",
-      "guild": "Nia",
-      "NASrPlayers": 436,
+      "name": "_Eth3real",
+      "guild": "ANO",
+      "NASrPlayers": 501,
       "unknownRaids": 4,
-      "totalRaids": 3662
+      "totalRaids": 160
     },
     {
       "name": "BersFtw",
       "guild": "AVO",
-      "NASrPlayers": 455,
+      "NASrPlayers": 510,
       "unknownRaids": 4,
       "totalRaids": 54
     },
     {
-      "name": "zweg222",
-      "guild": "AVO",
-      "NASrPlayers": 456,
-      "unknownRaids": 4,
-      "totalRaids": 1313
-    },
-    {
-      "name": "PokeboyM",
-      "guild": "ANO",
-      "NASrPlayers": 457,
-      "unknownRaids": 4,
-      "totalRaids": 97
-    },
-    {
       "name": "Impulse18",
       "guild": "AVO",
-      "NASrPlayers": 461,
+      "NASrPlayers": 516,
       "unknownRaids": 4,
       "totalRaids": 572
     },
     {
       "name": "kwaksoff",
       "guild": "Nia",
-      "NASrPlayers": 466,
+      "NASrPlayers": 522,
       "unknownRaids": 4,
       "totalRaids": 156
     },
     {
       "name": "Borzah",
       "guild": "ETKW",
-      "NASrPlayers": 475,
+      "NASrPlayers": 533,
       "unknownRaids": 3,
       "totalRaids": 5128
     },
     {
+      "name": "TaffyNya",
+      "guild": "Maya",
+      "NASrPlayers": 541,
+      "unknownRaids": 3,
+      "totalRaids": 1165
+    },
+    {
       "name": "CloudGoddesss",
       "guild": "AVO",
-      "NASrPlayers": 483,
+      "NASrPlayers": 545,
       "unknownRaids": 3,
       "totalRaids": 620
     },
     {
       "name": "pagrone",
       "guild": "Aeq",
-      "NASrPlayers": 487,
+      "NASrPlayers": 548,
       "unknownRaids": 3,
-      "totalRaids": 1278
+      "totalRaids": 1280
     },
     {
-      "name": "TaffyNya",
-      "guild": "Maya",
-      "NASrPlayers": 490,
+      "name": "RafaelGomes",
+      "guild": "GsW",
+      "NASrPlayers": 558,
       "unknownRaids": 3,
-      "totalRaids": 1165
+      "totalRaids": 3939
     },
     {
       "name": "AWBSquirrel",
       "guild": "AVO",
-      "NASrPlayers": 499,
+      "NASrPlayers": 559,
       "unknownRaids": 3,
       "totalRaids": 237
     },
     {
       "name": "_toriares",
       "guild": "ETKW",
-      "NASrPlayers": 505,
+      "NASrPlayers": 562,
       "unknownRaids": 3,
       "totalRaids": 2062
     },
     {
       "name": "Tempestaria",
       "guild": "HSP",
-      "NASrPlayers": 512,
+      "NASrPlayers": 571,
       "unknownRaids": 3,
       "totalRaids": 3866
     },
     {
-      "name": "Slushers",
-      "guild": "HSP",
-      "NASrPlayers": 514,
+      "name": "JohnCookBTS",
+      "guild": "PUN",
+      "NASrPlayers": 580,
       "unknownRaids": 3,
-      "totalRaids": 2132
+      "totalRaids": 1751
     },
     {
-      "name": "VireVeonix",
-      "guild": "TAq",
-      "NASrPlayers": 536,
+      "name": "Tonly",
+      "guild": "AVO",
+      "NASrPlayers": 584,
       "unknownRaids": 3,
-      "totalRaids": 866
+      "totalRaids": 1345
+    },
+    {
+      "name": "PlotArmoredCat",
+      "guild": "PUN",
+      "NASrPlayers": 591,
+      "unknownRaids": 3,
+      "totalRaids": 326
+    },
+    {
+      "name": "Shore112",
+      "guild": "PUN",
+      "NASrPlayers": 595,
+      "unknownRaids": 3,
+      "totalRaids": 171
     },
     {
       "name": "Darkrenga",
       "guild": "Aeq",
-      "NASrPlayers": 537,
+      "NASrPlayers": 601,
       "unknownRaids": 3,
       "totalRaids": 2424
     },
     {
+      "name": "VireVeonix",
+      "guild": "TAq",
+      "NASrPlayers": 601,
+      "unknownRaids": 3,
+      "totalRaids": 866
+    },
+    {
       "name": "JoeZaEskimo",
       "guild": "AVO",
-      "NASrPlayers": 539,
+      "NASrPlayers": 606,
       "unknownRaids": 3,
       "totalRaids": 204
     },
     {
       "name": "MrRightieTime",
       "guild": "PUN",
-      "NASrPlayers": 541,
+      "NASrPlayers": 608,
       "unknownRaids": 3,
       "totalRaids": 2493
     },
     {
       "name": "keplyr",
       "guild": "QZZ",
-      "NASrPlayers": 545,
+      "NASrPlayers": 614,
       "unknownRaids": 3,
       "totalRaids": 440
     },
     {
+      "name": "WildUnicirn",
+      "guild": "ANO",
+      "NASrPlayers": 628,
+      "unknownRaids": 3,
+      "totalRaids": 54
+    },
+    {
       "name": "afqf",
       "guild": "ETKW",
-      "NASrPlayers": 559,
+      "NASrPlayers": 632,
       "unknownRaids": 3,
       "totalRaids": 743
     },
     {
       "name": "BusyEXE",
       "guild": "AVO",
-      "NASrPlayers": 573,
+      "NASrPlayers": 648,
       "unknownRaids": 3,
       "totalRaids": 121
     },
     {
-      "name": "CensingMarker51",
-      "guild": "Nia",
-      "NASrPlayers": 594,
-      "unknownRaids": 2,
-      "totalRaids": 1072
-    },
-    {
       "name": "wadsqe1234",
       "guild": "Maya",
-      "NASrPlayers": 594,
+      "NASrPlayers": 655,
       "unknownRaids": 2,
       "totalRaids": 6601
     },
     {
       "name": "Cybersoap62",
       "guild": "Aeq",
-      "NASrPlayers": 595,
+      "NASrPlayers": 668,
       "unknownRaids": 2,
-      "totalRaids": 2906
+      "totalRaids": 2927
+    },
+    {
+      "name": "CensingMarker51",
+      "guild": "Nia",
+      "NASrPlayers": 668,
+      "unknownRaids": 2,
+      "totalRaids": 1072
     },
     {
       "name": "shotoh",
       "guild": "PROF",
-      "NASrPlayers": 598,
+      "NASrPlayers": 674,
       "unknownRaids": 0,
       "totalRaids": 0
     },
     {
       "name": "jacklepie113",
       "guild": "PUN",
-      "NASrPlayers": 600,
+      "NASrPlayers": 676,
       "unknownRaids": 2,
-      "totalRaids": 1977
+      "totalRaids": 1981
     },
     {
       "name": "Peadix",
       "guild": "SEQ",
-      "NASrPlayers": 603,
+      "NASrPlayers": 678,
       "unknownRaids": 2,
       "totalRaids": 717
     },
     {
       "name": "Dog_Eater890",
       "guild": "TAq",
-      "NASrPlayers": 605,
+      "NASrPlayers": 684,
       "unknownRaids": 2,
       "totalRaids": 535
     },
     {
-      "name": "ThreatCantAim",
-      "guild": "Nia",
-      "NASrPlayers": 610,
+      "name": "Stake_v",
+      "guild": "PUN",
+      "NASrPlayers": 688,
       "unknownRaids": 2,
-      "totalRaids": 2044
+      "totalRaids": 1222
     },
     {
       "name": "Glacade",
       "guild": "SEQ",
-      "NASrPlayers": 611,
+      "NASrPlayers": 696,
       "unknownRaids": 2,
       "totalRaids": 5253
     },
     {
+      "name": "TastySpud",
+      "guild": "Nia",
+      "NASrPlayers": 696,
+      "unknownRaids": 2,
+      "totalRaids": 2278
+    },
+    {
       "name": "inth",
       "guild": "AVO",
-      "NASrPlayers": 622,
+      "NASrPlayers": 711,
       "unknownRaids": 2,
       "totalRaids": 194
     },
     {
+      "name": "Windfall_",
+      "guild": "ANO",
+      "NASrPlayers": 713,
+      "unknownRaids": 2,
+      "totalRaids": 357
+    },
+    {
+      "name": "AdvisedRecord13",
+      "guild": "ESI",
+      "NASrPlayers": 717,
+      "unknownRaids": 1,
+      "totalRaids": 941
+    },
+    {
       "name": "LuLurr3t",
       "guild": "HSP",
-      "NASrPlayers": 637,
+      "NASrPlayers": 728,
       "unknownRaids": 2,
       "totalRaids": 1553
     },
     {
+      "name": "Fountainboy",
+      "guild": "ANO",
+      "NASrPlayers": 729,
+      "unknownRaids": 2,
+      "totalRaids": 2172
+    },
+    {
       "name": "sphxia",
       "guild": "SEQ",
-      "NASrPlayers": 639,
+      "NASrPlayers": 730,
       "unknownRaids": 2,
       "totalRaids": 1833
     },
     {
-      "name": "Shore112",
-      "guild": "PUN",
-      "NASrPlayers": 649,
-      "unknownRaids": 2,
-      "totalRaids": 170
+      "name": "8mist",
+      "guild": "Zamn",
+      "NASrPlayers": 741,
+      "unknownRaids": 3,
+      "totalRaids": 3054
     },
     {
       "name": "Hylian_Crest",
       "guild": "PUN",
-      "NASrPlayers": 652,
+      "NASrPlayers": 745,
       "unknownRaids": 2,
       "totalRaids": 1029
     },
     {
       "name": "kimchaewon",
       "guild": "SEQ",
-      "NASrPlayers": 671,
+      "NASrPlayers": 767,
       "unknownRaids": 2,
       "totalRaids": 1337
     },
     {
       "name": "deadlyshivers",
       "guild": "SEQ",
-      "NASrPlayers": 677,
+      "NASrPlayers": 777,
       "unknownRaids": 0,
       "totalRaids": 0
     },
     {
       "name": "valeblumi",
       "guild": "AVO",
-      "NASrPlayers": 681,
+      "NASrPlayers": 781,
       "unknownRaids": 2,
       "totalRaids": 515
     },
     {
-      "name": "FeodorRomanov",
-      "guild": "TAq",
-      "NASrPlayers": 682,
-      "unknownRaids": 2,
-      "totalRaids": 445
-    },
-    {
       "name": "insensitivo",
       "guild": "Nia",
-      "NASrPlayers": 687,
+      "NASrPlayers": 786,
       "unknownRaids": 2,
       "totalRaids": 1430
     },
     {
+      "name": "Sole_commander9",
+      "guild": "ESI",
+      "NASrPlayers": 787,
+      "unknownRaids": 1,
+      "totalRaids": 575
+    },
+    {
       "name": "darkbasil",
       "guild": "ANO",
-      "NASrPlayers": 692,
+      "NASrPlayers": 792,
       "unknownRaids": 2,
-      "totalRaids": 381
+      "totalRaids": 383
     },
     {
       "name": "DragonZftw",
       "guild": "ANO",
-      "NASrPlayers": 696,
+      "NASrPlayers": 796,
       "unknownRaids": 2,
       "totalRaids": 323
     },
     {
-      "name": "WildUnicirn",
-      "guild": "ANO",
-      "NASrPlayers": 699,
-      "unknownRaids": 2,
-      "totalRaids": 53
-    },
-    {
       "name": "AKGoggles",
       "guild": "HSP",
-      "NASrPlayers": 700,
+      "NASrPlayers": 800,
       "unknownRaids": 2,
       "totalRaids": 274
     },
     {
+      "name": "Bugalin",
+      "guild": "ESI",
+      "NASrPlayers": 801,
+      "unknownRaids": 1,
+      "totalRaids": 201
+    },
+    {
+      "name": "Sharkeeiz",
+      "guild": "ESI",
+      "NASrPlayers": 804,
+      "unknownRaids": 1,
+      "totalRaids": 281
+    },
+    {
+      "name": "Obi85",
+      "guild": "PUN",
+      "NASrPlayers": 811,
+      "unknownRaids": 2,
+      "totalRaids": 692
+    },
+    {
       "name": "WynnicWither",
       "guild": "Nia",
-      "NASrPlayers": 707,
+      "NASrPlayers": 812,
       "unknownRaids": 2,
       "totalRaids": 221
     },
     {
       "name": "TKGlover",
       "guild": "ETKW",
-      "NASrPlayers": 709,
+      "NASrPlayers": 814,
       "unknownRaids": 2,
       "totalRaids": 1500
     },
     {
       "name": "Mqria_",
       "guild": "AVO",
-      "NASrPlayers": 716,
+      "NASrPlayers": 823,
       "unknownRaids": 2,
       "totalRaids": 424
     },
     {
+      "name": "En7o",
+      "guild": "ANO",
+      "NASrPlayers": 824,
+      "unknownRaids": 2,
+      "totalRaids": 25
+    },
+    {
+      "name": "Simon_Pham",
+      "guild": "TAq",
+      "NASrPlayers": 828,
+      "unknownRaids": 2,
+      "totalRaids": 527
+    },
+    {
       "name": "victorinator9000",
       "guild": "PROF",
-      "NASrPlayers": 727,
+      "NASrPlayers": 841,
       "unknownRaids": 1,
-      "totalRaids": 1587
+      "totalRaids": 1591
     },
     {
       "name": "mimnnnm",
       "guild": "ETKW",
-      "NASrPlayers": 730,
+      "NASrPlayers": 844,
       "unknownRaids": 1,
       "totalRaids": 2699
     },
     {
       "name": "Qiym",
       "guild": "PUN",
-      "NASrPlayers": 735,
+      "NASrPlayers": 850,
       "unknownRaids": 1,
       "totalRaids": 608
     },
     {
       "name": "SeaDrqgon",
       "guild": "HSP",
-      "NASrPlayers": 739,
+      "NASrPlayers": 851,
       "unknownRaids": 1,
-      "totalRaids": 685
+      "totalRaids": 687
     },
     {
       "name": "Pastipan",
       "guild": "BFS",
-      "NASrPlayers": 742,
+      "NASrPlayers": 855,
       "unknownRaids": 1,
       "totalRaids": 77
     },
     {
       "name": "Diozais",
       "guild": "PUN",
-      "NASrPlayers": 745,
+      "NASrPlayers": 858,
       "unknownRaids": 1,
       "totalRaids": 155
     },
     {
+      "name": "MzAri_",
+      "guild": "ANO",
+      "NASrPlayers": 862,
+      "unknownRaids": 1,
+      "totalRaids": 4662
+    },
+    {
       "name": "Wakaranaii",
       "guild": "PROF",
-      "NASrPlayers": 750,
+      "NASrPlayers": 864,
       "unknownRaids": 1,
       "totalRaids": 536
     },
     {
       "name": "Magic58994",
       "guild": "AVO",
-      "NASrPlayers": 754,
+      "NASrPlayers": 867,
       "unknownRaids": 1,
       "totalRaids": 1844
     },
     {
-      "name": "sackofweed",
-      "guild": "PROF",
-      "NASrPlayers": 758,
+      "name": "EKOHC",
+      "guild": "AVO",
+      "NASrPlayers": 869,
       "unknownRaids": 1,
-      "totalRaids": 535
+      "totalRaids": 1852
     },
     {
       "name": "Affenschmidt2",
       "guild": "Aeq",
-      "NASrPlayers": 759,
+      "NASrPlayers": 872,
       "unknownRaids": 1,
       "totalRaids": 1441
     },
     {
-      "name": "Kynku",
-      "guild": "HSP",
-      "NASrPlayers": 763,
+      "name": "sackofweed",
+      "guild": "PROF",
+      "NASrPlayers": 873,
       "unknownRaids": 1,
-      "totalRaids": 1699
+      "totalRaids": 535
+    },
+    {
+      "name": "danieltlq",
+      "guild": "AVO",
+      "NASrPlayers": 883,
+      "unknownRaids": 1,
+      "totalRaids": 1853
     },
     {
       "name": "Robbedoesgek",
       "guild": "Aeq",
-      "NASrPlayers": 778,
+      "NASrPlayers": 889,
       "unknownRaids": 1,
       "totalRaids": 5531
     },
     {
-      "name": "Windfall_",
-      "guild": "ANO",
-      "NASrPlayers": 779,
+      "name": "Tyfye365",
+      "guild": "HSP",
+      "NASrPlayers": 897,
       "unknownRaids": 1,
-      "totalRaids": 352
+      "totalRaids": 159
     },
     {
       "name": "Antragos",
       "guild": "AVO",
-      "NASrPlayers": 792,
+      "NASrPlayers": 903,
       "unknownRaids": 1,
       "totalRaids": 2107
     },
     {
       "name": "TSBlader",
       "guild": "TAq",
-      "NASrPlayers": 793,
+      "NASrPlayers": 906,
       "unknownRaids": 1,
       "totalRaids": 228
     },
     {
       "name": "qwerblick",
       "guild": "AVO",
-      "NASrPlayers": 795,
+      "NASrPlayers": 907,
       "unknownRaids": 1,
       "totalRaids": 344
     },
     {
       "name": "NinjaBR_",
       "guild": "Nia",
-      "NASrPlayers": 804,
+      "NASrPlayers": 916,
       "unknownRaids": 1,
       "totalRaids": 3635
     },
     {
       "name": "Enderclaw",
       "guild": "LXA",
-      "NASrPlayers": 812,
+      "NASrPlayers": 926,
       "unknownRaids": 1,
       "totalRaids": 2400
     },
     {
       "name": "g17fcH_3D",
       "guild": "PUN",
-      "NASrPlayers": 814,
+      "NASrPlayers": 928,
       "unknownRaids": 0,
       "totalRaids": 0
     },
     {
-      "name": "TastySpud",
-      "guild": "Nia",
-      "NASrPlayers": 820,
-      "unknownRaids": 1,
-      "totalRaids": 2277
-    },
-    {
       "name": "Nekomata_Okayun",
       "guild": "HSP",
-      "NASrPlayers": 822,
+      "NASrPlayers": 933,
       "unknownRaids": 1,
       "totalRaids": 927
     },
     {
       "name": "HungHung_",
       "guild": "AVO",
-      "NASrPlayers": 823,
+      "NASrPlayers": 934,
       "unknownRaids": 1,
       "totalRaids": 897
     },
     {
       "name": "JKLDragon",
       "guild": "PROF",
-      "NASrPlayers": 824,
+      "NASrPlayers": 936,
       "unknownRaids": 1,
       "totalRaids": 2683
     },
     {
       "name": "YouAreRexist",
       "guild": "SEQ",
-      "NASrPlayers": 828,
+      "NASrPlayers": 938,
       "unknownRaids": 1,
       "totalRaids": 1981
     },
     {
       "name": "Ascended_Winter",
       "guild": "Aeq",
-      "NASrPlayers": 834,
+      "NASrPlayers": 945,
       "unknownRaids": 1,
       "totalRaids": 2797
     },
     {
       "name": "jodyy",
       "guild": "PUN",
-      "NASrPlayers": 840,
+      "NASrPlayers": 953,
       "unknownRaids": 1,
       "totalRaids": 2069
     },
     {
       "name": "Mr_chicken79",
       "guild": "Nia",
-      "NASrPlayers": 843,
+      "NASrPlayers": 955,
       "unknownRaids": 1,
       "totalRaids": 558
     },
     {
       "name": "Monke749Ms",
       "guild": "PROF",
-      "NASrPlayers": 844,
+      "NASrPlayers": 958,
       "unknownRaids": 1,
-      "totalRaids": 2212
+      "totalRaids": 2214
+    },
+    {
+      "name": "_Joshman_",
+      "guild": "TAq",
+      "NASrPlayers": 963,
+      "unknownRaids": 0,
+      "totalRaids": 328
     },
     {
       "name": "Aedonjl",
       "guild": "ANO",
-      "NASrPlayers": 854,
+      "NASrPlayers": 970,
       "unknownRaids": 1,
       "totalRaids": 218
     },
     {
       "name": "_qtw",
       "guild": "TAq",
-      "NASrPlayers": 855,
+      "NASrPlayers": 971,
       "unknownRaids": 1,
       "totalRaids": 169
     },
     {
       "name": "ProvoloneCheese",
       "guild": "ANO",
-      "NASrPlayers": 863,
+      "NASrPlayers": 979,
       "unknownRaids": 1,
       "totalRaids": 266
     },
     {
-      "name": "Monkeykapaa",
-      "guild": "Sair",
-      "NASrPlayers": 864,
-      "unknownRaids": 1,
-      "totalRaids": 949
-    },
-    {
       "name": "superkat1403",
       "guild": "Aeq",
-      "NASrPlayers": 865,
+      "NASrPlayers": 980,
       "unknownRaids": 1,
       "totalRaids": 1447
     },
     {
+      "name": "Monkeykapaa",
+      "guild": "Sair",
+      "NASrPlayers": 980,
+      "unknownRaids": 1,
+      "totalRaids": 949
+    },
+    {
       "name": "Derfie",
       "guild": "ETKW",
-      "NASrPlayers": 866,
+      "NASrPlayers": 982,
       "unknownRaids": 1,
       "totalRaids": 401
     },
     {
       "name": "Panfahh",
       "guild": "Aeq",
-      "NASrPlayers": 868,
+      "NASrPlayers": 984,
       "unknownRaids": 1,
-      "totalRaids": 569
+      "totalRaids": 580
     },
     {
       "name": "21lumine",
       "guild": "Aeq",
-      "NASrPlayers": 876,
+      "NASrPlayers": 993,
       "unknownRaids": 1,
       "totalRaids": 1047
     },
     {
       "name": "GamerPotato21",
       "guild": "BFS",
-      "NASrPlayers": 878,
+      "NASrPlayers": 995,
       "unknownRaids": 1,
       "totalRaids": 798
     },
     {
       "name": "FishuPancakes",
       "guild": "HSP",
-      "NASrPlayers": 879,
+      "NASrPlayers": 996,
       "unknownRaids": 1,
-      "totalRaids": 5680
+      "totalRaids": 5682
     },
     {
       "name": "GojoWins",
       "guild": "Aeq",
-      "NASrPlayers": 894,
+      "NASrPlayers": 1010,
       "unknownRaids": 1,
       "totalRaids": 2223
     },
     {
+      "name": "Trigonometri",
+      "guild": "ANO",
+      "NASrPlayers": 1011,
+      "unknownRaids": 1,
+      "totalRaids": 481
+    },
+    {
       "name": "xmattypazox",
       "guild": "SEQ",
-      "NASrPlayers": 901,
+      "NASrPlayers": 1017,
       "unknownRaids": 1,
       "totalRaids": 2125
     },
     {
+      "name": "Readjent",
+      "guild": "AVO",
+      "NASrPlayers": 1019,
+      "unknownRaids": 1,
+      "totalRaids": 110
+    },
+    {
       "name": "RetroSpectral",
       "guild": "HSP",
-      "NASrPlayers": 903,
+      "NASrPlayers": 1021,
       "unknownRaids": 1,
       "totalRaids": 365
     },
     {
       "name": "Kaelthat",
       "guild": "SEQ",
-      "NASrPlayers": 905,
+      "NASrPlayers": 1022,
       "unknownRaids": 1,
       "totalRaids": 275
     },
     {
       "name": "Kenji121",
       "guild": "TAq",
-      "NASrPlayers": 907,
+      "NASrPlayers": 1025,
       "unknownRaids": 1,
       "totalRaids": 2270
     },
     {
       "name": "Doomdots",
       "guild": "SEQ",
-      "NASrPlayers": 915,
+      "NASrPlayers": 1036,
       "unknownRaids": 1,
       "totalRaids": 1741
     },
     {
       "name": "ItzTwinX",
       "guild": "HSP",
-      "NASrPlayers": 930,
+      "NASrPlayers": 1052,
       "unknownRaids": 1,
       "totalRaids": 869
     },
     {
       "name": "lLou_",
       "guild": "PROF",
-      "NASrPlayers": 941,
+      "NASrPlayers": 1062,
       "unknownRaids": 1,
       "totalRaids": 67
     },
     {
       "name": "Mkjurki",
       "guild": "AVO",
-      "NASrPlayers": 944,
+      "NASrPlayers": 1065,
       "unknownRaids": 1,
       "totalRaids": 598
     },
     {
       "name": "_Rippi",
       "guild": "TAq",
-      "NASrPlayers": 946,
+      "NASrPlayers": 1068,
       "unknownRaids": 1,
       "totalRaids": 1279
     },
     {
       "name": "RoSeNur",
       "guild": "AVO",
-      "NASrPlayers": 949,
+      "NASrPlayers": 1071,
       "unknownRaids": 1,
       "totalRaids": 934
     },
     {
+      "name": "Shoefarts",
+      "guild": "Nia",
+      "NASrPlayers": 1079,
+      "unknownRaids": 1,
+      "totalRaids": 176
+    },
+    {
+      "name": "Stormin_Norman64",
+      "guild": "TAq",
+      "NASrPlayers": 1080,
+      "unknownRaids": 1,
+      "totalRaids": 496
+    },
+    {
       "name": "RoyaltyCrow",
       "guild": "HSP",
-      "NASrPlayers": 955,
+      "NASrPlayers": 1082,
       "unknownRaids": 1,
       "totalRaids": 1397
     },
     {
       "name": "Glavic",
       "guild": "PUN",
-      "NASrPlayers": 963,
+      "NASrPlayers": 1091,
       "unknownRaids": 0,
       "totalRaids": 0
     },
     {
       "name": "AstralGamer1",
       "guild": "HSP",
-      "NASrPlayers": 968,
+      "NASrPlayers": 1098,
       "unknownRaids": 1,
       "totalRaids": 1539
     },
     {
       "name": "Paanda789",
       "guild": "AVO",
-      "NASrPlayers": 971,
+      "NASrPlayers": 1101,
       "unknownRaids": 1,
       "totalRaids": 517
     },
     {
       "name": "MelonTheLegend",
       "guild": "Aeq",
-      "NASrPlayers": 976,
+      "NASrPlayers": 1107,
       "unknownRaids": 1,
-      "totalRaids": 883
+      "totalRaids": 897
     },
     {
       "name": "MikuJuk",
       "guild": "PUN",
-      "NASrPlayers": 978,
+      "NASrPlayers": 1108,
       "unknownRaids": 1,
       "totalRaids": 76
     },
     {
       "name": "UndyneTheFallen",
       "guild": "PROF",
-      "NASrPlayers": 980,
+      "NASrPlayers": 1110,
       "unknownRaids": 1,
       "totalRaids": 464
     },
     {
-      "name": "_Eth3real",
-      "guild": "ANO",
-      "NASrPlayers": 984,
-      "unknownRaids": 1,
-      "totalRaids": 157
-    },
-    {
       "name": "_Schmuel",
       "guild": "PROF",
-      "NASrPlayers": 986,
+      "NASrPlayers": 1114,
       "unknownRaids": 1,
-      "totalRaids": 398
+      "totalRaids": 400
     },
     {
       "name": "cela41",
       "guild": "SEQ",
-      "NASrPlayers": 993,
+      "NASrPlayers": 1121,
       "unknownRaids": 1,
       "totalRaids": 493
     },
     {
-      "name": "sweeeeeeeeeeeeem",
-      "guild": "HSP",
-      "NASrPlayers": 1003,
+      "name": "Dreadddddddddddd",
+      "guild": "ANO",
+      "NASrPlayers": 1135,
       "unknownRaids": 1,
-      "totalRaids": 510
+      "totalRaids": 963
     },
     {
       "name": "Calluum",
       "guild": "ANO",
-      "NASrPlayers": 1006,
+      "NASrPlayers": 1136,
       "unknownRaids": 1,
       "totalRaids": 2125
     },
     {
+      "name": "Thegmih",
+      "guild": "ESI",
+      "NASrPlayers": 1137,
+      "unknownRaids": 1,
+      "totalRaids": 210
+    },
+    {
+      "name": "Hurricane4880",
+      "guild": "HSP",
+      "NASrPlayers": 1139,
+      "unknownRaids": 1,
+      "totalRaids": 886
+    },
+    {
       "name": "MrRickroll",
       "guild": "SEQ",
-      "NASrPlayers": 1012,
+      "NASrPlayers": 1143,
       "unknownRaids": 1,
       "totalRaids": 503
     },
     {
       "name": "SNRobi",
       "guild": "PROF",
-      "NASrPlayers": 1015,
+      "NASrPlayers": 1147,
       "unknownRaids": 1,
       "totalRaids": 540
     },
     {
       "name": "Itay_",
       "guild": "HSP",
-      "NASrPlayers": 1019,
+      "NASrPlayers": 1151,
       "unknownRaids": 1,
       "totalRaids": 1741
     },
     {
       "name": "TischDev",
       "guild": "Nia",
-      "NASrPlayers": 1028,
+      "NASrPlayers": 1159,
       "unknownRaids": 1,
       "totalRaids": 78
     },
     {
       "name": "Flyxdre",
       "guild": "PROF",
-      "NASrPlayers": 1030,
+      "NASrPlayers": 1161,
       "unknownRaids": 1,
       "totalRaids": 628
     },
     {
+      "name": "AceDeathAdder6",
+      "guild": "PUN",
+      "NASrPlayers": 1163,
+      "unknownRaids": 1,
+      "totalRaids": 1575
+    },
+    {
       "name": "Bogtnt64",
       "guild": "ESI",
-      "NASrPlayers": 1036,
+      "NASrPlayers": 1168,
       "unknownRaids": 1,
       "totalRaids": 243
     },
     {
       "name": "Morrizz_",
       "guild": "PUN",
-      "NASrPlayers": 1041,
+      "NASrPlayers": 1174,
       "unknownRaids": 1,
       "totalRaids": 383
     },
     {
       "name": "YJMinecraft",
       "guild": "AVO",
-      "NASrPlayers": 1042,
+      "NASrPlayers": 1175,
       "unknownRaids": 1,
       "totalRaids": 389
     },
     {
       "name": "xNefas",
       "guild": "ESI",
-      "NASrPlayers": 1044,
+      "NASrPlayers": 1178,
       "unknownRaids": 1,
       "totalRaids": 595
     },
     {
       "name": "Zepart",
       "guild": "ANO",
-      "NASrPlayers": 1047,
+      "NASrPlayers": 1181,
       "unknownRaids": 1,
       "totalRaids": 1409
     },
     {
-      "name": "Fountainboy",
-      "guild": "ANO",
-      "NASrPlayers": 1054,
-      "unknownRaids": 1,
-      "totalRaids": 2168
-    },
-    {
       "name": "Costep",
       "guild": "ANO",
-      "NASrPlayers": 1060,
+      "NASrPlayers": 1191,
       "unknownRaids": 1,
       "totalRaids": 63
     },
     {
       "name": "Tammitikari",
       "guild": "Nia",
-      "NASrPlayers": 1062,
+      "NASrPlayers": 1193,
       "unknownRaids": 0,
       "totalRaids": 0
     },
     {
       "name": "Snerp",
       "guild": "AIn",
-      "NASrPlayers": 1064,
+      "NASrPlayers": 1199,
       "unknownRaids": 1,
       "totalRaids": 88
     },
     {
       "name": "1c3_Sp1k3s",
       "guild": "BFS",
-      "NASrPlayers": 1084,
+      "NASrPlayers": 1216,
       "unknownRaids": 1,
       "totalRaids": 278
     },
     {
       "name": "Colanimmy",
       "guild": "TAq",
-      "NASrPlayers": 1093,
+      "NASrPlayers": 1226,
       "unknownRaids": 1,
       "totalRaids": 79
     },
     {
       "name": "Azulanite",
       "guild": "AVO",
-      "NASrPlayers": 1095,
+      "NASrPlayers": 1227,
       "unknownRaids": 1,
       "totalRaids": 944
     },
     {
       "name": "Jtree",
       "guild": "PUN",
-      "NASrPlayers": 1097,
+      "NASrPlayers": 1230,
       "unknownRaids": 1,
       "totalRaids": 181
     },
     {
       "name": "GreenV1",
       "guild": "PUN",
-      "NASrPlayers": 1101,
+      "NASrPlayers": 1234,
       "unknownRaids": 1,
       "totalRaids": 57
     },
     {
       "name": "Whissy",
       "guild": "ESI",
-      "NASrPlayers": 1116,
+      "NASrPlayers": 1248,
       "unknownRaids": 1,
       "totalRaids": 42
     },
     {
       "name": "Baken",
       "guild": "TAq",
-      "NASrPlayers": 1123,
+      "NASrPlayers": 1254,
       "unknownRaids": 1,
       "totalRaids": 345
     },
     {
       "name": "dddblack",
       "guild": "PUN",
-      "NASrPlayers": 1127,
+      "NASrPlayers": 1257,
       "unknownRaids": 1,
       "totalRaids": 304
     },
     {
       "name": "MinniesLilacs",
       "guild": "SEQ",
-      "NASrPlayers": 1141,
+      "NASrPlayers": 1270,
       "unknownRaids": 1,
       "totalRaids": 1318
     }
