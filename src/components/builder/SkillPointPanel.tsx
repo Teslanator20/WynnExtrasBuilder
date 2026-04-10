@@ -5,15 +5,13 @@ import { useDataSource } from '../../store/DataSourceContext'
 import { getTotalAssignedPoints, getMaxSkillPoints, mergeEquipmentStats, getTomeSkillBonuses } from '../../calc/stats'
 import {
   optimizeSkillPoints,
-  computeEquipOrder,
   validateSkillPoints,
   solveSkillPoints,
   MAX_SUPPORTED_MANUAL_SP,
 } from '../../calc/skillpoints'
 import { PillButton } from '../ui/PillButton'
 import { ELEMENT_COLORS } from '../../theme/elements'
-import type { Item, SkillPoints } from '../../data/items'
-import type { EquipmentSlot } from '../../store/buildStore'
+import type { SkillPoints } from '../../data/items'
 
 interface SkillConfig {
   key: keyof SkillPoints
@@ -334,58 +332,6 @@ export function SkillPointPanel() {
           Reset
         </PillButton>
       </div>
-
-      {/* Equip order suggestion */}
-      <EquipOrderDisplay equipment={equipment} skillPoints={skillPoints} guildTomeSP={totalTomeSP} />
-    </div>
-  )
-}
-
-const SLOT_LABELS: Record<EquipmentSlot, string> = {
-  helmet: 'Helmet', chestplate: 'Chest', leggings: 'Legs', boots: 'Boots',
-  weapon: 'Weapon', ring1: 'Ring 1', ring2: 'Ring 2', bracelet: 'Bracelet', necklace: 'Necklace',
-}
-
-function EquipOrderDisplay({ equipment, skillPoints, guildTomeSP }: {
-  equipment: Record<EquipmentSlot, Item | null>
-  skillPoints: SkillPoints
-  guildTomeSP: SkillPoints
-}) {
-  const [expanded, setExpanded] = useState(false)
-  const order = useMemo(
-    () => computeEquipOrder(equipment, skillPoints, guildTomeSP),
-    [equipment, skillPoints, guildTomeSP]
-  )
-
-  if (order.length < 2) return null
-
-  return (
-    <div className="mt-3 pt-3 border-t border-white/[0.06]">
-      <button
-        type="button"
-        onClick={() => setExpanded(!expanded)}
-        className="text-[10px] uppercase tracking-wider text-text-muted hover:text-text-secondary transition-colors cursor-pointer flex items-center gap-1"
-      >
-        <svg
-          width="10" height="10" viewBox="0 0 24 24"
-          fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-          className="transition-transform" style={{ transform: expanded ? 'rotate(90deg)' : 'rotate(0deg)' }}
-        >
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
-        Equip Order
-      </button>
-      {expanded && (
-        <div className="mt-1.5 flex flex-col gap-0.5">
-          {order.map(({ slot, item }, i) => (
-            <div key={slot} className="flex items-center gap-1.5 text-[10px]">
-              <span className="text-text-dim font-mono w-3 text-right">{i + 1}.</span>
-              <span className="text-text-secondary truncate">{item.name}</span>
-              <span className="text-text-dim ml-auto shrink-0">{SLOT_LABELS[slot]}</span>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   )
 }

@@ -32,13 +32,6 @@ export interface MergedStats {
   fireDefenseFinal: number
   airDefenseFinal: number
 
-  // EHP per element (effective HP accounting for defense reduction)
-  ehpEarth: number
-  ehpThunder: number
-  ehpWater: number
-  ehpFire: number
-  ehpAir: number
-
   // Overall EHP (WynnBuilder formula using def/agi skillpoints)
   ehp: number        // EHP with agility
   ehpNoAgi: number   // EHP without agility (defense only)
@@ -76,21 +69,6 @@ export function rawToPct(raw: number, pct: number): number {
   return 0
 }
 
-// --- Legacy defense functions (kept for backwards compatibility) ---
-
-// Legacy: Wynncraft defense -> damage reduction percentage.
-// Positive def (>=0): hyperbolic scaling -- def / (def + 100).
-// Negative def (<0): linear damage increase -- def / 100.
-export function defenseToPercent(def: number): number {
-  if (def >= 0) return def / (def + 100)
-  return def / 100
-}
-
-// Legacy: Calculate effective HP: HP / (1 - defensePercent).
-export function calculateEHP(health: number, defensePercent: number): number {
-  const clamped = Math.min(0.9999, defensePercent)
-  return Math.round(health / (1 - clamped))
-}
 
 // Base health per level -- matches WynnBuilder's levelToHPBase: 5*level + 5
 export function getBaseHealth(level: number, maxLevel = 121): number {
@@ -212,11 +190,6 @@ export function mergeEquipmentStats(
     waterDefenseFinal: 0,
     fireDefenseFinal: 0,
     airDefenseFinal: 0,
-    ehpEarth: 0,
-    ehpThunder: 0,
-    ehpWater: 0,
-    ehpFire: 0,
-    ehpAir: 0,
     ehp: 0,
     ehpNoAgi: 0,
     defPercent: 0,
@@ -392,16 +365,6 @@ export function mergeEquipmentStats(
   // EHP without agility (defense only)
   const ehpNoAgiDivisor = (1 - def_pct) * defMult
   stats.ehpNoAgi = ehpNoAgiDivisor > 0 ? Math.round(totalHp / ehpNoAgiDivisor) : totalHp
-
-  // --- Per-element EHP (combines skillpoint-based EHP divisor with elemental defense) ---
-  for (const elem of ELEMENTS) {
-    const finalDefKey = `${elem}DefenseFinal` as keyof MergedStats
-    const ehpKey = `ehp${elem.charAt(0).toUpperCase()}${elem.slice(1)}` as keyof MergedStats
-    const elemDefPct = defenseToPercent(stats[finalDefKey] as number)
-    const clampedElemDef = Math.min(0.9999, elemDefPct)
-    const combinedDivisor = ehpDivisor * (1 - clampedElemDef)
-    ;(stats[ehpKey] as number) = combinedDivisor > 0 ? Math.round(totalHp / combinedDivisor) : totalHp
-  }
 
   // --- HPR / EHPR ---
   const hprRaw = stats.identifications['rawHealthRegen'] || 0

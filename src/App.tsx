@@ -21,6 +21,7 @@ import { LegacyBuilderPage } from './components/legacy/LegacyBuilderPage'
 import { LegacySolverPage } from './components/legacy/LegacySolverPage'
 import { GuildRaidLeaderboard } from './components/leaderboard/GuildRaidLeaderboard'
 import { SolverPage } from './components/solver/SolverPage'
+import { TwpPage } from './components/twp/TwpPage'
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string)?.trim()
 const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string)?.replace(/\s/g, '')
@@ -109,6 +110,7 @@ function App() {
           <Route path="/gambits" element={<GambitsPage />} />
           <Route path="/compare" element={<ComparePage />} />
           <Route path="/leaderboard" element={<GuildRaidLeaderboard />} />
+          <Route path="/twp" element={<TwpPage />} />
           <Route path="/solver" element={<SolverPage />} />
           <Route path="/legacy/solver" element={<LegacySolverPage />} />
           <Route path="/beta/solver" element={<HashRedirect to="/solver" />} />

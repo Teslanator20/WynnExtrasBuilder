@@ -114,12 +114,7 @@ export function BuilderPage() {
       <GlowOrb x="75%" y="-5%" size={700} color="rgba(124,92,255,0.08)" />
       <GlowOrb x="-8%" y="55%" size={600} color="rgba(92,174,255,0.06)" />
       {/* Header Bar — single flex-wrap row */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-        className="mb-6"
-      >
+      <div className="mb-6">
         <GlassCard padding="sm">
           <div className="flex flex-wrap items-center gap-3">
             {/* Class selector */}
@@ -194,18 +189,13 @@ export function BuilderPage() {
             <BuildShareBar />
           </div>
         </GlassCard>
-      </motion.div>
+      </div>
 
       {/* Main two-column layout — stacks on mobile, 7/5 split from md (768px) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5">
 
         {/* Left Column: Equipment → Cost → Sets → Stats */}
-        <motion.div
-          className="md:col-span-7 flex flex-col gap-3"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.06, ease: [0.25, 0.1, 0.25, 1] }}
-        >
+        <div className="md:col-span-7 flex flex-col gap-3">
           <GlassCard padding="sm">
             <div className="flex items-center justify-between mb-3 border-b border-white/[0.06] pb-3">
               <h2 className="text-xs text-text-muted uppercase tracking-wider">Equipment</h2>
@@ -218,15 +208,10 @@ export function BuilderPage() {
           <StatDisplay />
           <CostAndRequirements />
           <ItemSetBonuses />
-        </motion.div>
+        </div>
 
         {/* Right Column: Skills → Damage → Tabs */}
-        <motion.div
-          className="md:col-span-5 flex flex-col gap-3"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.12, ease: [0.25, 0.1, 0.25, 1] }}
-        >
+        <div className="md:col-span-5 flex flex-col gap-3">
           <GlassCard padding="sm">
             <SkillPointPanel />
           </GlassCard>
@@ -290,18 +275,13 @@ export function BuilderPage() {
               )}
             </motion.div>
           </AnimatePresence>
-        </motion.div>
+        </div>
       </div>
 
       {/* Ability Tree — full width */}
-      <motion.div
-        className="mt-6"
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.18, ease: [0.25, 0.1, 0.25, 1] }}
-      >
+      <div className="mt-6">
         <AbilityTree classType={classType} />
-      </motion.div>
+      </div>
     </div>
   )
 }

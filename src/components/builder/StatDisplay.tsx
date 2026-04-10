@@ -175,10 +175,6 @@ export function StatDisplay() {
     [equipment, powders, level, effectiveSP, weaponType, combinedDefMult, sets, radianceEnabled, divineHonorEnabled, combinedExtraIds, source]
   )
 
-  const minEhp = useMemo(() => {
-    const ehps = [stats.ehpEarth, stats.ehpThunder, stats.ehpWater, stats.ehpFire, stats.ehpAir]
-    return Math.min(...ehps)
-  }, [stats])
 
   // Build sorted identification list with min/max from equipped items.
   // Also tracks `raw` flag directly from item data (not from isPercentageStat).
@@ -228,15 +224,9 @@ export function StatDisplay() {
             <span className="text-2xl font-bold text-green-400">{stats.health.toLocaleString()}</span>
             <span className="text-sm text-text-muted">HP</span>
           </div>
-          <div className="flex items-center gap-4">
-            <div className="text-right">
-              <div className="text-xs text-text-muted">EHP</div>
-              <div className="text-sm font-bold text-blue-400">{stats.ehp.toLocaleString()}</div>
-            </div>
-            <div className="text-right">
-              <div className="text-xs text-text-muted">min EHP</div>
-              <div className="text-sm font-bold text-blue-400">{minEhp.toLocaleString()}</div>
-            </div>
+          <div className="text-right">
+            <div className="text-xs text-text-muted">EHP</div>
+            <div className="text-sm font-bold text-blue-400">{stats.ehp.toLocaleString()}</div>
           </div>
         </div>
         {(stats.hpr !== 0) && (

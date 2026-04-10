@@ -19,6 +19,7 @@ const BASE_NAV_LINKS: readonly { to: string; label: string; accent?: boolean; se
   { to: "/custom", label: "Custom" },
   { to: "/solver", label: "Solver", seq: true },
   { to: "/leaderboard", label: "Leaderboard" },
+  { to: "/twp", label: "TWP" },
 ];
 
 export function Navbar() {

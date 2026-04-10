@@ -1665,17 +1665,12 @@ export function solverSearchLoop(
     const rDefPct = ids['rDefPct'] || 0
     const elemNames = ['earth', 'thunder', 'water', 'fire', 'air'] as const
     const finalDefs = [0, 0, 0, 0, 0]
-    const ehpElems = [0, 0, 0, 0, 0]
     for (let i = 0; i < 5; i++) {
       const elemDefPct = ids[`${elemNames[i]}Defence`] || 0
       const raw = defRaw[i]
       const pct = (elemDefPct + rDefPct) / 100
       const fd = raw < 0 ? raw - (raw * pct) : raw > 0 ? raw + (raw * pct) : 0
       finalDefs[i] = Math.round(fd)
-      const elemPct = finalDefs[i] >= 0 ? finalDefs[i] / (finalDefs[i] + 100) : finalDefs[i] / 100
-      const clampedElemDef = Math.min(0.9999, elemPct)
-      const combinedDiv = ehpDivisor * (1 - clampedElemDef)
-      ehpElems[i] = combinedDiv > 0 ? Math.round(totalHp / combinedDiv) : totalHp
     }
 
     return {
@@ -1685,8 +1680,6 @@ export function solverSearchLoop(
       fireDefense: defRaw[3], airDefense: defRaw[4],
       earthDefenseFinal: finalDefs[0], thunderDefenseFinal: finalDefs[1],
       waterDefenseFinal: finalDefs[2], fireDefenseFinal: finalDefs[3], airDefenseFinal: finalDefs[4],
-      ehpEarth: ehpElems[0], ehpThunder: ehpElems[1], ehpWater: ehpElems[2],
-      ehpFire: ehpElems[3], ehpAir: ehpElems[4],
       ehp, ehpNoAgi,
       defPercent: def_pct * 100, agiPercent: agi_pct * 100,
       hpr, ehpr,
