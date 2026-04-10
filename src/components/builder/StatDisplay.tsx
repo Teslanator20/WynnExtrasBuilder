@@ -247,16 +247,13 @@ export function StatDisplay() {
         )}
       </GlassCard>
 
-      {/* Defense + EHP */}
+      {/* Defense */}
       <GlassCard padding="sm">
-        <div className="text-xs text-text-muted uppercase tracking-wider mb-2">Defense / EHP</div>
+        <div className="text-xs text-text-muted uppercase tracking-wider mb-2">Defense</div>
         <div className="bg-white/[0.02] rounded-lg p-2">
           <div className="grid grid-cols-1 gap-1.5">
             {DEFENSE_STATS.map((def) => {
               const value = stats[def.key]
-              const elem = def.element as string
-              const ehpKey = `ehp${elem.charAt(0).toUpperCase()}${elem.slice(1)}` as keyof typeof stats
-              const elemEhp = stats[ehpKey] as number
               return (
                 <div key={def.element} className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -266,19 +263,14 @@ export function StatDisplay() {
                     />
                     <span className="text-xs text-text-secondary">{def.label}</span>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span
-                      className="text-xs font-mono"
-                      style={{
-                        color: value > 0 ? '#55FF55' : value < 0 ? '#FF5555' : 'var(--color-text-muted)',
-                      }}
-                    >
-                      {value > 0 ? '+' : ''}{value}
-                    </span>
-                    <span className="text-[10px] font-mono text-text-dim w-14 text-right">
-                      {elemEhp.toLocaleString()}
-                    </span>
-                  </div>
+                  <span
+                    className="text-xs font-mono"
+                    style={{
+                      color: value > 0 ? '#55FF55' : value < 0 ? '#FF5555' : 'var(--color-text-muted)',
+                    }}
+                  >
+                    {value > 0 ? '+' : ''}{value}
+                  </span>
                 </div>
               )
             })}
