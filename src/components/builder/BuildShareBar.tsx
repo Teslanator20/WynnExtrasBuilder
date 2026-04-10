@@ -114,7 +114,15 @@ export function BuildShareBar() {
       if (!item || item.isCrafted) return null
       return item.id ?? null
     })
-    const craftedSourceArray = EQUIPMENT_SLOTS.map(slot => craftedSources[slot] ?? null)
+    // Prefer explicit per-slot source (set on WB/CR import) but fall back to the
+    // craftSourceData embedded on the Item itself — crafted items picked from the
+    // saved-crafted list go through setEquipment only and never populate craftedSources.
+    const craftedSourceArray = EQUIPMENT_SLOTS.map(slot => {
+      const explicit = craftedSources[slot]
+      if (explicit) return explicit
+      const item = equipment[slot]
+      return item?.isCrafted ? item.craftSourceData ?? null : null
+    })
     const powderArrays = EQUIPMENT_SLOTS.map(slot => powders[slot])
 
     // Resolve tome names → WB numeric IDs
