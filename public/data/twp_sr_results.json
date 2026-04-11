@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-04-11 03:29:03",
+  "timestamp": "2026-04-11 08:52:54",
   "guilds_checked": [
     "Zamn",
     "SEQ",
@@ -27,36 +27,36 @@
       "name": "15h",
       "guild": "SEQ",
       "NASrPlayers": 1,
-      "unknownRaids": 275,
-      "totalRaids": 1031
+      "unknownRaids": 295,
+      "totalRaids": 1051
     },
     {
       "name": "Teslanator",
       "guild": "SEQ",
       "NASrPlayers": 2,
-      "unknownRaids": 272,
-      "totalRaids": 4935
+      "unknownRaids": 292,
+      "totalRaids": 4977
     },
     {
       "name": "NEMQNJAA",
       "guild": "SEQ",
       "NASrPlayers": 3,
-      "unknownRaids": 269,
-      "totalRaids": 4036
+      "unknownRaids": 289,
+      "totalRaids": 4056
     },
     {
       "name": "Polar87",
       "guild": "SEQ",
       "NASrPlayers": 4,
-      "unknownRaids": 239,
-      "totalRaids": 1685
+      "unknownRaids": 259,
+      "totalRaids": 1705
     },
     {
       "name": "SaltyHobo",
       "guild": "SEQ",
       "NASrPlayers": 5,
-      "unknownRaids": 189,
-      "totalRaids": 9117
+      "unknownRaids": 215,
+      "totalRaids": 9143
     },
     {
       "name": "Caelxsti",
@@ -68,23 +68,23 @@
     {
       "name": "MFLR5",
       "guild": "Zamn",
-      "NASrPlayers": 8,
-      "unknownRaids": 156,
-      "totalRaids": 11454
-    },
-    {
-      "name": "Autosmord",
-      "guild": "HSP",
-      "NASrPlayers": 10,
-      "unknownRaids": 121,
-      "totalRaids": 14308
+      "NASrPlayers": 7,
+      "unknownRaids": 166,
+      "totalRaids": 11464
     },
     {
       "name": "Csm1tty",
       "guild": "HSP",
-      "NASrPlayers": 12,
-      "unknownRaids": 116,
-      "totalRaids": 13850
+      "NASrPlayers": 10,
+      "unknownRaids": 133,
+      "totalRaids": 13867
+    },
+    {
+      "name": "Autosmord",
+      "guild": "HSP",
+      "NASrPlayers": 11,
+      "unknownRaids": 135,
+      "totalRaids": 14322
     },
     {
       "name": "soraksgn",
