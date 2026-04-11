@@ -38,3 +38,4 @@ supabase-security.sql
 .env
 __pycache__/
 supabase/.temp/
+.vercel

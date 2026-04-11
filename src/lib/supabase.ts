@@ -22,8 +22,6 @@ export interface ProfileRow {
   minecraft_username: string | null
   library_public: boolean
   share_aspects: boolean
-  seq_can_view: boolean
-  seq_can_edit: boolean
 }
 
 interface SavedBuildRow {
@@ -127,7 +125,10 @@ export async function fetchBuilds(userId: string): Promise<FavoritedBuild[]> {
     weaponName: r.weapon_name ?? undefined,
     folderIds: r.folder_ids ?? [],
     publishedId: r.published_id ?? undefined,
-    dataSource: r.data_source === 'beta' ? 'production' : r.data_source === 'legacy' ? 'legacy' : 'legacy',
+    // 'beta' is a legacy DB value from before the rename (beta → production).
+    // Default to 'production' for any unrecognized/null value so new builds
+    // written as 'production' round-trip correctly.
+    dataSource: r.data_source === 'beta' ? 'production' : r.data_source === 'legacy' ? 'legacy' : 'production',
   }))
 }
 
@@ -448,156 +449,4 @@ export async function incrementBuildSaves(buildId: string): Promise<void> {
 export async function decrementBuildSaves(buildId: string): Promise<void> {
   const { error } = await supabase.rpc('decrement_build_saves', { build_id: buildId })
   if (error) console.error('[decrementBuildSaves]', error.message)
-}
-
-// --- SEQ Threads ---
-
-export interface SeqEditLogEntry {
-  editedAt: string
-  editorName: string
-}
-
-export interface SeqThreadRow {
-  id: string
-  author_id: string
-  author_name: string
-  title: string
-  content: string
-  build_links: string[]
-  tags: string[] | null
-  class_type: string | null
-  created_at: string
-  updated_at: string
-  edit_log: SeqEditLogEntry[] | null
-}
-
-export interface SeqThread {
-  id: string
-  authorId: string
-  authorName: string
-  title: string
-  content: string
-  buildLinks: string[]
-  tags: string[]
-  classType: string | null
-  createdAt: number
-  updatedAt: number
-  editLog: SeqEditLogEntry[]
-}
-
-function rowToThread(r: SeqThreadRow): SeqThread {
-  return {
-    id: r.id,
-    authorId: r.author_id,
-    authorName: r.author_name,
-    title: r.title,
-    content: r.content,
-    buildLinks: r.build_links ?? [],
-    tags: r.tags ?? [],
-    classType: r.class_type ?? null,
-    createdAt: new Date(r.created_at).getTime(),
-    updatedAt: new Date(r.updated_at).getTime(),
-    editLog: r.edit_log ?? [],
-  }
-}
-
-export async function fetchSeqThreads(): Promise<SeqThread[]> {
-  const { data, error } = await supabase
-    .from('seq_threads')
-    .select('*')
-    .order('created_at', { ascending: false })
-  if (error) { console.error('[fetchSeqThreads]', error.message); return [] }
-  return (data as SeqThreadRow[]).map(rowToThread)
-}
-
-export async function upsertSeqThread(
-  userId: string,
-  authorName: string,
-  thread: { id?: string; title: string; content: string; buildLinks: string[]; tags?: string[]; classType?: string | null },
-): Promise<SeqThread | null> {
-  const now = new Date().toISOString()
-
-  if (thread.id) {
-    // Fetch existing edit_log to append
-    const { data: existing } = await supabase
-      .from('seq_threads')
-      .select('edit_log')
-      .eq('id', thread.id)
-      .single()
-    const prevLog: SeqEditLogEntry[] = (existing?.edit_log as SeqEditLogEntry[] | null) ?? []
-    const newLog = [...prevLog, { editedAt: now, editorName: authorName }]
-
-    // Update existing — don't overwrite original author
-    const { data, error } = await supabase
-      .from('seq_threads')
-      .update({
-        title: thread.title,
-        content: thread.content,
-        build_links: thread.buildLinks,
-        tags: thread.tags ?? [],
-        class_type: thread.classType ?? null,
-        updated_at: now,
-        edit_log: newLog,
-      })
-      .eq('id', thread.id)
-      .select()
-      .single()
-    if (error) { console.error('[upsertSeqThread]', error.message); return null }
-    return rowToThread(data as SeqThreadRow)
-  }
-
-  // Insert new
-  const id = crypto.randomUUID()
-  const { data, error } = await supabase
-    .from('seq_threads')
-    .insert({
-      id,
-      author_id: userId,
-      author_name: authorName,
-      title: thread.title,
-      content: thread.content,
-      build_links: thread.buildLinks,
-      tags: thread.tags ?? [],
-      class_type: thread.classType ?? null,
-      created_at: now,
-      updated_at: now,
-    })
-    .select()
-    .single()
-  if (error) { console.error('[upsertSeqThread]', error.message); return null }
-  return rowToThread(data as SeqThreadRow)
-}
-
-export async function deleteSeqThread(userId: string, threadId: string): Promise<void> {
-  const { error } = await supabase
-    .from('seq_threads')
-    .delete()
-    .eq('id', threadId)
-    .eq('author_id', userId)
-  if (error) console.error('[deleteSeqThread]', error.message)
-}
-
-export async function fetchSeqFavorites(userId: string): Promise<string[]> {
-  const { data, error } = await supabase
-    .from('seq_favorites')
-    .select('thread_id')
-    .eq('user_id', userId)
-  if (error) { console.error('[fetchSeqFavorites]', error.message); return [] }
-  return (data as { thread_id: string }[]).map((r) => r.thread_id)
-}
-
-export async function addSeqFavorite(userId: string, threadId: string): Promise<void> {
-  const { error } = await supabase
-    .from('seq_favorites')
-    .insert({ user_id: userId, thread_id: threadId })
-  if (error) console.error('[addSeqFavorite]', error.message)
-}
-
-export async function removeSeqFavorite(userId: string, threadId: string): Promise<void> {
-  const { error } = await supabase
-    .from('seq_favorites')
-    .delete()
-    .eq('user_id', userId)
-    .eq('thread_id', threadId)
-  if (error) console.error('[removeSeqFavorite]', error.message)
 }

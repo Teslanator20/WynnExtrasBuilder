@@ -502,6 +502,9 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
                 navigator.clipboard.writeText(data).then(() => {
                   setCopyFlash(true)
                   setTimeout(() => setCopyFlash(false), 1500)
+                }).catch(() => {
+                  setPasteFlash('Copy failed')
+                  setTimeout(() => setPasteFlash(null), 2000)
                 })
               }}
             >{copyFlash ? 'Copied!' : 'Copy Tree'}</button>
@@ -523,6 +526,9 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
                       setTimeout(() => setPasteFlash(null), 1500)
                     }
                   } catch { /* ignore invalid clipboard */ }
+                }).catch(() => {
+                  setPasteFlash('Paste failed')
+                  setTimeout(() => setPasteFlash(null), 2000)
                 })
               }}
             >{pasteFlash ?? 'Paste Tree'}</button>

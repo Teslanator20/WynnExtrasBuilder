@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../../hooks/useTheme";
@@ -7,7 +7,7 @@ import { SettingsModal } from "../settings/SettingsModal";
 import { useBuildStore } from "../../store/buildStore";
 import { useFavoritesStore } from "../../store/favoritesStore";
 
-const BASE_NAV_LINKS: readonly { to: string; label: string; accent?: boolean; seq?: boolean }[] = [
+const NAV_LINKS: readonly { to: string; label: string; accent?: boolean }[] = [
   { to: "/builder", label: "Builder" },
   { to: "/library", label: "Library" },
   { to: "/browse", label: "Browse" },
@@ -17,7 +17,7 @@ const BASE_NAV_LINKS: readonly { to: string; label: string; accent?: boolean; se
   { to: "/gambits", label: "Gambits" },
   { to: "/atlas", label: "Items" },
   { to: "/custom", label: "Custom" },
-  { to: "/solver", label: "Solver", seq: true },
+  { to: "/solver", label: "Solver" },
   { to: "/leaderboard", label: "Leaderboard" },
   { to: "/twp", label: "TWP" },
 ];
@@ -32,13 +32,6 @@ export function Navbar() {
   const avatarUrl = useProfileStore((s) => s.avatarUrl);
   const isLoggedIn = useProfileStore((s) => s.isLoggedIn);
   const minecraftUsername = useProfileStore((s) => s.minecraftUsername);
-  const seqCanView = useProfileStore((s) => s.seqCanView);
-
-  // Only show SEQ tab for members with access
-  const navLinks = useMemo(
-    () => BASE_NAV_LINKS.filter((l) => !l.seq || seqCanView),
-    [seqCanView],
-  );
   const displayAvatar = minecraftUsername
     ? `https://crafthead.net/helm/${minecraftUsername}/32`
     : avatarUrl;
@@ -151,7 +144,7 @@ export function Navbar() {
         {/* Nav pill */}
         <div className="hidden md:flex flex-1 justify-center min-w-0">
           <div className="flex items-center rounded-full border border-border bg-surface p-1">
-            {navLinks.map((link) => (
+            {NAV_LINKS.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
@@ -248,7 +241,7 @@ export function Navbar() {
             <Link to="/" onClick={() => setMenuOpen(false)} className={["px-4 py-3 rounded-lg text-sm no-underline transition-colors", location.pathname === "/" ? "bg-surface-hover text-text-primary" : "text-text-muted hover:text-text-primary hover:bg-surface"].join(" ")}>
               Home
             </Link>
-            {navLinks.map((link) => (
+            {NAV_LINKS.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import { supabase } from './lib/supabase'
@@ -6,22 +6,24 @@ import { useProfileStore } from './store/profileStore'
 import { useFavoritesStore } from './store/favoritesStore'
 import { PageLayout } from './components/layout/PageLayout'
 import { LandingPage } from './components/landing/LandingPage'
-import { BuilderPage } from './components/builder/BuilderPage'
-import { LoginPage } from './components/auth/LoginPage'
-import { CraftingPage } from './components/crafter/CraftingPage'
-import { AtlasPage } from './components/atlas/AtlasPage'
-import { CustomPage } from './components/custom/CustomPage'
-import { ProfilePage } from './components/profile/ProfilePage'
-import { LootPoolPage } from './components/lootpool/LootPoolPage'
-import { GambitsPage } from './components/gambits/GambitsPage'
-import { LibraryPage } from './components/library/LibraryPage'
-import { BrowsePage } from './components/library/BrowsePage'
-import { ComparePage } from './components/compare/ComparePage'
-import { LegacyBuilderPage } from './components/legacy/LegacyBuilderPage'
-import { LegacySolverPage } from './components/legacy/LegacySolverPage'
-import { GuildRaidLeaderboard } from './components/leaderboard/GuildRaidLeaderboard'
-import { SolverPage } from './components/solver/SolverPage'
-import { TwpPage } from './components/twp/TwpPage'
+
+// Route-level code splitting — every page except the landing page loads on demand.
+const BuilderPage = lazy(() => import('./components/builder/BuilderPage').then(m => ({ default: m.BuilderPage })))
+const LoginPage = lazy(() => import('./components/auth/LoginPage').then(m => ({ default: m.LoginPage })))
+const CraftingPage = lazy(() => import('./components/crafter/CraftingPage').then(m => ({ default: m.CraftingPage })))
+const AtlasPage = lazy(() => import('./components/atlas/AtlasPage').then(m => ({ default: m.AtlasPage })))
+const CustomPage = lazy(() => import('./components/custom/CustomPage').then(m => ({ default: m.CustomPage })))
+const ProfilePage = lazy(() => import('./components/profile/ProfilePage').then(m => ({ default: m.ProfilePage })))
+const LootPoolPage = lazy(() => import('./components/lootpool/LootPoolPage').then(m => ({ default: m.LootPoolPage })))
+const GambitsPage = lazy(() => import('./components/gambits/GambitsPage').then(m => ({ default: m.GambitsPage })))
+const LibraryPage = lazy(() => import('./components/library/LibraryPage').then(m => ({ default: m.LibraryPage })))
+const BrowsePage = lazy(() => import('./components/library/BrowsePage').then(m => ({ default: m.BrowsePage })))
+const ComparePage = lazy(() => import('./components/compare/ComparePage').then(m => ({ default: m.ComparePage })))
+const LegacyBuilderPage = lazy(() => import('./components/legacy/LegacyBuilderPage').then(m => ({ default: m.LegacyBuilderPage })))
+const LegacySolverPage = lazy(() => import('./components/legacy/LegacySolverPage').then(m => ({ default: m.LegacySolverPage })))
+const GuildRaidLeaderboard = lazy(() => import('./components/leaderboard/GuildRaidLeaderboard').then(m => ({ default: m.GuildRaidLeaderboard })))
+const SolverPage = lazy(() => import('./components/solver/SolverPage').then(m => ({ default: m.SolverPage })))
+const TwpPage = lazy(() => import('./components/twp/TwpPage').then(m => ({ default: m.TwpPage })))
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string)?.trim()
 const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string)?.replace(/\s/g, '')
@@ -44,6 +46,15 @@ function notifyLogin(session: import('@supabase/supabase-js').Session, isNewUser
 function HashRedirect({ to }: { to: string }) {
   const location = useLocation()
   return <Navigate to={`${to}${location.hash}`} replace />
+}
+
+/** Route-level loading fallback — quiet so it doesn't flash on fast chunks. */
+function RouteFallback() {
+  return (
+    <div className="min-h-[40vh] flex items-center justify-center">
+      <div className="w-8 h-8 rounded-full border-2 border-glow-purple/20 border-t-glow-purple animate-spin" />
+    </div>
+  )
 }
 
 function App() {
@@ -95,28 +106,30 @@ function App() {
         </div>
       )}
       <ErrorBoundary>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/library" element={<LibraryPage />} />
-          <Route path="/browse" element={<BrowsePage />} />
-          <Route path="/builder" element={<BuilderPage />} />
-          <Route path="/legacy" element={<LegacyBuilderPage />} />
-          <Route path="/beta" element={<HashRedirect to="/builder" />} />
-          <Route path="/crafter" element={<CraftingPage />} />
-          <Route path="/atlas" element={<AtlasPage />} />
-          <Route path="/custom" element={<CustomPage />} />
-          <Route path="/profile/:username?" element={<ProfilePage />} />
-          <Route path="/lootpool" element={<LootPoolPage />} />
-          <Route path="/gambits" element={<GambitsPage />} />
-          <Route path="/compare" element={<ComparePage />} />
-          <Route path="/leaderboard" element={<GuildRaidLeaderboard />} />
-          <Route path="/twp" element={<TwpPage />} />
-          <Route path="/solver" element={<SolverPage />} />
-          <Route path="/legacy/solver" element={<LegacySolverPage />} />
-          <Route path="/beta/solver" element={<HashRedirect to="/solver" />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/library" element={<LibraryPage />} />
+            <Route path="/browse" element={<BrowsePage />} />
+            <Route path="/builder" element={<BuilderPage />} />
+            <Route path="/legacy" element={<LegacyBuilderPage />} />
+            <Route path="/beta" element={<HashRedirect to="/builder" />} />
+            <Route path="/crafter" element={<CraftingPage />} />
+            <Route path="/atlas" element={<AtlasPage />} />
+            <Route path="/custom" element={<CustomPage />} />
+            <Route path="/profile/:username?" element={<ProfilePage />} />
+            <Route path="/lootpool" element={<LootPoolPage />} />
+            <Route path="/gambits" element={<GambitsPage />} />
+            <Route path="/compare" element={<ComparePage />} />
+            <Route path="/leaderboard" element={<GuildRaidLeaderboard />} />
+            <Route path="/twp" element={<TwpPage />} />
+            <Route path="/solver" element={<SolverPage />} />
+            <Route path="/legacy/solver" element={<LegacySolverPage />} />
+            <Route path="/beta/solver" element={<HashRedirect to="/solver" />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </ErrorBoundary>
     </PageLayout>
   )

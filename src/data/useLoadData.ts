@@ -40,7 +40,7 @@ export function useLoadData(source: DataSource = 'production') {
       try {
         // Load all data in parallel
         const [rawItems, rawTomes, rawAspects, rawAtree, rawRecipes, rawIngreds, rawMajIds, rawLegacySets] = await Promise.all([
-          fetchData<{ items: never[]; sets?: Record<string, unknown> }>(`${basePath}/items.json`, `${cachePrefix}items`),
+          fetchData<{ items: never[]; sets?: Record<string, unknown> }>(`${basePath}/items.json`, `${cachePrefix}items`).catch(() => ({ items: [] })),
           fetchData<{ tomes: never[] }>(`${basePath}/tomes.json`, `${cachePrefix}tomes`).catch(() => ({ tomes: [] })),
           fetchData<Record<string, never[]>>(`${basePath}/aspects.json`, `${cachePrefix}aspects`).catch(() => ({})),
           fetchData<Record<string, AbilityNode[]>>(`${basePath}/atree.json`, `${cachePrefix}atree`).catch(() => ({})),

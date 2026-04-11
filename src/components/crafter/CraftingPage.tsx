@@ -1628,14 +1628,27 @@ export function CraftingPage() {
   }, [recipes, ingredients, savedRecipes, setSearchParams])
 
   // Auto-import from URL ?import=HASH (used by Library "Load" button)
-  // Also supports /crafter/#CR-HASH or /crafter/#BAREHASH format (hash fragment)
+  // Also supports /crafter/#CR-HASH or /crafter/#BAREHASH format (hash fragment).
+  // The fragment is only imported once per mount — after that, URL sync takes over
+  // and the effect re-firing (e.g. savedRecipes changing) must not clobber state.
+  const initialImportDoneRef = useRef(false)
   useEffect(() => {
     const importHash = searchParams.get('import')
+    if (importHash) {
+      queueMicrotask(() => applyImportedCraftHash(importHash))
+      return
+    }
+    if (initialImportDoneRef.current) return
     const fragment = window.location.hash.slice(1)
-    const hash = importHash || (fragment.startsWith('CR-') ? fragment : fragment.length >= 17 ? fragment : null)
-    if (!hash) return
+    const hash = fragment.startsWith('CR-') ? fragment : fragment.length >= 17 ? fragment : null
+    if (!hash) {
+      initialImportDoneRef.current = true
+      return
+    }
+    if (recipes.length === 0 || ingredients.length === 0) return // wait for data
+    initialImportDoneRef.current = true
     queueMicrotask(() => applyImportedCraftHash(hash))
-  }, [searchParams, applyImportedCraftHash])
+  }, [searchParams, applyImportedCraftHash, recipes.length, ingredients.length])
 
   function handleRecipeSelect(recipe: CraftingRecipe) {
     setSelectedRecipe(recipe)
@@ -1724,6 +1737,29 @@ export function CraftingPage() {
       attackSpeedIndex: Math.max(0, ATK_SPD_OPTIONS.indexOf(attackSpeed)),
     })
   }, [selectedRecipe, slots, materialTiers, attackSpeed])
+
+  // Shareable hash — updates as soon as a recipe is picked. Empty slots use the
+  // 4000 sentinel (matches decoder), so the URL reflects partial state as the
+  // user builds. Distinct from currentCRHash, which only exists for complete crafts.
+  const shareableCRHash = useMemo(() => {
+    if (!selectedRecipe) return null
+    return encodeCraftedWBHash({
+      ingredientIds: slots.map(s => s.ingredient?.id ?? 4000),
+      recipeId: selectedRecipe.id,
+      materialTiers,
+      attackSpeedIndex: Math.max(0, ATK_SPD_OPTIONS.indexOf(attackSpeed)),
+    })
+  }, [selectedRecipe, slots, materialTiers, attackSpeed])
+
+  // Keep URL hash in sync with the current craft, so copy-link / browser back
+  // always reflect what's on screen. Uses replaceState so we don't spam history.
+  useEffect(() => {
+    const current = window.location.hash.slice(1)
+    const next = shareableCRHash ?? ''
+    if (current === next) return
+    const base = window.location.pathname + window.location.search
+    window.history.replaceState(null, '', next ? `${base}#${next}` : base)
+  }, [shareableCRHash])
 
   function handleImportCR() {
     const raw = importCRInput.trim()

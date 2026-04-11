@@ -1,10 +1,21 @@
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Content-Type': 'application/json',
+const ALLOWED_ORIGINS = new Set([
+  'https://wynnextras.vercel.app',
+])
+const PREVIEW_ORIGIN_RE = /^https:\/\/wynnextras(-[a-z0-9-]+)?-teslanator20s-projects\.vercel\.app$/
+
+function buildCorsHeaders(origin: string | null): Record<string, string> {
+  const allowed = origin && (ALLOWED_ORIGINS.has(origin) || PREVIEW_ORIGIN_RE.test(origin))
+  return {
+    'Access-Control-Allow-Origin': allowed ? origin! : 'https://wynnextras.vercel.app',
+    'Vary': 'Origin',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Content-Type': 'application/json',
+  }
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req.headers.get('origin'))
+
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -39,7 +50,7 @@ Deno.serve(async (req) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        username: 'WynnPalace',
+        username: 'WynnExtras',
         embeds: [embed],
       }),
     })

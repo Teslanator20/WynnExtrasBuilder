@@ -704,7 +704,7 @@ export function ComparePage() {
           <p className="text-center text-text-muted text-sm">
             Paste a build hash above to view stats — add a second to compare side by side.
             <br />
-            <span className="text-text-dim text-xs mt-1 block">Accepts WynnPalace (WPB1:) and WynnBuilder URL/hash formats.</span>
+            <span className="text-text-dim text-xs mt-1 block">Accepts WynnExtras Builder (WPB1:) and WynnBuilder URL/hash formats.</span>
           </p>
         </GlassCard>
       )}

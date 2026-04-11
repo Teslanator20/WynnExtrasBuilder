@@ -1843,7 +1843,7 @@ export function solverSearchLoop(
     let score: number
 
     // Debug: log scoring path for first few feasible builds
-    if (feasible <= 3) {
+    if (import.meta.env.DEV && feasible <= 3) {
       console.log('[solver-debug] feasible#' + feasible, 'useComboEngine=' + useComboEngine,
         'weaponSm=' + !!weaponSm, 'bpConfig=' + !!bpConfig,
         'parsedCombo.length=' + parsedCombo.length,
@@ -1877,7 +1877,7 @@ export function solverSearchLoop(
           comboBase,
           () => {
             const result = evalComboDamageWithBP(comboBase, weaponSm, parsedCombo, bpConfig)
-            if (feasible <= 3) {
+            if (import.meta.env.DEV && feasible <= 3) {
               console.log('[solver-debug] combo engine totalDamage=' + result.totalDamage,
                 'totalHealing=' + result.totalHealing,
                 'parsedCombo rows=' + parsedCombo.length,
@@ -1892,7 +1892,7 @@ export function solverSearchLoop(
           },
           () => evalComboHealing(parsedCombo, comboBase, comboRegistry),
         )
-        if (feasible <= 3) console.log('[solver-debug] combo engine score=' + score)
+        if (import.meta.env.DEV && feasible <= 3) console.log('[solver-debug] combo engine score=' + score)
       } catch (comboErr) {
         // Combo engine error — fall back to legacy scoring (log so we can debug)
         console.warn('[solver] combo engine error, falling back to legacy:', comboErr)

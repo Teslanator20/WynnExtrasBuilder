@@ -1501,7 +1501,7 @@ export function extractWynnBuilderHash(input: string): { hash: string, isBeta: b
     return { hash, isBeta, solverParams }
   }
 
-  // Accept any URL with a # fragment (e.g. WynnPalace URLs)
+  // Accept any URL with a # fragment (e.g. WynnExtras Builder URLs)
   const fragmentMatch = input.match(/https?:\/\/[^#]+#(.+)/)
   if (fragmentMatch) {
     let hash = fragmentMatch[1]
@@ -1774,7 +1774,7 @@ export async function decodeWPBHashAsync(hash: string): Promise<WPBDecodeResult 
       // Parse as WPB1 format (same JSON structure, just compressed)
       return decodeWPBHashFromJson(json)
     } catch (e) {
-      console.error('[WPB2] Decompression failed:', e)
+      if (import.meta.env.DEV) console.error('[WPB2] Decompression failed:', e)
       return null
     }
   }

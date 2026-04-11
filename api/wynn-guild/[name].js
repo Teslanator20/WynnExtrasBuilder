@@ -16,7 +16,7 @@ export default async function handler(request) {
 
   const upstream = `https://api.wynncraft.com/v3/guild/${encodeURIComponent(name)}`;
   const response = await fetch(upstream, {
-    headers: { 'User-Agent': 'WynnPalace/1.0' },
+    headers: { 'User-Agent': 'WynnExtrasBuilder/1.0' },
   });
 
   return new Response(response.body, {

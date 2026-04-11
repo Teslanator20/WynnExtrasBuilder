@@ -1,4 +1,4 @@
-# WynnPalace Builder
+# WynnExtras Builder
 
 Wynncraft build planner — React SPA with Supabase backend, deployed on Vercel.
 
@@ -31,12 +31,12 @@ src/
 ├── data/           # Type definitions, parsers, data loaders
 ├── hooks/          # useTheme, useLinkedPlayer
 ├── lib/            # Supabase client + DB helpers
-├── store/          # Zustand stores (build, data, favorites, profile, seq)
+├── store/          # Zustand stores (build, data, favorites, profile)
 ├── theme/          # Color tokens, glass effects, glow
 └── utils/          # Formatting, colors, icons, sanitization
 public/data/        # Static JSON: items, atree, sets, tomes, aspects, recipes, etc.
 public/data/beta/   # Beta data source (separate item/atree JSONs)
-supabase/functions/ # Edge Functions (check-discord-roles)
+supabase/functions/ # Edge Functions (notify-login, discord-auth)
 ```
 
 ## Routes
@@ -45,19 +45,25 @@ supabase/functions/ # Edge Functions (check-discord-roles)
 |------|-----------|-------------|
 | `/` | LandingPage | Homepage with hero + loot pool preview |
 | `/builder` | BuilderPage | Main build planner (production data) |
-| `/beta` | BetaBuilderPage | Beta data source builder |
+| `/legacy` | LegacyBuilderPage | Legacy data-source builder |
+| `/beta` | — | Redirects to `/builder` (hash preserved) |
 | `/library` | LibraryPage | Personal saved builds, items, recipes (folders) |
 | `/browse` | BrowsePage | Public published builds |
 | `/crafter` | CraftingPage | Crafted item creator |
 | `/atlas` | AtlasPage | Item database browser |
 | `/custom` | CustomPage | Custom item editor |
-| `/profile` | ProfilePage | Player profile (stats, aspects, rankings) |
-| `/profile/:username` | ProfilePage | Public player profile |
+| `/profile/:username?` | ProfilePage | Player profile (own, or public via `:username`) |
 | `/lootpool` | LootPoolPage | Raid/loot pool viewer |
 | `/gambits` | GambitsPage | Gambit builds |
 | `/compare` | ComparePage | Side-by-side build comparison |
-| `/seq` | SeqPage | Discord role-gated build discussion (Sequoia guild) |
+| `/solver` | SolverPage | Build solver |
+| `/legacy/solver` | LegacySolverPage | Legacy data-source solver |
+| `/beta/solver` | — | Redirects to `/solver` (hash preserved) |
+| `/leaderboard` | GuildRaidLeaderboard | Guild raid leaderboards |
+| `/twp` | TwpPage | TWP SR tracking |
 | `/login` | LoginPage | Auth page |
+
+All routes except `/` are lazy-loaded via `React.lazy` — see `src/App.tsx`.
 
 ## Design System (PurpleUI)
 
@@ -78,7 +84,6 @@ Dark theme with glass morphism. Key rules:
 | `dataStore` | Loaded game data (items, atree, tomes, aspects, sets, recipes, ingredients) |
 | `favoritesStore` | Saved builds/items/recipes with folders (persisted to Supabase + IndexedDB) |
 | `profileStore` | Auth state, user profile, linked accounts |
-| `seqStore` | SEQ section access, threads, favorites |
 
 ## Calc Engine
 
@@ -118,7 +123,7 @@ WB slot order: `[helmet, chestplate, leggings, boots, weapon, ring1, ring2, brac
 
 ### Build Auto-Naming
 
-`BuilderPage` generates `autoName` = `"{weapon} - {topArchetype}"`. When `customBuildName` is null, auto-naming applies. When navigating from SEQ/Browse with `location.state.linkName`, the weapon name is prepended if not already present.
+`BuilderPage` generates `autoName` = `"{weapon} - {topArchetype}"`. When `customBuildName` is null, auto-naming applies. When navigating from Browse with `location.state.linkName`, the weapon name is prepended if not already present.
 
 ## Data Pipeline
 
@@ -137,15 +142,14 @@ Item parser (`data/parser.ts`) converts raw WB JSON → typed `Item` objects wit
 - `saved_builds` — favorited builds (200 limit enforced by DB trigger + client)
 - `saved_items` / `saved_recipes` / `folders` / `recipe_folders` — library data
 - `published_builds` — public builds for Browse page
-- `seq_threads` / `seq_favorites` — SEQ discussion threads
 
 ### Edge Functions
-- `check-discord-roles` — Verifies Discord guild membership + roles for SEQ access. Uses `DISCORD_BOT_TOKEN` env var. Client caches result in sessionStorage (10 min TTL).
+- `notify-login` — Sends a Discord webhook notification when a user logs in. Uses `DISCORD_LOGIN_WEBHOOK` env var.
+- `discord-auth` — Discord OAuth flow helper.
 
 ### Auth
 - Providers: Google, Discord, Email (magic link + password)
 - Multi-provider account linking supported
-- Discord identity used for SEQ role verification
 
 ## WynnBuilder Reference
 

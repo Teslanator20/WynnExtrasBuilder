@@ -1,4 +1,5 @@
-import { Component, type ReactNode } from 'react'
+import { Component, type ErrorInfo, type ReactNode } from 'react'
+import * as Sentry from '@sentry/react'
 
 interface Props { children: ReactNode }
 interface State { hasError: boolean; error: Error | null }
@@ -8,6 +9,13 @@ export class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(error: Error) {
     return { hasError: true, error }
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    Sentry.withScope((scope) => {
+      scope.setExtras({ componentStack: info.componentStack })
+      Sentry.captureException(error)
+    })
   }
 
   render() {
