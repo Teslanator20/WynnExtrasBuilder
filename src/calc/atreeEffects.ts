@@ -147,13 +147,13 @@ function makeDefaultPart(name: string, type: 'damage' | 'heal' | 'total' = 'dama
  *   multipliers → damage, power → heal, hits → total
  * An explicit `type` field takes priority.
  */
-function inferPartType(p: { type?: string; multipliers?: unknown; hits?: unknown; power?: unknown }): 'damage' | 'heal' | 'total' {
+function inferPartType(p: { type?: string; multipliers?: unknown; hits?: unknown; power?: unknown; max_hp_heal_pct?: unknown }): 'damage' | 'heal' | 'total' {
   if (p.type === 'heal') return 'heal'
   if (p.type === 'total') return 'total'
   if (p.type === 'damage') return 'damage'
   // Infer from fields
   if (p.hits && !p.multipliers) return 'total'
-  if (typeof p.power === 'number' && !p.multipliers) return 'heal'
+  if ((typeof p.power === 'number' || typeof p.max_hp_heal_pct === 'number') && !p.multipliers) return 'heal'
   return 'damage'
 }
 
@@ -392,8 +392,12 @@ function processReplaceSpell(
     if (p.multipliers) {
       part.multipliers = toMults6(p.multipliers)
     }
-    if (typeof (p as Record<string, unknown>).power === 'number') {
-      part.power = (p as Record<string, unknown>).power as number
+    const pRec = p as Record<string, unknown>
+    if (typeof pRec.power === 'number') {
+      part.power = pRec.power as number
+    } else if (typeof pRec.max_hp_heal_pct === 'number') {
+      // WynnBuilder uses max_hp_heal_pct for heal parts; treat as an alias of power.
+      part.power = pRec.max_hp_heal_pct as number
     }
     if (p.hits) {
       part.hits = resolveHits(p.hits as Record<string, unknown>, propMap)
@@ -471,7 +475,13 @@ function processAddSpellProp(
 
   // Gather the modification values
   const mults = effect.multipliers ? toMults6(effect.multipliers as number[]) : undefined
-  const power = typeof effect.power === 'number' ? effect.power : undefined
+  const effRec = effect as Record<string, unknown>
+  // WynnBuilder uses max_hp_heal_pct for heal parts; treat as an alias of power.
+  const power = typeof effect.power === 'number'
+    ? effect.power
+    : typeof effRec.max_hp_heal_pct === 'number'
+    ? (effRec.max_hp_heal_pct as number)
+    : undefined
   const hits = effect.hits ? resolveHits(effect.hits as Record<string, unknown>, propMap) : undefined
 
   const hasModification = mults !== undefined || power !== undefined || hits !== undefined

@@ -471,6 +471,8 @@ export function SpellDisplay() {
             const cost = spellCosts[i]
             const isExpanded = expandedSpells.has(spell.name)
             const isHeal = sd && sd.type === 'heal' && sd.healAmount > 0
+            // Heal that comes alongside a damage spell (e.g. Aura's heal wave)
+            const sideHeal = sd && !isHeal && sd.healAmount > 0 ? sd.healAmount : 0
 
             return (
               <GlassCard key={spell.name} padding="sm" hoverable>
@@ -493,9 +495,16 @@ export function SpellDisplay() {
                         {Math.round(sd.healAmount).toLocaleString()} HP
                       </span>
                     ) : sd && sd.totalMax > 0 ? (
-                      <span className="text-sm font-mono text-red-400">
-                        {sd.averageDamage.toFixed(2)}
-                      </span>
+                      <>
+                        <span className="text-sm font-mono text-red-400">
+                          {sd.averageDamage.toFixed(2)}
+                        </span>
+                        {sideHeal > 0 && (
+                          <span className="text-sm font-mono text-green-400">
+                            +{Math.round(sideHeal).toLocaleString()} HP
+                          </span>
+                        )}
+                      </>
                     ) : (
                       <span className="text-xs text-text-dim">
                         {sd && sd.spellMultiplier === 0 ? 'Utility' : 'No damage'}
@@ -508,17 +517,27 @@ export function SpellDisplay() {
                 </div>
 
                 {isExpanded && sd && sd.totalMax > 0 && !isHeal && (
-                  <ExpandedDamageDetail
-                    damages={pickElementDamages(sd)}
-                    totalMin={sd.totalMin}
-                    totalMax={sd.totalMax}
-                    critTotalMin={sd.critTotalMin}
-                    critTotalMax={sd.critTotalMax}
-                    averageDamage={sd.averageDamage}
-                    averageClass="text-red-400"
-                    subPartName={sd.subPartName}
-                    subPartAverage={sd.subPartAverage}
-                  />
+                  <>
+                    <ExpandedDamageDetail
+                      damages={pickElementDamages(sd)}
+                      totalMin={sd.totalMin}
+                      totalMax={sd.totalMax}
+                      critTotalMin={sd.critTotalMin}
+                      critTotalMax={sd.critTotalMax}
+                      averageDamage={sd.averageDamage}
+                      averageClass="text-red-400"
+                      subPartName={sd.subPartName}
+                      subPartAverage={sd.subPartAverage}
+                    />
+                    {sideHeal > 0 && (
+                      <div className="mt-2 pt-2 border-t border-white/[0.08] flex items-center justify-between">
+                        <span className="text-xs text-text-muted">Heal Amount</span>
+                        <span className="text-xs font-mono text-green-400">
+                          {Math.round(sideHeal).toLocaleString()} HP
+                        </span>
+                      </div>
+                    )}
+                  </>
                 )}
                 {isExpanded && isHeal && (
                   <div className="mt-2 pt-2 border-t border-white/[0.08]">

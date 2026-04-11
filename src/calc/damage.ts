@@ -1348,6 +1348,18 @@ export function calculateSpellDamage(
     }
   }
 
+  // Surface any top-level heal totals (e.g. Aura's "First Wave Heal") alongside
+  // the primary damage output so the UI can show "Total Damage + Heal Amount".
+  let sideHeal = 0
+  for (const part of spell.parts) {
+    if (part.name === primaryDisplayName) continue
+    if ((part.type || 'damage') !== 'total') continue
+    const r = partResults.get(part.name)
+    if (r && r.type === 'heal') sideHeal += r.healAmount
+  }
+  const primaryHeal = displayResult.type === 'heal' ? displayResult.healAmount : 0
+  const totalHealAmount = primaryHeal + sideHeal
+
   return {
     spellName: spell.name,
     spellMultiplier: totalConvert,
@@ -1365,7 +1377,7 @@ export function calculateSpellDamage(
     critTotalMax: displayResult.critTotalMax,
     critTotalAvg: critAvg,
     averageDamage: avgDmg,
-    healAmount: displayResult.type === 'heal' ? displayResult.healAmount : 0,
+    healAmount: totalHealAmount,
     subPartName,
     subPartAverage,
     conversions,
