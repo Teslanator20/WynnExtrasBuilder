@@ -47,6 +47,7 @@ export function TwpPage() {
   const [statusBorderColor, setStatusBorderColor] = useState('#d97706')
 
   const [playerInput, setPlayerInput] = useState('')
+  const [refreshCount, setRefreshCount] = useState('50')
 
   // ─── Load ───
   useEffect(() => {
@@ -162,6 +163,74 @@ export function TwpPage() {
     finishRunning()
   }
 
+  async function refreshTopN() {
+    const n = parseInt(refreshCount, 10)
+    if (!Number.isFinite(n) || n <= 0 || isRunning) return
+
+    const sorted = [...allData].sort((a, b) => a.NASrPlayers - b.NASrPlayers)
+    const targets = sorted.slice(0, n).map(r => r.name)
+    if (targets.length === 0) return
+
+    setIsRunning(true)
+    setShowStatus(true)
+    setStatus(`Refreshing top ${targets.length}...`, 0)
+
+    const BATCH_SIZE = 10
+    const updated: PlayerEntry[] = []
+    const erroredNames = new Set<string>()
+
+    let index = 0
+    while (index < targets.length) {
+      const batch = targets.slice(index, index + BATCH_SIZE)
+      try {
+        const data = await checkBatch(batch)
+        updated.push(...data.results)
+        if (data.errors) for (const e of data.errors) erroredNames.add(e.name)
+        const processed = data.checked ?? batch.length
+        if (processed <= 0) {
+          for (const n of batch) erroredNames.add(n)
+          index += batch.length
+        } else {
+          index += processed
+        }
+      } catch (e) {
+        for (const n of batch) erroredNames.add(n)
+        index += batch.length
+        setStatus(`Network error: ${String(e).slice(0, 80)}`, Math.round((index / targets.length) * 100), '#dc2626')
+        continue
+      }
+      const done = Math.min(index, targets.length)
+      const pct = Math.round((done / targets.length) * 100)
+      setStatus(`Refreshed ${done}/${targets.length} (${updated.length} still ranked)`, pct)
+    }
+
+    const updatedMap = new Map(updated.map(r => [r.name, r]))
+    const targetSet = new Set(targets)
+    const next: PlayerEntry[] = []
+    for (const r of allData) {
+      if (!targetSet.has(r.name)) { next.push(r); continue }
+      const u = updatedMap.get(r.name)
+      if (u) next.push(u)
+      else if (erroredNames.has(r.name)) next.push(r) // keep stale on error
+      // else: dropped from ranking, omit
+    }
+    next.sort((a, b) => a.NASrPlayers - b.NASrPlayers)
+
+    const ts = 'Last updated: ' + new Date().toLocaleString()
+    setAllData(next)
+    setTimestamp(ts)
+    saveToStorage(next, ts)
+
+    const dropped = targets.length - updated.length - erroredNames.size
+    const color = erroredNames.size > 0 ? '#d97706' : '#059669'
+    setStatus(
+      `Done: ${updated.length} updated, ${dropped} dropped, ${erroredNames.size} errors`,
+      100,
+      color,
+    )
+    finishRunning()
+  }
+
   function toggleGuild(guild: string) {
     const next = new Set(expandedGuilds)
     if (next.has(guild)) next.delete(guild)
@@ -233,6 +302,26 @@ export function TwpPage() {
                   disabled={isRunning || !playerInput.trim()}
                 >
                   Scan
+                </PillButton>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-text-muted">Refresh top</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={refreshCount}
+                  onChange={(e) => setRefreshCount(e.target.value.replace(/[^0-9]/g, ''))}
+                  onKeyDown={(e) => { if (e.key === 'Enter') void refreshTopN() }}
+                  className="w-16 px-2 py-1.5 text-sm rounded-md bg-surface border border-border text-text-primary tabular-nums focus:outline-none focus:border-glow-purple/60"
+                />
+                <PillButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={refreshTopN}
+                  disabled={isRunning || allData.length === 0}
+                >
+                  Refresh
                 </PillButton>
               </div>
             </div>
