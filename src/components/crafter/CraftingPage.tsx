@@ -22,6 +22,8 @@ import type { CraftingSlot } from '../../calc/crafting'
 import { startReverseSearch, buildCandidatePool, type ReverseSearchResult } from '../../calc/craftReverse'
 import { isWynntilsEncoded, decodeWynntilsForReverseSearch } from '../../calc/wynntilsEncoding'
 
+const CRAFTER_LAST_KEY = 'wynnextras-crafter-last-hash'
+
 const TIER_COLORS = ['#AAAAAA', '#55FF55', '#FFAA00', '#FF55FF']
 const TIER_LABELS = ['0', 'I', 'II', 'III']
 const TIER_NAMES = ['Common', 'Refined', 'Pristine', 'Flawless']
@@ -1629,8 +1631,10 @@ export function CraftingPage() {
 
   // Auto-import from URL ?import=HASH (used by Library "Load" button)
   // Also supports /crafter/#CR-HASH or /crafter/#BAREHASH format (hash fragment).
-  // The fragment is only imported once per mount — after that, URL sync takes over
-  // and the effect re-firing (e.g. savedRecipes changing) must not clobber state.
+  // Falls back to a localStorage-persisted "last viewed" craft when neither
+  // source has a hash, so navigating away and back restores what you had.
+  // The initial import only runs once per mount — after that, URL sync takes
+  // over and effect re-firing (e.g. savedRecipes changing) must not clobber state.
   const initialImportDoneRef = useRef(false)
   useEffect(() => {
     const importHash = searchParams.get('import')
@@ -1640,7 +1644,9 @@ export function CraftingPage() {
     }
     if (initialImportDoneRef.current) return
     const fragment = window.location.hash.slice(1)
-    const hash = fragment.startsWith('CR-') ? fragment : fragment.length >= 17 ? fragment : null
+    const fromFragment = fragment.startsWith('CR-') ? fragment : fragment.length >= 17 ? fragment : null
+    const fromStorage = fromFragment ? null : (typeof window !== 'undefined' ? localStorage.getItem(CRAFTER_LAST_KEY) : null)
+    const hash = fromFragment ?? fromStorage
     if (!hash) {
       initialImportDoneRef.current = true
       return
@@ -1752,13 +1758,20 @@ export function CraftingPage() {
   }, [selectedRecipe, slots, materialTiers, attackSpeed])
 
   // Keep URL hash in sync with the current craft, so copy-link / browser back
-  // always reflect what's on screen. Uses replaceState so we don't spam history.
+  // always reflect what's on screen. Also persists to localStorage so navigating
+  // away and back to /crafter restores the last-viewed craft.
+  // Uses replaceState so we don't spam history.
   useEffect(() => {
     const current = window.location.hash.slice(1)
     const next = shareableCRHash ?? ''
-    if (current === next) return
-    const base = window.location.pathname + window.location.search
-    window.history.replaceState(null, '', next ? `${base}#${next}` : base)
+    if (current !== next) {
+      const base = window.location.pathname + window.location.search
+      window.history.replaceState(null, '', next ? `${base}#${next}` : base)
+    }
+    try {
+      if (next) localStorage.setItem(CRAFTER_LAST_KEY, next)
+      else localStorage.removeItem(CRAFTER_LAST_KEY)
+    } catch { /* storage unavailable — non-fatal */ }
   }, [shareableCRHash])
 
   function handleImportCR() {

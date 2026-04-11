@@ -463,7 +463,15 @@ export function parseItem(raw: RawItem): Item {
     identifications: extractIdentifications(raw),
     powderSlots: raw.slots || 0,
     set: raw.set,
-    restriction: raw.restrict as Item['restriction'],
+    // raw.restrict observed values across production + beta data:
+    //   'none', 'untradable', 'quest_item', 'quest item'
+    // Drop 'none' (and anything unrecognized) so the UI never renders a literal
+    // fallback string; normalize both quest variants → 'quest'.
+    restriction: raw.restrict === 'untradable'
+      ? 'untradable'
+      : raw.restrict === 'quest_item' || raw.restrict === 'quest item' || raw.restrict === 'quest'
+      ? 'quest'
+      : undefined,
     lore: raw.lore,
     majorIds: raw.majorIds,
     icon: parseItemIcon(raw.icon),

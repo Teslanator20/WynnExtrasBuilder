@@ -74,6 +74,9 @@ export function BuilderPage() {
   }, [autoName, customBuildName, setBuildName])
 
   const [activeTab, setActiveTab] = useState<SecondaryTab>('tomes')
+  // Inline powder editor toggle — when true, the Equipment card expands
+  // to show a PowderSelector per powderable slot directly below the grid.
+  const [powderEditOpen, setPowderEditOpen] = useState(false)
 
   if (isLoading) {
     return (
@@ -99,8 +102,6 @@ export function BuilderPage() {
 
   const slotsWithPowders = (['helmet', 'chestplate', 'leggings', 'boots', 'weapon'] as const)
     .filter(slot => equipment[slot] && equipment[slot]!.powderSlots > 0)
-
-  const equippedCount = Object.values(equipment).filter(Boolean).length
 
   const TABS: { id: SecondaryTab; label: string; badge?: number }[] = [
     { id: 'tomes', label: 'Tomes' },
@@ -199,11 +200,31 @@ export function BuilderPage() {
           <GlassCard padding="sm">
             <div className="flex items-center justify-between mb-3 border-b border-white/[0.06] pb-3">
               <h2 className="text-xs text-text-muted uppercase tracking-wider">Equipment</h2>
-              {equippedCount > 0 && (
-                <span className="text-[10px] text-text-dim tabular-nums">{equippedCount} / 9</span>
+              {slotsWithPowders.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPowderEditOpen(v => !v)}
+                  title={powderEditOpen ? 'Close powder editor' : 'Edit powders on equipped items'}
+                  aria-pressed={powderEditOpen}
+                  className={`text-[10px] font-medium px-2.5 py-1 rounded-full border transition-all cursor-pointer ${
+                    powderEditOpen
+                      ? 'bg-glow-purple/15 border-glow-purple/40 text-glow-purple shadow-[0_0_8px_rgba(176,38,255,0.25)]'
+                      : 'bg-surface border-border text-text-muted hover:text-glow-purple hover:border-glow-purple/40 hover:bg-glow-purple/10'
+                  }`}
+                >
+                  {powderEditOpen ? 'Done' : 'Edit Powders'}
+                </button>
               )}
             </div>
             <EquipmentGrid />
+            {powderEditOpen && slotsWithPowders.length > 0 && (
+              <div className="mt-3 pt-3 border-t border-white/[0.06] flex flex-col gap-2">
+                {slotsWithPowders.map(slot => (
+                  <PowderSelector key={slot} slot={slot} />
+                ))}
+                <PowderSpecialsDisplay />
+              </div>
+            )}
           </GlassCard>
           <StatDisplay />
           <CostAndRequirements />

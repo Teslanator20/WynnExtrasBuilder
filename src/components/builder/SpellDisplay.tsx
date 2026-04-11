@@ -54,6 +54,26 @@ function pickElementDamages(d: DamageResult | SpellDamageResult): ElementDamages
   return { neutral: d.neutral, earth: d.earth, thunder: d.thunder, water: d.water, fire: d.fire, air: d.air }
 }
 
+/** Compact per-element spell conversion percentages, e.g. "100%  20%" with each
+ *  number tinted by element color. Zeros are skipped. */
+function ConversionChips({ conversions }: { conversions: [number, number, number, number, number, number] }) {
+  const chips = ELEMENTS.map((elem, i) => {
+    const pct = conversions[i]
+    if (!pct) return null
+    return (
+      <span key={elem.key} className="font-mono" style={{ color: elem.color }}>
+        {pct}%
+      </span>
+    )
+  }).filter(Boolean)
+  if (chips.length === 0) return null
+  return (
+    <span className="text-[10px] flex items-center gap-1.5">
+      {chips}
+    </span>
+  )
+}
+
 /** Chevron icon that rotates when expanded */
 function Chevron({ expanded }: { expanded: boolean }) {
   return (
@@ -75,6 +95,9 @@ function ExpandedDamageDetail({
   critTotalMin,
   critTotalMax,
   averageDamage,
+  averageClass = 'text-glow-purple',
+  subPartName,
+  subPartAverage,
 }: {
   damages: ElementDamages
   totalMin: number
@@ -82,14 +105,25 @@ function ExpandedDamageDetail({
   critTotalMin: number
   critTotalMax: number
   averageDamage: number
+  averageClass?: string
+  subPartName?: string
+  subPartAverage?: number
 }) {
   return (
     <div className="mt-2 pt-2 border-t border-white/[0.08] space-y-2">
       {/* Average */}
       <div className="flex items-center justify-between">
         <span className="text-xs text-text-muted">Average</span>
-        <span className="text-xs font-mono text-glow-purple">{averageDamage.toFixed(2)}</span>
+        <span className={`text-xs font-mono ${averageClass}`}>{averageDamage.toFixed(2)}</span>
       </div>
+
+      {/* Sub-part (e.g. per-tick or DPS for multi-tick spells like Blood Sorrow) */}
+      {subPartName && subPartAverage !== undefined && (
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-text-muted">{subPartName}</span>
+          <span className="text-xs font-mono text-text-primary">{subPartAverage.toFixed(2)}</span>
+        </div>
+      )}
 
       {/* Non-Crit */}
       <div>
@@ -447,10 +481,11 @@ export function SpellDisplay() {
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-text-primary">{spell.name}</span>
                     {spell.base_spell > 0 && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-glow-purple/15 text-glow-purple border border-glow-purple/20">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-400/25">
                         {cost.toFixed(2)}
                       </span>
                     )}
+                    {sd && !isHeal && <ConversionChips conversions={sd.conversions} />}
                   </div>
                   <div className="flex items-center gap-3">
                     {isHeal ? (
@@ -458,7 +493,7 @@ export function SpellDisplay() {
                         {Math.round(sd.healAmount).toLocaleString()} HP
                       </span>
                     ) : sd && sd.totalMax > 0 ? (
-                      <span className="text-sm font-mono text-glow-purple">
+                      <span className="text-sm font-mono text-red-400">
                         {sd.averageDamage.toFixed(2)}
                       </span>
                     ) : (
@@ -480,6 +515,9 @@ export function SpellDisplay() {
                     critTotalMin={sd.critTotalMin}
                     critTotalMax={sd.critTotalMax}
                     averageDamage={sd.averageDamage}
+                    averageClass="text-red-400"
+                    subPartName={sd.subPartName}
+                    subPartAverage={sd.subPartAverage}
                   />
                 )}
                 {isExpanded && isHeal && (

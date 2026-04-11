@@ -170,8 +170,8 @@ export function SkillPointPanel() {
     <div>
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-xs text-text-muted uppercase tracking-wider">Skill Points</h2>
-        <span className={`text-xs font-mono ${isOverBudget ? 'text-red-400' : 'text-text-secondary'}`}>
-          {totalUsed}<span className="text-text-dim">/{maxSP}</span>
+        <span className={`text-xs font-mono ${isOverBudget ? 'text-red-400' : 'text-text-primary'}`}>
+          {totalUsed}<span className="text-text-muted">/{maxSP}</span>
           {isOverBudget && <span className="ml-1 text-[10px]">!</span>}
         </span>
       </div>
@@ -279,8 +279,19 @@ export function SkillPointPanel() {
                 className="w-full h-2 bg-surface rounded-full cursor-pointer relative select-none"
                 onMouseDown={(e) => handleSliderDown(skill.key, e)}
               >
+                {/* Faint "effective" ghost bar — where SP will land after item/tome bonuses */}
+                {effective > value && (
+                  <div
+                    className="absolute top-0 left-0 h-full rounded-full pointer-events-none"
+                    style={{
+                      width: `${Math.max(0, Math.min(100, (effective / MAX_SUPPORTED_MANUAL_SP) * 100))}%`,
+                      backgroundColor: `${barColor}66`,
+                    }}
+                  />
+                )}
+                {/* Solid manual-assigned fill */}
                 <div
-                  className="h-full rounded-full transition-colors duration-150"
+                  className="h-full rounded-full transition-colors duration-150 relative"
                   style={{
                     width: `${Math.max(0, Math.min(100, (value / MAX_SUPPORTED_MANUAL_SP) * 100))}%`,
                     backgroundColor: barColor,

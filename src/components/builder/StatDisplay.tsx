@@ -224,9 +224,9 @@ export function StatDisplay() {
             <span className="text-2xl font-bold text-green-400">{stats.health.toLocaleString()}</span>
             <span className="text-sm text-text-muted">HP</span>
           </div>
-          <div className="text-right">
-            <div className="text-xs text-text-muted">EHP</div>
-            <div className="text-sm font-bold text-blue-400">{stats.ehp.toLocaleString()}</div>
+          <div className="flex items-center gap-2">
+            <span className="text-2xl font-bold text-red-400">{stats.ehp.toLocaleString()}</span>
+            <span className="text-sm text-text-muted">EHP</span>
           </div>
         </div>
         {(stats.hpr !== 0) && (

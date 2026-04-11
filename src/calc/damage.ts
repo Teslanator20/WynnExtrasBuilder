@@ -155,6 +155,16 @@ export interface SpellDamageResult {
   // Crit-weighted average: (1-critChance)*(normMin+normMax)/2 + critChance*(critMin+critMax)/2
   averageDamage: number
   healAmount: number
+  // When the spell has both a "Total Damage" aggregate AND a different `display`
+  // part (e.g. Blood Sorrow shows DPS collapsed), the primary result above uses
+  // Total Damage and this field exposes the original display part (e.g. "Beam DPS":41k)
+  // so the UI can still show it in the expanded accordion.
+  subPartName?: string
+  subPartAverage?: number
+  // Per-element conversion percentages summed across the spell's damage parts.
+  // Index order: [neutral, earth, thunder, water, fire, air]. Used by the UI to
+  // show WynnBuilder-style "100% neutral + 20% water" conversion chips.
+  conversions: [number, number, number, number, number, number]
 }
 
 function applyNeutralConversionStep(damage: [number, number], conversionRatio: number): void {
@@ -1274,8 +1284,16 @@ export function calculateSpellDamage(
     evalPart(part.name)
   }
 
-  // Find the display part's result
-  const displayResult = partResults.get(spell.display)
+  // Prefer a "Total Damage" aggregate as the primary result when one exists, so
+  // multi-tick spells (e.g. Blood Sorrow's Beam DPS → Total Damage over 5s)
+  // surface the full cast sum collapsed and let the sub-part (per-tick/DPS)
+  // still be shown in the expanded accordion.
+  const originalDisplayName = spell.display
+  const totalPart = spell.parts.find(p => p.name === 'Total Damage' && (p.type || 'damage') === 'total')
+  const primaryDisplayName = totalPart && totalPart.name !== originalDisplayName
+    ? totalPart.name
+    : originalDisplayName
+  const displayResult = partResults.get(primaryDisplayName)
 
   if (!displayResult) {
     // Fallback: if no display part found, return zero result
@@ -1294,24 +1312,41 @@ export function calculateSpellDamage(
       critTotalMin: 0, critTotalMax: 0, critTotalAvg: 0,
       averageDamage: 0,
       healAmount: 0,
+      conversions: [0, 0, 0, 0, 0, 0],
     }
   }
 
-  // Compute total multiplier for reporting (sum of all damage parts' multipliers)
-  let totalConvert = 0
+  // Compute per-element conversion percentages (sum of all damage parts'
+  // multipliers, index order [neutral, earth, thunder, water, fire, air]).
+  // totalConvert is the scalar sum for the legacy spellMultiplier field.
+  const conversions: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0]
   for (const part of spell.parts) {
     if ((part.type || 'damage') === 'damage' && part.multipliers) {
       for (let i = 0; i < 6; i++) {
-        totalConvert += part.multipliers[i]
+        conversions[i] += part.multipliers[i]
       }
     }
   }
-  totalConvert /= 100
+  const totalConvert = conversions.reduce((a, b) => a + b, 0) / 100
 
   const normAvg = (displayResult.totalMin + displayResult.totalMax) / 2
   const critAvg = (displayResult.critTotalMin + displayResult.critTotalMax) / 2
   const critChance = skillPointsToPercentage(skillPoints.dexterity)
   const avgDmg = (1 - critChance) * normAvg + critChance * critAvg
+
+  // When we promoted Total Damage as primary, expose the original display part
+  // (e.g. "Beam DPS") so the UI can still show it in the expanded accordion.
+  let subPartName: string | undefined
+  let subPartAverage: number | undefined
+  if (primaryDisplayName !== originalDisplayName) {
+    const subResult = partResults.get(originalDisplayName)
+    if (subResult && subResult.type === 'damage') {
+      const subNorm = (subResult.totalMin + subResult.totalMax) / 2
+      const subCrit = (subResult.critTotalMin + subResult.critTotalMax) / 2
+      subPartName = originalDisplayName
+      subPartAverage = (1 - critChance) * subNorm + critChance * subCrit
+    }
+  }
 
   return {
     spellName: spell.name,
@@ -1331,6 +1366,9 @@ export function calculateSpellDamage(
     critTotalAvg: critAvg,
     averageDamage: avgDmg,
     healAmount: displayResult.type === 'heal' ? displayResult.healAmount : 0,
+    subPartName,
+    subPartAverage,
+    conversions,
   }
 }
 

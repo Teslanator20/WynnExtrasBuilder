@@ -270,8 +270,11 @@ export function ItemTooltip({ item, effectiveSP, compareWith, buildCompare }: It
       {/* Footer: rarity + type + restriction */}
       <div className="border-t border-border mt-2 pt-2 flex justify-between">
         <span style={{ color: rarityColor }}>{rarityLabel} {item.type}</span>
-        {item.restriction && (
-          <span className="text-red-400">{item.restriction}</span>
+        {item.restriction === 'untradable' && (
+          <span className="text-red-400">Untradable</span>
+        )}
+        {item.restriction === 'quest' && (
+          <span className="text-red-400">Quest Item</span>
         )}
       </div>
 
