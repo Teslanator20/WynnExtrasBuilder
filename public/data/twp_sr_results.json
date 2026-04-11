@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-04-11 08:52:54",
+  "timestamp": "2026-04-11 08:54:14",
   "guilds_checked": [
     "Zamn",
     "SEQ",
@@ -21,7 +21,7 @@
     "Maya"
   ],
   "staff_checked": 130,
-  "ranked_players": 361,
+  "ranked_players": 362,
   "results": [
     {
       "name": "15h",
@@ -71,6 +71,13 @@
       "NASrPlayers": 7,
       "unknownRaids": 166,
       "totalRaids": 11464
+    },
+    {
+      "name": "H2076",
+      "guild": "N/A",
+      "NASrPlayers": 9,
+      "unknownRaids": 141,
+      "totalRaids": 27140
     },
     {
       "name": "Csm1tty",
