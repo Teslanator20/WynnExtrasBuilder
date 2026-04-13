@@ -450,3 +450,45 @@ export async function decrementBuildSaves(buildId: string): Promise<void> {
   const { error } = await supabase.rpc('decrement_build_saves', { build_id: buildId })
   if (error) console.error('[decrementBuildSaves]', error.message)
 }
+
+// --- TWP Leaderboard Cache ---
+
+export interface TwpPlayerRow {
+  name: string
+  guild: string
+  na_sr_players: number
+  unknown_raids: number
+  total_raids: number
+}
+
+export async function loadTwpPlayers(): Promise<TwpPlayerRow[]> {
+  const { data, error } = await supabase
+    .from('twp_players')
+    .select('name, guild, na_sr_players, unknown_raids, total_raids')
+    .order('na_sr_players', { ascending: true })
+  if (error) {
+    console.error('[loadTwpPlayers]', error.message)
+    return []
+  }
+  return data ?? []
+}
+
+export async function saveTwpPlayers(players: TwpPlayerRow[]): Promise<void> {
+  if (players.length === 0) return
+  const rows = players.map(p => ({
+    name: p.name,
+    guild: p.guild,
+    na_sr_players: p.na_sr_players,
+    unknown_raids: p.unknown_raids,
+    total_raids: p.total_raids,
+    updated_at: new Date().toISOString(),
+  }))
+  const { error } = await supabase.from('twp_players').upsert(rows, { onConflict: 'name' })
+  if (error) console.error('[saveTwpPlayers]', error.message)
+}
+
+export async function removeTwpPlayers(names: string[]): Promise<void> {
+  if (names.length === 0) return
+  const { error } = await supabase.from('twp_players').delete().in('name', names)
+  if (error) console.error('[removeTwpPlayers]', error.message)
+}

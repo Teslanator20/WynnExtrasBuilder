@@ -1,7 +1,8 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { GlassCard } from '../ui/GlassCard'
 import { PillButton } from '../ui/PillButton'
 import { GlowInput } from '../ui/GlowInput'
+import { loadTwpPlayers, saveTwpPlayers, removeTwpPlayers, type TwpPlayerRow } from '../../lib/supabase'
 
 interface PlayerEntry {
   name: string
@@ -18,9 +19,6 @@ interface CheckResponse {
   elapsed?: number
   errors?: { name: string; code: number; detail: string }[]
 }
-
-const STORAGE_KEY = 'twpsr_data'
-const STORAGE_TS_KEY = 'twpsr_timestamp'
 
 type Tab = 'players' | 'guilds'
 
@@ -55,40 +53,38 @@ export function TwpPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const saveToStorage = useCallback((data: PlayerEntry[], ts: string) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-      localStorage.setItem(STORAGE_TS_KEY, ts)
-    } catch { /* ignore */ }
-  }, [])
+  function rowToEntry(row: TwpPlayerRow): PlayerEntry {
+    return { name: row.name, guild: row.guild, NASrPlayers: row.na_sr_players, unknownRaids: row.unknown_raids, totalRaids: row.total_raids }
+  }
+
+  function entryToRow(e: PlayerEntry): TwpPlayerRow {
+    return { name: e.name, guild: e.guild, na_sr_players: e.NASrPlayers, unknown_raids: e.unknownRaids ?? 0, total_raids: e.totalRaids ?? 0 }
+  }
 
   async function loadData() {
-    let serverData: PlayerEntry[] = []
-    let serverTs = ''
+    // Try Supabase first
+    let entries: PlayerEntry[] = []
     try {
-      const resp = await fetch('/data/twp_sr_results.json?t=' + Date.now())
-      const data = await resp.json()
-      serverData = data.results || []
-      serverTs = data.timestamp || 'never'
-    } catch { /* ignore */ }
-
-    // Merge in any localStorage-only entries
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (stored) {
-        const localData = JSON.parse(stored) as PlayerEntry[]
-        const serverNames = new Set(serverData.map(r => r.name))
-        for (const r of localData) {
-          if (!serverNames.has(r.name)) serverData.push(r)
-        }
+      const rows = await loadTwpPlayers()
+      if (rows.length > 0) {
+        entries = rows.map(rowToEntry)
       }
     } catch { /* ignore */ }
 
-    const sorted = [...serverData].sort((a, b) => a.NASrPlayers - b.NASrPlayers)
-    const tsText = 'Last updated: ' + (serverTs || 'never')
+    // Fall back to static JSON if Supabase is empty/failed
+    let staticTs = ''
+    if (entries.length === 0) {
+      try {
+        const resp = await fetch('/data/twp_sr_results.json?t=' + Date.now())
+        const data = await resp.json()
+        entries = data.results || []
+        staticTs = data.timestamp || 'never'
+      } catch { /* ignore */ }
+    }
+
+    const sorted = [...entries].sort((a, b) => a.NASrPlayers - b.NASrPlayers)
     setAllData(sorted)
-    setTimestamp(tsText)
-    saveToStorage(sorted, tsText)
+    setTimestamp(staticTs ? 'Last updated: ' + staticTs : '')
   }
 
   // ─── Filtering ───
@@ -146,10 +142,9 @@ export function TwpPage() {
         if (idx >= 0) next[idx] = r
         else next.push(r)
         next.sort((a, b) => a.NASrPlayers - b.NASrPlayers)
-        const ts = 'Last updated: ' + new Date().toLocaleString()
         setAllData(next)
-        setTimestamp(ts)
-        saveToStorage(next, ts)
+        setTimestamp('')
+        void saveTwpPlayers([entryToRow(r)])
       } else if (data.errors && data.errors.length > 0) {
         setStatus(`Player "${name}" not found or error: ${data.errors[0].detail}`, 0, '#dc2626')
       } else {
@@ -207,19 +202,22 @@ export function TwpPage() {
     const updatedMap = new Map(updated.map(r => [r.name, r]))
     const targetSet = new Set(targets)
     const next: PlayerEntry[] = []
+    const droppedNames: string[] = []
     for (const r of allData) {
       if (!targetSet.has(r.name)) { next.push(r); continue }
       const u = updatedMap.get(r.name)
       if (u) next.push(u)
       else if (erroredNames.has(r.name)) next.push(r) // keep stale on error
-      // else: dropped from ranking, omit
+      else droppedNames.push(r.name) // dropped from ranking
     }
     next.sort((a, b) => a.NASrPlayers - b.NASrPlayers)
 
-    const ts = 'Last updated: ' + new Date().toLocaleString()
     setAllData(next)
-    setTimestamp(ts)
-    saveToStorage(next, ts)
+    setTimestamp('')
+
+    // Persist to Supabase
+    void saveTwpPlayers(updated.map(entryToRow))
+    if (droppedNames.length > 0) void removeTwpPlayers(droppedNames)
 
     const dropped = targets.length - updated.length - erroredNames.size
     const color = erroredNames.size > 0 ? '#d97706' : '#059669'
@@ -254,7 +252,7 @@ export function TwpPage() {
         >
           TWP
         </span>
-        <h1 className="text-2xl font-bold text-text-primary">Seasonal Ranking</h1>
+        <h1 className="text-2xl font-bold text-text-primary">Seasonal Rating</h1>
       </div>
       <p className="text-xs text-text-muted mb-5">{timestamp}</p>
 
