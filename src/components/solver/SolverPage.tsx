@@ -118,7 +118,7 @@ export function SolverPage() {
   }, [syncHash])
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6">
+    <div className="max-w-6xl mx-auto px-4 pt-6 pb-[60vh]">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-text-primary">Solver</h1>
         <p className="text-xs text-text-dim mt-1">
