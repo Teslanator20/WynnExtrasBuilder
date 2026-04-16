@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { GlassCard } from '../ui/GlassCard'
 import { PillButton } from '../ui/PillButton'
 import { GlowInput } from '../ui/GlowInput'
-import { loadTwpPlayers, saveTwpPlayers, removeTwpPlayers, type TwpPlayerRow } from '../../lib/supabase'
+import { loadTwpPlayers, saveTwpPlayers, type TwpPlayerRow } from '../../lib/supabase'
 
 interface PlayerEntry {
   name: string
@@ -62,27 +62,29 @@ export function TwpPage() {
   }
 
   async function loadData() {
-    // Try Supabase first
-    let entries: PlayerEntry[] = []
+    // Load both sources and merge — Supabase entries take priority for duplicates
+    const byName = new Map<string, PlayerEntry>()
+    let staticTs = ''
+
+    // Static JSON baseline (always loaded so data is never lost if Supabase is empty)
     try {
-      const rows = await loadTwpPlayers()
-      if (rows.length > 0) {
-        entries = rows.map(rowToEntry)
+      const resp = await fetch('/data/twp_sr_results.json?t=' + Date.now())
+      const data = await resp.json()
+      staticTs = data.timestamp || 'never'
+      for (const r of (data.results || []) as PlayerEntry[]) {
+        byName.set(r.name, r)
       }
     } catch { /* ignore */ }
 
-    // Fall back to static JSON if Supabase is empty/failed
-    let staticTs = ''
-    if (entries.length === 0) {
-      try {
-        const resp = await fetch('/data/twp_sr_results.json?t=' + Date.now())
-        const data = await resp.json()
-        entries = data.results || []
-        staticTs = data.timestamp || 'never'
-      } catch { /* ignore */ }
-    }
+    // Supabase overlay — overwrites static entries with fresher data
+    try {
+      const rows = await loadTwpPlayers()
+      for (const row of rows) {
+        byName.set(row.name, rowToEntry(row))
+      }
+    } catch { /* ignore */ }
 
-    const sorted = [...entries].sort((a, b) => a.NASrPlayers - b.NASrPlayers)
+    const sorted = [...byName.values()].sort((a, b) => a.NASrPlayers - b.NASrPlayers)
     setAllData(sorted)
     setTimestamp(staticTs ? 'Last updated: ' + staticTs : '')
   }
@@ -199,25 +201,22 @@ export function TwpPage() {
       setStatus(`Refreshed ${done}/${targets.length} (${updated.length} still ranked)`, pct)
     }
 
+    // Merge updated players back — never remove, only update
     const updatedMap = new Map(updated.map(r => [r.name, r]))
     const targetSet = new Set(targets)
     const next: PlayerEntry[] = []
-    const droppedNames: string[] = []
     for (const r of allData) {
       if (!targetSet.has(r.name)) { next.push(r); continue }
       const u = updatedMap.get(r.name)
-      if (u) next.push(u)
-      else if (erroredNames.has(r.name)) next.push(r) // keep stale on error
-      else droppedNames.push(r.name) // dropped from ranking
+      next.push(u ?? r) // keep existing entry if not in results
     }
     next.sort((a, b) => a.NASrPlayers - b.NASrPlayers)
 
     setAllData(next)
     setTimestamp('')
 
-    // Persist to Supabase
+    // Persist updates to Supabase — never delete
     void saveTwpPlayers(updated.map(entryToRow))
-    if (droppedNames.length > 0) void removeTwpPlayers(droppedNames)
 
     const dropped = targets.length - updated.length - erroredNames.size
     const color = erroredNames.size > 0 ? '#d97706' : '#059669'
