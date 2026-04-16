@@ -264,24 +264,18 @@ export function SolverConstraints() {
         <div className="text-[10px] uppercase tracking-wider text-text-dim mb-1">Stat Thresholds</div>
         {thresholds.map((t, i) => (
           <div key={i} className="flex gap-1 mb-1 items-center">
-            <select
+            <DarkSelect
               value={t.stat}
-              onChange={e => updateThreshold(i, { ...t, stat: e.target.value })}
-              className="flex-1 bg-surface border border-border rounded-lg px-1.5 py-1 text-[10px] text-text-primary outline-none focus:border-glow-purple/60"
-            >
-              {STAT_OPTIONS.map(o => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-            <select
+              onChange={v => updateThreshold(i, { ...t, stat: v })}
+              options={STAT_OPTIONS}
+              className="flex-1 min-w-0"
+            />
+            <DarkSelect
               value={t.op}
-              onChange={e => updateThreshold(i, { ...t, op: e.target.value as 'ge' | 'le' })}
-              className="w-12 bg-surface border border-border rounded-lg px-1 py-1 text-[10px] text-text-primary outline-none focus:border-glow-purple/60 text-center"
-            >
-              {OP_OPTIONS.map(o => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
+              onChange={v => updateThreshold(i, { ...t, op: v as 'ge' | 'le' })}
+              options={OP_OPTIONS}
+              className="w-16 shrink-0"
+            />
             <input
               type="text"
               value={t.value || ''}

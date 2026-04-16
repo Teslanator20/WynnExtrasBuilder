@@ -201,6 +201,12 @@ export const CONSTRAINABLE_STATS = [
   { value: 'spellCostRaw4', label: 'Spell Cost Raw 4th' },
   { value: 'rawAttackSpeed', label: 'Raw Attack Speed' },
   { value: 'rDefPct', label: 'Rainbow Defence %' },
+  // Skill points (effective = assigned + equipment + tome bonuses)
+  { value: 'strength', label: 'Strength (SP)' },
+  { value: 'dexterity', label: 'Dexterity (SP)' },
+  { value: 'intelligence', label: 'Intelligence (SP)' },
+  { value: 'defense', label: 'Defense (SP)' },
+  { value: 'agility', label: 'Agility (SP)' },
 ] as const
 
 export interface SolverConfig {
@@ -447,20 +453,25 @@ function extractTargetScore(
 }
 
 /** Get stat value from merged stats for threshold checking */
-function getThresholdStatValue(merged: MergedStats, stat: string): number {
+function getThresholdStatValue(merged: MergedStats, stat: string, effectiveSP?: SkillPoints): number {
   switch (stat) {
     case 'ehp': return merged.ehp
     case 'ehpNoAgi': return merged.ehpNoAgi
     case 'totalHp': return merged.health
     case 'hpr': return merged.hpr
     case 'ehpr': return merged.ehpr
+    case 'strength': return effectiveSP?.strength ?? 0
+    case 'dexterity': return effectiveSP?.dexterity ?? 0
+    case 'intelligence': return effectiveSP?.intelligence ?? 0
+    case 'defense': return effectiveSP?.defense ?? 0
+    case 'agility': return effectiveSP?.agility ?? 0
     default: return merged.identifications[stat] || 0
   }
 }
 
-function checkThresholds(merged: MergedStats, thresholds: StatThreshold[]): boolean {
+function checkThresholds(merged: MergedStats, thresholds: StatThreshold[], effectiveSP?: SkillPoints): boolean {
   for (const t of thresholds) {
-    const val = getThresholdStatValue(merged, t.stat)
+    const val = getThresholdStatValue(merged, t.stat, effectiveSP)
     if (t.op === 'ge' && val < t.value) return false
     if (t.op === 'le' && val > t.value) return false
   }
@@ -1836,7 +1847,7 @@ export function solverSearchLoop(
     const finalMerged = finalizeLeafStats(equipment, effectiveSP)
 
     // ── Step 5: Threshold check (after SP optimization) ──
-    if (!checkThresholds(finalMerged, allThresholds)) return
+    if (!checkThresholds(finalMerged, allThresholds, effectiveSP)) return
 
     // ── Step 6: Compute score based on target ──
     const comboDetails: { name: string; damage: number }[] = []
