@@ -19,6 +19,7 @@ import { optimizeSkillPoints, MAX_SUPPORTED_MANUAL_SP } from '../../calc/skillpo
 import { getMaxSkillPoints, getTomeSkillBonuses } from '../../calc/stats'
 import { getGameConstants } from '../../data/powders'
 import type { EquipmentSlot } from '../../store/buildStore'
+import type { ClassType } from '../../data/items'
 import { publishBuild } from '../../lib/supabase'
 
 const OUR_SLOTS: EquipmentSlot[] = [
@@ -424,6 +425,12 @@ export function BuildShareBar() {
       try {
         const weaponItem = reconstructCraftedItem(weaponCraftedSrc, recipes, ingredients)
         weaponName = weaponItem?.displayName ?? weaponItem?.name
+        // Infer class from crafted weapon type (no classReq on crafted items)
+        const WEAPON_TYPE_TO_CLASS: Record<string, ClassType> = {
+          spear: 'warrior', bow: 'archer', wand: 'mage', dagger: 'assassin', relik: 'shaman',
+        }
+        const inferred = weaponItem ? WEAPON_TYPE_TO_CLASS[weaponItem.type] : undefined
+        if (inferred) detectedClass = inferred
         if (!weaponItem) warnings.push('Crafted weapon could not be reconstructed (recipe or ingredients may have changed)')
       } catch { warnings.push('Crafted weapon failed to reconstruct') }
     } else if (weaponId !== null) {
