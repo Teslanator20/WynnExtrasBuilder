@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo } from 'react'
 import { GlassCard } from '../ui/GlassCard'
 import { PillButton } from '../ui/PillButton'
 import { GlowInput } from '../ui/GlowInput'
-import { loadTwpPlayers, saveTwpPlayers, type TwpPlayerRow } from '../../lib/supabase'
+import { loadTwpPlayers, saveTwpPlayers, recordTwpHistory, type TwpPlayerRow } from '../../lib/supabase'
+import { TwpHistoryChart } from './TwpHistoryChart'
 
 interface PlayerEntry {
   name: string
@@ -46,6 +47,9 @@ export function TwpPage() {
 
   const [playerInput, setPlayerInput] = useState('')
   const [refreshCount, setRefreshCount] = useState('50')
+
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [chartOpen, setChartOpen] = useState(false)
 
   // ─── Load ───
   useEffect(() => {
@@ -147,6 +151,7 @@ export function TwpPage() {
         setAllData(next)
         setTimestamp('')
         void saveTwpPlayers([entryToRow(r)])
+        void recordTwpHistory([{ name: r.name, unknown_raids: r.unknownRaids ?? 0 }])
       } else if (data.errors && data.errors.length > 0) {
         setStatus(`Player "${name}" not found or error: ${data.errors[0].detail}`, 0, '#dc2626')
       } else {
@@ -217,6 +222,7 @@ export function TwpPage() {
 
     // Persist updates to Supabase — never delete
     void saveTwpPlayers(updated.map(entryToRow))
+    void recordTwpHistory(updated.map(r => ({ name: r.name, unknown_raids: r.unknownRaids ?? 0 })))
 
     const dropped = targets.length - updated.length - erroredNames.size
     const color = erroredNames.size > 0 ? '#d97706' : '#059669'
@@ -234,6 +240,19 @@ export function TwpPage() {
     else next.add(guild)
     setExpandedGuilds(next)
   }
+
+  function toggleSelected(name: string) {
+    const next = new Set(selected)
+    if (next.has(name)) next.delete(name)
+    else next.add(name)
+    setSelected(next)
+  }
+
+  const currentRaidsMap = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const r of allData) m.set(r.name, r.unknownRaids ?? 0)
+    return m
+  }, [allData])
 
   // ─── Render ───
   return (
@@ -398,6 +417,7 @@ export function TwpPage() {
                     <th className="py-2 px-3">Player</th>
                     <th className="py-2 px-3">Guild</th>
                     <th className="py-2 px-3 text-right">TWP Raids</th>
+                    <th className="py-2 px-3 w-10" />
                   </tr>
                 </thead>
                 <tbody>
@@ -407,6 +427,7 @@ export function TwpPage() {
                       : r.NASrPlayers === 2 ? 'text-gray-300'
                       : r.NASrPlayers === 3 ? 'text-amber-600'
                       : 'text-amber-500'
+                    const isSelected = selected.has(r.name)
                     return (
                       <tr
                         key={r.name}
@@ -421,12 +442,29 @@ export function TwpPage() {
                         <td className="py-1.5 px-3 text-sm text-text-secondary text-right tabular-nums">
                           {r.unknownRaids ?? '—'}
                         </td>
+                        <td className="py-1.5 px-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => toggleSelected(r.name)}
+                            title={isSelected ? 'Remove from chart' : 'Add to chart'}
+                            className={`inline-flex items-center justify-center w-6 h-6 rounded-md border transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-glow-purple/20 border-glow-purple/50 text-glow-purple'
+                                : 'border-white/10 text-text-muted hover:border-glow-purple/40 hover:text-glow-purple'
+                            }`}
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M3 3v18h18" />
+                              <path d="m7 14 4-4 4 4 5-6" />
+                            </svg>
+                          </button>
+                        </td>
                       </tr>
                     )
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="py-8 text-center text-sm text-text-muted">
+                      <td colSpan={6} className="py-8 text-center text-sm text-text-muted">
                         No players to display.
                       </td>
                     </tr>
@@ -436,6 +474,31 @@ export function TwpPage() {
             </div>
           </GlassCard>
         </>
+      )}
+
+      {/* Floating compare bar */}
+      {selected.size > 0 && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40">
+          <GlassCard padding="sm" className="flex items-center gap-2 shadow-lg">
+            <span className="text-xs text-text-secondary px-2">
+              {selected.size} selected
+            </span>
+            <PillButton variant="primary" size="sm" onClick={() => setChartOpen(true)}>
+              Graph
+            </PillButton>
+            <PillButton variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
+              Clear
+            </PillButton>
+          </GlassCard>
+        </div>
+      )}
+
+      {chartOpen && selected.size > 0 && (
+        <TwpHistoryChart
+          usernames={[...selected]}
+          currentRaids={currentRaidsMap}
+          onClose={() => setChartOpen(false)}
+        />
       )}
 
       {tab === 'guilds' && (

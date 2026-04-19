@@ -1,0 +1,320 @@
+import { useEffect, useMemo, useState, memo } from 'react'
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts'
+import { Modal } from '../ui/Modal'
+import { PillButton } from '../ui/PillButton'
+import { loadTwpHistory, type TwpHistoryRow } from '../../lib/supabase'
+
+interface TwpHistoryChartProps {
+  usernames: string[]
+  currentRaids: Map<string, number>
+  onClose: () => void
+}
+
+const PALETTE = [
+  '#B026FF', '#FF5555', '#FFAA00', '#55FF55', '#55AAFF',
+  '#FF55AA', '#AAFFEE', '#FFEE55', '#AA55FF', '#55FFAA',
+  '#FF8844', '#88CCFF',
+]
+
+const TIME_RANGES = [
+  { label: 'All', hours: 0 },
+  { label: '1d', hours: 24 },
+  { label: '7d', hours: 168 },
+  { label: '30d', hours: 720 },
+] as const
+
+type ChartMode = 'totals' | 'since' | 'gains'
+
+interface ChartPoint {
+  time: number
+  [username: string]: number | null
+}
+
+export function TwpHistoryChart({ usernames, currentRaids, onClose }: TwpHistoryChartProps) {
+  const [rangeHours, setRangeHours] = useState(0)
+  const [chartMode, setChartMode] = useState<ChartMode>('totals')
+  const [rows, setRows] = useState<TwpHistoryRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [hiddenLines, setHiddenLines] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    loadTwpHistory(usernames).then(r => {
+      if (!cancelled) {
+        setRows(r)
+        setLoading(false)
+      }
+    })
+    return () => { cancelled = true }
+  }, [usernames])
+
+  const colorByName = useMemo(() => {
+    const map = new Map<string, string>()
+    usernames.forEach((n, i) => map.set(n, PALETTE[i % PALETTE.length]))
+    return map
+  }, [usernames])
+
+  // Build raw time series per player, plus append current value as "Now"
+  const rawData = useMemo<ChartPoint[]>(() => {
+    // Group all unique timestamps
+    const byTime = new Map<number, ChartPoint>()
+    for (const r of rows) {
+      const t = new Date(r.recorded_at).getTime()
+      let p = byTime.get(t)
+      if (!p) { p = { time: t }; byTime.set(t, p) }
+      p[r.name] = r.unknown_raids
+    }
+    const sorted = [...byTime.values()].sort((a, b) => a.time - b.time)
+
+    // Append current snapshot
+    if (currentRaids.size > 0) {
+      const lastTime = sorted.length > 0 ? sorted[sorted.length - 1].time : Date.now() - 1
+      const nowTime = Math.max(Date.now(), lastTime + 1)
+      const nowPoint: ChartPoint = { time: nowTime }
+      for (const name of usernames) {
+        const v = currentRaids.get(name)
+        if (v != null) nowPoint[name] = v
+      }
+      sorted.push(nowPoint)
+    }
+
+    return sorted
+  }, [rows, currentRaids, usernames])
+
+  const filtered = useMemo(() => {
+    if (rangeHours === 0 || rawData.length === 0) return rawData
+    const cutoff = rawData[rawData.length - 1].time - rangeHours * 3_600_000
+    return rawData.filter(p => p.time >= cutoff)
+  }, [rawData, rangeHours])
+
+  // "Since": rebase each series to 0 at first non-null point
+  const sinceData = useMemo<ChartPoint[]>(() => {
+    if (filtered.length < 2) return filtered
+    const base = new Map<string, number>()
+    for (const name of usernames) {
+      for (const p of filtered) {
+        const v = p[name]
+        if (typeof v === 'number') { base.set(name, v); break }
+      }
+    }
+    return filtered.map(p => {
+      const out: ChartPoint = { time: p.time }
+      for (const name of usernames) {
+        const v = p[name]
+        const b = base.get(name)
+        out[name] = typeof v === 'number' && typeof b === 'number' ? v - b : null
+      }
+      return out
+    })
+  }, [filtered, usernames])
+
+  // "Gains": delta between consecutive points per series (forward-fill last known value)
+  const gainsData = useMemo<ChartPoint[]>(() => {
+    if (filtered.length < 2) return []
+    const out: ChartPoint[] = []
+    const prev = new Map<string, number>()
+    for (let i = 0; i < filtered.length; i++) {
+      const p = filtered[i]
+      const point: ChartPoint = { time: p.time }
+      for (const name of usernames) {
+        const v = p[name]
+        if (typeof v === 'number') {
+          const prior = prev.get(name)
+          point[name] = typeof prior === 'number' ? v - prior : null
+          prev.set(name, v)
+        } else {
+          point[name] = null
+        }
+      }
+      if (i > 0) out.push(point)
+    }
+    return out
+  }, [filtered, usernames])
+
+  const displayData = chartMode === 'gains' ? gainsData : chartMode === 'since' ? sinceData : filtered
+
+  function toggleLine(name: string) {
+    setHiddenLines(prev => {
+      const next = new Set(prev)
+      if (next.has(name)) next.delete(name)
+      else next.add(name)
+      return next
+    })
+  }
+
+  const hasData = displayData.length >= 2
+
+  return (
+    <Modal isOpen onClose={onClose} title={`Raid History — ${usernames.length} ${usernames.length === 1 ? 'player' : 'players'}`} size="xl">
+      {/* Controls */}
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <div className="flex items-center gap-1">
+          {TIME_RANGES.map(tr => (
+            <button
+              key={tr.hours}
+              type="button"
+              onClick={() => setRangeHours(tr.hours)}
+              className={`px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer ${
+                rangeHours === tr.hours
+                  ? 'bg-glow-purple/20 text-glow-purple border border-glow-purple/40'
+                  : 'text-text-muted hover:text-text-secondary border border-white/8 hover:border-white/15'
+              }`}
+            >
+              {tr.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1 ml-auto">
+          <PillButton variant={chartMode === 'totals' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('totals')}>
+            Totals
+          </PillButton>
+          <PillButton variant={chartMode === 'since' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('since')}>
+            Since
+          </PillButton>
+          <PillButton variant={chartMode === 'gains' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('gains')}>
+            Gains
+          </PillButton>
+        </div>
+      </div>
+
+      {/* Player line toggles */}
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        {usernames.map(name => {
+          const hidden = hiddenLines.has(name)
+          const color = colorByName.get(name) ?? '#888'
+          return (
+            <button
+              key={name}
+              type="button"
+              onClick={() => toggleLine(name)}
+              className={`flex items-center gap-1.5 px-2 py-1 text-xs rounded-md border transition-colors cursor-pointer ${
+                hidden ? 'border-white/8 text-text-muted opacity-40' : 'border-white/15 text-text-primary'
+              }`}
+            >
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: hidden ? '#555' : color }} />
+              {name}
+            </button>
+          )
+        })}
+      </div>
+
+      {loading && (
+        <div className="flex items-center gap-2 text-sm text-text-muted py-8 justify-center">
+          <div className="w-4 h-4 rounded-full border-2 border-glow-purple border-t-transparent animate-spin" />
+          Loading history...
+        </div>
+      )}
+
+      {!loading && !hasData && (
+        <p className="text-center py-12 text-sm text-text-muted">
+          Not enough data points yet. History is recorded each time you scan or refresh players — come back after a few refreshes.
+        </p>
+      )}
+
+      {!loading && hasData && (
+        <div className="h-[350px] sm:h-[400px]">
+          <ResponsiveContainer width="100%" height="100%" debounce={100}>
+            <LineChart data={displayData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }} throttleDelay={50}>
+              <XAxis
+                dataKey="time"
+                type="number"
+                domain={['dataMin', 'dataMax']}
+                tickFormatter={formatTickLabel}
+                stroke="#666"
+                fontSize={11}
+                tickCount={6}
+              />
+              <YAxis stroke="#666" fontSize={11} tickFormatter={formatNumber} width={50} />
+              <Tooltip content={<MemoTooltip hiddenLines={hiddenLines} showDelta={chartMode !== 'totals'} colorByName={colorByName} />} />
+              {usernames.map(name =>
+                hiddenLines.has(name) ? null : (
+                  <Line
+                    key={name}
+                    type="monotone"
+                    dataKey={name}
+                    stroke={colorByName.get(name) ?? '#888'}
+                    strokeWidth={2}
+                    dot={false}
+                    activeDot={ACTIVE_DOT}
+                    connectNulls
+                    isAnimationActive={false}
+                  />
+                ),
+              )}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+const ACTIVE_DOT = { r: 4, strokeWidth: 0 } as const
+
+interface TooltipPayloadEntry {
+  dataKey: string
+  value: number | null
+  color: string
+}
+
+const MemoTooltip = memo(function CustomTooltip({
+  active,
+  payload,
+  label,
+  hiddenLines,
+  showDelta,
+  colorByName,
+}: {
+  active?: boolean
+  payload?: TooltipPayloadEntry[]
+  label?: number
+  hiddenLines: Set<string>
+  showDelta: boolean
+  colorByName: Map<string, string>
+}) {
+  if (!active || !payload?.length || label == null) return null
+  return (
+    <div className="glass-strong rounded-lg px-3 py-2 text-xs border border-white/10 shadow-lg">
+      <p className="text-text-muted mb-1.5 font-medium">{formatTimestamp(label)}</p>
+      {payload
+        .filter(p => !hiddenLines.has(p.dataKey) && p.value !== null)
+        .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
+        .map(p => (
+          <div key={p.dataKey} className="flex items-center gap-2 py-0.5">
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: colorByName.get(p.dataKey) ?? p.color }} />
+            <span className="text-text-secondary">{p.dataKey}:</span>
+            <span className="font-bold text-text-primary tabular-nums">
+              {showDelta && p.value !== null && p.value > 0 ? '+' : ''}
+              {p.value?.toLocaleString() ?? '—'}
+            </span>
+          </div>
+        ))}
+    </div>
+  )
+})
+
+function formatTimestamp(ts: number): string {
+  const d = new Date(ts)
+  return d.toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC',
+  }) + ' UTC'
+}
+
+function formatTickLabel(ts: number): string {
+  const d = new Date(ts)
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+}
+
+function formatNumber(n: number): string {
+  if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1)}k`
+  return String(n)
+}

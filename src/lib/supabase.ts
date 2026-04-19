@@ -492,3 +492,31 @@ export async function removeTwpPlayers(names: string[]): Promise<void> {
   const { error } = await supabase.from('twp_players').delete().in('name', names)
   if (error) console.error('[removeTwpPlayers]', error.message)
 }
+
+export interface TwpHistoryRow {
+  name: string
+  unknown_raids: number
+  recorded_at: string
+}
+
+export async function recordTwpHistory(players: { name: string; unknown_raids: number }[]): Promise<void> {
+  if (players.length === 0) return
+  const now = new Date().toISOString()
+  const rows = players.map(p => ({ name: p.name, unknown_raids: p.unknown_raids, recorded_at: now }))
+  const { error } = await supabase.from('twp_player_history').insert(rows)
+  if (error) console.error('[recordTwpHistory]', error.message)
+}
+
+export async function loadTwpHistory(names: string[]): Promise<TwpHistoryRow[]> {
+  if (names.length === 0) return []
+  const { data, error } = await supabase
+    .from('twp_player_history')
+    .select('name, unknown_raids, recorded_at')
+    .in('name', names)
+    .order('recorded_at', { ascending: true })
+  if (error) {
+    console.error('[loadTwpHistory]', error.message)
+    return []
+  }
+  return data ?? []
+}
