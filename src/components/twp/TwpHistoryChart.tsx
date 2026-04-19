@@ -17,6 +17,17 @@ interface TwpHistoryChartProps {
   onClose: () => void
 }
 
+/** Drop usernames whose max raid count (current + history) is 0 — flat-zero lines clutter the graph. */
+function filterNonZero(usernames: string[], rows: TwpHistoryRow[], currentRaids: Map<string, number>): string[] {
+  const maxByName = new Map<string, number>()
+  for (const name of usernames) maxByName.set(name, currentRaids.get(name) ?? 0)
+  for (const r of rows) {
+    const prev = maxByName.get(r.name) ?? 0
+    if (r.unknown_raids > prev) maxByName.set(r.name, r.unknown_raids)
+  }
+  return usernames.filter(n => (maxByName.get(n) ?? 0) > 0)
+}
+
 const PALETTE = [
   '#B026FF', '#FF5555', '#FFAA00', '#55FF55', '#55AAFF',
   '#FF55AA', '#AAFFEE', '#FFEE55', '#AA55FF', '#55FFAA',
@@ -37,7 +48,7 @@ interface ChartPoint {
   [username: string]: number | null
 }
 
-export function TwpHistoryChart({ usernames, currentRaids, onClose }: TwpHistoryChartProps) {
+export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose }: TwpHistoryChartProps) {
   const [rangeHours, setRangeHours] = useState(0)
   const [chartMode, setChartMode] = useState<ChartMode>('totals')
   const [rows, setRows] = useState<TwpHistoryRow[]>([])
@@ -47,14 +58,20 @@ export function TwpHistoryChart({ usernames, currentRaids, onClose }: TwpHistory
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    loadTwpHistory(usernames).then(r => {
+    loadTwpHistory(rawUsernames).then(r => {
       if (!cancelled) {
         setRows(r)
         setLoading(false)
       }
     })
     return () => { cancelled = true }
-  }, [usernames])
+  }, [rawUsernames])
+
+  const usernames = useMemo(
+    () => filterNonZero(rawUsernames, rows, currentRaids),
+    [rawUsernames, rows, currentRaids],
+  )
+  const skippedCount = rawUsernames.length - usernames.length
 
   const colorByName = useMemo(() => {
     const map = new Map<string, string>()
@@ -153,7 +170,7 @@ export function TwpHistoryChart({ usernames, currentRaids, onClose }: TwpHistory
   const hasData = displayData.length >= 2
 
   return (
-    <Modal isOpen onClose={onClose} title={`Raid History — ${usernames.length} ${usernames.length === 1 ? 'player' : 'players'}`} size="xl">
+    <Modal isOpen onClose={onClose} title={`Raid History — ${usernames.length} ${usernames.length === 1 ? 'player' : 'players'}${skippedCount > 0 ? ` (${skippedCount} skipped, 0 raids)` : ''}`} size="xl">
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="flex items-center gap-1">
@@ -223,7 +240,7 @@ export function TwpHistoryChart({ usernames, currentRaids, onClose }: TwpHistory
       {!loading && hasData && (
         <div className="h-[350px] sm:h-[400px]">
           <ResponsiveContainer width="100%" height="100%" debounce={100}>
-            <LineChart data={displayData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }} throttleDelay={50}>
+            <LineChart data={displayData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }} throttleDelay={150}>
               <XAxis
                 dataKey="time"
                 type="number"
@@ -234,7 +251,11 @@ export function TwpHistoryChart({ usernames, currentRaids, onClose }: TwpHistory
                 tickCount={6}
               />
               <YAxis stroke="#666" fontSize={11} tickFormatter={formatNumber} width={50} />
-              <Tooltip content={<MemoTooltip hiddenLines={hiddenLines} showDelta={chartMode !== 'totals'} colorByName={colorByName} />} />
+              <Tooltip
+                cursor={CURSOR_STYLE}
+                isAnimationActive={false}
+                content={<MemoTooltip hiddenLines={hiddenLines} showDelta={chartMode !== 'totals'} colorByName={colorByName} />}
+              />
               {usernames.map(name =>
                 hiddenLines.has(name) ? null : (
                   <Line
@@ -259,6 +280,7 @@ export function TwpHistoryChart({ usernames, currentRaids, onClose }: TwpHistory
 }
 
 const ACTIVE_DOT = { r: 4, strokeWidth: 0 } as const
+const CURSOR_STYLE = { stroke: '#444', strokeWidth: 1 } as const
 
 interface TooltipPayloadEntry {
   dataKey: string

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { GlassCard } from '../ui/GlassCard'
 import { PillButton } from '../ui/PillButton'
 import { GlowInput } from '../ui/GlowInput'
@@ -50,6 +50,8 @@ export function TwpPage() {
 
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [chartOpen, setChartOpen] = useState(false)
+  const [anchorIndex, setAnchorIndex] = useState<number | null>(null)
+  const draggingRef = useRef<false | 'add' | 'remove'>(false)
 
   // ─── Load ───
   useEffect(() => {
@@ -248,6 +250,47 @@ export function TwpPage() {
     setSelected(next)
   }
 
+  function applyRange(fromIdx: number, toIdx: number, mode: 'add' | 'remove') {
+    const [lo, hi] = fromIdx <= toIdx ? [fromIdx, toIdx] : [toIdx, fromIdx]
+    setSelected(prev => {
+      const next = new Set(prev)
+      for (let i = lo; i <= hi && i < filtered.length; i++) {
+        if (mode === 'add') next.add(filtered[i].name)
+        else next.delete(filtered[i].name)
+      }
+      return next
+    })
+  }
+
+  function handleRowMouseDown(e: React.MouseEvent, index: number) {
+    if (!e.shiftKey) return
+    e.preventDefault() // avoid text selection while dragging
+    const startName = filtered[index].name
+    const mode: 'add' | 'remove' = selected.has(startName) ? 'remove' : 'add'
+    draggingRef.current = mode
+    if (anchorIndex != null) applyRange(anchorIndex, index, mode)
+    else {
+      setSelected(prev => {
+        const next = new Set(prev)
+        if (mode === 'add') next.add(startName)
+        else next.delete(startName)
+        return next
+      })
+      setAnchorIndex(index)
+    }
+  }
+
+  function handleRowMouseEnter(index: number) {
+    if (!draggingRef.current || anchorIndex == null) return
+    applyRange(anchorIndex, index, draggingRef.current)
+  }
+
+  useEffect(() => {
+    const onUp = () => { draggingRef.current = false }
+    window.addEventListener('mouseup', onUp)
+    return () => window.removeEventListener('mouseup', onUp)
+  }, [])
+
   const currentRaidsMap = useMemo(() => {
     const m = new Map<string, number>()
     for (const r of allData) m.set(r.name, r.unknownRaids ?? 0)
@@ -431,7 +474,9 @@ export function TwpPage() {
                     return (
                       <tr
                         key={r.name}
-                        className="border-b border-white/[0.04] hover:bg-white/[0.03] transition-colors"
+                        onMouseDown={(e) => handleRowMouseDown(e, i)}
+                        onMouseEnter={() => handleRowMouseEnter(i)}
+                        className="border-b border-white/[0.04] hover:bg-white/[0.03] transition-colors select-none"
                       >
                         <td className="py-1.5 px-3 text-xs text-text-dim tabular-nums">{i + 1}</td>
                         <td className={`py-1.5 px-3 text-sm font-semibold tabular-nums ${rankColor}`}>
@@ -445,8 +490,16 @@ export function TwpPage() {
                         <td className="py-1.5 px-3 text-right">
                           <button
                             type="button"
-                            onClick={() => toggleSelected(r.name)}
-                            title={isSelected ? 'Remove from chart' : 'Add to chart'}
+                            onClick={(e) => {
+                              if (e.shiftKey && anchorIndex != null) {
+                                const mode: 'add' | 'remove' = isSelected ? 'remove' : 'add'
+                                applyRange(anchorIndex, i, mode)
+                              } else {
+                                toggleSelected(r.name)
+                                setAnchorIndex(i)
+                              }
+                            }}
+                            title={isSelected ? 'Remove from chart (shift+click for range)' : 'Add to chart (shift+click for range)'}
                             className={`inline-flex items-center justify-center w-6 h-6 rounded-md border transition-colors cursor-pointer ${
                               isSelected
                                 ? 'bg-glow-purple/20 border-glow-purple/50 text-glow-purple'
