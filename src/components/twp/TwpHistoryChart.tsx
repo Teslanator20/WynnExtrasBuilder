@@ -41,7 +41,7 @@ const TIME_RANGES = [
   { label: '30d', hours: 720 },
 ] as const
 
-type ChartMode = 'totals' | 'since' | 'gains'
+type ChartMode = 'totals' | 'since'
 
 interface ChartPoint {
   time: number
@@ -54,6 +54,8 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
   const [rows, setRows] = useState<TwpHistoryRow[]>([])
   const [loading, setLoading] = useState(true)
   const [hiddenLines, setHiddenLines] = useState<Set<string>>(new Set())
+  const [customVal, setCustomVal] = useState('')
+  const [customUnit, setCustomUnit] = useState<'h' | 'd'>('d')
 
   useEffect(() => {
     let cancelled = false
@@ -133,30 +135,7 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
     })
   }, [filtered, usernames])
 
-  // "Gains": delta between consecutive points per series (forward-fill last known value)
-  const gainsData = useMemo<ChartPoint[]>(() => {
-    if (filtered.length < 2) return []
-    const out: ChartPoint[] = []
-    const prev = new Map<string, number>()
-    for (let i = 0; i < filtered.length; i++) {
-      const p = filtered[i]
-      const point: ChartPoint = { time: p.time }
-      for (const name of usernames) {
-        const v = p[name]
-        if (typeof v === 'number') {
-          const prior = prev.get(name)
-          point[name] = typeof prior === 'number' ? v - prior : null
-          prev.set(name, v)
-        } else {
-          point[name] = null
-        }
-      }
-      if (i > 0) out.push(point)
-    }
-    return out
-  }, [filtered, usernames])
-
-  const displayData = chartMode === 'gains' ? gainsData : chartMode === 'since' ? sinceData : filtered
+  const displayData = chartMode === 'since' ? sinceData : filtered
 
   function toggleLine(name: string) {
     setHiddenLines(prev => {
@@ -168,26 +147,67 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
   }
 
   const hasData = displayData.length >= 2
+  const customActive = customVal !== '' && Number.isFinite(parseInt(customVal, 10)) && parseInt(customVal, 10) > 0
 
   return (
     <Modal isOpen onClose={onClose} title={`Raid History — ${usernames.length} ${usernames.length === 1 ? 'player' : 'players'}${skippedCount > 0 ? ` (${skippedCount} skipped, 0 raids)` : ''}`} size="xl">
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="flex items-center gap-1">
-          {TIME_RANGES.map(tr => (
-            <button
-              key={tr.hours}
-              type="button"
-              onClick={() => setRangeHours(tr.hours)}
-              className={`px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer ${
-                rangeHours === tr.hours
-                  ? 'bg-glow-purple/20 text-glow-purple border border-glow-purple/40'
-                  : 'text-text-muted hover:text-text-secondary border border-white/8 hover:border-white/15'
+          {TIME_RANGES.map(tr => {
+            const active = rangeHours === tr.hours && !customActive
+            return (
+              <button
+                key={tr.hours}
+                type="button"
+                onClick={() => { setRangeHours(tr.hours); setCustomVal('') }}
+                className={`px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-glow-purple/20 text-glow-purple border border-glow-purple/40'
+                    : 'text-text-muted hover:text-text-secondary border border-white/8 hover:border-white/15'
+                }`}
+              >
+                {tr.label}
+              </button>
+            )
+          })}
+
+          {/* Custom range: number input + unit select */}
+          <div
+            className={`flex items-center gap-1 ml-1 pl-2 border-l border-white/10 ${
+              customActive ? 'text-glow-purple' : 'text-text-muted'
+            }`}
+          >
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={customVal}
+              onChange={(e) => {
+                const v = e.target.value.replace(/[^0-9]/g, '')
+                setCustomVal(v)
+                const n = parseInt(v, 10)
+                if (Number.isFinite(n) && n > 0) setRangeHours(n * (customUnit === 'd' ? 24 : 1))
+              }}
+              placeholder="5"
+              className={`w-12 px-1.5 py-0.5 text-xs rounded-md bg-surface border tabular-nums focus:outline-none ${
+                customActive ? 'border-glow-purple/40 text-glow-purple' : 'border-white/10 text-text-secondary focus:border-glow-purple/60'
               }`}
+            />
+            <select
+              value={customUnit}
+              onChange={(e) => {
+                const unit = e.target.value as 'h' | 'd'
+                setCustomUnit(unit)
+                const n = parseInt(customVal, 10)
+                if (Number.isFinite(n) && n > 0) setRangeHours(n * (unit === 'd' ? 24 : 1))
+              }}
+              className="px-1.5 py-0.5 text-xs rounded-md bg-surface border border-white/10 text-text-secondary focus:outline-none focus:border-glow-purple/60 cursor-pointer"
             >
-              {tr.label}
-            </button>
-          ))}
+              <option value="h">hours</option>
+              <option value="d">days</option>
+            </select>
+          </div>
         </div>
 
         <div className="flex items-center gap-1 ml-auto">
@@ -196,9 +216,6 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
           </PillButton>
           <PillButton variant={chartMode === 'since' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('since')}>
             Since
-          </PillButton>
-          <PillButton variant={chartMode === 'gains' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('gains')}>
-            Gains
           </PillButton>
         </div>
       </div>
