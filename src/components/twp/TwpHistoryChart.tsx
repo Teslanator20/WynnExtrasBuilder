@@ -322,7 +322,10 @@ const MemoTooltip = memo(function CustomTooltip({
 }) {
   if (!active || !payload?.length || label == null) return null
   return (
-    <div className="glass-strong rounded-lg px-3 py-2 text-xs border border-white/10 shadow-lg">
+    <div
+      className="rounded-lg px-3 py-2 text-xs border border-white/10 shadow-lg"
+      style={{ background: 'var(--tooltip-bg)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
+    >
       <p className="text-text-muted mb-1.5 font-medium">{formatTimestamp(label)}</p>
       {payload
         .filter(p => !hiddenLines.has(p.dataKey) && p.value !== null)

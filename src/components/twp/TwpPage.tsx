@@ -532,7 +532,11 @@ export function TwpPage() {
       {/* Floating compare bar */}
       {selected.size > 0 && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40">
-          <GlassCard padding="sm" className="flex items-center gap-2 shadow-lg">
+          <GlassCard
+            padding="sm"
+            className="flex items-center gap-2 shadow-lg"
+            style={{ background: 'var(--tooltip-bg)' }}
+          >
             <span className="text-xs text-text-secondary px-2">
               {selected.size} selected
             </span>
