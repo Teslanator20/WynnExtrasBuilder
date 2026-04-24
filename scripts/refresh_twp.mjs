@@ -19,8 +19,8 @@
  *   RANK_LIMIT                — optional, defaults to 20
  */
 
-const SUPABASE_URL = (process.env.SUPABASE_URL ?? '').replace(/\/$/, '')
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
+const SUPABASE_URL = (process.env.SUPABASE_URL ?? '').trim().replace(/\/$/, '')
+const SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? '').trim()
 const RANK_OFFSET = parseInt(process.env.RANK_OFFSET ?? '0', 10)
 const RANK_LIMIT = parseInt(process.env.RANK_LIMIT ?? '20', 10)
 
