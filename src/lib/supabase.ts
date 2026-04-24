@@ -554,8 +554,9 @@ export async function loadTwpHistory(names: string[]): Promise<TwpHistoryRow[]> 
 // Max sample gap (minutes) that still counts as "online between the two samples".
 // If a player is online at t1 and t2, and (t2 - t1) <= this value, we credit (t2 - t1)
 // minutes. Larger gaps mean we lost coverage (cron failure, player offline then back on
-// within the gap, etc.) and we refuse to extrapolate through them.
-export const TWP_PRESENCE_MAX_GAP_MIN = 75
+// within the gap, etc.) and we refuse to extrapolate through them. Tier B fires every
+// 2 h, so this threshold has to be >= 120 min to count consecutive samples from that tier.
+export const TWP_PRESENCE_MAX_GAP_MIN = 135
 
 export interface TwpPresenceSnapshot {
   name: string
