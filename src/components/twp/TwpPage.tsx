@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { GlassCard } from '../ui/GlassCard'
 import { PillButton } from '../ui/PillButton'
 import { GlowInput } from '../ui/GlowInput'
-import { loadTwpPlayers, saveTwpPlayers, recordTwpHistory, type TwpPlayerRow } from '../../lib/supabase'
+import { loadTwpPlayers, saveTwpPlayers, recordTwpHistory, loadTwpBaselineSince, loadTwpPresenceSince, type TwpPlayerRow, type TwpPresenceSnapshot } from '../../lib/supabase'
 import { TwpHistoryChart } from './TwpHistoryChart'
 
 interface PlayerEntry {
@@ -53,6 +53,14 @@ export function TwpPage() {
   const [anchorIndex, setAnchorIndex] = useState<number | null>(null)
   const draggingRef = useRef<false | 'add' | 'remove'>(false)
 
+  const [gainsHoursInput, setGainsHoursInput] = useState('24')
+  const [gainsHours, setGainsHours] = useState(24)
+  const [baselineMap, setBaselineMap] = useState<Map<string, number>>(new Map())
+  const [loadingGains, setLoadingGains] = useState(false)
+  const [sortBy, setSortBy] = useState<'rank' | 'gains'>('rank')
+
+  const [presenceMap, setPresenceMap] = useState<Map<string, TwpPresenceSnapshot>>(new Map())
+
   // ─── Load ───
   useEffect(() => {
     void loadData()
@@ -95,8 +103,49 @@ export function TwpPage() {
     setTimestamp(staticTs ? 'Last updated: ' + staticTs : '')
   }
 
+  // ─── Gains (raids gained in last N hours) ───
+  useEffect(() => {
+    if (gainsHours <= 0) { setBaselineMap(new Map()); return }
+    let cancelled = false
+    setLoadingGains(true)
+    const cutoff = new Date(Date.now() - gainsHours * 3_600_000).toISOString()
+    loadTwpBaselineSince(cutoff).then(m => {
+      if (!cancelled) {
+        setBaselineMap(m)
+        setLoadingGains(false)
+      }
+    })
+    return () => { cancelled = true }
+  }, [gainsHours])
+
+  // ─── Presence (online-now dot + "min online in last 24h") ───
+  useEffect(() => {
+    if (allData.length === 0) return
+    const cutoff = new Date(Date.now() - 24 * 3_600_000).toISOString()
+    let cancelled = false
+    loadTwpPresenceSince(cutoff).then(m => { if (!cancelled) setPresenceMap(m) })
+    return () => { cancelled = true }
+  }, [allData.length])
+
+  const gainsByName = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const r of allData) {
+      const base = baselineMap.get(r.name)
+      const current = r.unknownRaids ?? 0
+      if (base == null) m.set(r.name, 0)
+      else m.set(r.name, Math.max(0, current - base))
+    }
+    return m
+  }, [allData, baselineMap])
+
+  function applyGainsHours() {
+    const n = parseInt(gainsHoursInput, 10)
+    if (!Number.isFinite(n) || n <= 0) return
+    if (n !== gainsHours) setGainsHours(n)
+  }
+
   // ─── Filtering ───
-  const filtered = useMemo(() => {
+  const filteredRaw = useMemo(() => {
     const q = search.toLowerCase()
     return allData.filter(r => {
       if (q && !r.name.toLowerCase().includes(q) && !r.guild.toLowerCase().includes(q)) return false
@@ -104,6 +153,17 @@ export function TwpPage() {
       return true
     })
   }, [allData, search, activeGuild])
+
+  const filtered = useMemo(() => {
+    if (sortBy === 'rank') return filteredRaw
+    // Sort by gains desc, tie-break by current rank asc
+    return [...filteredRaw].sort((a, b) => {
+      const ga = gainsByName.get(a.name) ?? 0
+      const gb = gainsByName.get(b.name) ?? 0
+      if (gb !== ga) return gb - ga
+      return a.NASrPlayers - b.NASrPlayers
+    })
+  }, [filteredRaw, sortBy, gainsByName])
 
   const guildCounts = useMemo(() => {
     const counts: Record<string, number> = {}
@@ -386,7 +446,7 @@ export function TwpPage() {
             </div>
           </GlassCard>
 
-          {/* Filter + count */}
+          {/* Filter + gains window + count */}
           <div className="flex items-center gap-2 mb-3">
             <div className="flex-1">
               <GlowInput
@@ -401,6 +461,21 @@ export function TwpPage() {
                 }
                 onClear={search ? () => setSearch('') : undefined}
               />
+            </div>
+            <div className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-full bg-surface border border-border">
+              <span className="text-[11px] text-text-muted">Gains</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={gainsHoursInput}
+                onChange={(e) => setGainsHoursInput(e.target.value.replace(/[^0-9]/g, ''))}
+                onKeyDown={(e) => { if (e.key === 'Enter') applyGainsHours() }}
+                onBlur={applyGainsHours}
+                className="w-10 px-1 py-0.5 text-xs text-center rounded bg-transparent text-text-primary tabular-nums focus:outline-none"
+                title="Window in hours for the Gains column"
+              />
+              <span className="text-[11px] text-text-muted pr-1">h</span>
             </div>
             <span className="text-xs text-text-muted tabular-nums shrink-0 px-3 py-2 rounded-full bg-surface border border-border">
               {filtered.length} {filtered.length === 1 ? 'player' : 'players'}
@@ -456,10 +531,29 @@ export function TwpPage() {
                 <thead>
                   <tr className="text-left text-[11px] uppercase tracking-wider text-text-muted border-b border-white/[0.08]">
                     <th className="py-2 px-3 w-10">#</th>
-                    <th className="py-2 px-3">Rank</th>
+                    <th className="py-2 px-3">
+                      <button
+                        type="button"
+                        onClick={() => setSortBy('rank')}
+                        className={`inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer transition-colors ${sortBy === 'rank' ? 'text-glow-purple' : 'hover:text-text-primary'}`}
+                        title="Sort by SR rank"
+                      >
+                        Rank {sortBy === 'rank' && <span aria-hidden>↑</span>}
+                      </button>
+                    </th>
                     <th className="py-2 px-3">Player</th>
                     <th className="py-2 px-3">Guild</th>
                     <th className="py-2 px-3 text-right">TWP Raids</th>
+                    <th className="py-2 px-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSortBy('gains')}
+                        className={`inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer transition-colors ${sortBy === 'gains' ? 'text-glow-purple' : 'hover:text-text-primary'}`}
+                        title={`Raids gained in the last ${gainsHours}h. Click to sort.`}
+                      >
+                        Gains {loadingGains ? '…' : `${gainsHours}h`} {sortBy === 'gains' && <span aria-hidden>↓</span>}
+                      </button>
+                    </th>
                     <th className="py-2 px-3 w-10" />
                   </tr>
                 </thead>
@@ -471,6 +565,11 @@ export function TwpPage() {
                       : r.NASrPlayers === 3 ? 'text-amber-600'
                       : 'text-amber-500'
                     const isSelected = selected.has(r.name)
+                    const snap = presenceMap.get(r.name)
+                    const tooltip = snap
+                      ? `${snap.minutesOnline} min online in last 24h` +
+                        (snap.currentlyOnline && snap.server ? ` • ${snap.server}` : '')
+                      : 'No presence data yet'
                     return (
                       <tr
                         key={r.name}
@@ -482,10 +581,29 @@ export function TwpPage() {
                         <td className={`py-1.5 px-3 text-sm font-semibold tabular-nums ${rankColor}`}>
                           #{r.NASrPlayers}
                         </td>
-                        <td className="py-1.5 px-3 text-sm text-text-primary font-medium">{r.name}</td>
+                        <td className="py-1.5 px-3 text-sm text-text-primary font-medium">
+                          <span
+                            className={`inline-block w-2 h-2 rounded-full mr-1.5 align-middle ${
+                              snap?.currentlyOnline
+                                ? 'bg-emerald-400 shadow-[0_0_6px_#34d399]'
+                                : 'border border-white/20'
+                            }`}
+                            title={tooltip}
+                          />
+                          {r.name}
+                        </td>
                         <td className="py-1.5 px-3 text-sm text-glow-purple font-medium">{r.guild}</td>
                         <td className="py-1.5 px-3 text-sm text-text-secondary text-right tabular-nums">
                           {r.unknownRaids ?? '—'}
+                        </td>
+                        <td className="py-1.5 px-3 text-sm text-right tabular-nums">
+                          {(() => {
+                            const base = baselineMap.get(r.name)
+                            if (base == null) return <span className="text-text-dim">—</span>
+                            const g = gainsByName.get(r.name) ?? 0
+                            if (g <= 0) return <span className="text-text-dim">0</span>
+                            return <span className="text-green-400 font-semibold">+{g}</span>
+                          })()}
                         </td>
                         <td className="py-1.5 px-3 text-right">
                           <button
@@ -517,7 +635,7 @@ export function TwpPage() {
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-sm text-text-muted">
+                      <td colSpan={7} className="py-8 text-center text-sm text-text-muted">
                         No players to display.
                       </td>
                     </tr>

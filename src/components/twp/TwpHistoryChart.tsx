@@ -9,7 +9,7 @@ import {
 } from 'recharts'
 import { Modal } from '../ui/Modal'
 import { PillButton } from '../ui/PillButton'
-import { loadTwpHistory, type TwpHistoryRow } from '../../lib/supabase'
+import { loadTwpHistory, loadTwpPresenceHistory, TWP_PRESENCE_CADENCE_MIN, type TwpHistoryRow, type TwpPresenceRow } from '../../lib/supabase'
 
 interface TwpHistoryChartProps {
   usernames: string[]
@@ -41,7 +41,7 @@ const TIME_RANGES = [
   { label: '30d', hours: 720 },
 ] as const
 
-type ChartMode = 'totals' | 'since'
+type ChartMode = 'totals' | 'since' | 'online'
 
 interface ChartPoint {
   time: number
@@ -50,14 +50,16 @@ interface ChartPoint {
 
 export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose }: TwpHistoryChartProps) {
   const [rangeHours, setRangeHours] = useState(0)
-  const [chartMode, setChartMode] = useState<ChartMode>('totals')
+  const [chartMode, setChartMode] = useState<ChartMode>('since')
   const [rows, setRows] = useState<TwpHistoryRow[]>([])
+  const [presenceRows, setPresenceRows] = useState<TwpPresenceRow[]>([])
   const [loading, setLoading] = useState(true)
   const [hiddenLines, setHiddenLines] = useState<Set<string>>(new Set())
   const [customVal, setCustomVal] = useState('')
   const [customUnit, setCustomUnit] = useState<'h' | 'd'>('d')
 
   useEffect(() => {
+    if (chartMode === 'online') return
     let cancelled = false
     setLoading(true)
     loadTwpHistory(rawUsernames).then(r => {
@@ -67,11 +69,27 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
       }
     })
     return () => { cancelled = true }
-  }, [rawUsernames])
+  }, [rawUsernames, chartMode])
+
+  useEffect(() => {
+    if (chartMode !== 'online') return
+    let cancelled = false
+    setLoading(true)
+    // "All" falls back to 7 days for the online view — presence is 10-min-resolution, 30 days = lots of points.
+    const windowHours = rangeHours > 0 ? rangeHours : 24 * 7
+    const cutoff = new Date(Date.now() - windowHours * 3_600_000).toISOString()
+    loadTwpPresenceHistory(rawUsernames, cutoff).then(r => {
+      if (!cancelled) {
+        setPresenceRows(r)
+        setLoading(false)
+      }
+    })
+    return () => { cancelled = true }
+  }, [rawUsernames, chartMode, rangeHours])
 
   const usernames = useMemo(
-    () => filterNonZero(rawUsernames, rows, currentRaids),
-    [rawUsernames, rows, currentRaids],
+    () => chartMode === 'online' ? rawUsernames : filterNonZero(rawUsernames, rows, currentRaids),
+    [rawUsernames, rows, currentRaids, chartMode],
   )
   const skippedCount = rawUsernames.length - usernames.length
 
@@ -135,7 +153,37 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
     })
   }, [filtered, usernames])
 
-  const displayData = chartMode === 'since' ? sinceData : filtered
+  // Online mode: cumulative minutes-online per UTC day, resetting at each UTC midnight crossing.
+  const onlineData = useMemo<ChartPoint[]>(() => {
+    if (presenceRows.length === 0) return []
+    const byTime = new Map<number, TwpPresenceRow[]>()
+    for (const r of presenceRows) {
+      const t = new Date(r.recorded_at).getTime()
+      const arr = byTime.get(t) ?? []
+      arr.push(r)
+      byTime.set(t, arr)
+    }
+    const sortedTimes = [...byTime.keys()].sort((a, b) => a - b)
+    const running = new Map<string, number>()
+    const lastDay = new Map<string, number>()
+    const points: ChartPoint[] = []
+    for (const t of sortedTimes) {
+      const utcDay = Math.floor(t / 86_400_000)
+      const point: ChartPoint = { time: t }
+      for (const r of byTime.get(t)!) {
+        if (lastDay.get(r.name) !== utcDay) {
+          running.set(r.name, 0)
+          lastDay.set(r.name, utcDay)
+        }
+        if (r.online) running.set(r.name, (running.get(r.name) ?? 0) + TWP_PRESENCE_CADENCE_MIN)
+        point[r.name] = running.get(r.name) ?? 0
+      }
+      points.push(point)
+    }
+    return points
+  }, [presenceRows])
+
+  const displayData = chartMode === 'online' ? onlineData : chartMode === 'since' ? sinceData : filtered
 
   function toggleLine(name: string) {
     setHiddenLines(prev => {
@@ -150,7 +198,7 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
   const customActive = customVal !== '' && Number.isFinite(parseInt(customVal, 10)) && parseInt(customVal, 10) > 0
 
   return (
-    <Modal isOpen onClose={onClose} title={`Raid History — ${usernames.length} ${usernames.length === 1 ? 'player' : 'players'}${skippedCount > 0 ? ` (${skippedCount} skipped, 0 raids)` : ''}`} size="xl">
+    <Modal isOpen onClose={onClose} title={`${chartMode === 'online' ? 'Online Time' : 'Raid History'} — ${usernames.length} ${usernames.length === 1 ? 'player' : 'players'}${chartMode !== 'online' && skippedCount > 0 ? ` (${skippedCount} skipped, 0 raids)` : ''}`} size="xl">
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="flex items-center gap-1">
@@ -217,6 +265,9 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
           <PillButton variant={chartMode === 'since' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('since')}>
             Since
           </PillButton>
+          <PillButton variant={chartMode === 'online' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('online')}>
+            Online
+          </PillButton>
         </div>
       </div>
 
@@ -267,11 +318,16 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
                 fontSize={11}
                 tickCount={6}
               />
-              <YAxis stroke="#666" fontSize={11} tickFormatter={formatNumber} width={50} />
+              <YAxis
+                stroke="#666"
+                fontSize={11}
+                tickFormatter={chartMode === 'online' ? formatMinutes : formatNumber}
+                width={50}
+              />
               <Tooltip
                 cursor={CURSOR_STYLE}
                 isAnimationActive={false}
-                content={<MemoTooltip hiddenLines={hiddenLines} showDelta={chartMode !== 'totals'} colorByName={colorByName} />}
+                content={<MemoTooltip hiddenLines={hiddenLines} showDelta={chartMode === 'since'} valueSuffix={chartMode === 'online' ? 'm' : ''} colorByName={colorByName} />}
               />
               {usernames.map(name =>
                 hiddenLines.has(name) ? null : (
@@ -311,6 +367,7 @@ const MemoTooltip = memo(function CustomTooltip({
   label,
   hiddenLines,
   showDelta,
+  valueSuffix,
   colorByName,
 }: {
   active?: boolean
@@ -318,6 +375,7 @@ const MemoTooltip = memo(function CustomTooltip({
   label?: number
   hiddenLines: Set<string>
   showDelta: boolean
+  valueSuffix?: string
   colorByName: Map<string, string>
 }) {
   if (!active || !payload?.length || label == null) return null
@@ -336,7 +394,7 @@ const MemoTooltip = memo(function CustomTooltip({
             <span className="text-text-secondary">{p.dataKey}:</span>
             <span className="font-bold text-text-primary tabular-nums">
               {showDelta && p.value !== null && p.value > 0 ? '+' : ''}
-              {p.value?.toLocaleString() ?? '—'}
+              {p.value?.toLocaleString() ?? '—'}{valueSuffix ?? ''}
             </span>
           </div>
         ))}
@@ -359,4 +417,13 @@ function formatTickLabel(ts: number): string {
 function formatNumber(n: number): string {
   if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1)}k`
   return String(n)
+}
+
+function formatMinutes(n: number): string {
+  if (n >= 60) {
+    const h = Math.floor(n / 60)
+    const m = n % 60
+    return m === 0 ? `${h}h` : `${h}h${m}m`
+  }
+  return `${n}m`
 }

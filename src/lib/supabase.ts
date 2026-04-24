@@ -507,6 +507,34 @@ export async function recordTwpHistory(players: { name: string; unknown_raids: n
   if (error) console.error('[recordTwpHistory]', error.message)
 }
 
+/**
+ * For every player with history since `cutoffIso`, return their MIN unknown_raids
+ * observed in that window. Since raid counts are monotonically non-decreasing,
+ * min = value at the earliest recorded point in the window ≈ baseline at window start.
+ * Gains = current - baseline.
+ */
+export async function loadTwpBaselineSince(cutoffIso: string): Promise<Map<string, number>> {
+  const map = new Map<string, number>()
+  const PAGE = 1000
+  let from = 0
+  while (true) {
+    const { data, error } = await supabase
+      .from('twp_player_history')
+      .select('name, unknown_raids')
+      .gte('recorded_at', cutoffIso)
+      .range(from, from + PAGE - 1)
+    if (error) { console.error('[loadTwpBaselineSince]', error.message); break }
+    if (!data || data.length === 0) break
+    for (const r of data) {
+      const prev = map.get(r.name)
+      if (prev === undefined || r.unknown_raids < prev) map.set(r.name, r.unknown_raids)
+    }
+    if (data.length < PAGE) break
+    from += PAGE
+  }
+  return map
+}
+
 export async function loadTwpHistory(names: string[]): Promise<TwpHistoryRow[]> {
   if (names.length === 0) return []
   const { data, error } = await supabase
@@ -519,4 +547,84 @@ export async function loadTwpHistory(names: string[]): Promise<TwpHistoryRow[]> 
     return []
   }
   return data ?? []
+}
+
+// --- TWP Presence (online-status samples from the 10-min cron) ---
+
+export const TWP_PRESENCE_CADENCE_MIN = 10
+
+export interface TwpPresenceSnapshot {
+  name: string
+  minutesOnline: number
+  samples: number
+  lastSeen: string | null
+  currentlyOnline: boolean
+  server: string | null
+}
+
+/**
+ * Aggregate presence rows since `cutoffIso` into a per-player snapshot.
+ * minutesOnline = (rows with online=true) * cadence. Tolerates cron drift naturally.
+ */
+export async function loadTwpPresenceSince(cutoffIso: string): Promise<Map<string, TwpPresenceSnapshot>> {
+  const acc = new Map<string, TwpPresenceSnapshot>()
+  const PAGE = 1000
+  let from = 0
+  while (true) {
+    const { data, error } = await supabase
+      .from('twp_player_presence')
+      .select('name, recorded_at, online, server')
+      .gte('recorded_at', cutoffIso)
+      .order('recorded_at', { ascending: true })
+      .range(from, from + PAGE - 1)
+    if (error) { console.error('[loadTwpPresenceSince]', error.message); break }
+    if (!data || data.length === 0) break
+    for (const r of data) {
+      let s = acc.get(r.name)
+      if (!s) {
+        s = { name: r.name, minutesOnline: 0, samples: 0, lastSeen: null, currentlyOnline: false, server: null }
+        acc.set(r.name, s)
+      }
+      s.samples += 1
+      if (r.online) {
+        s.minutesOnline += TWP_PRESENCE_CADENCE_MIN
+        s.lastSeen = r.recorded_at
+      }
+      // Rows are ordered ascending, so the last one wins for "current" fields
+      s.currentlyOnline = !!r.online
+      s.server = r.online ? (r.server ?? null) : null
+    }
+    if (data.length < PAGE) break
+    from += PAGE
+  }
+  return acc
+}
+
+export interface TwpPresenceRow {
+  name: string
+  recorded_at: string
+  online: boolean
+  server: string | null
+}
+
+export async function loadTwpPresenceHistory(names: string[], cutoffIso: string): Promise<TwpPresenceRow[]> {
+  if (names.length === 0) return []
+  const out: TwpPresenceRow[] = []
+  const PAGE = 1000
+  let from = 0
+  while (true) {
+    const { data, error } = await supabase
+      .from('twp_player_presence')
+      .select('name, recorded_at, online, server')
+      .in('name', names)
+      .gte('recorded_at', cutoffIso)
+      .order('recorded_at', { ascending: true })
+      .range(from, from + PAGE - 1)
+    if (error) { console.error('[loadTwpPresenceHistory]', error.message); break }
+    if (!data || data.length === 0) break
+    out.push(...data)
+    if (data.length < PAGE) break
+    from += PAGE
+  }
+  return out
 }
