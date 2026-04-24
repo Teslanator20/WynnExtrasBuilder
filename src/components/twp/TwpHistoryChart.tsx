@@ -9,7 +9,7 @@ import {
 } from 'recharts'
 import { Modal } from '../ui/Modal'
 import { PillButton } from '../ui/PillButton'
-import { loadTwpHistory, loadTwpPresenceHistory, TWP_PRESENCE_CADENCE_MIN, type TwpHistoryRow, type TwpPresenceRow } from '../../lib/supabase'
+import { loadTwpHistory, loadTwpPresenceHistory, TWP_PRESENCE_MAX_GAP_MIN, type TwpHistoryRow, type TwpPresenceRow } from '../../lib/supabase'
 
 interface TwpHistoryChartProps {
   usernames: string[]
@@ -153,34 +153,55 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
     })
   }, [filtered, usernames])
 
-  // Online mode: cumulative minutes-online per UTC day, resetting at each UTC midnight crossing.
+  // Online mode: cumulative minutes-online per UTC day, resetting at each UTC midnight.
+  // Uses gap-between-samples math so mixed cron cadences (top 20 every 20 min, 21-100
+  // every 60 min) don't over- or under-count. Each consecutive online->online pair
+  // contributes its actual elapsed gap, capped at TWP_PRESENCE_MAX_GAP_MIN.
   const onlineData = useMemo<ChartPoint[]>(() => {
     if (presenceRows.length === 0) return []
-    const byTime = new Map<number, TwpPresenceRow[]>()
+    const byName = new Map<string, TwpPresenceRow[]>()
     for (const r of presenceRows) {
-      const t = new Date(r.recorded_at).getTime()
-      const arr = byTime.get(t) ?? []
+      const arr = byName.get(r.name) ?? []
       arr.push(r)
-      byTime.set(t, arr)
+      byName.set(r.name, arr)
     }
-    const sortedTimes = [...byTime.keys()].sort((a, b) => a - b)
-    const running = new Map<string, number>()
-    const lastDay = new Map<string, number>()
-    const points: ChartPoint[] = []
-    for (const t of sortedTimes) {
-      const utcDay = Math.floor(t / 86_400_000)
-      const point: ChartPoint = { time: t }
-      for (const r of byTime.get(t)!) {
-        if (lastDay.get(r.name) !== utcDay) {
-          running.set(r.name, 0)
-          lastDay.set(r.name, utcDay)
+
+    const allTimes = new Set<number>()
+    // name -> time -> running minutes at that sample
+    const series = new Map<string, Map<number, number>>()
+
+    for (const [name, rows] of byName) {
+      rows.sort((a, b) => Date.parse(a.recorded_at) - Date.parse(b.recorded_at))
+      const perTime = new Map<number, number>()
+      let running = 0
+      let prevDay: number | null = null
+      for (let i = 0; i < rows.length; i++) {
+        const t = Date.parse(rows[i].recorded_at)
+        const utcDay = Math.floor(t / 86_400_000)
+        if (prevDay !== null && utcDay !== prevDay) running = 0
+        if (i > 0) {
+          const prev = rows[i - 1]
+          if (prev.online && rows[i].online) {
+            const gap = (t - Date.parse(prev.recorded_at)) / 60_000
+            if (gap > 0 && gap <= TWP_PRESENCE_MAX_GAP_MIN) running += gap
+          }
         }
-        if (r.online) running.set(r.name, (running.get(r.name) ?? 0) + TWP_PRESENCE_CADENCE_MIN)
-        point[r.name] = running.get(r.name) ?? 0
+        perTime.set(t, Math.round(running))
+        allTimes.add(t)
+        prevDay = utcDay
       }
-      points.push(point)
+      series.set(name, perTime)
     }
-    return points
+
+    const sortedTimes = [...allTimes].sort((a, b) => a - b)
+    return sortedTimes.map(t => {
+      const point: ChartPoint = { time: t }
+      for (const [name, perTime] of series) {
+        const v = perTime.get(t)
+        if (v != null) point[name] = v
+      }
+      return point
+    })
   }, [presenceRows])
 
   const displayData = chartMode === 'online' ? onlineData : chartMode === 'since' ? sinceData : filtered

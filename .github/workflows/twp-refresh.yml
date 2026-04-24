@@ -1,0 +1,53 @@
+name: TWP Refresh
+
+# Tiered presence + SR refresh, sized for GitHub Actions free tier.
+#   Tier A (top 20)       — every 20 min at :00, :20, :40
+#   Tier B (ranks 21-100) — every 60 min at :10
+
+on:
+  schedule:
+    - cron: '0,20,40 * * * *'
+    - cron: '10 * * * *'
+  workflow_dispatch:
+    inputs:
+      offset:
+        description: 'Rank offset (0-indexed)'
+        default: '0'
+      limit:
+        description: 'How many players to refresh'
+        default: '20'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: twp-refresh-${{ github.event.schedule || 'manual' }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute tier
+        id: tier
+        run: |
+          case "${{ github.event.schedule }}" in
+            '0,20,40 * * * *') OFFSET=0;  LIMIT=20 ;;   # Tier A: top 20
+            '10 * * * *')      OFFSET=20; LIMIT=80 ;;   # Tier B: ranks 21-100
+            *)                  OFFSET="${{ github.event.inputs.offset || 0 }}"
+                                LIMIT="${{ github.event.inputs.limit || 20 }}" ;;
+          esac
+          echo "offset=$OFFSET" >> $GITHUB_OUTPUT
+          echo "limit=$LIMIT"   >> $GITHUB_OUTPUT
+
+      - name: Refresh
+        env:
+          RANK_OFFSET: ${{ steps.tier.outputs.offset }}
+          RANK_LIMIT:  ${{ steps.tier.outputs.limit }}
+        run: node scripts/refresh_twp.mjs

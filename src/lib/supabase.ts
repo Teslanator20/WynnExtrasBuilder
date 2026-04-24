@@ -549,9 +549,13 @@ export async function loadTwpHistory(names: string[]): Promise<TwpHistoryRow[]> 
   return data ?? []
 }
 
-// --- TWP Presence (online-status samples from the 10-min cron) ---
+// --- TWP Presence (online-status samples from the tiered cron) ---
 
-export const TWP_PRESENCE_CADENCE_MIN = 10
+// Max sample gap (minutes) that still counts as "online between the two samples".
+// If a player is online at t1 and t2, and (t2 - t1) <= this value, we credit (t2 - t1)
+// minutes. Larger gaps mean we lost coverage (cron failure, player offline then back on
+// within the gap, etc.) and we refuse to extrapolate through them.
+export const TWP_PRESENCE_MAX_GAP_MIN = 75
 
 export interface TwpPresenceSnapshot {
   name: string
@@ -563,11 +567,13 @@ export interface TwpPresenceSnapshot {
 }
 
 /**
- * Aggregate presence rows since `cutoffIso` into a per-player snapshot.
- * minutesOnline = (rows with online=true) * cadence. Tolerates cron drift naturally.
+ * Aggregate presence rows since `cutoffIso` into a per-player snapshot using
+ * gap-between-samples semantics. Works correctly under mixed cadences (e.g. top 20
+ * every 20 min, ranks 21-100 every 60 min) because each confirmed pair of
+ * consecutive online samples contributes its actual elapsed gap.
  */
 export async function loadTwpPresenceSince(cutoffIso: string): Promise<Map<string, TwpPresenceSnapshot>> {
-  const acc = new Map<string, TwpPresenceSnapshot>()
+  const byName = new Map<string, { recorded_at: string; online: boolean; server: string | null }[]>()
   const PAGE = 1000
   let from = 0
   while (true) {
@@ -580,22 +586,37 @@ export async function loadTwpPresenceSince(cutoffIso: string): Promise<Map<strin
     if (error) { console.error('[loadTwpPresenceSince]', error.message); break }
     if (!data || data.length === 0) break
     for (const r of data) {
-      let s = acc.get(r.name)
-      if (!s) {
-        s = { name: r.name, minutesOnline: 0, samples: 0, lastSeen: null, currentlyOnline: false, server: null }
-        acc.set(r.name, s)
-      }
-      s.samples += 1
-      if (r.online) {
-        s.minutesOnline += TWP_PRESENCE_CADENCE_MIN
-        s.lastSeen = r.recorded_at
-      }
-      // Rows are ordered ascending, so the last one wins for "current" fields
-      s.currentlyOnline = !!r.online
-      s.server = r.online ? (r.server ?? null) : null
+      const arr = byName.get(r.name) ?? []
+      arr.push({ recorded_at: r.recorded_at, online: !!r.online, server: r.server ?? null })
+      byName.set(r.name, arr)
     }
     if (data.length < PAGE) break
     from += PAGE
+  }
+
+  const acc = new Map<string, TwpPresenceSnapshot>()
+  for (const [name, rows] of byName) {
+    let minutesOnline = 0
+    let lastSeen: string | null = null
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i]
+      if (r.online) lastSeen = r.recorded_at
+      if (i === 0) continue
+      const prev = rows[i - 1]
+      if (prev.online && r.online) {
+        const gap = (Date.parse(r.recorded_at) - Date.parse(prev.recorded_at)) / 60_000
+        if (gap > 0 && gap <= TWP_PRESENCE_MAX_GAP_MIN) minutesOnline += gap
+      }
+    }
+    const latest = rows[rows.length - 1]
+    acc.set(name, {
+      name,
+      minutesOnline: Math.round(minutesOnline),
+      samples: rows.length,
+      lastSeen,
+      currentlyOnline: !!latest?.online,
+      server: latest?.online ? latest.server : null,
+    })
   }
   return acc
 }
