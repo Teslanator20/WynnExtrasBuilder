@@ -260,9 +260,12 @@ def main():
     if os.path.exists(overrides_path):
         with open(overrides_path) as f:
             overrides = json.load(f)
-        known_uuids = {p["uuid"] for p in all_players if p["uuid"]}
+        # Skip override only if the player already has nonzero guild raids.
+        # Renamed players often appear in the guild response with guildRaids=0;
+        # the override then fills in their lifetime total from the player endpoint.
+        known_nonzero_uuids = {p["uuid"] for p in all_players if p["uuid"] and p["total_guild_raids"] > 0}
         for entry in overrides:
-            if entry["uuid"] in known_uuids:
+            if entry["uuid"] in known_nonzero_uuids:
                 continue
             print(f"  Fetching override player: {entry['username']}")
             identifier = entry.get("uuid") or entry["username"]
