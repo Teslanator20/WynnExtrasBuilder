@@ -33,17 +33,6 @@ interface SolvableItem {
   bonuses: number[]
 }
 
-interface Candidate {
-  assigned: number[]
-  totalAssigned: number
-  withinManualCap: boolean
-  withinSupportedCap: boolean
-  overCapTotal: number
-  overSupportedCapTotal: number
-  maxAssigned: number
-  order: SolvableItem[]
-}
-
 function zeroSP(): SkillPoints {
   return { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 }
 }
@@ -84,87 +73,201 @@ function sumValues(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0)
 }
 
-function addArray(target: number[], delta: number[]): void {
-  for (let i = 0; i < 5; i++) target[i] += delta[i]
-}
-
-function applyToFit(current: number[], assigned: number[], reqs: number[]): void {
-  for (let i = 0; i < 5; i++) {
-    if (reqs[i] <= 0) continue
-    if (current[i] >= reqs[i]) continue
-    const diff = Math.ceil(reqs[i] - current[i])
-    assigned[i] += diff
-    current[i] += diff
-  }
-}
-
-function fixShouldPop(current: number[], assigned: number[], entry: SolvableItem): void {
-  for (let i = 0; i < 5; i++) {
-    if (entry.reqs[i] <= 0) continue
-    const req = entry.item.isCrafted ? entry.reqs[i] : entry.reqs[i] + entry.bonuses[i]
-    if (current[i] >= req) continue
-    const diff = Math.ceil(req - current[i])
-    assigned[i] += diff
-    current[i] += diff
-  }
-}
-
 function toSolvableItem(slot: EquipmentSlot, item: Item): SolvableItem {
   return {
     slot,
     item,
     reqs: SKILLS.map(skill => num(item.skillReqs[skill])),
+    // Crafted items' SP bonuses never help activate other items (WB behavior):
+    // they are passive and their bonuses do not enter the cascade.
     bonuses: item.isCrafted ? zeroArray() : SKILLS.map(skill => num(item.skillBonuses[skill])),
   }
 }
 
-function evaluateOrder(order: SolvableItem[], weapon: SolvableItem | null, guild: number[]): Candidate {
-  const current = [...guild]
-  const assigned = zeroArray()
+/**
+ * Minimum-SP cascade solver, ported from WynnBuilder's
+ * `calculate_skillpoints` (js/game/skillpoints.js, the `post_floor` + `_bt`
+ * backtracking activation/sustain search).
+ *
+ * Under in-game cascade mechanics an item's SP bonus only activates once ALL of
+ * its requirements are met by assigned SP + bonuses from already-activated
+ * items. This finds the activation ordering that minimizes total assigned SP and
+ * correctly bootstraps items whose axis is dragged down by free NEGATIVE bonuses.
+ *
+ * Divergence from the reference (deliberate, to keep our caller contract):
+ *  - The reference returns null when any single attr > SP_PER_ATTR_CAP (100) or
+ *    total > sp_budget. Our callers (SkillPointPanel) need the REAL minimum so
+ *    they can report `overCapBySkill`/`overSupportedCapBySkill`/`overBudgetBy`.
+ *    So we never reject on cap/budget here — we compute the true minimum and let
+ *    the caller flag/clamp it. The numeric assignment is identical to the
+ *    reference on all builds the reference accepts.
+ *
+ * Returns the per-attr minimum assignment in [str,dex,int,def,agi] order.
+ */
+function solveAssignment(items: SolvableItem[], weapon: SolvableItem | null): number[] {
+  const free_bonus = zeroArray()
+  const max_passive_req = zeroArray()
 
-  for (const entry of order) {
-    applyToFit(current, assigned, entry.reqs)
-    addArray(current, entry.bonuses)
+  // Ordering items: non-crafted, has req AND has skp bonus on some axis.
+  const ordReqs: number[][] = []
+  const ordSkp: number[][] = []
+
+  for (const it of items) {
+    if (it.item.isCrafted) {
+      // Crafted: passive. Requirements count; bonuses do not cascade.
+      for (let i = 0; i < 5; i++) {
+        if (it.reqs[i] > max_passive_req[i]) max_passive_req[i] = it.reqs[i]
+      }
+      continue
+    }
+    let hasReq = false
+    let hasSkp = false
+    for (let i = 0; i < 5; i++) {
+      if (it.reqs[i] > 0) hasReq = true
+      if (it.bonuses[i] !== 0) hasSkp = true
+    }
+    if (hasReq && hasSkp) {
+      ordReqs.push(it.reqs)
+      ordSkp.push(it.bonuses)
+    } else if (!hasReq) {
+      // Free item: no requirements, contribute SP immediately (may be negative).
+      for (let i = 0; i < 5; i++) free_bonus[i] += it.bonuses[i]
+    } else {
+      // Passive item: has reqs but no SP bonus.
+      for (let i = 0; i < 5; i++) {
+        if (it.reqs[i] > max_passive_req[i]) max_passive_req[i] = it.reqs[i]
+      }
+    }
   }
 
+  // Weapon: always passive (requirements checked; bonuses don't cascade).
   if (weapon) {
-    applyToFit(current, assigned, weapon.reqs)
+    for (let i = 0; i < 5; i++) {
+      if (weapon.reqs[i] > max_passive_req[i]) max_passive_req[i] = weapon.reqs[i]
+    }
   }
 
-  // Match WynnBuilder's post-pass to keep already-equipped items from popping
-  // after negative or self-contributed skill bonuses are applied.
-  for (const entry of order) {
-    fixShouldPop(current, assigned, entry)
+  const k = ordReqs.length
+
+  // ── Trivial fast path (no ordering items) ──────────────────────────────────
+  if (k === 0) {
+    const assign = zeroArray()
+    for (let i = 0; i < 5; i++) {
+      if (max_passive_req[i] === 0) continue
+      const need = max_passive_req[i] - free_bonus[i]
+      if (need > 0) assign[i] = need
+    }
+    return assign
   }
 
-  const totalAssigned = sumValues(assigned)
-  const overCapTotal = assigned.reduce((sum, value) => sum + Math.max(0, value - MANUAL_SP_CAP), 0)
-  const overSupportedCapTotal = assigned.reduce((sum, value) => sum + Math.max(0, value - MAX_SUPPORTED_MANUAL_SP), 0)
-
-  return {
-    assigned,
-    totalAssigned,
-    withinManualCap: assigned.every(value => value <= MANUAL_SP_CAP),
-    withinSupportedCap: assigned.every(value => value <= MAX_SUPPORTED_MANUAL_SP),
-    overCapTotal,
-    overSupportedCapTotal,
-    maxAssigned: Math.max(...assigned),
-    order: [...order],
+  // ── Precompute post_floor ───────────────────────────────────────────────────
+  const total_ord_bonus = zeroArray()
+  for (let n = 0; n < k; n++) {
+    for (let i = 0; i < 5; i++) total_ord_bonus[i] += ordSkp[n][i]
   }
-}
 
-function isBetterCandidate(next: Candidate, best: Candidate | null): boolean {
-  if (!best) return true
-  if (next.withinManualCap !== best.withinManualCap) return next.withinManualCap
-  if (next.withinSupportedCap !== best.withinSupportedCap) return next.withinSupportedCap
-  if (next.totalAssigned !== best.totalAssigned) return next.totalAssigned < best.totalAssigned
-  if (next.overCapTotal !== best.overCapTotal) return next.overCapTotal < best.overCapTotal
-  if (next.overSupportedCapTotal !== best.overSupportedCapTotal) return next.overSupportedCapTotal < best.overSupportedCapTotal
-  if (next.maxAssigned !== best.maxAssigned) return next.maxAssigned < best.maxAssigned
-  for (let i = 0; i < 5; i++) {
-    if (next.assigned[i] !== best.assigned[i]) return next.assigned[i] < best.assigned[i]
+  // post_floor[j] = minimum final assign[j] after ALL items have activated.
+  // Enforces passive requirements and the bootstrap (self-exclusion) constraint:
+  //   assign[j] + free + total_ord - skp_n[j] >= req_n[j]
+  const post_floor = zeroArray()
+  for (let j = 0; j < 5; j++) {
+    let floor_j = 0
+    if (max_passive_req[j] > 0) {
+      floor_j = max_passive_req[j] - free_bonus[j] - total_ord_bonus[j]
+    }
+    for (let n = 0; n < k; n++) {
+      if (ordReqs[n][j] > 0) {
+        const bs = ordReqs[n][j] + ordSkp[n][j] - free_bonus[j] - total_ord_bonus[j]
+        if (bs > floor_j) floor_j = bs
+      }
+    }
+    if (floor_j < 0) floor_j = 0
+    post_floor[j] = floor_j
   }
-  return false
+
+  // ── Backtracking search over activation orderings ──────────────────────────
+  const assign = zeroArray()
+  const running_bonus = zeroArray()
+  const best_assign = zeroArray()
+  let best_total = Infinity
+  const save_stack = new Array<number>(k * 5)
+
+  function bt(depth: number, used: number, running_total: number): void {
+    if (depth === k) {
+      let ft = running_total
+      for (let j = 0; j < 5; j++) {
+        if (post_floor[j] > assign[j]) ft += post_floor[j] - assign[j]
+      }
+      if (ft < best_total) {
+        best_total = ft
+        for (let j = 0; j < 5; j++) {
+          best_assign[j] = post_floor[j] > assign[j] ? post_floor[j] : assign[j]
+        }
+      }
+      return
+    }
+
+    for (let n = 0; n < k; n++) {
+      if (used & (1 << n)) continue
+
+      const req_n = ordReqs[n]
+      const skp_n = ordSkp[n]
+      const save_off = depth * 5
+
+      for (let j = 0; j < 5; j++) save_stack[save_off + j] = assign[j]
+
+      // Bump assign to bootstrap this item's activation requirements. The demand
+      // accounts for negative free bonuses on the axis (the bug this fixes).
+      let new_total = running_total
+      for (let j = 0; j < 5; j++) {
+        if (req_n[j] > 0) {
+          const demand = req_n[j] - free_bonus[j] - running_bonus[j]
+          if (demand > assign[j]) {
+            new_total += demand - assign[j]
+            assign[j] = demand
+          }
+        }
+      }
+
+      for (let j = 0; j < 5; j++) running_bonus[j] += skp_n[j]
+
+      // Intermediate sustainability: after applying item n's bonus, every
+      // already-activated item must remain self-sustaining (its req met even
+      // without its own bonus contribution).
+      for (let m = 0; m < k; m++) {
+        if (!(used & (1 << m))) continue
+        for (let j = 0; j < 5; j++) {
+          if (ordReqs[m][j] > 0) {
+            const demand = ordReqs[m][j] + ordSkp[m][j] - free_bonus[j] - running_bonus[j]
+            if (demand > assign[j]) {
+              new_total += demand - assign[j]
+              assign[j] = demand
+            }
+          }
+        }
+      }
+
+      // Lower-bound pruning: current total + remaining post_floor gaps.
+      let lb = new_total
+      for (let j = 0; j < 5; j++) {
+        if (post_floor[j] > assign[j]) lb += post_floor[j] - assign[j]
+      }
+      if (lb < best_total) {
+        bt(depth + 1, used | (1 << n), new_total)
+      }
+
+      for (let j = 0; j < 5; j++) running_bonus[j] -= skp_n[j]
+      for (let j = 0; j < 5; j++) assign[j] = save_stack[save_off + j]
+    }
+  }
+
+  bt(0, 0, 0)
+
+  // best_total is always finite here: with no cap/budget rejection, at least one
+  // ordering always completes (the cascade can always be bootstrapped by
+  // assigning enough SP). Fall back to post_floor defensively.
+  if (best_total === Infinity) return [...post_floor]
+  return best_assign
 }
 
 export function solveSkillPoints(
@@ -178,38 +281,24 @@ export function solveSkillPoints(
     .map(slot => toSolvableItem(slot, equipment[slot]!))
   const weapon = equipment.weapon ? toSolvableItem('weapon', equipment.weapon) : null
 
-  let best: Candidate | null = null
+  // The guild tome SP acts as an always-available free bonus, exactly like an
+  // item that contributes SP without requirements. Fold it in as a free item so
+  // it lowers the SP the player must assign manually.
+  const guildFree: SolvableItem | null =
+    guild.some(v => v !== 0)
+      ? { slot: 'weapon', item: { isCrafted: false } as Item, reqs: zeroArray(), bonuses: guild }
+      : null
 
-  if (nonWeaponItems.length === 0) {
-    best = evaluateOrder([], weapon, guild)
-  } else {
-    const order: SolvableItem[] = []
-    const used = new Array<boolean>(nonWeaponItems.length).fill(false)
+  const items = guildFree ? [...nonWeaponItems, guildFree] : nonWeaponItems
+  const assigned = solveAssignment(items, weapon)
 
-    function recurse(depth: number) {
-      if (depth === nonWeaponItems.length) {
-        const candidate = evaluateOrder(order, weapon, guild)
-        if (isBetterCandidate(candidate, best)) best = candidate
-        return
-      }
-
-      for (let i = 0; i < nonWeaponItems.length; i++) {
-        if (used[i]) continue
-        used[i] = true
-        order.push(nonWeaponItems[i])
-        recurse(depth + 1)
-        order.pop()
-        used[i] = false
-      }
-    }
-
-    recurse(0)
-  }
-
-  const assigned = best?.assigned ?? zeroArray()
   const boundedAssigned = clampSkillPoints(assigned, MAX_SUPPORTED_MANUAL_SP)
   const totalAssigned = sumValues(assigned)
   const totalBoundedAssigned = Object.values(boundedAssigned).reduce((sum, value) => sum + value, 0)
+
+  // Equip order is reported separately via the greedy walk used by the UI; the
+  // DP does not produce a single canonical ordering (it explores all of them).
+  const equipOrder = computeEquipOrder(equipment, toSkillPoints(assigned), guildTomeSP)
 
   return {
     assigned: toSkillPoints(assigned),
@@ -222,10 +311,7 @@ export function solveSkillPoints(
     withinManualCap: assigned.every(value => value <= MANUAL_SP_CAP),
     withinSupportedCap: assigned.every(value => value <= MAX_SUPPORTED_MANUAL_SP),
     withinBudget: totalAssigned <= maxPoints,
-    equipOrder: [
-      ...(best?.order ?? []),
-      ...(weapon ? [weapon] : []),
-    ].map(entry => ({ slot: entry.slot, item: entry.item })),
+    equipOrder,
   }
 }
 
