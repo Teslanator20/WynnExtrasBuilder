@@ -127,11 +127,13 @@ WB slot order: `[helmet, chestplate, leggings, boots, weapon, ring1, ring2, brac
 
 ## Data Pipeline
 
-Game data lives in `public/data/` as static JSON (committed). Two data sources:
-- **Production:** `public/data/*.json`
-- **Beta:** `public/data/beta/*.json`
+Game data lives in `public/data/` as static JSON (committed). Two data sources (`DataSource = 'production' | 'legacy'`):
+- **Production:** `public/data/*.json` — fed from the WB **beta** reference repo (`wynnbuilder-beta`). After the "Fruma migration" the beta line was promoted to be the live production source. Cache prefix `fruma_v4_`.
+- **Legacy:** `public/data/legacy/*.json` — fed from the WB **production** reference repo (`wynnbuilder`, currently `2.1.6.0`). Cache prefix `legacy_v1_`.
 
-`DataSourceContext` determines which source to load. The `dataStore` loads + parses via `useLoadData` hook with IndexedDB caching (1 hour TTL).
+Note: `public/data/beta/*.json` is **orphaned** — the old `'beta'` DataSource was removed and no code path loads it. Don't sync into it.
+
+`DataSourceContext` determines which source to load (`useLoadData.ts` maps `legacy` → `/data/legacy`, everything else → `/data`). The `dataStore` loads + parses via the `useLoadData` hook with IndexedDB caching (1 hour TTL).
 
 Item parser (`data/parser.ts`) converts raw WB JSON → typed `Item` objects with human-readable identification names.
 
@@ -155,13 +157,24 @@ Item parser (`data/parser.ts`) converts raw WB JSON → typed `Item` objects wit
 
 Two repos cloned at `~/claude/reference/`:
 - **`wynnbuilder/`** — Production: `wynnbuilder/wynnbuilder.github.io` (stable, latest: `data/2.1.6.0/`)
-- **`wynnbuilder-beta/`** — Beta: `Alex-Guha/wynnbuilder-beta.github.io` (latest data, latest: `data/2.2.0.14/`)
+- **`wynnbuilder-beta/`** — Beta: `Alex-Guha/wynnbuilder-beta.github.io` (latest data, latest: `data/2.2.1.0/`)
 
-Key reference files (in both repos):
+The two repos use **different `js/` layouts** (beta was restructured into subfolders).
+
+Production (`wynnbuilder/`) — flat layout:
 - `js/damage_calc.js` — damage formulas
 - `js/builder/build.js` — stat initialization
 - `js/display.js` — display/spell cost
 - `js/builder/atree.js` — ability tree
+
+Beta (`wynnbuilder-beta/`) — restructured into `js/game/`, `js/display/`, `js/core/`, `js/data/`, `js/pages/`, `js/solver/`:
+- `js/game/damage_calc.js` — damage formulas
+- `js/game/build.js` — stat initialization
+- `js/game/atree.js` — ability tree
+- `js/display/display.js` — display/spell cost
+- `js/solver/` — solver engine (`combo/`, `engine/`, `pure/`, `graph/`)
+
+Both repos:
 - `data/<version>/` — versioned game data (items, atree, aspects, sets, tomes, recipes, ingreds, majid, etc.)
 
 ### Updating game data from reference
