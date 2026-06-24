@@ -114,7 +114,7 @@ The parser translates WB raw stat names to human-readable names (e.g., `eDamPct`
 
 Three formats supported:
 1. **WB Legacy (v0-11):** Base64 string with `_` separator for version, items by WB ID
-2. **WB Binary (v12+):** BitVector-based, items as 16-bit IDs, supports crafted items and custom items
+2. **WB Binary (v12+):** BitVector-based, items as 13-bit IDs, supports crafted items and custom items
 3. **WPB (WPB1:...):** Our native format with build name, aspects, tomes
 
 The WB Base64 alphabet: `0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+-`

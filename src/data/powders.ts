@@ -345,7 +345,7 @@ const PRODUCTION_CONSTANTS: GameConstants = {
   maxAP: 50,
   powderTiers: 7,
   powderIdBitLen: 6,
-  wynnVersionId: 24, // 2.2.0.0
+  wynnVersionId: 34, // 2.2.1.0 (wynn_version_names latest index)
   maxPowerIndex: 6,
 }
 

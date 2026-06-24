@@ -517,6 +517,12 @@ export function calculateMeleeDamage(
       }
       if (key.includes(';')) {
         const elemChar = key.split(';')[1]
+        // ';m' is a melee-only global multiplier (WB: ele_bonus === "m" && !use_spell_damage).
+        // This path is always melee-scaled, so apply it to the overall damage_mult.
+        if (elemChar === 'm') {
+          damage_mult *= (1 + v / 100)
+          continue
+        }
         const elemIdxMult = ELEM_CHARS.indexOf(elemChar)
         if (elemIdxMult !== -1) {
           ele_damage_mult[elemIdxMult] *= (1 + v / 100)
@@ -1058,6 +1064,14 @@ function evaluateDamagePart(
       }
       if (key.includes(';')) {
         const elemChar = key.split(';')[1]
+        // ';m' is a melee-only global multiplier (WB: ele_bonus === "m" && !use_spell_damage).
+        // Apply to overall damage_mult ONLY on melee-scaled parts; skip on spell parts.
+        if (elemChar === 'm') {
+          if (!useSpellDamage) {
+            damage_mult *= (1 + v / 100)
+          }
+          continue
+        }
         const elemIdxMult = ELEM_CHARS.indexOf(elemChar)
         if (elemIdxMult !== -1) {
           ele_damage_mult[elemIdxMult] *= (1 + v / 100)
