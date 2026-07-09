@@ -10,69 +10,6 @@ import { ClassIcon } from '../ui/ClassIcon'
 import type { ClassType } from '../../data/items'
 import type { RaidType, RaidAspect } from '../../api/wynnExtrasApi'
 
-const DARK_VIDEO_URL = 'https://res.cloudinary.com/diogd9uvq/video/upload/v1771800372/hero_dpbo16.mp4'
-const LIGHT_VIDEO_URL = 'https://res.cloudinary.com/diogd9uvq/video/upload/v1771800386/light_hero_nrax8i.mp4'
-
-// Double-buffer crossfade loop: two video elements share the same src.
-// When the playing video is FADE seconds from its end, the second starts from 0
-// and fades in while the first fades out — hiding the seek-back freeze of native loop.
-const LOOP_FADE = 1.2 // seconds of overlap
-
-function SeamlessLoopVideo({ src, visible }: { src: string; visible: boolean }) {
-  const refA = useRef<HTMLVideoElement>(null)
-  const refB = useRef<HTMLVideoElement>(null)
-  const [front, setFront] = useState<'a' | 'b'>('a')
-  const [fading, setFading] = useState(false)
-
-  useEffect(() => {
-    const frontVid = (front === 'a' ? refA : refB).current
-    const backVid  = (front === 'a' ? refB : refA).current
-    if (!frontVid || !backVid || fading) return
-
-    let triggered = false
-    let fadeTimer: ReturnType<typeof setTimeout> | undefined
-    function onTimeUpdate() {
-      if (triggered || !frontVid!.duration) return
-      if (frontVid!.duration - frontVid!.currentTime <= LOOP_FADE) {
-        triggered = true
-        backVid!.currentTime = 0
-        backVid!.play().catch(() => {})
-        setFading(true)
-        fadeTimer = setTimeout(() => {
-          frontVid!.pause()
-          frontVid!.currentTime = 0
-          setFront(f => f === 'a' ? 'b' : 'a')
-          setFading(false)
-        }, LOOP_FADE * 1000)
-      }
-    }
-
-    frontVid.addEventListener('timeupdate', onTimeUpdate)
-    return () => {
-      frontVid.removeEventListener('timeupdate', onTimeUpdate)
-      clearTimeout(fadeTimer)
-    }
-  }, [front, fading])
-
-  // A is opaque when: (A is front AND not fading) OR (B is front AND fading — A is fading in)
-  const aOpacity = ((front === 'a') !== fading) ? 1 : 0
-  const bOpacity = 1 - aOpacity
-
-  return (
-    <div className="absolute inset-0" style={{ opacity: visible ? 1 : 0, transition: 'opacity 600ms ease' }}>
-      <video ref={refA} autoPlay muted playsInline preload="auto" src={src}
-        className="absolute inset-0 w-full h-full object-cover object-left-top"
-        style={{ opacity: aOpacity, transition: `opacity ${LOOP_FADE}s ease` }}
-      />
-      <video ref={refB} muted playsInline preload="auto" src={src}
-        className="absolute inset-0 w-full h-full object-cover object-left-top"
-        style={{ opacity: bOpacity, transition: `opacity ${LOOP_FADE}s ease` }}
-      />
-    </div>
-  )
-}
-
-
 function BuilderMockup() {
   return (
     <img
@@ -565,18 +502,6 @@ function FinalCTA() {
 export function LandingPage() {
   const heroRef = useRef<HTMLDivElement>(null)
   const featuresRef = useRef<HTMLDivElement>(null)
-  const [videoTheme, setVideoTheme] = useState<'dark' | 'light'>(() =>
-    (document.documentElement.dataset.theme as 'dark' | 'light') || 'dark'
-  )
-
-  useEffect(() => {
-    const observer = new MutationObserver(() => {
-      setVideoTheme((document.documentElement.dataset.theme as 'dark' | 'light') || 'dark')
-    })
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => observer.disconnect()
-  }, [])
-
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
@@ -591,35 +516,28 @@ export function LandingPage() {
       {/* ── Hero Section ── */}
       <section
         ref={heroRef}
-        className="-mt-16 min-h-screen relative overflow-hidden"
+        className="-mt-16 min-h-screen relative overflow-hidden landing-hero-bg"
       >
-        {/* Static fallback behind the video: aether glow field, visible until the video loads */}
-        <div
-          className="absolute inset-0 z-0 pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(ellipse 60% 45% at 18% 20%, rgba(123, 47, 191, 0.22), transparent 65%), radial-gradient(ellipse 50% 40% at 85% 75%, rgba(199, 125, 255, 0.10), transparent 60%)',
-          }}
-        />
-        {/* Background video with parallax — both always mounted so there's no restart on theme switch */}
-        <motion.div
-          className="absolute inset-x-0 top-0 z-0"
-          style={{ y: videoY, height: '140%' }}
-        >
-          <SeamlessLoopVideo src={DARK_VIDEO_URL} visible={videoTheme === 'dark'} />
-          <SeamlessLoopVideo src={LIGHT_VIDEO_URL} visible={videoTheme === 'light'} />
+        {/* Aether atmosphere: drifting glow field with scroll parallax */}
+        <motion.div className="absolute inset-0 z-0 pointer-events-none" style={{ y: videoY }}>
+          <div className="hero-glow hero-glow-a" />
+          <div className="hero-glow hero-glow-b" />
+          <div className="hero-glow hero-glow-c" />
         </motion.div>
-
-        {/* Gradient overlays */}
-        <div className="hero-gradient-v absolute inset-0 z-[1] pointer-events-none" />
-        <div className="hero-gradient-h absolute inset-0 z-[1] pointer-events-none" />
+        {/* Fine grain against gradient banding */}
+        <div className="hero-noise absolute inset-0 z-[1] pointer-events-none" />
+        {/* Fade into the page background */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-48 z-[1] pointer-events-none"
+          style={{ background: 'linear-gradient(to bottom, transparent, #0D0A12)' }}
+        />
 
         {/* Hero Content — left-aligned split over the video, fades out on scroll */}
         <motion.div
           className="relative z-10 flex min-h-[100dvh] items-center"
           style={{ y: heroContentY, opacity: heroOpacity }}
         >
-          <div className="max-w-[1600px] w-full mx-auto px-6 md:px-12">
+          <div className="max-w-[1600px] w-full mx-auto px-6 md:px-12 grid grid-cols-1 lg:grid-cols-[1fr_1.15fr] gap-14 items-center pt-24 pb-16 lg:py-0">
             <div className="max-w-2xl">
               <motion.h1
                 initial={{ opacity: 0, y: 24 }}
@@ -677,6 +595,38 @@ export function LandingPage() {
                 </motion.div>
               </motion.div>
             </div>
+
+            {/* Product visual: the real builder, angled in an aether frame */}
+            <motion.div
+              initial={{ opacity: 0, y: 48 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              style={{ perspective: 1400 }}
+            >
+              <motion.div
+                style={{ rotateY: -7, rotateX: 3, transformStyle: 'preserve-3d' }}
+                whileHover={{ rotateY: -2, rotateX: 1, y: -6 }}
+                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                className="rounded-2xl"
+              >
+                <div
+                  className="rounded-2xl overflow-hidden"
+                  style={{
+                    border: '1px solid rgba(199, 125, 255, 0.22)',
+                    background: '#161020',
+                    boxShadow:
+                      '0 30px 90px rgba(0, 0, 0, 0.55), 0 0 90px rgba(123, 47, 191, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
+                  }}
+                >
+                  <img
+                    src="/screenshot-builder.png"
+                    alt="The WynnExtras build planner"
+                    style={{ width: '100%', display: 'block' }}
+                    loading="eager"
+                  />
+                </div>
+              </motion.div>
+            </motion.div>
           </div>
         </motion.div>
 
