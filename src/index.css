@@ -249,7 +249,6 @@ html[data-theme="light"] .glass-strong {
 .hero-glow {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(90px);
   will-change: transform;
   pointer-events: none;
 }

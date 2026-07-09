@@ -14,7 +14,9 @@ export function PageLayout({ children }: PageLayoutProps) {
   useLoadData(isLegacy ? 'legacy' : 'production')
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  const [wipDismissed, setWipDismissed] = useState(() => localStorage.getItem('wip-dismissed') === '1');
+  // WIP banner removed for launch; keep localStorage key retired
+  void useState;
+  void WipBanner;
 
   return (
     <div className="min-h-screen bg-bg-base relative">
@@ -38,13 +40,8 @@ export function PageLayout({ children }: PageLayoutProps) {
       {/* Navbar */}
       <Navbar />
 
-      {/* WIP banner */}
-      {!wipDismissed && (
-        <WipBanner onDismiss={() => { setWipDismissed(true); localStorage.setItem('wip-dismissed', '1'); }} />
-      )}
-
-      {/* Page content — extra top padding while the WIP banner occupies the row below the navbar */}
-      <div className={`relative z-10 ${wipDismissed ? 'pt-16' : 'pt-24'}`}>{children}</div>
+      {/* Page content */}
+      <div className="relative z-10 pt-16">{children}</div>
     </div>
   );
 }
