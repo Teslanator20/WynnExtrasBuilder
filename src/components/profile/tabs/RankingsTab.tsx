@@ -75,7 +75,7 @@ export function RankingsTab({ player }: Props) {
   const hasAny = Object.keys(flat).length > 0
 
   if (!hasAny) {
-    return <p className="text-center py-6 text-sm" style={{ color: '#AAAAAA' }}>No rankings available.</p>
+    return <p className="text-center py-6 text-sm text-text-secondary">No rankings available.</p>
   }
 
   // Unknown keys not in our predefined groups
@@ -92,7 +92,7 @@ export function RankingsTab({ player }: Props) {
         if (visible.length === 0) return null
         return (
           <div key={group.heading}>
-            <p className="text-xs uppercase tracking-wider font-medium mb-2" style={{ color: '#AAAAAA' }}>
+            <p className="text-xs uppercase tracking-wider font-medium mb-2 text-text-secondary">
               {group.heading}
             </p>
             <div className="space-y-1.5">
@@ -105,12 +105,12 @@ export function RankingsTab({ player }: Props) {
                     className="glass rounded-lg px-4 py-2.5 flex items-center justify-between"
                     style={medal ? { borderLeft: `2px solid ${medal.color}55` } : undefined}
                   >
-                    <span className="text-sm" style={{ color: '#CCCCCC' }}>{r.label}</span>
+                    <span className="text-sm text-text-primary">{r.label}</span>
                     <div className="flex items-center gap-2">
                       {medal && <span className="text-base leading-none">{medal.emoji}</span>}
                       <span
-                        className="font-bold text-sm tabular-nums"
-                        style={{ color: medal ? medal.color : '#FFFFFF' }}
+                        className={`font-bold text-sm tabular-nums ${medal ? '' : 'text-text-primary'}`}
+                        style={medal ? { color: medal.color } : undefined}
                       >
                         #{rank.toLocaleString()}
                       </span>
@@ -126,7 +126,7 @@ export function RankingsTab({ player }: Props) {
       {/* Unknown keys not in our groups */}
       {unknownEntries.length > 0 && (
         <div>
-          <p className="text-xs uppercase tracking-wider font-medium mb-2" style={{ color: '#AAAAAA' }}>
+          <p className="text-xs uppercase tracking-wider font-medium mb-2 text-text-secondary">
             Other
           </p>
           <div className="space-y-1.5">
@@ -139,12 +139,12 @@ export function RankingsTab({ player }: Props) {
                   className="glass rounded-lg px-4 py-2.5 flex items-center justify-between"
                   style={medal ? { borderLeft: `2px solid ${medal.color}55` } : undefined}
                 >
-                  <span className="text-sm" style={{ color: '#CCCCCC' }}>{label}</span>
+                  <span className="text-sm text-text-primary">{label}</span>
                   <div className="flex items-center gap-2">
                     {medal && <span className="text-base leading-none">{medal.emoji}</span>}
                     <span
-                      className="font-bold text-sm tabular-nums"
-                      style={{ color: medal ? medal.color : '#FFFFFF' }}
+                      className={`font-bold text-sm tabular-nums ${medal ? '' : 'text-text-primary'}`}
+                      style={medal ? { color: medal.color } : undefined}
                     >
                       #{rank.toLocaleString()}
                     </span>

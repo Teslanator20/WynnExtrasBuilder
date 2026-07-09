@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 
 interface ModalProps {
@@ -37,11 +38,14 @@ export function Modal({
     }
   }, [isOpen, handleKeyDown]);
 
-  return (
+  // Portalled to document.body so the modal escapes any transform-based stacking
+  // context created by parent GlassCards / Framer-Motion wrappers.
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 flex items-center justify-center p-4"
+          style={{ zIndex: "var(--z-modal)" }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -119,6 +123,7 @@ export function Modal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

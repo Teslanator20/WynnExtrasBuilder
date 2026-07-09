@@ -112,7 +112,7 @@ export function BuilderPage() {
 
   return (
     <div className="relative overflow-hidden max-w-[1400px] mx-auto px-3 sm:px-4 py-4 sm:py-6">
-      <GlowOrb x="75%" y="-5%" size={700} color="rgba(124,92,255,0.08)" />
+      <GlowOrb x="75%" y="-5%" size={700} color="rgba(123, 47, 191,0.08)" />
       <GlowOrb x="-8%" y="55%" size={600} color="rgba(92,174,255,0.06)" />
       {/* Header Bar — single flex-wrap row */}
       <div className="mb-6">
@@ -183,7 +183,7 @@ export function BuilderPage() {
                 if (!e.target.value) setCustomBuildName(null)
               }}
               placeholder="Build name..."
-              className="flex-1 min-w-0 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(176,38,255,0.3)] transition-all placeholder-text-muted"
+              className="flex-1 min-w-0 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(199, 125, 255,0.3)] transition-all placeholder-text-muted"
             />
 
             {/* Share / import */}
@@ -208,7 +208,7 @@ export function BuilderPage() {
                   aria-pressed={powderEditOpen}
                   className={`text-[10px] font-medium px-2.5 py-1 rounded-full border transition-all cursor-pointer ${
                     powderEditOpen
-                      ? 'bg-glow-purple/15 border-glow-purple/40 text-glow-purple shadow-[0_0_8px_rgba(176,38,255,0.25)]'
+                      ? 'bg-glow-purple/15 border-glow-purple/40 text-glow-purple shadow-[0_0_8px_rgba(199, 125, 255,0.25)]'
                       : 'bg-surface border-border text-text-muted hover:text-glow-purple hover:border-glow-purple/40 hover:bg-glow-purple/10'
                   }`}
                 >

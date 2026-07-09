@@ -29,7 +29,7 @@ export function DungeonsTab({ player }: Props) {
         className="flex items-center justify-between p-4 rounded-xl"
         style={{ background: 'rgba(85,255,255,0.06)', border: '1px solid rgba(85,255,255,0.2)' }}
       >
-        <span className="font-medium" style={{ color: '#AAAAAA' }}>Total Completions</span>
+        <span className="font-medium text-text-secondary">Total Completions</span>
         <span
           className="text-3xl font-bold tabular-nums"
           style={{ color: '#55FFFF', textShadow: '0 0 20px rgba(85,255,255,0.4)' }}
@@ -39,14 +39,14 @@ export function DungeonsTab({ player }: Props) {
       </div>
 
       {entries.length === 0 && (
-        <p className="text-center py-4 text-sm" style={{ color: '#AAAAAA' }}>
+        <p className="text-center py-4 text-sm text-text-secondary">
           No dungeon completions recorded.
         </p>
       )}
 
       {normal.length > 0 && (
         <div>
-          <p className="text-xs uppercase tracking-wider font-medium mb-2" style={{ color: '#AAAAAA' }}>
+          <p className="text-xs uppercase tracking-wider font-medium mb-2 text-text-secondary">
             Normal
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -56,7 +56,7 @@ export function DungeonsTab({ player }: Props) {
                 className="glass rounded-lg px-4 py-2.5 flex items-center justify-between"
                 style={{ borderLeft: '2px solid rgba(85,255,255,0.3)' }}
               >
-                <span className="text-sm" style={{ color: '#CCCCCC' }}>{name}</span>
+                <span className="text-sm text-text-primary">{name}</span>
                 <span className="font-bold tabular-nums text-sm" style={{ color: '#55FFFF' }}>
                   {count}×
                 </span>
@@ -68,7 +68,7 @@ export function DungeonsTab({ player }: Props) {
 
       {corrupted.length > 0 && (
         <div>
-          <p className="text-xs uppercase tracking-wider font-medium mb-2" style={{ color: '#AAAAAA' }}>
+          <p className="text-xs uppercase tracking-wider font-medium mb-2 text-text-secondary">
             Corrupted
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -78,7 +78,7 @@ export function DungeonsTab({ player }: Props) {
                 className="glass rounded-lg px-4 py-2.5 flex items-center justify-between"
                 style={{ borderLeft: '2px solid rgba(255,85,85,0.35)' }}
               >
-                <span className="text-sm" style={{ color: '#CCCCCC' }}>
+                <span className="text-sm text-text-primary">
                   {name.replace('Corrupted ', '')}
                 </span>
                 <span className="font-bold tabular-nums text-sm" style={{ color: '#FF5555' }}>

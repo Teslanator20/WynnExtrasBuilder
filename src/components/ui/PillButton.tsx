@@ -33,7 +33,7 @@ const variantClasses = {
     "bg-glow-purple text-white font-medium hover:bg-glow-purple/90 active:bg-glow-purple/80",
   secondary: [
     "bg-transparent border border-border text-text-primary",
-    "hover:border-glow-purple/50 hover:shadow-[0_0_20px_rgba(176,38,255,0.3)]",
+    "hover:border-glow-purple/50 hover:shadow-[0_0_20px_rgba(199, 125, 255,0.3)]",
     "active:border-glow-purple/70",
   ].join(" "),
   ghost:
@@ -63,10 +63,11 @@ export function PillButton({
   if (as === "a") {
     return (
       <a
-        href={href}
+        href={disabled ? undefined : href}
         className={classes}
-        onClick={onClick as () => void}
+        onClick={disabled ? undefined : (onClick as () => void)}
         role="button"
+        aria-disabled={disabled}
         tabIndex={disabled ? -1 : 0}
       >
         {children}

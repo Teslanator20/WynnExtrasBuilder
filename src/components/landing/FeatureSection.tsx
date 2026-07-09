@@ -24,7 +24,7 @@ export function FeatureSection({
   secondCtaText,
   secondCtaHref,
   reverse = false,
-  accentColor = '#7c5cff',
+  accentColor = '#7B2FBF',
   mockup,
   dimBg = false,
 }: FeatureSectionProps) {
@@ -102,7 +102,7 @@ export function FeatureSection({
             style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}
           >
             <motion.div
-              whileHover={{ y: -3, boxShadow: '0 0 36px rgba(124,92,255,0.35)' }}
+              whileHover={{ y: -3, boxShadow: '0 0 36px rgba(123, 47, 191,0.35)' }}
               transition={{ duration: 0.2 }}
               style={{ display: 'inline-block' }}
             >
@@ -112,7 +112,7 @@ export function FeatureSection({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
-                  background: 'linear-gradient(135deg, #7c5cff, #5caeff)',
+                  background: 'linear-gradient(135deg, #7B2FBF, #5caeff)',
                   color: '#fff',
                   fontWeight: 600,
                   fontSize: '0.9rem',
@@ -173,7 +173,7 @@ export function FeatureSection({
           style={{
               borderRadius: 16,
               overflow: 'hidden',
-              boxShadow: '0 0 60px rgba(124,92,255,0.12)',
+              boxShadow: '0 0 60px rgba(123, 47, 191,0.12)',
               transformOrigin: 'center',
             }}
           >

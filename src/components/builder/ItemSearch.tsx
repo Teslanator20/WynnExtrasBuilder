@@ -362,7 +362,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
     const top = Math.max(0, Math.min(rect.top, window.innerHeight - 320))
     return createPortal(
       <div
-        style={{ position: 'fixed', left, top, zIndex: 99999 }}
+        style={{ position: 'fixed', left, top, zIndex: 'var(--z-tooltip)' }}
         onMouseEnter={cancelHide}
         onMouseLeave={() => setHoveredItem(null)}
       >

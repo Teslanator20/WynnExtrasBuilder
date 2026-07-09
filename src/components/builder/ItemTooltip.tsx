@@ -56,7 +56,7 @@ export function ItemTooltip({ item, effectiveSP, compareWith, buildCompare }: It
     <div
       className="w-64 max-h-[80vh] overflow-y-auto rounded-lg p-3 text-xs font-mono leading-relaxed"
       style={{
-        background: 'var(--color-tooltip-bg)',
+        background: 'var(--tooltip-bg)',
         border: `1px solid ${rarityColor}44`,
         boxShadow: `0 0 20px ${rarityColor}22`,
       }}

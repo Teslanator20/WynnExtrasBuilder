@@ -1011,7 +1011,7 @@ export function AtlasPage() {
                   onClick={() => setPage(p)}
                   className={`w-7 h-7 flex items-center justify-center rounded-md text-xs font-medium tabular-nums transition-all cursor-pointer ${
                     p === page
-                      ? 'bg-glow-purple/20 text-glow-purple shadow-[0_0_8px_rgba(176,38,255,0.2)]'
+                      ? 'bg-glow-purple/20 text-glow-purple shadow-[0_0_8px_rgba(199, 125, 255,0.2)]'
                       : 'bg-white/[0.04] text-text-muted hover:bg-white/[0.08] hover:text-text-primary'
                   }`}
                 >
@@ -1044,7 +1044,7 @@ export function AtlasPage() {
             position: 'fixed',
             left: tooltipPos.x,
             top: tooltipPos.y,
-            zIndex: 99999,
+            zIndex: 'var(--z-tooltip)',
             pointerEvents: 'none',
             maxWidth: 320,
           }}
@@ -1059,7 +1059,7 @@ export function AtlasPage() {
             position: 'fixed',
             left: tooltipPos.x,
             top: tooltipPos.y,
-            zIndex: 99999,
+            zIndex: 'var(--z-tooltip)',
             pointerEvents: 'none',
             maxWidth: 320,
           }}
@@ -1073,7 +1073,7 @@ export function AtlasPage() {
       {statFocused && statSuggestions.length > 0 && statDropdownPos && createPortal(
         <div
           ref={statDropdownRef}
-          style={{ position: 'fixed', top: statDropdownPos.top, left: statDropdownPos.left, zIndex: 99999, width: 224 }}
+          style={{ position: 'fixed', top: statDropdownPos.top, left: statDropdownPos.left, zIndex: 'var(--z-dropdown)', width: 224 }}
           className="max-h-52 overflow-y-auto bg-bg-deep border border-border rounded-lg shadow-xl"
         >
           {statSuggestions.map(s => (
@@ -1092,7 +1092,7 @@ export function AtlasPage() {
       {ingStatFocused && ingStatSuggestions.length > 0 && ingStatDropdownPos && createPortal(
         <div
           ref={ingStatDropdownRef}
-          style={{ position: 'fixed', top: ingStatDropdownPos.top, left: ingStatDropdownPos.left, zIndex: 99999, width: 224 }}
+          style={{ position: 'fixed', top: ingStatDropdownPos.top, left: ingStatDropdownPos.left, zIndex: 'var(--z-dropdown)', width: 224 }}
           className="max-h-52 overflow-y-auto bg-bg-deep border border-border rounded-lg shadow-xl"
         >
           {ingStatSuggestions.map(s => (

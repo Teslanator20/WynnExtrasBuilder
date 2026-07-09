@@ -365,10 +365,10 @@ export function TwpPage() {
         <span
           className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold tracking-wide"
           style={{
-            background: 'rgba(176,38,255,0.15)',
-            border: '1px solid rgba(176,38,255,0.35)',
+            background: 'rgba(199, 125, 255,0.15)',
+            border: '1px solid rgba(199, 125, 255,0.35)',
             color: '#c084fc',
-            textShadow: '0 0 20px rgba(176,38,255,0.4)',
+            textShadow: '0 0 20px rgba(199, 125, 255,0.4)',
           }}
         >
           TWP
@@ -496,7 +496,7 @@ export function TwpPage() {
           {showStatus && (
             <div
               className="text-xs text-text-muted font-mono bg-surface px-3 py-2 rounded-lg mb-3 whitespace-pre-wrap leading-relaxed"
-              style={{ borderLeft: `3px solid ${statusBorderColor}` }}
+              style={{ border: `1px solid ${statusBorderColor}` }}
             >
               {progress.msg}
             </div>

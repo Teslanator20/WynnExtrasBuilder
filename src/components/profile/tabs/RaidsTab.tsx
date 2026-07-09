@@ -18,12 +18,12 @@ export function RaidsTab({ player }: Props) {
       {/* Total */}
       <div
         className="flex items-center justify-between p-4 rounded-xl"
-        style={{ background: 'rgba(176,38,255,0.08)', border: '1px solid rgba(176,38,255,0.2)' }}
+        style={{ background: 'rgba(199, 125, 255,0.08)', border: '1px solid rgba(199, 125, 255,0.2)' }}
       >
-        <span className="font-medium" style={{ color: '#AAAAAA' }}>Total Raids</span>
+        <span className="font-medium text-text-secondary">Total Raids</span>
         <span
           className="text-3xl font-bold tabular-nums"
-          style={{ color: '#B026FF', textShadow: '0 0 20px rgba(176,38,255,0.5)' }}
+          style={{ color: '#C77DFF', textShadow: '0 0 20px rgba(199, 125, 255,0.5)' }}
         >
           {raidsGlobal?.total ?? 0}
         </span>
@@ -37,7 +37,7 @@ export function RaidsTab({ player }: Props) {
             <div
               key={name}
               className="glass rounded-xl px-4 py-4"
-              style={{ borderLeft: `3px solid ${meta.color}${count > 0 ? '88' : '33'}` }}
+              style={{ border: `1px solid ${meta.color}${count > 0 ? '55' : '22'}` }}
             >
               <div className="flex items-center justify-between mb-2">
                 <span
@@ -51,13 +51,13 @@ export function RaidsTab({ player }: Props) {
                   {meta.short}
                 </span>
                 <span
-                  className="text-2xl font-bold tabular-nums"
-                  style={{ color: count > 0 ? meta.color : '#555555' }}
+                  className={`text-2xl font-bold tabular-nums ${count > 0 ? '' : 'text-text-dim'}`}
+                  style={count > 0 ? { color: meta.color } : undefined}
                 >
                   {count}
                 </span>
               </div>
-              <p className="text-xs" style={{ color: '#AAAAAA' }}>{name}</p>
+              <p className="text-xs text-text-secondary">{name}</p>
             </div>
           )
         })}

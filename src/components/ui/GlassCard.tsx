@@ -88,7 +88,7 @@ export function GlassCard({
         }}
         whileHover={{
           borderColor: "var(--color-border)",
-          boxShadow: `0 0 14px rgba(176, 38, 255, 0.06), inset 0 0 0 40px rgba(176, 38, 255, 0.04)`,
+          boxShadow: `0 0 14px rgba(199, 125, 255, 0.06), inset 0 0 0 40px rgba(199, 125, 255, 0.04)`,
           y: -2,
         }}
         transition={{ duration: 0.15, ease: "easeOut" }}

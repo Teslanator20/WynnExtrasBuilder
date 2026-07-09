@@ -1404,7 +1404,7 @@ export function LibraryPage() {
                 onDragStart={() => setDragBuildId(build.id)}
                 onDragEnd={() => { setDragBuildId(null); setDragOverFolderId(null) }}
               >
-              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
+              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(123, 47, 191,0.7)' } : undefined}>
                 <div
                   className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors select-none"
                   onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(build.id) } }}
@@ -1513,7 +1513,7 @@ export function LibraryPage() {
                                 {CLASS_ARCHETYPES[build.classType].map(arch => {
                                   const isActive = effectiveArchs.includes(arch)
                                   const isAutoOnly = !hasExplicit && autoArchs.includes(arch)
-                                  const color = ARCHETYPE_COLORS[arch] ?? '#B026FF'
+                                  const color = ARCHETYPE_COLORS[arch] ?? '#C77DFF'
                                   return (
                                     <button key={arch} onClick={() => { const base = hasExplicit ? (build.archetypes ?? []) : [...autoArchs]; updateBuildMeta(build.id, { archetypes: isActive ? base.filter(a => a !== arch) : [...base, arch] }, userId) }} className="px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all" style={isActive ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color, borderStyle: isAutoOnly ? 'dashed' : 'solid' } : { borderColor: 'rgba(100,100,100,0.3)', color: 'var(--color-text-dim)', background: 'transparent', borderStyle: 'solid' }}>
                                       {arch}
@@ -1532,7 +1532,7 @@ export function LibraryPage() {
                               {folders.map(f => {
                                 const inFolder = getBuildFolderIds(build).includes(f.id)
                                 return (
-                                  <button key={f.id} onClick={() => toggleBuildFolder(build.id, f.id)} className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all" style={inFolder ? { backgroundColor: 'rgba(176,38,255,0.15)', borderColor: 'rgba(176,38,255,0.4)', color: '#B026FF' } : { borderColor: 'rgba(100,100,100,0.3)', color: 'var(--color-text-dim)', background: 'transparent' }}>
+                                  <button key={f.id} onClick={() => toggleBuildFolder(build.id, f.id)} className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all" style={inFolder ? { backgroundColor: 'rgba(199, 125, 255,0.15)', borderColor: 'rgba(199, 125, 255,0.4)', color: '#C77DFF' } : { borderColor: 'rgba(100,100,100,0.3)', color: 'var(--color-text-dim)', background: 'transparent' }}>
                                     {inFolder ? <FolderOpenIcon size={11} /> : <FolderClosedIcon size={11} />} {f.name}
                                   </button>
                                 )
@@ -1724,10 +1724,10 @@ export function LibraryPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.24 + i * 0.05, ease: 'easeOut' }}
               >
-                <GlassCard padding="sm" style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
+                <GlassCard padding="sm" style={isSelected ? { borderColor: 'rgba(123, 47, 191,0.7)' } : undefined}>
                   <div
                     className="flex items-center gap-3 rounded-lg transition-colors select-none"
-                    style={{ borderLeft: `3px solid ${color}`, paddingLeft: '10px' }}
+                    style={{ background: `${color}0D`, paddingLeft: '10px', paddingRight: '10px' }}
                     onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(item.name) } }}
                     onMouseEnter={() => continueDragSelect(item.name)}
                   >
@@ -1822,7 +1822,7 @@ export function LibraryPage() {
                 onDragStart={() => setDragRecipeCrHash(key)}
                 onDragEnd={() => { setDragRecipeCrHash(null); setDragOverRecipeFolderId(null) }}
               >
-              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(124,92,255,0.7)' } : undefined}>
+              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(123, 47, 191,0.7)' } : undefined}>
                 <div
                   className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors select-none"
                   onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(key) } }}
@@ -2177,7 +2177,7 @@ export function LibraryPage() {
                     <div className="flex flex-wrap gap-1.5">
                       {archs.map(arch => {
                         const active = publishArchetypes.includes(arch)
-                        const color = ARCHETYPE_COLORS[arch] ?? '#B026FF'
+                        const color = ARCHETYPE_COLORS[arch] ?? '#C77DFF'
                         return (
                           <button
                             key={arch}

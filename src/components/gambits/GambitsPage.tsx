@@ -56,7 +56,7 @@ export function GambitsPage() {
         {/* Countdown card */}
         <div
           className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl border border-white/10"
-          style={{ background: 'rgba(176,38,255,0.08)' }}
+          style={{ background: 'rgba(199, 125, 255,0.08)' }}
         >
           <span className="w-2 h-2 rounded-full bg-yellow-400 animate-pulse shrink-0" />
           <span className="text-text-muted text-sm">Resets in</span>
@@ -118,9 +118,9 @@ export function GambitsPage() {
                   <div
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold shrink-0"
                     style={{
-                      background: 'rgba(176,38,255,0.15)',
-                      color: '#B026FF',
-                      border: '1px solid rgba(176,38,255,0.3)',
+                      background: 'rgba(199, 125, 255,0.15)',
+                      color: '#C77DFF',
+                      border: '1px solid rgba(199, 125, 255,0.3)',
                     }}
                   >
                     {i + 1}

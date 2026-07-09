@@ -62,7 +62,7 @@ export function DarkSelect({ value, onChange, options, groups, placeholder, clas
         left,
         minWidth: rect.width,
         maxWidth: Math.min(320, maxRight - left),
-        zIndex: 99999,
+        zIndex: 'var(--z-dropdown)',
       })
     }
     setOpen(v => !v)

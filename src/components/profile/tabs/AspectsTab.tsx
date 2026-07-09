@@ -41,7 +41,7 @@ function AspectTooltipContent({ name, storeAspects }: { name: string; storeAspec
       </div>
       {info.tiers.map((tier, i) => (
         <div key={i}>
-          <div className="text-[10px] font-bold mb-0.5" style={{ color: '#AAAAAA' }}>
+          <div className="text-[10px] font-bold mb-0.5 text-text-secondary">
             Tier {i + 1}
           </div>
           <div className="text-xs text-white leading-snug" dangerouslySetInnerHTML={{ __html: sanitizeAspectHtml(tier.description) }} />
@@ -98,8 +98,7 @@ function AspectCard({
         background: isMaxed
           ? 'linear-gradient(135deg, rgba(74,222,128,0.06) 0%, var(--color-surface) 100%)'
           : 'var(--color-surface)',
-        border: '1px solid var(--color-surface-light)',
-        borderLeft: `3px solid ${color}`,
+        border: `1px solid ${color}4D`,
       }}
     >
       {/* Name + badges */}
@@ -166,8 +165,8 @@ function AspectCard({
 
           {/* Amount label */}
           <span
-            className="text-[10px] tabular-nums shrink-0"
-            style={{ color: isMaxed ? '#4ade80' : '#707070' }}
+            className={`text-[10px] tabular-nums shrink-0 ${isMaxed ? '' : 'text-text-muted'}`}
+            style={isMaxed ? { color: '#4ade80' } : undefined}
           >
             {tierData.maxed
               ? aspect.amount
@@ -255,7 +254,7 @@ export function AspectsTab({ player }: Props) {
   }
 
   if (aspects.length === 0) {
-    return <p className="text-center py-6 text-sm" style={{ color: '#AAAAAA' }}>No aspect data for this player.</p>
+    return <p className="text-center py-6 text-sm text-text-secondary">No aspect data for this player.</p>
   }
 
   const lookupAspect = (name: string) => storeAspects.get(name) ?? storeAspects.get(name.toLowerCase())
@@ -289,24 +288,24 @@ export function AspectsTab({ player }: Props) {
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg"
           style={{ background: 'rgba(74,222,128,0.10)', border: '1px solid rgba(74,222,128,0.25)' }}
         >
-          <span className="text-sm font-bold text-green-400">{maxed.length}</span>
-          <span className="text-xs" style={{ color: '#808080' }}>Maxed</span>
+          <span className="text-sm font-bold text-green-400 tabular-nums">{maxed.length}</span>
+          <span className="text-xs text-text-secondary">Maxed</span>
         </div>
         {inProgress.length > 0 && (
           <div
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg"
-            style={{ background: 'rgba(176,38,255,0.08)', border: '1px solid rgba(176,38,255,0.22)' }}
+            style={{ background: 'rgba(199, 125, 255,0.08)', border: '1px solid rgba(199, 125, 255,0.22)' }}
           >
-            <span className="text-sm font-bold" style={{ color: '#B026FF' }}>{inProgress.length}</span>
-            <span className="text-xs" style={{ color: '#808080' }}>In Progress</span>
+            <span className="text-sm font-bold tabular-nums" style={{ color: '#C77DFF' }}>{inProgress.length}</span>
+            <span className="text-xs text-text-secondary">In Progress</span>
           </div>
         )}
         <div
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg"
           style={{ background: 'var(--color-surface)', border: '1px solid var(--color-surface-light)' }}
         >
-          <span className="text-sm font-bold text-white">{aspects.length}</span>
-          <span className="text-xs" style={{ color: '#808080' }}>Total</span>
+          <span className="text-sm font-bold text-white tabular-nums">{aspects.length}</span>
+          <span className="text-xs text-text-secondary">Total</span>
         </div>
       </div>
 
@@ -330,7 +329,7 @@ export function AspectsTab({ player }: Props) {
       {/* In Progress section */}
       {inProgress.length > 0 && (
         <div>
-          <p className="text-xs uppercase tracking-wider font-semibold mb-2.5" style={{ color: '#808080' }}>
+          <p className="text-xs uppercase tracking-wider font-semibold mb-2.5 text-text-secondary">
             In Progress
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

@@ -36,7 +36,7 @@ export function LoginPage() {
         className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-0 pointer-events-none"
         style={{
           width: "480px", height: "480px", borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(176,38,255,0.10) 0%, rgba(176,38,255,0.03) 50%, transparent 70%)",
+          background: "radial-gradient(circle, rgba(199, 125, 255,0.10) 0%, rgba(199, 125, 255,0.03) 50%, transparent 70%)",
           filter: "blur(80px)",
         }}
       />
@@ -52,7 +52,7 @@ export function LoginPage() {
           {/* header */}
           <div className="text-center mb-7">
             <div className="flex items-center justify-center gap-2 mb-3">
-              <span className="w-2.5 h-2.5 rounded-full bg-glow-purple shadow-[0_0_8px_rgba(176,38,255,0.6)]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-glow-purple shadow-[0_0_8px_rgba(199, 125, 255,0.6)]" />
               <span className="text-lg font-bold text-text-primary">WynnExtras</span>
             </div>
             <h1 className="text-2xl font-bold text-text-primary">Welcome</h1>
@@ -125,7 +125,7 @@ function OAuthButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex-1 inline-flex items-center justify-center gap-2.5 rounded-full border border-border bg-transparent text-text-primary text-sm py-2.5 transition-all duration-200 cursor-pointer hover:border-glow-purple/40 hover:bg-white/[0.03] hover:shadow-[0_0_16px_rgba(176,38,255,0.15)] disabled:opacity-50 disabled:cursor-not-allowed"
+      className="flex-1 inline-flex items-center justify-center gap-2.5 rounded-full border border-border bg-transparent text-text-primary text-sm py-2.5 transition-all duration-200 cursor-pointer hover:border-glow-purple/40 hover:bg-white/[0.03] hover:shadow-[0_0_16px_rgba(199, 125, 255,0.15)] disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {loading ? (
         <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

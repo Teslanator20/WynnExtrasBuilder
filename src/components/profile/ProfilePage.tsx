@@ -212,8 +212,7 @@ export function ProfilePage() {
               className="rounded-xl px-5 py-4 mb-4 flex items-center justify-between gap-4 flex-wrap"
               style={{
                 background: 'var(--color-surface)',
-                border: '1px solid var(--color-surface-hover)',
-                borderLeft: `3px solid ${rankColor}66`,
+                border: `1px solid ${rankColor}40`,
               }}
             >
               <div className="flex items-center gap-3">
@@ -249,8 +248,8 @@ export function ProfilePage() {
                   <span className="text-text-primary font-bold">{player.username}</span>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span
-                      className="w-1.5 h-1.5 rounded-full"
-                      style={{ background: player.online ? '#55FF55' : '#555' }}
+                      className={`w-1.5 h-1.5 rounded-full ${player.online ? '' : 'bg-text-dim'}`}
+                      style={player.online ? { background: '#55FF55' } : undefined}
                     />
                     <span className="text-text-dim text-xs">
                       {player.online ? (player.server ?? 'Online') : 'Offline'}
@@ -268,9 +267,9 @@ export function ProfilePage() {
                     onClick={() => setActiveTab('aspects')}
                     className="text-xs cursor-pointer rounded-lg px-3 py-1.5 transition-colors font-medium"
                     style={{
-                      color: '#B026FF',
-                      background: 'rgba(176,38,255,0.12)',
-                      border: '1px solid rgba(176,38,255,0.35)',
+                      color: 'var(--color-glow-purple)',
+                      background: 'color-mix(in srgb, var(--color-glow-purple) 12%, transparent)',
+                      border: '1px solid color-mix(in srgb, var(--color-glow-purple) 35%, transparent)',
                     }}
                   >
                     Show Tree
@@ -300,9 +299,9 @@ export function ProfilePage() {
                       : 'text-text-muted hover:text-text-secondary',
                   ].join(' ')}
                   style={activeTab === tab.id ? {
-                    background: 'rgba(176,38,255,0.2)',
-                    border: '1px solid rgba(176,38,255,0.45)',
-                    boxShadow: '0 0 16px rgba(176,38,255,0.15)',
+                    background: 'color-mix(in srgb, var(--color-glow-purple) 20%, transparent)',
+                    border: '1px solid color-mix(in srgb, var(--color-glow-purple) 45%, transparent)',
+                    boxShadow: '0 0 16px color-mix(in srgb, var(--color-glow-purple) 15%, transparent)',
                   } : {
                     background: 'var(--color-surface)',
                     border: '1px solid var(--color-surface-light)',

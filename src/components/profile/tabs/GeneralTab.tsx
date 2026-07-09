@@ -94,7 +94,7 @@ function CharExpanded({ char }: { char: WynnCharacter }) {
           ['Raids', char.raids?.total ?? 0],
         ].map(([label, val]) => (
           <div key={label as string} className="flex items-center justify-between gap-2">
-            <span style={{ color: '#AAAAAA' }}>{label}</span>
+            <span className="text-text-secondary">{label}</span>
             <span className="font-bold text-white tabular-nums">{val}</span>
           </div>
         ))}
@@ -107,7 +107,7 @@ function CharExpanded({ char }: { char: WynnCharacter }) {
             const val = sp[key as keyof typeof sp] ?? 0
             return (
               <div key={key} className="glass rounded px-2 py-1 text-center min-w-[40px]">
-                <div className="font-bold" style={{ color: '#AAAAAA' }}>{abbr}</div>
+                <div className="font-bold text-text-secondary">{abbr}</div>
                 <div className="font-bold text-white tabular-nums">{val}</div>
               </div>
             )
@@ -120,7 +120,7 @@ function CharExpanded({ char }: { char: WynnCharacter }) {
         <div className="flex flex-wrap gap-1.5">
           {profs.map(([name, p]) => (
             <div key={name} className="glass rounded px-2 py-1">
-              <span style={{ color: '#AAAAAA' }} className="capitalize">{name} </span>
+              <span className="capitalize text-text-secondary">{name} </span>
               <span
                 className="font-bold"
                 style={{ color: p.level >= 132 ? '#FF55FF' : p.level >= 110 ? '#FFFF55' : '#FFFFFF' }}
@@ -171,7 +171,10 @@ export function GeneralTab({ player }: Props) {
                   boxShadow: player.online ? '0 0 6px #55FF5588' : 'none',
                 }}
               />
-              <span className="text-sm" style={{ color: player.online ? '#55FF55' : '#AAAAAA' }}>
+              <span
+                className={`text-sm ${player.online ? '' : 'text-text-secondary'}`}
+                style={player.online ? { color: '#55FF55' } : undefined}
+              >
                 {player.online ? (player.server ?? 'Online') : 'Offline'}
               </span>
             </div>
@@ -183,7 +186,7 @@ export function GeneralTab({ player }: Props) {
                 [{player.guild.prefix}] {player.guild.name}
               </span>
               {player.guild.rank && (
-                <span className="text-xs ml-1.5" style={{ color: '#AAAAAA' }}>
+                <span className="text-xs ml-1.5 text-text-secondary">
                   ({player.guild.rank})
                 </span>
               )}
@@ -193,23 +196,23 @@ export function GeneralTab({ player }: Props) {
 
         <div className="text-sm space-y-1 text-right shrink-0">
           <div>
-            <span style={{ color: '#AAAAAA' }}>Total Level: </span>
-            <span className="font-bold" style={{ color: '#FFFF55' }}>{player.globalData.totalLevel}</span>
+            <span className="text-text-secondary">Total Level: </span>
+            <span className="font-bold tabular-nums" style={{ color: '#FFFF55' }}>{player.globalData.totalLevel}</span>
           </div>
           <div>
-            <span style={{ color: '#AAAAAA' }}>Playtime: </span>
-            <span className="font-bold text-white">{Math.round(player.playtime)}h</span>
+            <span className="text-text-secondary">Playtime: </span>
+            <span className="font-bold text-white tabular-nums">{Math.round(player.playtime)}h</span>
           </div>
           <div>
-            <span style={{ color: '#AAAAAA' }}>Joined: </span>
-            <span className="text-white">{new Date(player.firstJoin).toLocaleDateString()}</span>
+            <span className="text-text-secondary">Joined: </span>
+            <span className="text-white tabular-nums">{new Date(player.firstJoin).toLocaleDateString()}</span>
           </div>
         </div>
       </div>
 
       {/* Characters */}
       <div>
-        <p className="text-xs uppercase tracking-wider font-medium mb-2" style={{ color: '#AAAAAA' }}>
+        <p className="text-xs uppercase tracking-wider font-medium mb-2 text-text-secondary">
           Characters ({chars.length}) — click to expand
         </p>
         {/* Two independent flex columns so expanding one never affects the other */}
@@ -252,29 +255,28 @@ export function GeneralTab({ player }: Props) {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span
-                            className="text-sm font-bold tabular-nums"
-                            style={{ color: isMaxed ? '#FFFF55' : '#FFFFFF' }}
+                            className={`text-sm font-bold tabular-nums ${isMaxed ? '' : 'text-text-primary'}`}
+                            style={isMaxed ? { color: '#FFFF55' } : undefined}
                           >
                             Lv {char.level}
                           </span>
-                          <span className="text-[10px] tabular-nums" style={{ color: '#555555' }}>
+                          <span className="text-[10px] tabular-nums text-text-dim">
                             — TL {charTotalLevel}
                           </span>
                           {!isMaxed && (
-                            <span className="text-xs tabular-nums ml-auto shrink-0" style={{ color: '#AAAAAA' }}>
+                            <span className="text-xs tabular-nums ml-auto shrink-0 text-text-secondary">
                               {char.xpPercent}%
                             </span>
                           )}
                         </div>
-                        <span className="text-xs truncate block" style={{ color: '#AAAAAA' }}>
+                        <span className="text-xs truncate block text-text-secondary">
                           {displayName}
                         </span>
                       </div>
                       <svg
                         width="10" height="10" viewBox="0 0 10 10" fill="none"
-                        className="shrink-0"
+                        className="shrink-0 text-text-secondary"
                         style={{
-                          color: '#AAAAAA',
                           transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
                           transition: 'transform 0.2s',
                         }}

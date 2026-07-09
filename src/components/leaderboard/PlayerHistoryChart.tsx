@@ -54,7 +54,7 @@ interface PlayerHistoryChartProps {
 // ─── Constants ───────────────────────────────────────────────────────
 
 const RAID_LINES = [
-  { key: 'Total', color: '#B026FF' },
+  { key: 'Total', color: '#C77DFF' },
   { key: 'TCC', color: '#FF5555' },
   { key: 'NOL', color: '#FFAA00' },
   { key: 'NOTG', color: '#55FF55' },

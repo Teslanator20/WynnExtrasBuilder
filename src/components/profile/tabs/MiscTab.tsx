@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import type { WynnPlayer } from '../../../api/wynnApi'
 
-function StatCard({ label, value, icon, color = '#B026FF' }: {
+function StatCard({ label, value, icon, color = '#C77DFF' }: {
   label: string
   value: string | number
   icon: string

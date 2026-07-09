@@ -8,6 +8,7 @@ import { useProfileStore } from '../../store/profileStore'
 import { useLoadData } from '../../data/useLoadData'
 import { GlassCard } from '../ui/GlassCard'
 import { DarkSelect } from '../ui/DarkSelect'
+import { GlowInput } from '../ui/GlowInput'
 import {
   calculateCraft, craftedItemName, estimateCraftXp,
   detectCraftMaterialType, computeIngBase, computeIngBaseFullTier,
@@ -216,8 +217,8 @@ function IngredientSlotCard({
 
       {tooltipPos && ingredient && createPortal(
         <div
-          className="fixed z-[9999] rounded-lg px-3 py-2 shadow-xl pointer-events-none"
-          style={{ top: tooltipPos.y, left: tooltipPos.x, maxWidth: 280, background: 'var(--tooltip-bg)', border: '1px solid var(--tooltip-border)' }}
+          className="fixed rounded-lg px-3 py-2 shadow-xl pointer-events-none"
+          style={{ zIndex: 'var(--z-tooltip)', top: tooltipPos.y, left: tooltipPos.x, maxWidth: 280, background: 'var(--tooltip-bg)', border: '1px solid var(--tooltip-border)' }}
         >
           <IngredientTooltipContent ingredient={ingredient} />
         </div>,
@@ -227,8 +228,9 @@ function IngredientSlotCard({
       {searching && dropdownPos && createPortal(
         <div
           ref={dropdownRef}
-          className="fixed z-[9999] rounded-lg overflow-hidden shadow-xl"
+          className="fixed rounded-lg overflow-hidden shadow-xl"
           style={{
+            zIndex: 'var(--z-dropdown)',
             top: dropdownPos.top,
             left: dropdownPos.left,
             width: dropdownPos.width,
@@ -505,12 +507,11 @@ function CraftResultPanel({
 
       {/* Name + actions */}
       <div className="flex items-center gap-2 mb-2">
-        <input
-          type="text"
+        <GlowInput
           value={itemName}
           onChange={e => onItemNameChange(e.target.value)}
           placeholder="Item name..."
-          className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white outline-none focus:border-glow-purple/50"
+          className="flex-1"
         />
         {onCopyCraftLink && (
           <button
@@ -582,8 +583,8 @@ function CraftResultPanel({
               <span
                 className="text-[9px] px-1 rounded"
                 style={{
-                  background: matType === 'dernic' ? 'rgba(176,38,255,0.15)' : 'rgba(85,255,255,0.1)',
-                  color: matType === 'dernic' ? '#B026FF' : '#55FFFF',
+                  background: matType === 'dernic' ? 'rgba(199, 125, 255,0.15)' : 'rgba(85,255,255,0.1)',
+                  color: matType === 'dernic' ? '#C77DFF' : '#55FFFF',
                 }}
                 title={matType === 'dernic' ? 'Dernic materials: XP decay starts at profession level 114' : 'Sky/Voidstone materials: XP decay starts at profession level 111'}
               >
@@ -1255,7 +1256,7 @@ function ReverseSearchPanel({
                   type="checkbox"
                   checked={revExpanded}
                   onChange={e => setRevExpanded(e.target.checked)}
-                  className="w-3 h-3 accent-purple-500 cursor-pointer"
+                  className="w-3 h-3 accent-teal-400 cursor-pointer"
                 />
                 <span className="text-[10px] text-text-muted">
                   Expanded search
@@ -1410,7 +1411,7 @@ function ReverseSearchPanel({
                   if (!container) {
                     container = document.createElement('div')
                     container.id = 'overlay-root'
-                    Object.assign(container.style, { position: 'fixed', top: '0', left: '0', width: '0', height: '0', zIndex: '999999', pointerEvents: 'none' })
+                    Object.assign(container.style, { position: 'fixed', top: '0', left: '0', width: '0', height: '0', zIndex: 'var(--z-dropdown)', pointerEvents: 'none' })
                     document.body.appendChild(container)
                   }
                   return createPortal(
@@ -1999,7 +2000,7 @@ export function CraftingPage() {
                     type="checkbox"
                     checked={speedMode}
                     onChange={e => setSpeedMode(e.target.checked)}
-                    className="w-3 h-3 accent-purple-500 cursor-pointer"
+                    className="w-3 h-3 accent-teal-400 cursor-pointer"
                   />
                   <span className="text-[10px] text-text-muted">Speed</span>
                 </label>

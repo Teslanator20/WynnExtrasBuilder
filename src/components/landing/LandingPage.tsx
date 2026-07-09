@@ -107,13 +107,13 @@ function AtlasMockup() {
         <div style={{ flex: 1, background: 'var(--color-surface-light)', border: '1px solid var(--color-surface-hover)', borderRadius: 8, padding: '8px 12px', color: 'var(--color-text-muted)', fontSize: 12 }}>
           Search items...
         </div>
-        <div style={{ background: 'rgba(124,92,255,0.15)', border: '1px solid rgba(124,92,255,0.3)', borderRadius: 8, padding: '8px 12px', color: '#7c5cff', fontSize: 12 }}>
+        <div style={{ background: 'rgba(123, 47, 191,0.15)', border: '1px solid rgba(123, 47, 191,0.3)', borderRadius: 8, padding: '8px 12px', color: '#7B2FBF', fontSize: 12 }}>
           Filter
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {items.map((item, i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--color-surface)', borderRadius: 8, padding: '10px 12px', borderLeft: `3px solid ${item.color}` }}>
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--color-surface)', borderRadius: 8, padding: '10px 12px', border: `1px solid ${item.color}33` }}>
             <div style={{ flex: 1 }}>
               <div style={{ color: item.color, fontSize: 12, fontWeight: 600 }}>{item.name}</div>
               <div style={{ color: 'var(--color-text-muted)', fontSize: 10, marginTop: 1 }}>Lv {item.level} · {item.type} · {item.rarity}</div>
@@ -134,8 +134,8 @@ function ProfileMockup() {
         {(['ingame', 'web'] as const).map(v => (
           <button key={v} onClick={() => setView(v)} style={{
             padding: '3px 8px', fontSize: 10, borderRadius: 6, cursor: 'pointer',
-            background: view === v ? 'rgba(124,92,255,0.3)' : 'rgba(0,0,0,0.5)',
-            border: `1px solid ${view === v ? 'rgba(124,92,255,0.5)' : 'var(--color-border)'}`,
+            background: view === v ? 'rgba(123, 47, 191,0.3)' : 'rgba(0,0,0,0.5)',
+            border: `1px solid ${view === v ? 'rgba(123, 47, 191,0.5)' : 'var(--color-border)'}`,
             color: view === v ? '#a78bfa' : 'var(--color-text-muted)',
           }}>
             {v === 'ingame' ? 'In-Game' : 'Web'}
@@ -225,7 +225,7 @@ function LootPoolMockup() {
               border: 'none',
               transition: 'all 0.15s',
               ...(activeRaid === r.id
-                ? { background: 'rgba(176,38,255,0.2)', color: 'var(--color-text-primary)', outline: '1px solid rgba(176,38,255,0.5)' }
+                ? { background: 'rgba(199, 125, 255,0.2)', color: 'var(--color-text-primary)', outline: '1px solid rgba(199, 125, 255,0.5)' }
                 : { background: 'var(--color-surface)', color: 'var(--color-text-muted)' }),
             }}
           >
@@ -259,7 +259,7 @@ function LootPoolMockup() {
                 background: 'var(--color-surface)',
                 borderRadius: 8,
                 padding: '8px 10px',
-                borderLeft: `3px solid ${color}55`,
+                border: `1px solid ${color}30`,
               }}
             >
               {classKey && <ClassIcon classType={classKey} size={16} />}
@@ -392,7 +392,7 @@ function FinalCTA() {
         style={{
           position: 'absolute',
           inset: 0,
-          background: 'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(124,92,255,0.18) 0%, transparent 70%)',
+          background: 'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(123, 47, 191,0.18) 0%, transparent 70%)',
           pointerEvents: 'none',
         }}
       />
@@ -402,7 +402,7 @@ function FinalCTA() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.5 }}
-          style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(176,38,255,0.8)', marginBottom: 16 }}
+          style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(199, 125, 255,0.8)', marginBottom: 16 }}
         >
           We also have a mod!
         </motion.p>
@@ -418,7 +418,7 @@ function FinalCTA() {
           Everything you love,{' '}
           <span
             style={{
-              backgroundImage: 'linear-gradient(135deg, #7c5cff, #5caeff)',
+              backgroundImage: 'linear-gradient(135deg, #7B2FBF, #5caeff)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
@@ -456,10 +456,10 @@ function FinalCTA() {
             </a>
           </motion.div>
 
-          <motion.div whileHover={{ y: -3, boxShadow: '0 0 36px rgba(124,92,255,0.35)' }} transition={{ duration: 0.2 }}>
+          <motion.div whileHover={{ y: -3, boxShadow: '0 0 36px rgba(123, 47, 191,0.35)' }} transition={{ duration: 0.2 }}>
             <Link
               to="/builder"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg, #7c5cff, #5caeff)', color: '#fff', fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg, #7B2FBF, #5caeff)', color: '#fff', fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
             >
               Open Builder
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -569,13 +569,7 @@ export function LandingPage() {
           >
             The key to
             <br />
-            <span
-              className="text-transparent bg-clip-text hero-gradient-text"
-              style={{
-                backgroundImage:
-                  'linear-gradient(to right, #7c5cff, #5caeff)',
-              }}
-            >
+            <span style={{ color: '#C77DFF' }}>
               Wynning.
             </span>
           </motion.h1>
@@ -626,9 +620,9 @@ export function LandingPage() {
 
         {FEATURE_SECTIONS.map((section, i) => (
           <div key={section.label} style={{ position: 'relative' }}>
-            {i === 0 && <GlowOrb x="80%" y="10%" size={700} color="rgba(124,92,255,0.12)" />}
+            {i === 0 && <GlowOrb x="80%" y="10%" size={700} color="rgba(123, 47, 191,0.12)" />}
             {i === 2 && <GlowOrb x="-10%" y="30%" size={600} color="rgba(92,174,255,0.10)" />}
-            {i === 4 && <GlowOrb x="70%" y="20%" size={600} color="rgba(124,92,255,0.10)" />}
+            {i === 4 && <GlowOrb x="70%" y="20%" size={600} color="rgba(123, 47, 191,0.10)" />}
             <FeatureSection
               label={section.label}
               title={section.title}

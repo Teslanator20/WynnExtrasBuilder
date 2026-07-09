@@ -29,7 +29,7 @@ function ProfCell({ name, prof }: { name: string; prof: WynnProfession | undefin
       >
         {level}
       </span>
-      <span className="text-[10px] capitalize text-center leading-tight mt-1" style={{ color: '#AAAAAA' }}>
+      <span className="text-[10px] capitalize text-center leading-tight mt-1 text-text-secondary">
         {name}
       </span>
       {isMaxed && (
@@ -65,13 +65,13 @@ export function ProfsTab({ player }: Props) {
       {/* Summary row */}
       <div className="flex items-center gap-4 text-sm flex-wrap">
         <div>
-          <span style={{ color: '#AAAAAA' }}>Total Prof Level: </span>
-          <span className="font-bold" style={{ color: '#FFFF55' }}>{totalProfLevel}</span>
+          <span className="text-text-secondary">Total Prof Level: </span>
+          <span className="font-bold tabular-nums" style={{ color: '#FFFF55' }}>{totalProfLevel}</span>
         </div>
         {maxedCount > 0 && (
           <div>
-            <span style={{ color: '#AAAAAA' }}>Maxed: </span>
-            <span className="font-bold" style={{ color: '#FF55FF' }}>{maxedCount}/{ALL_PROFS.length}</span>
+            <span className="text-text-secondary">Maxed: </span>
+            <span className="font-bold tabular-nums" style={{ color: '#FF55FF' }}>{maxedCount}/{ALL_PROFS.length}</span>
           </div>
         )}
         <div className="text-xs text-text-dim">

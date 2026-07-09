@@ -139,9 +139,9 @@ export function RaidPoolView({ playerAspects }: Props) {
                   : 'text-text-muted hover:text-text-secondary',
               ].join(' ')}
               style={activeRaid === r.id ? {
-                background: 'rgba(176,38,255,0.2)',
-                border: '1px solid rgba(176,38,255,0.5)',
-                boxShadow: '0 0 16px rgba(176,38,255,0.15)',
+                background: 'rgba(199, 125, 255,0.2)',
+                border: '1px solid rgba(199, 125, 255,0.5)',
+                boxShadow: '0 0 16px rgba(199, 125, 255,0.15)',
               } : {
                 background: 'var(--color-surface)',
                 border: '1px solid var(--color-surface-light)',
@@ -179,7 +179,7 @@ export function RaidPoolView({ playerAspects }: Props) {
         {poolScore !== null ? (
           <div
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg"
-            style={{ background: 'rgba(176,38,255,0.1)', border: '1px solid rgba(176,38,255,0.25)' }}
+            style={{ background: 'rgba(199, 125, 255,0.1)', border: '1px solid rgba(199, 125, 255,0.25)' }}
           >
             <span className="text-text-muted text-xs">Pool score</span>
             <span className="text-white font-bold">{poolScore}</span>
@@ -246,7 +246,8 @@ export function RaidPoolView({ playerAspects }: Props) {
                   key={`${activeRaid}-${aspect.name}`}
                   className="glass rounded-lg px-2 py-0.5"
                   style={{
-                    borderLeft: `3px solid ${color}66`,
+                    border: `1px solid ${color}40`,
+                    background: `${color}0D`,
                   }}
                 >
                   <div className="flex items-center gap-3">
@@ -277,7 +278,7 @@ export function RaidPoolView({ playerAspects }: Props) {
                     {score !== null && score > 0 && (
                       <span
                         className="text-xs font-bold shrink-0"
-                        style={{ color: '#B026FF' }}
+                        style={{ color: '#C77DFF' }}
                       >
                         +{score}
                       </span>

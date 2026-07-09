@@ -1,36 +1,36 @@
-// PurpleUI Color Palette
+// „Aether" Color Palette — deep violet-night, one violet accent (see DESIGN.md)
 export const colors = {
   // Backgrounds
   bg: {
-    base: '#0A0A0F',
-    deep: '#12081F',
+    base: '#0D0A12',
+    deep: '#161020',
     surface: 'rgba(255, 255, 255, 0.05)',
     surfaceLight: 'rgba(255, 255, 255, 0.08)',
     surfaceHover: 'rgba(255, 255, 255, 0.10)',
   },
 
-  // Purple glow system
+  // Aether accent system (token names kept for compatibility)
   glow: {
-    purple: '#B026FF',
-    magenta: '#FF00FF',
-    pink: '#FFA8FD',
-    purpleRgb: '176, 38, 255',
-    magentaRgb: '255, 0, 255',
+    purple: '#C77DFF',   // primary — aether violet
+    magenta: '#A44DF0',  // secondary — deeper violet
+    pink: '#E3C1FF',     // highlight — pale violet
+    purpleRgb: '199, 125, 255',
+    magentaRgb: '164, 77, 240',
   },
 
   // Text
   text: {
-    primary: '#FFFFFF',
-    secondary: '#AAAAAA',
-    muted: '#888888',
-    dim: '#555555',
+    primary: '#F2EFF6',
+    secondary: '#B3ABC2',
+    muted: '#948CA3',
+    dim: '#6B6478',
   },
 
   // Borders
   border: {
     subtle: 'rgba(255, 255, 255, 0.08)',
     light: 'rgba(255, 255, 255, 0.15)',
-    glow: 'rgba(176, 38, 255, 0.4)',
+    glow: 'rgba(199, 125, 255, 0.4)',
   },
 
   // Element colors (Wynncraft skill points)

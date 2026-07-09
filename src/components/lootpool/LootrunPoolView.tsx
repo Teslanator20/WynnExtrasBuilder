@@ -66,9 +66,9 @@ export function LootrunPoolView() {
               activeRegion === r.id ? 'text-white' : 'text-text-muted hover:text-text-secondary',
             ].join(' ')}
             style={activeRegion === r.id ? {
-              background: 'rgba(176,38,255,0.2)',
-              border: '1px solid rgba(176,38,255,0.5)',
-              boxShadow: '0 0 16px rgba(176,38,255,0.15)',
+              background: 'rgba(199, 125, 255,0.2)',
+              border: '1px solid rgba(199, 125, 255,0.5)',
+              boxShadow: '0 0 16px rgba(199, 125, 255,0.15)',
             } : {
               background: 'var(--color-surface)',
               border: '1px solid var(--color-surface-light)',

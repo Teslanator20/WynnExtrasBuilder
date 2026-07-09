@@ -172,7 +172,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
             position: 'fixed',
             left: tooltipPos.x,
             top: tooltipPos.y,
-            zIndex: 99999,
+            zIndex: 'var(--z-tooltip)',
             pointerEvents: 'none',
           }}
         >
@@ -191,7 +191,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
             left: searchRect.x,
             top: searchRect.y,
             width: searchRect.width,
-            zIndex: 99999,
+            zIndex: 'var(--z-dropdown)',
           }}
         >
           <ItemSearch slot={slot} onClose={() => setIsSearchOpen(false)} currentItem={item} />
