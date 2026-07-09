@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion } from "framer-motion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../../hooks/useTheme";
@@ -7,20 +7,123 @@ import { SettingsModal } from "../settings/SettingsModal";
 import { useBuildStore } from "../../store/buildStore";
 import { useFavoritesStore } from "../../store/favoritesStore";
 
-const NAV_LINKS: readonly { to: string; label: string; accent?: boolean }[] = [
+type NavChild = { to: string; label: string }
+type NavEntry =
+  | { to: string; label: string; children?: undefined }
+  | { label: string; children: readonly NavChild[]; to?: undefined }
+
+const NAV_ENTRIES: readonly NavEntry[] = [
   { to: "/builder", label: "Builder" },
-  { to: "/library", label: "Library" },
-  { to: "/browse", label: "Browse" },
-  { to: "/lootpool", label: "Loot Pool" },
-  { to: "/crafter", label: "Crafter" },
-  { to: "/profile", label: "Profile" },
-  { to: "/gambits", label: "Gambits" },
+  {
+    label: "Tools",
+    children: [
+      { to: "/solver", label: "Solver" },
+      { to: "/compare", label: "Compare" },
+      { to: "/crafter", label: "Crafter" },
+      { to: "/custom", label: "Custom Items" },
+    ],
+  },
   { to: "/atlas", label: "Items" },
-  { to: "/custom", label: "Custom" },
-  { to: "/solver", label: "Solver" },
-  { to: "/leaderboard", label: "Leaderboard" },
-  { to: "/twp", label: "TWP" },
+  {
+    label: "Loot",
+    children: [
+      { to: "/lootpool", label: "Loot Pool" },
+      { to: "/gambits", label: "Gambits" },
+      { to: "/leaderboard", label: "Leaderboard" },
+      { to: "/twp", label: "TWP" },
+    ],
+  },
+  {
+    label: "Community",
+    children: [
+      { to: "/browse", label: "Browse Builds" },
+      { to: "/library", label: "My Library" },
+    ],
+  },
+  { to: "/profile", label: "Profile" },
 ];
+
+function NavDropdown({
+  entry,
+  isActive,
+}: {
+  entry: Extract<NavEntry, { children: readonly NavChild[] }>
+  isActive: (to: string) => boolean
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const groupActive = entry.children.some((c) => isActive(c.to));
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e: PointerEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className={[
+          "flex items-center gap-1 px-3 py-1.5 text-sm rounded-full transition-all duration-200 whitespace-nowrap cursor-pointer",
+          groupActive || open
+            ? "bg-surface-hover text-text-primary"
+            : "text-text-muted hover:text-text-primary",
+        ].join(" ")}
+      >
+        {entry.label}
+        <svg
+          className="w-3 h-3 transition-transform duration-200"
+          style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)" }}
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute left-0 top-full mt-2 min-w-44 rounded-xl border border-border py-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
+          style={{ background: "var(--dropdown-bg)", zIndex: "var(--z-dropdown)" }}
+        >
+          {entry.children.map((child) => (
+            <Link
+              key={child.to}
+              to={child.to}
+              role="menuitem"
+              className={[
+                "block px-4 py-2 text-sm no-underline transition-colors",
+                isActive(child.to)
+                  ? "text-text-primary bg-surface-hover"
+                  : "text-text-secondary hover:text-text-primary hover:bg-surface",
+              ].join(" ")}
+            >
+              {child.label}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function Navbar() {
   const location = useLocation();
@@ -144,21 +247,25 @@ export function Navbar() {
         {/* Nav pill */}
         <div className="hidden md:flex flex-1 justify-center min-w-0">
           <div className="flex items-center rounded-full border border-border bg-surface p-1">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                onClick={link.to === '/builder' ? (e: React.MouseEvent) => { handleNewBuild(); if (isActive(link.to)) e.preventDefault() } : undefined}
-                className={[
-                  "px-3 py-1.5 text-sm rounded-full transition-all duration-200 no-underline whitespace-nowrap",
-                  isActive(link.to)
-                    ? link.accent ? "bg-amber-500/15 text-amber-300" : "bg-surface-hover text-text-primary"
-                    : link.accent ? "text-amber-400/70 hover:text-amber-300" : "text-text-muted hover:text-text-primary",
-                ].join(" ")}
-              >
-                {link.label}
-              </Link>
-            ))}
+            {NAV_ENTRIES.map((entry) =>
+              entry.children ? (
+                <NavDropdown key={entry.label} entry={entry} isActive={isActive} />
+              ) : (
+                <Link
+                  key={entry.to}
+                  to={entry.to}
+                  onClick={entry.to === '/builder' ? (e: React.MouseEvent) => { handleNewBuild(); if (isActive(entry.to)) e.preventDefault() } : undefined}
+                  className={[
+                    "px-3 py-1.5 text-sm rounded-full transition-all duration-200 no-underline whitespace-nowrap",
+                    isActive(entry.to)
+                      ? "bg-surface-hover text-text-primary"
+                      : "text-text-muted hover:text-text-primary",
+                  ].join(" ")}
+                >
+                  {entry.label}
+                </Link>
+              )
+            )}
           </div>
         </div>
 
@@ -236,21 +343,39 @@ export function Navbar() {
 
       {/* Mobile dropdown */}
       {menuOpen && (
-        <div className="fixed top-16 left-0 right-0 z-30 md:hidden border-b border-border mobile-menu-bg">
+        <div className="fixed top-16 left-0 right-0 z-[35] md:hidden border-b border-border mobile-menu-bg max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <div className="px-4 py-3 flex flex-col gap-1">
             <Link to="/" onClick={() => setMenuOpen(false)} className={["px-4 py-3 rounded-lg text-sm no-underline transition-colors", location.pathname === "/" ? "bg-surface-hover text-text-primary" : "text-text-muted hover:text-text-primary hover:bg-surface"].join(" ")}>
               Home
             </Link>
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                onClick={(e) => { setMenuOpen(false); if (link.to === '/builder') { handleNewBuild(); if (isActive(link.to)) e.preventDefault() } }}
-                className={["px-4 py-3 rounded-lg text-sm no-underline transition-colors", isActive(link.to) ? "bg-surface-hover text-text-primary" : "text-text-muted hover:text-text-primary hover:bg-surface"].join(" ")}
-              >
-                {link.label}
-              </Link>
-            ))}
+            {NAV_ENTRIES.map((entry) =>
+              entry.children ? (
+                <div key={entry.label}>
+                  <div className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-text-dim select-none">
+                    {entry.label}
+                  </div>
+                  {entry.children.map((child) => (
+                    <Link
+                      key={child.to}
+                      to={child.to}
+                      onClick={() => setMenuOpen(false)}
+                      className={["block px-4 py-3 rounded-lg text-sm no-underline transition-colors", isActive(child.to) ? "bg-surface-hover text-text-primary" : "text-text-muted hover:text-text-primary hover:bg-surface"].join(" ")}
+                    >
+                      {child.label}
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <Link
+                  key={entry.to}
+                  to={entry.to}
+                  onClick={(e) => { setMenuOpen(false); if (entry.to === '/builder') { handleNewBuild(); if (isActive(entry.to)) e.preventDefault() } }}
+                  className={["px-4 py-3 rounded-lg text-sm no-underline transition-colors", isActive(entry.to) ? "bg-surface-hover text-text-primary" : "text-text-muted hover:text-text-primary hover:bg-surface"].join(" ")}
+                >
+                  {entry.label}
+                </Link>
+              )
+            )}
             <a
               href="https://discord.gg/jfe2c8S9z8"
               target="_blank"

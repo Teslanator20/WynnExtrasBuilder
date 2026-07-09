@@ -51,7 +51,7 @@ export function PageLayout({ children }: PageLayoutProps) {
 
 function WipBanner({ onDismiss }: { onDismiss: () => void }) {
   return (
-    <div className="fixed top-16 inset-x-0 z-40 bg-amber-500/10 border-b border-amber-500/20 backdrop-blur-sm">
+    <div className="fixed top-16 inset-x-0 z-30 bg-amber-500/10 border-b border-amber-500/20 backdrop-blur-sm">
       <div className="max-w-screen-xl mx-auto px-4 py-1.5 flex items-center justify-center gap-3 text-xs text-amber-300/90">
         <span>This site is still a work in progress — some features may be incomplete or change.</span>
         <button
