@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 
 interface FeatureSectionProps {
-  label: string
+  label?: string
   title: string
   subtitle: string
   ctaText: string
@@ -24,7 +24,7 @@ export function FeatureSection({
   secondCtaText,
   secondCtaHref,
   reverse = false,
-  accentColor = '#7B2FBF',
+  accentColor = '#C77DFF',
   mockup,
   dimBg = false,
 }: FeatureSectionProps) {
@@ -38,39 +38,34 @@ export function FeatureSection({
       }}
     >
       <div
-        className="max-w-[1600px] mx-auto px-8 py-36"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: reverse ? '1.5fr 1fr' : '1fr 1.5fr',
-          gap: 'clamp(3rem, 5vw, 8rem)',
-          alignItems: 'center',
-        }}
+        className={[
+          'max-w-[1600px] mx-auto px-4 md:px-8 py-20 md:py-36 grid grid-cols-1 items-center gap-12 lg:gap-24',
+          reverse ? 'lg:grid-cols-[1.5fr_1fr]' : 'lg:grid-cols-[1fr_1.5fr]',
+        ].join(' ')}
       >
         {/* Text column */}
-        <div
-          style={{
-            order: reverse ? 2 : 1,
-          }}
-        >
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.55 }}
-            style={{
-              fontSize: 11,
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-              color: accentColor,
-              border: `1px solid ${accentColor}33`,
-              borderRadius: 9999,
-              padding: '4px 12px',
-              display: 'inline-block',
-              marginBottom: 20,
-            }}
-          >
-            {label}
-          </motion.div>
+        <div className={reverse ? 'lg:order-2' : 'lg:order-1'}>
+          {label && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-80px' }}
+              transition={{ duration: 0.55 }}
+              style={{
+                fontSize: 11,
+                letterSpacing: '0.12em',
+                textTransform: 'uppercase',
+                color: accentColor,
+                border: `1px solid ${accentColor}33`,
+                borderRadius: 9999,
+                padding: '4px 12px',
+                display: 'inline-block',
+                marginBottom: 20,
+              }}
+            >
+              {label}
+            </motion.div>
+          )}
 
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
@@ -89,7 +84,7 @@ export function FeatureSection({
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.55, delay: 0.2 }}
             className="feature-body leading-relaxed"
-            style={{ fontSize: '1.05rem', marginBottom: 36 }}
+            style={{ fontSize: '1.05rem', marginBottom: 36, maxWidth: '58ch' }}
           >
             {subtitle}
           </motion.p>
@@ -102,9 +97,9 @@ export function FeatureSection({
             style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}
           >
             <motion.div
-              whileHover={{ y: -3, boxShadow: '0 0 36px rgba(123, 47, 191,0.35)' }}
+              whileHover={{ y: -3, boxShadow: '0 0 36px rgba(199, 125, 255, 0.3)' }}
               transition={{ duration: 0.2 }}
-              style={{ display: 'inline-block' }}
+              style={{ display: 'inline-block', borderRadius: 9999 }}
             >
               <Link
                 to={ctaLink}
@@ -112,8 +107,8 @@ export function FeatureSection({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
-                  background: 'linear-gradient(135deg, #7B2FBF, #5caeff)',
-                  color: '#fff',
+                  background: '#C77DFF',
+                  color: '#1A0E24',
                   fontWeight: 600,
                   fontSize: '0.9rem',
                   borderRadius: 9999,
@@ -129,9 +124,9 @@ export function FeatureSection({
             </motion.div>
             {secondCtaText && secondCtaHref && (
               <motion.div
-                whileHover={{ y: -3, boxShadow: '0 0 36px rgba(92,174,255,0.35)' }}
+                whileHover={{ y: -3 }}
                 transition={{ duration: 0.2 }}
-                style={{ display: 'inline-block' }}
+                style={{ display: 'inline-block', borderRadius: 9999 }}
               >
                 <a
                   href={secondCtaHref}
@@ -141,8 +136,9 @@ export function FeatureSection({
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 8,
-                    background: 'linear-gradient(135deg, #5caeff, #38c6ff)',
-                    color: '#fff',
+                    background: 'transparent',
+                    border: '1px solid rgba(199, 125, 255, 0.4)',
+                    color: 'var(--color-text-primary)',
                     fontWeight: 600,
                     fontSize: '0.9rem',
                     borderRadius: 9999,
@@ -158,11 +154,7 @@ export function FeatureSection({
         </div>
 
         {/* Mockup column */}
-        <div
-          style={{
-            order: reverse ? 1 : 2,
-          }}
-        >
+        <div className={reverse ? 'lg:order-1' : 'lg:order-2'}>
           <motion.div
             initial={{ opacity: 0, rotate: 2, y: 24 }}
             whileInView={{ opacity: 1, rotate: 2, y: 0 }}
@@ -170,10 +162,10 @@ export function FeatureSection({
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.75, ease: [0.25, 0.1, 0.25, 1] }}
             className="feature-mockup-card"
-          style={{
+            style={{
               borderRadius: 16,
               overflow: 'hidden',
-              boxShadow: '0 0 60px rgba(123, 47, 191,0.12)',
+              boxShadow: '0 0 60px rgba(123, 47, 191, 0.12)',
               transformOrigin: 'center',
             }}
           >
