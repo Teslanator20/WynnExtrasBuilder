@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { encodeWPBHash, decodeWPBHash } from './encoding'
+import {
+  encodeWPBHash, decodeWPBHash,
+  encodeWynnBuilderHash, decodeWynnBuilderHash, detectHashDataSource,
+} from './encoding'
 
 describe('WPB skill point encoding', () => {
   it('round-trips manual skill points above 100 up to the supported 150 cap', () => {
@@ -31,5 +34,44 @@ describe('WPB skill point encoding', () => {
       agility: 5,
     })
     expect(decoded!.dataSource).toBe('production')
+  })
+})
+
+// WynnBuilder's custom Base64 alphabet (6 bits per char, LSB first)
+const WB_B64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+-'
+
+describe('WynnBuilder binary export', () => {
+  const build = {
+    itemIds: [10, 20, 30, 40, 50, 60, 70, 80, 90] as (number | null)[], // our slot order
+    powders: Array.from({ length: 9 }, () => []),
+    skillPoints: { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 },
+    level: 121,
+    dataSource: 'production' as const,
+  }
+
+  it('emits the binary VECTOR_FLAG (12) and the renumbered post-Fruma version id 31', () => {
+    const hash = encodeWynnBuilderHash(build)
+    // Header layout (WB js/builder/build_encode_decode.js decodeHeader):
+    // 6-bit binary flag (VECTOR_FLAG = 0xC), then 10-bit wynn_version_id.
+    expect(WB_B64.indexOf(hash[0])).toBe(12)
+    const versionId = WB_B64.indexOf(hash[1]) | ((WB_B64.indexOf(hash[2]) & 0xF) << 6)
+    // WB's Fruma merge to production (wynnbuilder.github.io commit e0eeae2,
+    // 2026-07-08) renumbered wynn_version_names: '2.2.1.0' — the version our
+    // shipped public/data matches — is now index 31, and WYNN_VERSION_LATEST
+    // is 32 ('2.2.2.0'). Any id past the list end makes WB reject the hash,
+    // which is what happened when we emitted the old beta index 34.
+    expect(versionId).toBe(31)
+    expect(versionId).toBeLessThanOrEqual(32)
+  })
+
+  it('round-trips through our own WB binary decoder as a production build', () => {
+    const hash = encodeWynnBuilderHash(build)
+    expect(detectHashDataSource(hash)).toBe('production')
+    const decoded = decodeWynnBuilderHash(hash)
+    expect(decoded).not.toBeNull()
+    expect(decoded!.dataSource).toBe('production')
+    expect(decoded!.itemIds).toEqual(build.itemIds)
+    expect(decoded!.level).toBe(121)
+    expect(decoded!.skillPoints).toEqual(build.skillPoints)
   })
 })

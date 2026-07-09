@@ -345,7 +345,16 @@ const PRODUCTION_CONSTANTS: GameConstants = {
   maxAP: 50,
   powderTiers: 7,
   powderIdBitLen: 6,
-  wynnVersionId: 34, // 2.2.1.0 (wynn_version_names latest index)
+  // 2.2.1.0 — matches the data we ship in public/data/ (synced from WB beta 2.2.1.0).
+  // WB renumbered wynn_version_names in the Fruma merge to production
+  // (wynnbuilder.github.io commit e0eeae2 "FRUMA!!!!!", 2026-07-08): the entries
+  // '2.2.0.15', '2.2.0.17' and '2.2.0.20' were dropped, so '2.2.1.0' moved from
+  // index 34 to index 31 and the latest is now 32 ('2.2.2.0'). Both live hosts
+  // (wynnbuilder.github.io and wynnbuilder-beta.github.io) serve the new 33-entry
+  // list (js/load_item.js), so emitting 34 points past the end of the list and
+  // WB rejects the hash. Keep this in sync with js/load_item.js wynn_version_names
+  // when bumping the shipped data version.
+  wynnVersionId: 31,
   maxPowerIndex: 6,
 }
 
