@@ -46,3 +46,6 @@ supabase/.temp/
 # Design-audit artifacts & Playwright MCP session files
 output/
 .playwright-mcp/
+
+.playwright-mcp/
+output/design-audit/
