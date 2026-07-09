@@ -39,3 +39,6 @@ supabase-security.sql
 __pycache__/
 supabase/.temp/
 .vercel
+
+# Serena semantic code index cache
+.serena/

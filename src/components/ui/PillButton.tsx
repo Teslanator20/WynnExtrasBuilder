@@ -30,7 +30,7 @@ const sizeClasses = {
 
 const variantClasses = {
   primary:
-    "bg-glow-purple text-white font-medium hover:bg-glow-purple/90 active:bg-glow-purple/80",
+    "bg-glow-purple text-[#1A0E24] font-semibold hover:bg-glow-purple/90 active:bg-glow-purple/80",
   secondary: [
     "bg-transparent border border-border text-text-primary",
     "hover:border-glow-purple/50 hover:shadow-[0_0_20px_rgba(199, 125, 255,0.3)]",
@@ -51,7 +51,7 @@ export function PillButton({
   onClick,
 }: PillButtonProps) {
   const classes = [
-    "inline-flex items-center justify-center rounded-full",
+    "inline-flex items-center justify-center rounded-lg",
     "transition-all duration-200 ease-out",
     "cursor-pointer select-none",
     sizeClasses[size],
