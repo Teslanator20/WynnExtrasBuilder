@@ -1011,7 +1011,7 @@ export function AtlasPage() {
                   onClick={() => setPage(p)}
                   className={`w-7 h-7 flex items-center justify-center rounded-md text-xs font-medium tabular-nums transition-all cursor-pointer ${
                     p === page
-                      ? 'bg-glow-purple/20 text-glow-purple shadow-[0_0_8px_rgba(199, 125, 255,0.2)]'
+                      ? 'bg-glow-purple/20 text-glow-purple shadow-[0_0_8px_rgba(199,125,255,0.2)]'
                       : 'bg-white/[0.04] text-text-muted hover:bg-white/[0.08] hover:text-text-primary'
                   }`}
                 >

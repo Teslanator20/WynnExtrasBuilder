@@ -355,7 +355,7 @@ export function BuffsPanel() {
                     step={info.step || 1}
                     value={val}
                     onChange={(e) => setAtreeSlider(sliderName, Number(e.target.value))}
-                    className="w-full h-1 accent-teal-400"
+                    className="w-full h-1 accent-glow-purple"
                   />
                 </div>
               )

@@ -483,8 +483,8 @@ export function SpellDisplay() {
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-text-primary">{spell.name}</span>
                     {spell.base_spell > 0 && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-400/25">
-                        {cost.toFixed(2)}
+                      <span title="Mana cost" className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-water/10 text-water border border-water/25">
+                        ✦ {cost.toFixed(2)}
                       </span>
                     )}
                     {sd && !isHeal && <ConversionChips conversions={sd.conversions} />}

@@ -276,7 +276,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleStartRename}
-                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
+                  className="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
                   aria-label="Rename item"
                   title="Rename item"
                 >
@@ -290,7 +290,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleLoadRecipe}
-                  className="p-1 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
+                  className="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
                   aria-label="Load recipe in Crafter"
                   title="Load recipe in Crafter"
                 >
@@ -303,7 +303,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
               <button
                 type="button"
                 onClick={handleFavToggle}
-                className={`p-1 transition-colors duration-150 cursor-pointer shrink-0 text-sm leading-none ${
+                className={`p-1.5 transition-colors duration-150 cursor-pointer shrink-0 text-sm leading-none ${
                   isFavItem ? 'text-yellow-400' : 'text-text-dim group-hover:text-text-muted hover:!text-yellow-400'
                 }`}
                 aria-label={isFavItem ? 'Remove from Library' : 'Save to Library'}
@@ -316,7 +316,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
               <button
                 type="button"
                 onClick={handleClear}
-                className="p-1 text-text-dim group-hover:text-text-muted hover:!text-red-400 transition-colors duration-150 cursor-pointer shrink-0"
+                className="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-error transition-colors duration-150 cursor-pointer shrink-0"
                 aria-label="Remove item"
               >
                 <svg
@@ -354,7 +354,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
       >
         <GlassCard hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick} style={{ borderStyle: 'dashed', borderColor: 'var(--color-border)' }}>
           <div className="text-[10px] text-text-dim uppercase tracking-wider">{label}</div>
-          <div className="text-sm text-text-muted opacity-50 flex items-center gap-1 mt-5">
+          <div className="text-sm text-text-muted flex items-center gap-1 mt-5">
             <span className="text-base leading-none">+</span>
             <span>Empty</span>
           </div>

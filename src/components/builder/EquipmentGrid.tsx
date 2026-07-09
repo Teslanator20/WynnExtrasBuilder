@@ -10,8 +10,9 @@ const SLOT_PAIRS = [
 export function EquipmentGrid() {
   return (
     <div className="flex flex-col gap-2">
-      {/* 2-column grid: armor left, accessories right — interleaved for row alignment */}
-      <div className="grid grid-cols-2 gap-2">
+      {/* 2-column grid: armor left, accessories right — interleaved for row alignment.
+          Single column below 480px so item names stay readable. */}
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
         {SLOT_PAIRS.map(({ armor, accessory }) => (
           <div key={armor.slot} className="contents">
             <EquipmentSlot slot={armor.slot} label={armor.label} />

@@ -100,7 +100,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
           className="w-full rounded-md text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-2 py-1.5"
         />
         {results.length > 0 && (
-          <div className="absolute top-full left-0 right-0 z-50 mt-1 rounded-lg overflow-hidden max-h-[200px] overflow-y-auto border border-border bg-bg-deep">
+          <div className="absolute top-full left-0 right-0 mt-1 rounded-lg overflow-hidden max-h-[200px] overflow-y-auto border border-border bg-bg-deep" style={{ zIndex: 'var(--z-dropdown)' }}>
             {results.map((tome) => (
               <button
                 key={tome.id}
@@ -129,7 +129,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
       className={`w-full text-left rounded-md p-1.5 transition-all duration-100 cursor-pointer
         ${isFilled
           ? "glass-light hover:bg-surface-hover"
-          : "border border-solid border-white/[0.08] hover:border-white/[0.14] hover:bg-white/[0.03]"
+          : "border border-dashed border-border hover:border-glow-purple/40 hover:bg-white/[0.03]"
         }`}
       title={isFilled ? `${label}: ${tomeName} - Click to remove` : `${label} - Click to select`}
     >
@@ -141,8 +141,9 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
           {tomeName}
         </span>
       ) : (
-        <div className="flex items-center justify-center h-5">
-          <span className="text-text-muted text-sm">+</span>
+        <div className="flex items-center justify-center gap-1 h-5 text-text-muted">
+          <span className="text-sm leading-none">+</span>
+          <span className="text-xs">Add tome</span>
         </div>
       )}
     </button>

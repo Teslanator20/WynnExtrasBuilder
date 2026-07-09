@@ -33,7 +33,7 @@ const variantClasses = {
     "bg-glow-purple text-[#1A0E24] font-semibold hover:bg-glow-purple/90 active:bg-glow-purple/80",
   secondary: [
     "bg-transparent border border-border text-text-primary",
-    "hover:border-glow-purple/50 hover:shadow-[0_0_20px_rgba(199, 125, 255,0.3)]",
+    "hover:border-glow-purple/50 hover:shadow-[0_0_20px_rgba(199,125,255,0.3)]",
     "active:border-glow-purple/70",
   ].join(" "),
   ghost:

@@ -236,7 +236,7 @@ export function SkillPointPanel() {
                     type="button"
                     onClick={() => setSkillPoint(skill.key, Math.max(0, value - 1))}
                     disabled={value <= 0}
-                    className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="w-6 h-6 rounded flex items-center justify-center text-[10px] font-bold bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     -
                   </button>
@@ -267,7 +267,7 @@ export function SkillPointPanel() {
                     type="button"
                     onClick={() => setSkillPoint(skill.key, Math.min(MAX_SUPPORTED_MANUAL_SP, value + 1))}
                     disabled={value >= MAX_SUPPORTED_MANUAL_SP}
-                    className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="w-6 h-6 rounded flex items-center justify-center text-[10px] font-bold bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     +
                   </button>

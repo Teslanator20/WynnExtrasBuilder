@@ -221,11 +221,11 @@ export function StatDisplay() {
             <svg width="16" height="16" viewBox="0 0 16 16" fill="#FF5555">
               <path d="M8 14s-5.5-3.5-5.5-7.5C2.5 4 4.5 2.5 6 2.5c1 0 1.7.5 2 1 .3-.5 1-1 2-1 1.5 0 3.5 1.5 3.5 4C13.5 10.5 8 14 8 14z" />
             </svg>
-            <span className="text-2xl font-bold text-green-400">{stats.health.toLocaleString()}</span>
+            <span className="text-2xl font-bold font-mono tabular-nums text-text-primary">{stats.health.toLocaleString()}</span>
             <span className="text-sm text-text-muted">HP</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold text-red-400">{stats.ehp.toLocaleString()}</span>
+            <span className="text-2xl font-bold font-mono tabular-nums text-glow-purple">{stats.ehp.toLocaleString()}</span>
             <span className="text-sm text-text-muted">EHP</span>
           </div>
         </div>
@@ -286,7 +286,7 @@ export function StatDisplay() {
         {identifications.length === 0 ? (
           <div className="text-sm text-text-muted text-center py-6">Equip items to see identifications</div>
         ) : (
-          <div className="max-h-[300px] overflow-y-auto pr-1">
+          <div className="max-h-[480px] overflow-y-auto pr-1">
             {identifications.map(({ name, min, max, isRaw }, index) => {
               const displayName = getStatDisplayName(name)
               const invertColor = NEGATIVE_IS_GOOD_STATS.has(name)

@@ -1,13 +1,14 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { useDataStore } from '../../store/dataStore'
 import { GlassCard } from '../ui/GlassCard'
 import { ClassIcon } from '../ui/ClassIcon'
+import { ItemIcon } from '../ui/ItemIcon'
 import { RARITY_COLORS } from '../../theme/colors'
-import type { ClassType } from '../../data/items'
+import type { ClassType, ItemType } from '../../data/items'
 import type { AbilityTree } from '../../data/atree'
 import { decodeWynnBuilderHash, extractWynnBuilderHash, decodeWPBHash, decodeWBAtreeBits, decodeCraftedWBHash, detectHashDataSource } from '../../calc/encoding'
 import { calculateCraft } from '../../calc/crafting'
@@ -246,7 +247,7 @@ function RenameInput({ value, onChange, onCommit, onCancel, color }: {
       onBlur={onCommit}
       onKeyDown={e => { if (e.key === 'Enter') onCommit(); else if (e.key === 'Escape') onCancel() }}
       onClick={e => e.stopPropagation()}
-      className="text-sm font-semibold w-full bg-transparent border-b border-glow-purple/60 outline-none pb-px"
+      className="text-sm font-semibold w-full bg-surface border border-glow-purple/50 rounded-md px-2 py-1 outline-none focus:ring-2 focus:ring-glow-purple/50"
       style={color ? { color } : undefined}
     />
   )
@@ -261,7 +262,7 @@ function TagChips({ tags, archetypes, classType }: { tags?: string[]; archetypes
         return (
           <span
             key={arch}
-            className="px-1.5 py-0.5 rounded-full text-[10px] font-medium border"
+            className="px-1.5 py-0.5 rounded-md text-[10px] font-medium border"
             style={{ color, borderColor: `${color}44`, background: `${color}12` }}
           >
             {arch}
@@ -271,7 +272,7 @@ function TagChips({ tags, archetypes, classType }: { tags?: string[]; archetypes
       {tags?.map(tag => (
         <span
           key={tag}
-          className="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
+          className="px-1.5 py-0.5 rounded-md text-[10px] font-bold"
           style={{ backgroundColor: `${TAG_COLORS[tag] ?? '#666'}22`, color: TAG_COLORS[tag] ?? '#AAA', border: `1px solid ${TAG_COLORS[tag] ?? '#666'}44` }}
         >
           {tag}
@@ -298,11 +299,11 @@ export function LibraryPage() {
 
   // Import/export menus
   const [showExportMenu, setShowExportMenu] = useState(false)
-  const [showImportMenu, setShowImportMenu] = useState(false)
+  const [showImportDropdown, setShowImportDropdown] = useState(false)
   const [showSelExportMenu, setShowSelExportMenu] = useState(false)
   const [exportCopied, setExportCopied] = useState(false)
   const exportMenuRef = useRef<HTMLDivElement>(null)
-  const importMenuRef = useRef<HTMLDivElement>(null)
+  const importDropdownRef = useRef<HTMLDivElement>(null)
   const selExportMenuRef = useRef<HTMLDivElement>(null)
 
   // Import build
@@ -461,8 +462,8 @@ export function LibraryPage() {
     function handler(e: MouseEvent) {
       if (showExportMenu && exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node))
         setShowExportMenu(false)
-      if (showImportMenu && importMenuRef.current && !importMenuRef.current.contains(e.target as Node))
-        setShowImportMenu(false)
+      if (showImportDropdown && importDropdownRef.current && !importDropdownRef.current.contains(e.target as Node))
+        setShowImportDropdown(false)
       if (showSelExportMenu && selExportMenuRef.current && !selExportMenuRef.current.contains(e.target as Node))
         setShowSelExportMenu(false)
       if (showImportBuild && importBuildRef.current && !importBuildRef.current.contains(e.target as Node))
@@ -470,7 +471,7 @@ export function LibraryPage() {
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
-  }, [showExportMenu, showImportMenu, showSelExportMenu, showImportBuild])
+  }, [showExportMenu, showImportDropdown, showSelExportMenu, showImportBuild])
 
   // ── Functions ───────────────────────────────────────────────────────────────
 
@@ -873,7 +874,7 @@ export function LibraryPage() {
   }
 
   async function handleImportClipboard() {
-    setShowImportMenu(false); setImportError(null)
+    setShowImportDropdown(false); setImportError(null)
     try {
       const text = await navigator.clipboard.readText()
       const data = JSON.parse(text)
@@ -1047,6 +1048,7 @@ export function LibraryPage() {
 
   const selCount = selectedIds.size
   const hasActiveFilters = filterClass !== 'all' || filterTags.size > 0 || filterArchetypes.size > 0
+  const isLibraryEmpty = builds.length === 0 && items.length === 0 && recipes.length === 0
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
@@ -1064,7 +1066,7 @@ export function LibraryPage() {
           <h1 className="text-2xl font-bold text-text-primary mb-1">Library</h1>
           <p className="text-sm text-text-muted">
             Your saved builds, items, and crafting recipes
-            <span className={`ml-2 ${builds.length >= 200 ? 'text-red-400' : 'text-text-muted/60'}`}>
+            <span className={`ml-2 ${builds.length >= 200 ? 'text-error' : 'text-text-muted/60'}`}>
               ({builds.length}/200 builds)
             </span>
           </p>
@@ -1072,32 +1074,84 @@ export function LibraryPage() {
         <div className="flex items-center gap-2 flex-wrap shrink-0">
           <input ref={fileInputRef} type="file" accept=".json" className="hidden" onChange={handleImportFile} />
 
-          {/* Browse Builds */}
+          {/* Browse Builds (primary) */}
           <button
             onClick={() => navigate('/browse')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/25 transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-glow-purple/15 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/25 transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
           >
             <GlobeIcon /> Browse Builds
           </button>
 
-          {/* Bulk Import */}
-          <button
-            onClick={() => { setShowBulkImport(true); setBulkImportText(''); setBulkImportResult(null) }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
-          >
-            <DownloadIcon /> Bulk Import
-          </button>
-
-          {/* Import Build popover */}
-          <div ref={importBuildRef} className="relative">
+          {/* Import dropdown (consolidates bulk / single / library file / clipboard) */}
+          <div ref={importDropdownRef} className="relative">
             <button
-              onClick={() => { setShowImportBuild(v => !v); setShowImportMenu(false); setShowExportMenu(false); setImportBuildStatus('idle') }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+              onClick={() => { setImportError(null); setShowImportDropdown(v => !v); setShowExportMenu(false); setShowImportBuild(false) }}
+              aria-haspopup="menu"
+              aria-expanded={showImportDropdown}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
             >
-              <WrenchIcon /> Import
+              <DownloadIcon /> Import
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${showImportDropdown ? 'rotate-180' : ''}`}>
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
             </button>
+            {showImportDropdown && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full mt-1 bg-bg-deep border border-border rounded-lg overflow-hidden shadow-lg w-[min(300px,calc(100vw-2rem))]"
+                style={{ zIndex: 'var(--z-dropdown)' }}
+              >
+                <button
+                  role="menuitem"
+                  onClick={() => { setShowImportDropdown(false); setShowBulkImport(true); setBulkImportText(''); setBulkImportResult(null) }}
+                  className="w-full flex items-start gap-2.5 px-3 py-2.5 text-left text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+                >
+                  <span className="mt-0.5 shrink-0"><DownloadIcon /></span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-medium">Import build(s) from links…</span>
+                    <span className="block text-[11px] text-text-muted">Paste one or many WynnBuilder / crafter URLs</span>
+                  </span>
+                </button>
+                <button
+                  role="menuitem"
+                  onClick={() => { setShowImportDropdown(false); setShowImportBuild(true); setImportBuildStatus('idle') }}
+                  className="w-full flex items-start gap-2.5 px-3 py-2.5 text-left text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+                >
+                  <span className="mt-0.5 shrink-0"><WrenchIcon /></span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-medium">Import single build…</span>
+                    <span className="block text-[11px] text-text-muted">Add one build, crafter link, or shared folder</span>
+                  </span>
+                </button>
+                <div className="h-px bg-border" />
+                <button
+                  role="menuitem"
+                  onClick={() => { setImportError(null); setShowImportDropdown(false); fileInputRef.current?.click() }}
+                  className="w-full flex items-start gap-2.5 px-3 py-2.5 text-left text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+                >
+                  <span className="mt-0.5 shrink-0"><UploadIcon /></span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-medium">Import library file…</span>
+                    <span className="block text-[11px] text-text-muted">Restore an exported .json library</span>
+                  </span>
+                </button>
+                <button
+                  role="menuitem"
+                  onClick={handleImportClipboard}
+                  className="w-full flex items-start gap-2.5 px-3 py-2.5 text-left text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+                >
+                  <span className="mt-0.5 shrink-0"><ClipboardIcon /></span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-medium">Paste library from clipboard…</span>
+                    <span className="block text-[11px] text-text-muted">Restore a library copied to your clipboard</span>
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {/* Single-build import popover (opened from the dropdown) */}
             {showImportBuild && (
-              <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl shadow-lg p-2.5 w-[min(272px,calc(100vw-2rem))]">
+              <div ref={importBuildRef} className="absolute right-0 top-full mt-1 bg-bg-deep border border-border rounded-lg shadow-lg p-2.5 w-[min(272px,calc(100vw-2rem))]" style={{ zIndex: 'var(--z-dropdown)' }}>
                 <p className="text-xs text-text-muted mb-1.5 px-0.5">Paste a WynnBuilder URL, crafter URL, or shared folder</p>
                 <div className="flex gap-1.5">
                   <input
@@ -1107,7 +1161,7 @@ export function LibraryPage() {
                     onChange={e => { setImportBuildUrl(e.target.value); setImportBuildStatus('idle') }}
                     onKeyDown={e => { if (e.key === 'Enter') handleImportBuild(); if (e.key === 'Escape') setShowImportBuild(false) }}
                     placeholder="https://wynnbuilder.github.io/..."
-                    className="flex-1 rounded-lg text-xs text-text-primary bg-bg-base border border-border placeholder-text-dim outline-none focus:border-glow-purple/50 px-2 py-1.5"
+                    className="flex-1 rounded-lg text-xs text-text-primary bg-bg-base border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 focus:ring-2 focus:ring-glow-purple/50 px-2 py-1.5"
                   />
                   <button
                     onClick={handleImportBuild}
@@ -1116,34 +1170,8 @@ export function LibraryPage() {
                     Save
                   </button>
                 </div>
-                {importBuildStatus === 'success' && <p className="text-xs text-green-400 mt-1.5 px-0.5">Saved!</p>}
-                {importBuildStatus === 'error' && <p className="text-xs text-red-400 mt-1.5 px-0.5">Invalid URL. Try a WynnBuilder or crafter link.</p>}
-              </div>
-            )}
-          </div>
-
-          {/* Import Library dropdown */}
-          <div ref={importMenuRef} className="relative">
-            <button
-              onClick={() => { setImportError(null); setShowImportMenu(v => !v); setShowExportMenu(false) }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
-            >
-              <DownloadIcon /> Import Library
-            </button>
-            {showImportMenu && (
-              <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl overflow-hidden shadow-lg min-w-[170px]">
-                <button
-                  onClick={() => { setImportError(null); setShowImportMenu(false); fileInputRef.current?.click() }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
-                >
-                  <DownloadIcon /> From JSON File
-                </button>
-                <button
-                  onClick={handleImportClipboard}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
-                >
-                  <ClipboardIcon /> Paste from Clipboard
-                </button>
+                {importBuildStatus === 'success' && <p className="text-xs text-success mt-1.5 px-0.5">Saved!</p>}
+                {importBuildStatus === 'error' && <p className="text-xs text-error mt-1.5 px-0.5">Invalid URL. Try a WynnBuilder or crafter link.</p>}
               </div>
             )}
           </div>
@@ -1151,22 +1179,32 @@ export function LibraryPage() {
           {/* Export Library dropdown */}
           <div ref={exportMenuRef} className="relative">
             <button
-              onClick={() => { setShowExportMenu(v => !v); setShowImportMenu(false) }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+              onClick={() => { if (isLibraryEmpty) return; setShowExportMenu(v => !v); setShowImportDropdown(false) }}
+              disabled={isLibraryEmpty}
+              title={isLibraryEmpty ? 'Your library is empty — nothing to export yet.' : undefined}
+              aria-haspopup="menu"
+              aria-expanded={showExportMenu}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-text-secondary disabled:hover:bg-surface"
             >
               <UploadIcon /> Export Library
             </button>
-            {showExportMenu && (
-              <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl overflow-hidden shadow-lg min-w-[170px]">
+            {showExportMenu && !isLibraryEmpty && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full mt-1 bg-bg-deep border border-border rounded-lg overflow-hidden shadow-lg min-w-[170px]"
+                style={{ zIndex: 'var(--z-dropdown)' }}
+              >
                 <button
+                  role="menuitem"
                   onClick={() => { exportBuilds(); setShowExportMenu(false) }}
                   className="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
                 >
                   <UploadIcon /> Export JSON File
                 </button>
                 <button
+                  role="menuitem"
                   onClick={() => exportToClipboard()}
-                  className={`w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${exportCopied ? 'text-green-400' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${exportCopied ? 'text-success' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
                 >
                   <ClipboardIcon /> {exportCopied ? 'Copied!' : 'Copy to Clipboard'}
                 </button>
@@ -1177,14 +1215,14 @@ export function LibraryPage() {
       </motion.div>
 
       {importError && (
-        <div className="mb-4 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
+        <div className="mb-4 px-3 py-2 rounded-lg bg-error/10 border border-error/20 text-error text-xs">
           {importError}
         </div>
       )}
 
       {/* Tabs */}
       <motion.div
-        className="flex gap-1 bg-surface border border-border rounded-full p-1 w-fit mb-4"
+        className="flex flex-wrap gap-1 bg-surface border border-border rounded-lg p-1 w-fit mb-4"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.1, ease: 'easeOut' }}
@@ -1193,12 +1231,12 @@ export function LibraryPage() {
           <button
             key={key}
             onClick={() => switchTab(key)}
-            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-sm font-medium transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${
               tab === key ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-muted hover:text-text-primary'
             }`}
           >
             {label}
-            <span className={`text-xs px-1.5 py-0.5 rounded-full ${tab === key ? 'bg-glow-purple/20 text-glow-purple' : 'bg-surface-hover text-text-dim'}`}>
+            <span className={`text-xs px-1.5 py-0.5 rounded ${tab === key ? 'bg-glow-purple/25 text-glow-purple' : 'bg-surface-hover text-text-muted'}`}>
               {count}
             </span>
           </button>
@@ -1221,7 +1259,7 @@ export function LibraryPage() {
                 <button
                   key={c}
                   onClick={() => { setFilterClass(c); setFilterArchetypes(new Set()) }}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer ${
                     filterClass === c
                       ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple'
                       : 'bg-surface border-border text-text-muted hover:text-text-secondary hover:border-border/80'
@@ -1239,7 +1277,7 @@ export function LibraryPage() {
                 <button
                   key={tag}
                   onClick={() => toggleFilterTag(tag)}
-                  className="px-2 py-0.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer"
+                  className="px-2 py-0.5 rounded-md text-[11px] font-bold border transition-all cursor-pointer"
                   style={
                     filterTags.has(tag)
                       ? { backgroundColor: TAG_COLORS[tag], borderColor: TAG_COLORS[tag], color: 'white', boxShadow: `0 0 8px ${TAG_COLORS[tag]}55` }
@@ -1261,7 +1299,7 @@ export function LibraryPage() {
                       <button
                         key={arch}
                         onClick={() => toggleFilterArchetype(arch)}
-                        className="px-2.5 py-0.5 rounded-full text-xs border transition-all cursor-pointer"
+                        className="px-2.5 py-0.5 rounded-md text-xs border transition-all cursor-pointer"
                         style={active
                           ? { backgroundColor: `${color}33`, borderColor: `${color}77`, color }
                           : { borderColor: `${color}33`, color: `${color}99`, background: 'transparent' }
@@ -1278,7 +1316,7 @@ export function LibraryPage() {
               {hasActiveFilters && (
                 <button
                   onClick={resetFilters}
-                  className="px-2 py-0.5 rounded-full text-[11px] text-text-dim border border-border/50 hover:border-border hover:text-text-muted cursor-pointer transition-all"
+                  className="px-2 py-0.5 rounded-md text-[11px] text-text-muted border border-border/50 hover:border-border hover:text-text-primary cursor-pointer transition-all"
                 >
                   × Clear
                 </button>
@@ -1304,12 +1342,12 @@ export function LibraryPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={tab === 'builds' ? 'Filter by name or weapon…' : `Filter ${tab}…`}
-              className="w-full bg-surface border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
+              className="w-full bg-surface border border-border rounded-lg pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 focus:ring-2 focus:ring-glow-purple/50 transition-colors"
             />
           </div>
           <button
             onClick={() => { setSelectMode(v => !v); if (selectMode) clearSelection() }}
-            className={`px-3 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer shrink-0 ${selectMode ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple' : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
+            className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${selectMode ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple' : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
           >
             Select
           </button>
@@ -1322,19 +1360,19 @@ export function LibraryPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18 }}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-glow-purple/10 border border-glow-purple/20"
+              className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-glow-purple/10 border border-glow-purple/20"
             >
               <span className="text-xs text-glow-purple font-medium flex-1">{selCount} selected</span>
               {tab === 'builds' && (
                 <div ref={selExportMenuRef} className="relative">
                   <button
                     onClick={() => { setShowSelExportMenu(v => !v); setShowExportMenu(false) }}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
                   >
                     <UploadIcon /> Export
                   </button>
                   {showSelExportMenu && (
-                    <div className="absolute left-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl overflow-hidden shadow-lg min-w-[170px]">
+                    <div className="absolute left-0 top-full mt-1 bg-bg-deep border border-border rounded-lg overflow-hidden shadow-lg min-w-[170px]" style={{ zIndex: 'var(--z-dropdown)' }}>
                       <button
                         onClick={() => { exportBuilds(selectedIds); setShowSelExportMenu(false) }}
                         className="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
@@ -1343,7 +1381,7 @@ export function LibraryPage() {
                       </button>
                       <button
                         onClick={() => exportToClipboard(selectedIds)}
-                        className={`w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${exportCopied ? 'text-green-400' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
+                        className={`w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ${exportCopied ? 'text-success' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
                       >
                         <ClipboardIcon /> {exportCopied ? 'Copied!' : 'Copy to Clipboard'}
                       </button>
@@ -1353,27 +1391,27 @@ export function LibraryPage() {
               )}
               {confirmDeleteKey === 'bulk' ? (
                 <span className="flex items-center gap-1">
-                  <span className="text-xs text-red-400 font-medium">Delete {selectedIds.size}?</span>
+                  <span className="text-xs text-error font-medium">Delete {selectedIds.size}?</span>
                   <button
                     onClick={() => { deleteSelected(); setConfirmDeleteKey(null) }}
-                    className="px-2 py-1 rounded-full text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer"
+                    className="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer"
                   >Confirm</button>
                   <button
                     onClick={() => setConfirmDeleteKey(null)}
-                    className="px-2 py-1 rounded-full text-xs font-medium text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                    className="px-2 py-1 rounded-lg text-xs font-medium text-text-muted hover:text-text-primary transition-colors cursor-pointer"
                   >Cancel</button>
                 </span>
               ) : (
                 <button
                   onClick={() => setConfirmDeleteKey('bulk')}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-error/10 border border-error/20 text-error hover:bg-error/20 transition-all cursor-pointer"
                 >
                   <TrashIcon /> Delete
                 </button>
               )}
               <button
                 onClick={clearSelection}
-                className="px-3 py-1 rounded-full text-xs font-medium text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                className="px-3 py-1 rounded-lg text-xs font-medium text-text-muted hover:text-text-primary transition-colors cursor-pointer"
               >
                 Clear
               </button>
@@ -1396,7 +1434,7 @@ export function LibraryPage() {
               key={build.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.24 + i * 0.05, ease: 'easeOut' }}
+              transition={{ duration: 0.35, delay: Math.min(i, 8) * 0.03, ease: 'easeOut' }}
               style={dragBuildId === build.id ? { opacity: 0.45 } : undefined}
             >
               <div
@@ -1404,7 +1442,7 @@ export function LibraryPage() {
                 onDragStart={() => setDragBuildId(build.id)}
                 onDragEnd={() => { setDragBuildId(null); setDragOverFolderId(null) }}
               >
-              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(123, 47, 191,0.7)' } : undefined}>
+              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-glow-magenta) 70%, transparent)' } : undefined}>
                 <div
                   className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors select-none"
                   onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(build.id) } }}
@@ -1426,11 +1464,11 @@ export function LibraryPage() {
                       <div className="text-sm font-semibold text-text-primary truncate flex items-center gap-1.5">
                         {build.name}
                         {build.dataSource === 'legacy' && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/20 shrink-0">Legacy</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-warning/15 text-warning border border-warning/20 shrink-0">Legacy</span>
                         )}
                       </div>
                     )}
-                    <div className="text-xs text-text-muted mt-0.5">
+                    <div className="text-xs text-text-muted mt-0.5 truncate">
                       Lv.&nbsp;{build.level}{' · '}{build.classType[0].toUpperCase() + build.classType.slice(1)}
                       {weaponName && <>{' · '}<span className="text-text-secondary">{weaponName}</span></>}
                       {' · '}{timeAgo(build.savedAt)}
@@ -1438,28 +1476,28 @@ export function LibraryPage() {
                     <TagChips tags={build.tags} archetypes={build.archetypes ?? buildAutoArchetypes.get(build.id) ?? []} classType={build.classType} />
                   </div>
                   <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
-                    <button onClick={() => handleShare(build.hash, build.id)} className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${copied ? 'bg-green-500/15 text-green-400 border-green-500/25' : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`} title="Copy share link">
+                    <button onClick={() => handleShare(build.hash, build.id)} className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${copied ? 'bg-success/15 text-success border-success/25' : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`} title="Copy share link" aria-label="Copy share link">
                       {copied ? <><svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><span className="hidden sm:inline">Copied</span></> : <><ShareIcon /><span className="hidden sm:inline">Share</span></>}
                     </button>
-                    <button onClick={() => setEditingTagsBuildId(isEditingTags ? null : build.id)} className={`p-1.5 transition-colors cursor-pointer rounded-lg ${isEditingTags ? 'text-glow-purple bg-glow-purple/10' : 'text-text-muted hover:text-glow-purple hover:bg-glow-purple/10'}`} title="Edit tags, archetype & folder">
+                    <button onClick={() => setEditingTagsBuildId(isEditingTags ? null : build.id)} className={`p-1.5 transition-colors cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${isEditingTags ? 'text-glow-purple bg-glow-purple/10' : 'text-text-muted hover:text-glow-purple hover:bg-glow-purple/10'}`} title="Edit tags, archetype & folder" aria-label="Edit tags, archetype and folder">
                       <TagIcon />
                     </button>
-                    <button onClick={() => startRename(build.id, build.name)} className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10" title="Rename">
+                    <button onClick={() => startRename(build.id, build.name)} className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60" title="Rename" aria-label="Rename build">
                       <PencilIcon />
                     </button>
                     {build.publishedId ? (
                       confirmDelistId === build.id ? (
                         <span className="flex items-center gap-1">
-                          <button onClick={() => { handleDelist({ id: build.id, publishedId: build.publishedId! }); setConfirmDelistId(null) }} className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer">Confirm</button>
-                          <button onClick={() => setConfirmDelistId(null)} className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
+                          <button onClick={() => { handleDelist({ id: build.id, publishedId: build.publishedId! }); setConfirmDelistId(null) }} className="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer">Confirm</button>
+                          <button onClick={() => setConfirmDelistId(null)} className="px-2 py-1 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
                         </span>
                       ) : (
-                        <button onClick={() => setConfirmDelistId(build.id)} className="px-2 py-1 text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-400/10 transition-colors cursor-pointer rounded-lg" title="Delist from community">
+                        <button onClick={() => setConfirmDelistId(build.id)} className="px-2 py-1 text-xs font-medium text-error hover:text-error/80 hover:bg-error/10 transition-colors cursor-pointer rounded-lg" title="Delist from community">
                           Delist
                         </button>
                       )
                     ) : (
-                      <button onClick={() => openPublish(build)} className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10" title="Publish build">
+                      <button onClick={() => openPublish(build)} className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60" title="Publish build" aria-label="Publish build">
                         <GlobeIcon />
                       </button>
                     )}
@@ -1467,15 +1505,15 @@ export function LibraryPage() {
                       <span className="flex items-center gap-1">
                         <button
                           onClick={() => { removeBuild(build.id, userId); deselect(build.id); setConfirmDeleteKey(null) }}
-                          className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer"
+                          className="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer"
                         >Confirm</button>
                         <button
                           onClick={() => setConfirmDeleteKey(null)}
-                          className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                          className="px-2 py-1 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
                         >Cancel</button>
                       </span>
                     ) : (
-                      <button onClick={() => setConfirmDeleteKey(`build:${build.id}`)} className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10">
+                      <button onClick={() => setConfirmDeleteKey(`build:${build.id}`)} className="p-1.5 text-text-muted hover:text-error transition-colors cursor-pointer rounded-lg hover:bg-error/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60" title="Delete build" aria-label="Delete build">
                         <TrashIcon />
                       </button>
                     )}
@@ -1487,12 +1525,12 @@ export function LibraryPage() {
                   <div className="mt-2 pt-2 border-t border-border/50 space-y-2.5" onClick={e => e.stopPropagation()}>
                     <div className="space-y-2.5">
                         <div>
-                          <span className="text-[10px] text-text-dim uppercase tracking-wider block mb-1.5">Tags</span>
+                          <span className="text-[10px] text-text-muted uppercase tracking-wider block mb-1.5">Tags</span>
                           <div className="flex flex-wrap gap-1.5">
                             {PREDEFINED_TAGS.map(tag => {
                               const active = build.tags?.includes(tag)
                               return (
-                                <button key={tag} onClick={() => { const curr = build.tags ?? []; updateBuildMeta(build.id, { tags: active ? curr.filter(t => t !== tag) : [...curr, tag] }, userId) }} className="px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-all" style={active ? { backgroundColor: TAG_COLORS[tag], borderColor: TAG_COLORS[tag], color: 'white' } : { borderColor: `${TAG_COLORS[tag]}55`, color: TAG_COLORS[tag], background: `${TAG_COLORS[tag]}12` }}>
+                                <button key={tag} onClick={() => { const curr = build.tags ?? []; updateBuildMeta(build.id, { tags: active ? curr.filter(t => t !== tag) : [...curr, tag] }, userId) }} className="px-2 py-0.5 rounded-md text-[11px] font-bold border cursor-pointer transition-all" style={active ? { backgroundColor: TAG_COLORS[tag], borderColor: TAG_COLORS[tag], color: 'white' } : { borderColor: `${TAG_COLORS[tag]}55`, color: TAG_COLORS[tag], background: `${TAG_COLORS[tag]}12` }}>
                                   {tag}
                                 </button>
                               )
@@ -1505,7 +1543,7 @@ export function LibraryPage() {
                           const effectiveArchs = hasExplicit ? (build.archetypes ?? []) : autoArchs
                           return (
                             <div>
-                              <span className="text-[10px] text-text-dim uppercase tracking-wider block mb-1.5">
+                              <span className="text-[10px] text-text-muted uppercase tracking-wider block mb-1.5">
                                 Archetypes
                                 {autoArchs.length > 0 && !hasExplicit && <span className="ml-1 text-glow-purple/50 normal-case font-normal">(auto-detected)</span>}
                               </span>
@@ -1515,7 +1553,7 @@ export function LibraryPage() {
                                   const isAutoOnly = !hasExplicit && autoArchs.includes(arch)
                                   const color = ARCHETYPE_COLORS[arch] ?? '#C77DFF'
                                   return (
-                                    <button key={arch} onClick={() => { const base = hasExplicit ? (build.archetypes ?? []) : [...autoArchs]; updateBuildMeta(build.id, { archetypes: isActive ? base.filter(a => a !== arch) : [...base, arch] }, userId) }} className="px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all" style={isActive ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color, borderStyle: isAutoOnly ? 'dashed' : 'solid' } : { borderColor: 'rgba(100,100,100,0.3)', color: 'var(--color-text-dim)', background: 'transparent', borderStyle: 'solid' }}>
+                                    <button key={arch} onClick={() => { const base = hasExplicit ? (build.archetypes ?? []) : [...autoArchs]; updateBuildMeta(build.id, { archetypes: isActive ? base.filter(a => a !== arch) : [...base, arch] }, userId) }} className="px-2.5 py-0.5 rounded-md text-xs border cursor-pointer transition-all" style={isActive ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color, borderStyle: isAutoOnly ? 'dashed' : 'solid' } : { borderColor: 'color-mix(in srgb, var(--color-text-muted) 40%, transparent)', color: 'var(--color-text-muted)', background: 'transparent', borderStyle: 'solid' }}>
                                       {arch}
                                     </button>
                                   )
@@ -1527,12 +1565,12 @@ export function LibraryPage() {
                         {/* Folder assignment — multi-select, builds can belong to many folders */}
                         {folders.length > 0 && (
                           <div>
-                            <span className="text-[10px] text-text-dim uppercase tracking-wider block mb-1.5">Folders <span className="normal-case font-normal text-text-dim/60">(click to toggle)</span></span>
+                            <span className="text-[10px] text-text-muted uppercase tracking-wider block mb-1.5">Folders <span className="normal-case font-normal text-text-muted/70">(click to toggle)</span></span>
                             <div className="flex flex-wrap gap-1.5">
                               {folders.map(f => {
                                 const inFolder = getBuildFolderIds(build).includes(f.id)
                                 return (
-                                  <button key={f.id} onClick={() => toggleBuildFolder(build.id, f.id)} className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs border cursor-pointer transition-all" style={inFolder ? { backgroundColor: 'rgba(199, 125, 255,0.15)', borderColor: 'rgba(199, 125, 255,0.4)', color: '#C77DFF' } : { borderColor: 'rgba(100,100,100,0.3)', color: 'var(--color-text-dim)', background: 'transparent' }}>
+                                  <button key={f.id} onClick={() => toggleBuildFolder(build.id, f.id)} className="flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs border cursor-pointer transition-all" style={inFolder ? { backgroundColor: 'color-mix(in srgb, var(--color-glow-purple) 15%, transparent)', borderColor: 'color-mix(in srgb, var(--color-glow-purple) 40%, transparent)', color: 'var(--color-glow-purple)' } : { borderColor: 'color-mix(in srgb, var(--color-text-muted) 40%, transparent)', color: 'var(--color-text-muted)', background: 'transparent' }}>
                                     {inFolder ? <FolderOpenIcon size={11} /> : <FolderClosedIcon size={11} />} {f.name}
                                   </button>
                                 )
@@ -1554,12 +1592,12 @@ export function LibraryPage() {
           <div className="flex items-center gap-2 mb-3">
             {showNewFolder ? (
               <div className="flex items-center gap-1.5">
-                <input autoFocus value={newFolderName} onChange={e => setNewFolderName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreateFolder(); if (e.key === 'Escape') { setShowNewFolder(false); setNewFolderName('') } }} placeholder="Folder name…" className="text-xs rounded-lg border border-glow-purple/40 bg-surface px-2.5 py-1.5 text-text-primary outline-none focus:border-glow-purple/70 w-36" />
+                <input autoFocus value={newFolderName} onChange={e => setNewFolderName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreateFolder(); if (e.key === 'Escape') { setShowNewFolder(false); setNewFolderName('') } }} placeholder="Folder name…" className="text-xs rounded-md border border-glow-purple/40 bg-surface px-2.5 py-1.5 text-text-primary outline-none focus:border-glow-purple/70 focus:ring-2 focus:ring-glow-purple/50 w-36" />
                 <button onClick={handleCreateFolder} className="text-xs px-2.5 py-1.5 rounded-lg bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 transition-all cursor-pointer">Create</button>
-                <button onClick={() => { setShowNewFolder(false); setNewFolderName('') }} className="text-xs text-text-dim hover:text-text-muted cursor-pointer transition-colors">Cancel</button>
+                <button onClick={() => { setShowNewFolder(false); setNewFolderName('') }} className="text-xs text-text-muted hover:text-text-primary cursor-pointer transition-colors">Cancel</button>
               </div>
             ) : (
-              <button onClick={() => setShowNewFolder(true)} className="flex items-center gap-1.5 text-xs text-text-dim hover:text-text-secondary transition-colors cursor-pointer">
+              <button onClick={() => setShowNewFolder(true)} className="flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">
                 <FolderPlusIcon /> New Folder
               </button>
             )}
@@ -1571,7 +1609,7 @@ export function LibraryPage() {
           return (
             <div className="space-y-2">
               {newFolderRow}
-              {filteredBuilds.length === 0 && <EmptyState empty={builds.length === 0} emptyMsg="No saved builds yet. Click the star in the builder to save a build." filteredMsg="No builds match your filter." />}
+              {filteredBuilds.length === 0 && <EmptyState empty={builds.length === 0} emptyMsg="No saved builds yet. Click the star in the builder to save a build." filteredMsg="No builds match your filter." tab="builds" />}
               {filteredBuilds.map((build, i) => renderBuild(build, i))}
             </div>
           )
@@ -1588,7 +1626,7 @@ export function LibraryPage() {
             <motion.div variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }} transition={{ duration: 0.25, ease: 'easeOut' }}>
               {newFolderRow}
             </motion.div>
-            {filteredBuilds.length === 0 && builds.length === 0 && <EmptyState empty emptyMsg="No saved builds yet. Click the star in the builder to save a build." filteredMsg="" />}
+            {filteredBuilds.length === 0 && builds.length === 0 && <EmptyState empty emptyMsg="No saved builds yet. Click the star in the builder to save a build." filteredMsg="" tab="builds" />}
             <AnimatePresence>
             {folders.map((folder) => {
               const folderBuilds = filteredBuilds.filter(b => getBuildFolderIds(b).includes(folder.id))
@@ -1615,37 +1653,39 @@ export function LibraryPage() {
                       {isCollapsed ? <FolderClosedIcon size={15} /> : <FolderOpenIcon size={15} />}
                     </button>
                     {isRenamingThisFolder ? (
-                      <input autoFocus value={renameFolderValue} onChange={e => setRenameFolderValue(e.target.value)} onBlur={commitFolderRename} onKeyDown={e => { if (e.key === 'Enter') commitFolderRename(); if (e.key === 'Escape') setRenamingFolderId(null) }} className="text-sm font-medium text-text-primary bg-transparent border-b border-glow-purple/60 outline-none flex-1" />
+                      <input autoFocus value={renameFolderValue} onChange={e => setRenameFolderValue(e.target.value)} onBlur={commitFolderRename} onKeyDown={e => { if (e.key === 'Enter') commitFolderRename(); if (e.key === 'Escape') setRenamingFolderId(null) }} className="text-sm font-medium text-text-primary bg-surface border border-glow-purple/50 rounded-md px-2 py-1 outline-none focus:ring-2 focus:ring-glow-purple/50 flex-1" />
                     ) : (
                       <span className="text-sm font-medium text-text-secondary hover:text-text-primary cursor-pointer transition-colors flex-1 truncate select-none" onClick={() => toggleFolderCollapse(folder.id)}>
                         {folder.name}
                       </span>
                     )}
-                    <span className="text-xs text-text-dim shrink-0">{folderBuilds.length}</span>
+                    <span className="text-xs text-text-muted shrink-0">{folderBuilds.length}</span>
                     {isDragOver && <span className="text-[10px] text-glow-purple/70 shrink-0">Drop to add</span>}
-                    <button onClick={() => startRenameFolder(folder.id, folder.name)} className="opacity-60 hover:opacity-100 p-1 text-text-dim hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder">
+                    <button onClick={() => startRenameFolder(folder.id, folder.name)} className="opacity-60 hover:opacity-100 p-1 text-text-muted hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder" aria-label="Rename folder">
                       <PencilIcon />
                     </button>
                     <button
                       onClick={() => shareFolder(folder, folderBuilds)}
-                      className={`opacity-60 hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedFolderId === folder.id ? 'text-green-400 opacity-100' : 'text-text-dim hover:text-glow-purple'}`}
+                      className={`opacity-60 hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedFolderId === folder.id ? 'text-success opacity-100' : 'text-text-muted hover:text-glow-purple'}`}
                       title="Copy folder to clipboard"
+                      aria-label="Copy folder to clipboard"
                     >
                       {copiedFolderId === folder.id ? <ClipboardIcon /> : <ShareIcon />}
                     </button>
                     {confirmDeleteKey === `folder:${folder.id}` ? (
                       <span className="flex items-center gap-1">
+                        <span className="text-[10px] text-text-muted mr-0.5 hidden sm:inline">(builds stay in your library)</span>
                         <button
                           onClick={() => { deleteFolder(folder.id, userId); setConfirmDeleteKey(null) }}
-                          className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer"
+                          className="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer"
                         >Confirm</button>
                         <button
                           onClick={() => setConfirmDeleteKey(null)}
-                          className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                          className="px-2 py-1 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
                         >Cancel</button>
                       </span>
                     ) : (
-                      <button onClick={() => setConfirmDeleteKey(`folder:${folder.id}`)} className="opacity-60 hover:opacity-100 p-1 text-text-dim hover:text-red-400 transition-all cursor-pointer rounded" title="Delete folder">
+                      <button onClick={() => setConfirmDeleteKey(`folder:${folder.id}`)} className="opacity-60 hover:opacity-100 p-1 text-text-muted hover:text-error transition-all cursor-pointer rounded" title="Delete folder" aria-label="Delete folder">
                         <TrashIcon />
                       </button>
                     )}
@@ -1661,7 +1701,7 @@ export function LibraryPage() {
                       >
                         <div className="space-y-2 pl-5 border-l border-border/30 ml-2.5">
                           {folderBuilds.length === 0 ? (
-                            <p className="text-xs text-text-dim py-2 pl-1">
+                            <p className="text-xs text-text-muted py-2 pl-1">
                               {dragBuildId ? 'Drop here to add build' : 'Empty — drag a build here or use the ⊞ tag panel.'}
                             </p>
                           ) : folderBuilds.map((b, i) => renderBuild(b, i))}
@@ -1686,12 +1726,12 @@ export function LibraryPage() {
                   transition={{ duration: 0.25, ease: 'easeOut' }}
                 >
                   <div className="flex items-center gap-2 px-2 py-1.5 mb-1">
-                    <span className="text-xs text-text-dim uppercase tracking-wider font-medium">Unfiled</span>
-                    <span className="text-xs text-text-dim">{unfiledBuilds.length}</span>
+                    <span className="text-xs text-text-muted uppercase tracking-wider font-medium">Unfiled</span>
+                    <span className="text-xs text-text-muted">{unfiledBuilds.length}</span>
                   </div>
                   <div className="space-y-2">
                     {unfiledBuilds.length === 0
-                      ? <p className="text-xs text-text-dim py-1 pl-1">No unfiled builds.</p>
+                      ? <p className="text-xs text-text-muted py-1 pl-1">No unfiled builds.</p>
                       : unfiledBuilds.map((b, i) => renderBuild(b, i))}
                   </div>
                 </motion.div>
@@ -1710,6 +1750,7 @@ export function LibraryPage() {
                 empty={items.length === 0}
                 emptyMsg="No saved items yet. Click the star on an equipped item to save it."
                 filteredMsg="No items match your filter."
+                tab="items"
               />
             </div>
           )}
@@ -1722,12 +1763,11 @@ export function LibraryPage() {
                 key={item.name}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.24 + i * 0.05, ease: 'easeOut' }}
+                transition={{ duration: 0.35, delay: Math.min(i, 8) * 0.03, ease: 'easeOut' }}
               >
-                <GlassCard padding="sm" style={isSelected ? { borderColor: 'rgba(123, 47, 191,0.7)' } : undefined}>
+                <GlassCard padding="sm" style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-glow-magenta) 70%, transparent)' } : undefined}>
                   <div
                     className="flex items-center gap-3 rounded-lg transition-colors select-none"
-                    style={{ background: `${color}0D`, paddingLeft: '10px', paddingRight: '10px' }}
                     onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(item.name) } }}
                     onMouseEnter={() => continueDragSelect(item.name)}
                   >
@@ -1736,6 +1776,9 @@ export function LibraryPage() {
                         <CheckCircleIcon checked={isSelected} />
                       </button>
                     )}
+                    <div className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0" style={{ background: `${color}18`, border: `1px solid ${color}33` }}>
+                      <ItemIcon itemType={item.type as ItemType} className="w-8 h-8" alt={item.displayName ?? item.name} />
+                    </div>
                     <div className="flex-1 min-w-0">
                       {isRenaming ? (
                         <RenameInput
@@ -1750,24 +1793,27 @@ export function LibraryPage() {
                           {item.displayName ?? item.name}
                         </div>
                       )}
-                      <div className="text-xs text-text-muted capitalize mt-0.5">
-                        {item.type.replace(/_/g, ' ')} · Lv.&nbsp;{item.level} · {timeAgo(item.savedAt)}
+                      <div className="text-xs text-text-muted capitalize mt-0.5 truncate">
+                        <span className="font-medium" style={{ color }}>{item.rarity}</span>
+                        {' · '}{item.type.replace(/_/g, ' ')} · Lv.&nbsp;{item.level} · {timeAgo(item.savedAt)}
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
                       {item.crHash && (
                         <button
                           onClick={() => navigate(`/crafter?import=${encodeURIComponent(item.crHash!)}`)}
-                          className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                          className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
                           title="Show recipe"
+                          aria-label="Show recipe"
                         >
                           <WrenchIcon />
                         </button>
                       )}
                       <button
                         onClick={() => startRename(item.name, item.displayName ?? item.name)}
-                        className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                        className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
                         title="Rename"
+                        aria-label="Rename item"
                       >
                         <PencilIcon />
                       </button>
@@ -1775,17 +1821,19 @@ export function LibraryPage() {
                         <span className="flex items-center gap-1">
                           <button
                             onClick={() => { removeItem(item.name, userId); deselect(item.name); setConfirmDeleteKey(null) }}
-                            className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer"
+                            className="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer"
                           >Confirm</button>
                           <button
                             onClick={() => setConfirmDeleteKey(null)}
-                            className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                            className="px-2 py-1 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
                           >Cancel</button>
                         </span>
                       ) : (
                         <button
                           onClick={() => setConfirmDeleteKey(`item:${item.name}`)}
-                          className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
+                          className="p-1.5 text-text-muted hover:text-error transition-colors cursor-pointer rounded-lg hover:bg-error/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+                          title="Delete item"
+                          aria-label="Delete item"
                         >
                           <TrashIcon />
                         </button>
@@ -1801,7 +1849,7 @@ export function LibraryPage() {
 
       {/* ── Recipes ── */}
       {recipeFolderMenuCrHash && (
-        <div className="fixed inset-0 z-40" onClick={() => setRecipeFolderMenuCrHash(null)} />
+        <div className="fixed inset-0" style={{ zIndex: 'var(--z-dropdown)' }} onClick={() => setRecipeFolderMenuCrHash(null)} />
       )}
       {tab === 'recipes' && (() => {
         const renderRecipe = (recipe: (typeof filteredRecipes)[0], i: number) => {
@@ -1814,7 +1862,7 @@ export function LibraryPage() {
               key={key}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.24 + i * 0.06, ease: 'easeOut' }}
+              transition={{ duration: 0.35, delay: Math.min(i, 8) * 0.03, ease: 'easeOut' }}
               style={dragRecipeCrHash === key ? { opacity: 0.45 } : undefined}
             >
               <div
@@ -1822,7 +1870,7 @@ export function LibraryPage() {
                 onDragStart={() => setDragRecipeCrHash(key)}
                 onDragEnd={() => { setDragRecipeCrHash(null); setDragOverRecipeFolderId(null) }}
               >
-              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'rgba(123, 47, 191,0.7)' } : undefined}>
+              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-glow-magenta) 70%, transparent)' } : undefined}>
                 <div
                   className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors select-none"
                   onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(key) } }}
@@ -1851,7 +1899,7 @@ export function LibraryPage() {
                       <div className="text-sm font-semibold text-text-primary truncate">
                         {recipe.name}
                         {recipe.skill && (
-                          <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-surface-hover text-text-muted font-normal">
+                          <span className="ml-2 text-xs px-1.5 py-0.5 rounded-md bg-surface-hover text-text-muted font-normal">
                             {SKILL_LABELS[recipe.skill] ?? recipe.skill}
                           </span>
                         )}
@@ -1861,16 +1909,17 @@ export function LibraryPage() {
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
                     {recipeFolders.length > 0 && (
-                      <div className="relative z-50">
+                      <div className="relative" style={{ zIndex: 'var(--z-dropdown)' }}>
                         <button
                           onClick={() => setRecipeFolderMenuCrHash(isMenuOpen ? null : key)}
-                          className={`p-1.5 transition-colors cursor-pointer rounded-lg ${recipe.folderId ? 'text-glow-purple bg-glow-purple/10' : 'text-text-muted hover:text-glow-purple hover:bg-glow-purple/10'}`}
+                          className={`p-1.5 transition-colors cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${recipe.folderId ? 'text-glow-purple bg-glow-purple/10' : 'text-text-muted hover:text-glow-purple hover:bg-glow-purple/10'}`}
                           title="Move to folder"
+                          aria-label="Move recipe to folder"
                         >
                           <FolderClosedIcon size={13} />
                         </button>
                         {isMenuOpen && (
-                          <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-border rounded-xl overflow-hidden shadow-lg min-w-[140px]">
+                          <div className="absolute right-0 top-full mt-1 bg-bg-deep border border-border rounded-lg overflow-hidden shadow-lg min-w-[140px]" style={{ zIndex: 'var(--z-dropdown)' }}>
                             {recipeFolders.map(f => (
                               <button
                                 key={f.id}
@@ -1884,7 +1933,7 @@ export function LibraryPage() {
                             {recipe.folderId && (
                               <button
                                 onClick={() => { setRecipeFolder(recipe.crHash, undefined, userId); setRecipeFolderMenuCrHash(null) }}
-                                className="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-dim hover:text-red-400 hover:bg-red-400/10 transition-colors cursor-pointer border-t border-border"
+                                className="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-muted hover:text-error hover:bg-error/10 transition-colors cursor-pointer border-t border-border"
                               >
                                 Remove from folder
                               </button>
@@ -1895,8 +1944,9 @@ export function LibraryPage() {
                     )}
                     <button
                       onClick={() => startRename(key, recipe.name)}
-                      className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10"
+                      className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
                       title="Rename"
+                      aria-label="Rename recipe"
                     >
                       <PencilIcon />
                     </button>
@@ -1904,17 +1954,19 @@ export function LibraryPage() {
                       <span className="flex items-center gap-1">
                         <button
                           onClick={() => { toggleRecipe(recipe, userId); deselect(key); setConfirmDeleteKey(null) }}
-                          className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer"
+                          className="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer"
                         >Confirm</button>
                         <button
                           onClick={() => setConfirmDeleteKey(null)}
-                          className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                          className="px-2 py-1 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer"
                         >Cancel</button>
                       </span>
                     ) : (
                       <button
                         onClick={() => setConfirmDeleteKey(`recipe:${key}`)}
-                        className="p-1.5 text-text-muted hover:text-red-400 transition-colors cursor-pointer rounded-lg hover:bg-red-400/10"
+                        className="p-1.5 text-text-muted hover:text-error transition-colors cursor-pointer rounded-lg hover:bg-error/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+                        title="Delete recipe"
+                        aria-label="Delete recipe"
                       >
                         <TrashIcon />
                       </button>
@@ -1931,12 +1983,12 @@ export function LibraryPage() {
           <div className="flex items-center gap-2 mb-3">
             {showNewRecipeFolder ? (
               <div className="flex items-center gap-1.5">
-                <input autoFocus value={newRecipeFolderName} onChange={e => setNewRecipeFolderName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreateRecipeFolder(); if (e.key === 'Escape') { setShowNewRecipeFolder(false); setNewRecipeFolderName('') } }} placeholder="Folder name…" className="text-xs rounded-lg border border-glow-purple/40 bg-surface px-2.5 py-1.5 text-text-primary outline-none focus:border-glow-purple/70 w-36" />
+                <input autoFocus value={newRecipeFolderName} onChange={e => setNewRecipeFolderName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreateRecipeFolder(); if (e.key === 'Escape') { setShowNewRecipeFolder(false); setNewRecipeFolderName('') } }} placeholder="Folder name…" className="text-xs rounded-md border border-glow-purple/40 bg-surface px-2.5 py-1.5 text-text-primary outline-none focus:border-glow-purple/70 focus:ring-2 focus:ring-glow-purple/50 w-36" />
                 <button onClick={handleCreateRecipeFolder} className="text-xs px-2.5 py-1.5 rounded-lg bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 transition-all cursor-pointer">Create</button>
-                <button onClick={() => { setShowNewRecipeFolder(false); setNewRecipeFolderName('') }} className="text-xs text-text-dim hover:text-text-muted cursor-pointer transition-colors">Cancel</button>
+                <button onClick={() => { setShowNewRecipeFolder(false); setNewRecipeFolderName('') }} className="text-xs text-text-muted hover:text-text-primary cursor-pointer transition-colors">Cancel</button>
               </div>
             ) : (
-              <button onClick={() => setShowNewRecipeFolder(true)} className="flex items-center gap-1.5 text-xs text-text-dim hover:text-text-secondary transition-colors cursor-pointer">
+              <button onClick={() => setShowNewRecipeFolder(true)} className="flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">
                 <FolderPlusIcon /> New Folder
               </button>
             )}
@@ -1947,7 +1999,7 @@ export function LibraryPage() {
           return (
             <div className="space-y-2">
               {newFolderRow}
-              {filteredRecipes.length === 0 && <EmptyState empty={recipes.length === 0} emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter." filteredMsg="No recipes match your filter." />}
+              {filteredRecipes.length === 0 && <EmptyState empty={recipes.length === 0} emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter." filteredMsg="No recipes match your filter." tab="recipes" />}
               {filteredRecipes.map((r, i) => renderRecipe(r, i))}
             </div>
           )
@@ -1963,7 +2015,7 @@ export function LibraryPage() {
             <motion.div variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }} transition={{ duration: 0.25, ease: 'easeOut' }}>
               {newFolderRow}
             </motion.div>
-            {filteredRecipes.length === 0 && recipes.length === 0 && <EmptyState empty emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter." filteredMsg="" />}
+            {filteredRecipes.length === 0 && recipes.length === 0 && <EmptyState empty emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter." filteredMsg="" tab="recipes" />}
             <AnimatePresence>
             {recipeFolders.map((folder) => {
               const folderRecipes = filteredRecipes.filter(r => r.folderId === folder.id)
@@ -1989,30 +2041,31 @@ export function LibraryPage() {
                       {isCollapsed ? <FolderClosedIcon size={15} /> : <FolderOpenIcon size={15} />}
                     </button>
                     {isRenamingThisFolder ? (
-                      <input autoFocus value={renamingRecipeFolderValue} onChange={e => setRenamingRecipeFolderValue(e.target.value)} onBlur={commitRecipeFolderRename} onKeyDown={e => { if (e.key === 'Enter') commitRecipeFolderRename(); if (e.key === 'Escape') setRenamingRecipeFolderId(null) }} className="text-sm font-medium text-text-primary bg-transparent border-b border-glow-purple/60 outline-none flex-1" />
+                      <input autoFocus value={renamingRecipeFolderValue} onChange={e => setRenamingRecipeFolderValue(e.target.value)} onBlur={commitRecipeFolderRename} onKeyDown={e => { if (e.key === 'Enter') commitRecipeFolderRename(); if (e.key === 'Escape') setRenamingRecipeFolderId(null) }} className="text-sm font-medium text-text-primary bg-surface border border-glow-purple/50 rounded-md px-2 py-1 outline-none focus:ring-2 focus:ring-glow-purple/50 flex-1" />
                     ) : (
                       <span className="text-sm font-medium text-text-secondary hover:text-text-primary cursor-pointer transition-colors flex-1 truncate select-none" onClick={() => toggleRecipeFolderCollapse(folder.id)}>
                         {folder.name}
                       </span>
                     )}
-                    <span className="text-xs text-text-dim shrink-0">{folderRecipes.length}</span>
-                    <button onClick={() => { setRenamingRecipeFolderValue(folder.name); setRenamingRecipeFolderId(folder.id) }} className="opacity-60 hover:opacity-100 p-1 text-text-dim hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder">
+                    <span className="text-xs text-text-muted shrink-0">{folderRecipes.length}</span>
+                    <button onClick={() => { setRenamingRecipeFolderValue(folder.name); setRenamingRecipeFolderId(folder.id) }} className="opacity-60 hover:opacity-100 p-1 text-text-muted hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder" aria-label="Rename folder">
                       <PencilIcon />
                     </button>
                     <button
                       onClick={() => shareRecipeFolder(folder, folderRecipes)}
-                      className={`opacity-60 hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedRecipeFolderId === folder.id ? 'text-green-400 opacity-100' : 'text-text-dim hover:text-glow-purple'}`}
+                      className={`opacity-60 hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedRecipeFolderId === folder.id ? 'text-success opacity-100' : 'text-text-muted hover:text-glow-purple'}`}
                       title="Copy folder to clipboard"
+                      aria-label="Copy folder to clipboard"
                     >
                       {copiedRecipeFolderId === folder.id ? <ClipboardIcon /> : <ShareIcon />}
                     </button>
                     {confirmDeleteKey === `rfolder:${folder.id}` ? (
                       <span className="flex items-center gap-1">
-                        <button onClick={() => { deleteRecipeFolder(folder.id, userId); setConfirmDeleteKey(null) }} className="px-2 py-1 rounded text-xs font-medium bg-red-500/20 border border-red-500/40 text-red-400 hover:bg-red-500/30 transition-all cursor-pointer">Confirm</button>
-                        <button onClick={() => setConfirmDeleteKey(null)} className="px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
+                        <button onClick={() => { deleteRecipeFolder(folder.id, userId); setConfirmDeleteKey(null) }} className="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer">Confirm</button>
+                        <button onClick={() => setConfirmDeleteKey(null)} className="px-2 py-1 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
                       </span>
                     ) : (
-                      <button onClick={() => setConfirmDeleteKey(`rfolder:${folder.id}`)} className="opacity-60 hover:opacity-100 p-1 text-text-dim hover:text-red-400 transition-all cursor-pointer rounded" title="Delete folder">
+                      <button onClick={() => setConfirmDeleteKey(`rfolder:${folder.id}`)} className="opacity-60 hover:opacity-100 p-1 text-text-muted hover:text-error transition-all cursor-pointer rounded" title="Delete folder" aria-label="Delete folder">
                         <TrashIcon />
                       </button>
                     )}
@@ -2028,7 +2081,7 @@ export function LibraryPage() {
                       >
                         <div className="space-y-2 pl-5 border-l border-border/30 ml-2.5">
                           {folderRecipes.length === 0 ? (
-                            <p className="text-xs text-text-dim py-2 pl-1">{dragRecipeCrHash ? 'Drop here to add recipe' : 'Empty — drag a recipe here or use the folder icon.'}</p>
+                            <p className="text-xs text-text-muted py-2 pl-1">{dragRecipeCrHash ? 'Drop here to add recipe' : 'Empty — drag a recipe here or use the folder icon.'}</p>
                           ) : folderRecipes.map((r, i) => renderRecipe(r, i))}
                         </div>
                       </motion.div>
@@ -2047,12 +2100,12 @@ export function LibraryPage() {
                   transition={{ duration: 0.25, ease: 'easeOut' }}
                 >
                   <div className="flex items-center gap-2 px-2 py-1.5 mb-1">
-                    <span className="text-xs text-text-dim uppercase tracking-wider font-medium">Unfiled</span>
-                    <span className="text-xs text-text-dim">{unfiled.length}</span>
+                    <span className="text-xs text-text-muted uppercase tracking-wider font-medium">Unfiled</span>
+                    <span className="text-xs text-text-muted">{unfiled.length}</span>
                   </div>
                   <div className="space-y-2">
                     {unfiled.length === 0
-                      ? <p className="text-xs text-text-dim py-1 pl-1">No unfiled recipes.</p>
+                      ? <p className="text-xs text-text-muted py-1 pl-1">No unfiled recipes.</p>
                       : unfiled.map((r, i) => renderRecipe(r, i))}
                   </div>
                 </motion.div>
@@ -2077,7 +2130,7 @@ export function LibraryPage() {
           value={bulkImportText}
           onChange={e => { setBulkImportText(e.target.value); setBulkImportResult(null) }}
           placeholder={"spell dmg food\nhttps://wynnbuilder.github.io/crafter/#4aMaMaMaMaMaMac00\n\nFallen warrior\nhttps://wynnbuilder.github.io/builder/#..."}
-          className="w-full h-48 rounded-lg text-xs text-text-primary bg-bg-base border border-border placeholder-text-dim outline-none focus:border-glow-purple/50 px-3 py-2 resize-none font-mono"
+          className="w-full h-48 rounded-lg text-xs text-text-primary bg-bg-base border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 focus:ring-2 focus:ring-glow-purple/50 px-3 py-2 resize-none font-mono"
         />
         <div className="flex items-center gap-2 mt-3">
           <button
@@ -2089,161 +2142,165 @@ export function LibraryPage() {
           </button>
           {bulkImportResult && (
             <span className="text-xs text-text-muted">
-              {bulkImportResult.buildsAdded > 0 && <span className="text-green-400">{bulkImportResult.buildsAdded} build{bulkImportResult.buildsAdded !== 1 ? 's' : ''} added</span>}
-              {bulkImportResult.buildsAdded > 0 && bulkImportResult.recipesAdded > 0 && <span className="text-text-dim"> · </span>}
-              {bulkImportResult.recipesAdded > 0 && <span className="text-green-400">{bulkImportResult.recipesAdded} recipe{bulkImportResult.recipesAdded !== 1 ? 's' : ''} added</span>}
-              {bulkImportResult.buildsAdded === 0 && bulkImportResult.recipesAdded === 0 && bulkImportResult.errors.length === 0 && <span className="text-text-dim">Nothing new found</span>}
+              {bulkImportResult.buildsAdded > 0 && <span className="text-success">{bulkImportResult.buildsAdded} build{bulkImportResult.buildsAdded !== 1 ? 's' : ''} added</span>}
+              {bulkImportResult.buildsAdded > 0 && bulkImportResult.recipesAdded > 0 && <span className="text-text-muted"> · </span>}
+              {bulkImportResult.recipesAdded > 0 && <span className="text-success">{bulkImportResult.recipesAdded} recipe{bulkImportResult.recipesAdded !== 1 ? 's' : ''} added</span>}
+              {bulkImportResult.buildsAdded === 0 && bulkImportResult.recipesAdded === 0 && bulkImportResult.errors.length === 0 && <span className="text-text-muted">Nothing new found</span>}
             </span>
           )}
         </div>
         {bulkImportResult?.errors.length ? (
           <div className="mt-2 space-y-0.5">
             {bulkImportResult.errors.map((e, i) => (
-              <p key={i} className="text-xs text-red-400">{e}</p>
+              <p key={i} className="text-xs text-error">{e}</p>
             ))}
           </div>
         ) : null}
       </Modal>
 
       {/* ── Publish Modal ── */}
-      <AnimatePresence>
-        {publishBuildId !== null && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-bg-base/80 backdrop-blur-sm p-4"
-            onClick={() => setPublishBuildId(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, y: 12 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 12 }}
-              transition={{ duration: 0.2 }}
-              className="glass-strong rounded-2xl w-full max-w-md p-6 space-y-4"
-              style={{ boxShadow: 'var(--shadow-glow-md)' }}
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-text-primary flex items-center gap-2">
-                  <GlobeIcon /> Publish Build
-                </h3>
-                <button onClick={() => setPublishBuildId(null)} className="text-text-muted hover:text-text-primary transition-colors cursor-pointer text-lg leading-none">×</button>
-              </div>
+      <Modal
+        isOpen={publishBuildId !== null}
+        onClose={() => setPublishBuildId(null)}
+        title="Publish Build"
+        size="md"
+      >
+        <div className="space-y-4">
+          {/* Name */}
+          <div>
+            <label className="text-xs text-text-muted block mb-1">Name</label>
+            <input
+              value={publishName}
+              onChange={e => setPublishName(e.target.value)}
+              className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:ring-2 focus:ring-glow-purple/50 transition-colors"
+            />
+          </div>
 
-              {/* Name */}
-              <div>
-                <label className="text-xs text-text-muted block mb-1">Name</label>
-                <input
-                  value={publishName}
-                  onChange={e => setPublishName(e.target.value)}
-                  className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-sm text-text-primary outline-none focus:border-glow-purple/50 transition-colors"
-                />
-              </div>
+          {/* Tags */}
+          <div>
+            <label className="text-xs text-text-muted block mb-1.5">Tags</label>
+            <div className="flex flex-wrap gap-1.5">
+              {PREDEFINED_TAGS.map(tag => {
+                const active = publishTags.includes(tag)
+                return (
+                  <button
+                    key={tag}
+                    onClick={() => setPublishTags(prev => active ? prev.filter(t => t !== tag) : [...prev, tag])}
+                    className="px-2.5 py-1 rounded-md text-xs font-bold border cursor-pointer transition-all"
+                    style={
+                      active
+                        ? { backgroundColor: TAG_COLORS[tag], borderColor: TAG_COLORS[tag], color: 'white', boxShadow: `0 0 8px ${TAG_COLORS[tag]}44` }
+                        : { borderColor: `${TAG_COLORS[tag]}55`, color: TAG_COLORS[tag], background: `${TAG_COLORS[tag]}12` }
+                    }
+                  >
+                    {tag}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
 
-              {/* Tags */}
+          {/* Archetypes */}
+          {(() => {
+            const build = builds.find(b => b.id === publishBuildId)
+            const archs = build ? (CLASS_ARCHETYPES[build.classType] ?? []) : []
+            if (!archs.length) return null
+            return (
               <div>
-                <label className="text-xs text-text-muted block mb-1.5">Tags</label>
+                <label className="text-xs text-text-muted block mb-1.5">Archetypes</label>
                 <div className="flex flex-wrap gap-1.5">
-                  {PREDEFINED_TAGS.map(tag => {
-                    const active = publishTags.includes(tag)
+                  {archs.map(arch => {
+                    const active = publishArchetypes.includes(arch)
+                    const color = ARCHETYPE_COLORS[arch] ?? '#C77DFF'
                     return (
                       <button
-                        key={tag}
-                        onClick={() => setPublishTags(prev => active ? prev.filter(t => t !== tag) : [...prev, tag])}
-                        className="px-2.5 py-1 rounded-full text-xs font-bold border cursor-pointer transition-all"
-                        style={
-                          active
-                            ? { backgroundColor: TAG_COLORS[tag], borderColor: TAG_COLORS[tag], color: 'white', boxShadow: `0 0 8px ${TAG_COLORS[tag]}44` }
-                            : { borderColor: `${TAG_COLORS[tag]}55`, color: TAG_COLORS[tag], background: `${TAG_COLORS[tag]}12` }
+                        key={arch}
+                        onClick={() => setPublishArchetypes(prev => active ? prev.filter(a => a !== arch) : [...prev, arch])}
+                        className="px-2.5 py-1 rounded-md text-xs border cursor-pointer transition-all"
+                        style={active
+                          ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color }
+                          : { borderColor: 'color-mix(in srgb, var(--color-text-muted) 40%, transparent)', color: 'var(--color-text-muted)', background: 'transparent' }
                         }
                       >
-                        {tag}
+                        {arch}
                       </button>
                     )
                   })}
                 </div>
               </div>
+            )
+          })()}
 
-              {/* Archetypes */}
-              {(() => {
-                const build = builds.find(b => b.id === publishBuildId)
-                const archs = build ? (CLASS_ARCHETYPES[build.classType] ?? []) : []
-                if (!archs.length) return null
-                return (
-                  <div>
-                    <label className="text-xs text-text-muted block mb-1.5">Archetypes</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {archs.map(arch => {
-                        const active = publishArchetypes.includes(arch)
-                        const color = ARCHETYPE_COLORS[arch] ?? '#C77DFF'
-                        return (
-                          <button
-                            key={arch}
-                            onClick={() => setPublishArchetypes(prev => active ? prev.filter(a => a !== arch) : [...prev, arch])}
-                            className="px-2.5 py-1 rounded-full text-xs border cursor-pointer transition-all"
-                            style={active
-                              ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color }
-                              : { borderColor: 'rgba(100,100,100,0.3)', color: 'var(--color-text-dim)', background: 'transparent' }
-                            }
-                          >
-                            {arch}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )
-              })()}
+          {/* Description */}
+          <div>
+            <label className="text-xs text-text-muted block mb-1">Description</label>
+            <textarea
+              value={publishDesc}
+              onChange={e => setPublishDesc(e.target.value)}
+              rows={3}
+              placeholder="Describe your build — playstyle, gear choices, tips..."
+              className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 focus:ring-2 focus:ring-glow-purple/50 transition-colors resize-none"
+            />
+          </div>
 
-              {/* Description */}
-              <div>
-                <label className="text-xs text-text-muted block mb-1">Description</label>
-                <textarea
-                  value={publishDesc}
-                  onChange={e => setPublishDesc(e.target.value)}
-                  rows={3}
-                  placeholder="Describe your build — playstyle, gear choices, tips..."
-                  className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors resize-none"
-                />
-              </div>
+          {publishError && <p className="text-xs text-error">{publishError}</p>}
 
-              {publishError && <p className="text-xs text-red-400">{publishError}</p>}
-
-              <div className="flex gap-2 justify-end pt-1">
-                <button
-                  onClick={() => setPublishBuildId(null)}
-                  className="px-4 py-2 rounded-full text-sm text-text-muted hover:text-text-primary transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handlePublish}
-                  disabled={publishing || publishDone}
-                  className={`px-5 py-2 rounded-full text-sm font-medium border transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
-                    publishDone
-                      ? 'bg-green-500/20 text-green-400 border-green-500/30'
-                      : 'bg-glow-purple/20 border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30'
-                  }`}
-                >
-                  {publishDone ? '✓ Published!' : publishing ? 'Publishing...' : 'Publish'}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          <div className="flex gap-2 justify-end pt-1">
+            <button
+              onClick={() => setPublishBuildId(null)}
+              className="px-4 py-2 rounded-lg text-sm text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handlePublish}
+              disabled={publishing || publishDone}
+              className={`px-5 py-2 rounded-lg text-sm font-medium border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 disabled:opacity-60 disabled:cursor-not-allowed ${
+                publishDone
+                  ? 'bg-success/20 text-success border-success/30'
+                  : 'bg-glow-purple/20 border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30'
+              }`}
+            >
+              {publishDone ? '✓ Published!' : publishing ? 'Publishing...' : 'Publish'}
+            </button>
+          </div>
+        </div>
+      </Modal>
 
     </div>
   )
 }
 
-function EmptyState({ empty, emptyMsg, filteredMsg }: { empty: boolean; emptyMsg: string; filteredMsg: string }) {
+const EMPTY_CTA: Record<Tab, { to: string; label: string }[]> = {
+  builds: [
+    { to: '/builder', label: 'Open Builder →' },
+    { to: '/browse', label: 'Browse public builds' },
+  ],
+  items: [{ to: '/atlas', label: 'Open the Atlas →' }],
+  recipes: [{ to: '/crafter', label: 'Open Crafter →' }],
+}
+
+function EmptyState({ empty, emptyMsg, filteredMsg, tab }: { empty: boolean; emptyMsg: string; filteredMsg: string; tab: Tab }) {
+  const ctas = EMPTY_CTA[tab]
   return (
     <div className="text-center py-16 text-text-muted text-sm">
       <div className="flex justify-center mb-3"><EmptyFolderIcon /></div>
-      {empty ? emptyMsg : filteredMsg}
+      <p className="mb-5">{empty ? emptyMsg : filteredMsg}</p>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {ctas.map((cta, idx) => (
+          <Link
+            key={cta.to}
+            to={cta.to}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${
+              idx === 0
+                ? 'bg-glow-purple/15 border-glow-purple/30 text-glow-purple hover:bg-glow-purple/25'
+                : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'
+            }`}
+          >
+            {cta.label}
+          </Link>
+        ))}
+      </div>
     </div>
   )
 }

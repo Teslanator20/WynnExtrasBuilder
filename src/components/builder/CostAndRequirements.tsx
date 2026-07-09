@@ -69,7 +69,7 @@ export function CostAndRequirements() {
               type="checkbox"
               checked={speedMode}
               onChange={e => setSpeedMode(e.target.checked)}
-              className="w-3 h-3 accent-teal-400 cursor-pointer"
+              className="w-3.5 h-3.5 accent-glow-purple cursor-pointer"
             />
             <span className="text-[10px] text-text-muted">Profession Speed</span>
           </label>

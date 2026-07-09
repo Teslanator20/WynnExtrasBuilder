@@ -194,7 +194,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                         onChange={(e) => setMcInput(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') handleLinkMinecraft() }}
                         placeholder="Minecraft username..."
-                        className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(199, 125, 255,0.15)] transition-all placeholder-text-muted"
+                        className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(199,125,255,0.15)] transition-all placeholder-text-muted"
                       />
                       <button
                         type="button"

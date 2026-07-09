@@ -496,7 +496,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="text-[11px] px-2 py-0.5 rounded border border-white/10 bg-white/[0.04] text-text-muted hover:text-text-secondary hover:border-white/20 transition-colors"
+              className="text-[11px] px-2.5 py-1 rounded border border-white/10 bg-white/[0.04] text-text-muted hover:text-text-secondary hover:border-white/20 transition-colors cursor-pointer"
               onClick={() => {
                 const data = JSON.stringify({ class: classType, nodes: storeActiveNodes })
                 navigator.clipboard.writeText(data).then(() => {
@@ -510,7 +510,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
             >{copyFlash ? 'Copied!' : 'Copy Tree'}</button>
             <button
               type="button"
-              className="text-[11px] px-2 py-0.5 rounded border border-white/10 bg-white/[0.04] text-text-muted hover:text-text-secondary hover:border-white/20 transition-colors"
+              className="text-[11px] px-2.5 py-1 rounded border border-white/10 bg-white/[0.04] text-text-muted hover:text-text-secondary hover:border-white/20 transition-colors cursor-pointer"
               onClick={() => {
                 navigator.clipboard.readText().then(text => {
                   try {
@@ -750,7 +750,7 @@ function TreeTooltip({
         width: 340,
         maxHeight: '80vh',
         overflowY: 'auto',
-        zIndex: 9999,
+        zIndex: 'var(--z-tooltip)',
         padding: '10px 14px',
         background: 'var(--tooltip-bg)',
         border: '1px solid var(--tooltip-border)',

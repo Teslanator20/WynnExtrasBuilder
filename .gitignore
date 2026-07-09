@@ -42,3 +42,7 @@ supabase/.temp/
 
 # Serena semantic code index cache
 .serena/
+
+# Design-audit artifacts & Playwright MCP session files
+output/
+.playwright-mcp/

@@ -117,8 +117,8 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
       {searching && dropdownPos && createPortal(
         <div
           ref={dropdownRef}
-          className="fixed z-[9999] rounded-lg overflow-hidden border border-border bg-bg-deep shadow-xl"
-          style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width, minWidth: '200px' }}
+          className="fixed rounded-lg overflow-hidden border border-border bg-bg-deep shadow-xl"
+          style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width, minWidth: '200px', zIndex: 'var(--z-dropdown)' }}
         >
           <input
             ref={inputRef}
@@ -224,7 +224,7 @@ export function AspectPanel() {
                         border: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
                           ? '1px solid rgba(199, 125, 255,0.5)' : '1px solid var(--color-surface-light)',
                         color: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
-                          ? '#c060ff' : 'var(--color-text-dim)',
+                          ? 'var(--color-glow-purple)' : 'var(--color-text-dim)',
                       }}
                       title={`Tier ${ti + 1} (lv${tier.threshold}+): ${tier.description}`}
                     >
