@@ -1,0 +1,37 @@
+- navigation [ref=f6e4]:
+  - generic [ref=f6e5]:
+    - link "WynnExtras" [ref=f6e6] [cursor=pointer]:
+      - /url: /
+      - generic [ref=f6e8]: WynnExtras
+    - link "Join our Discord" [ref=f6e9] [cursor=pointer]:
+      - /url: https://discord.gg/jfe2c8S9z8
+      - img [ref=f6e10]
+    - link "Download" [ref=f6e12] [cursor=pointer]:
+      - /url: https://modrinth.com/mod/wynnextras
+      - img [ref=f6e13]
+      - text: Download
+  - generic [ref=f6e17]:
+    - link "Builder" [ref=f6e18] [cursor=pointer]:
+      - /url: /builder
+    - button "Tools" [ref=f6e20] [cursor=pointer]:
+      - text: Tools
+      - img [ref=f6e21]
+    - link "Items" [ref=f6e23] [cursor=pointer]:
+      - /url: /atlas
+    - button "Loot" [ref=f6e25] [cursor=pointer]:
+      - text: Loot
+      - img [ref=f6e26]
+    - button "Community" [ref=f6e29] [cursor=pointer]:
+      - text: Community
+      - img [ref=f6e30]
+    - link "Profile" [ref=f6e32] [cursor=pointer]:
+      - /url: /profile
+  - generic [ref=f6e33]:
+    - button "Switch to light mode" [ref=f6e34] [cursor=pointer]:
+      - img [ref=f6e35]
+    - button "Info" [ref=f6e41] [cursor=pointer]:
+      - img [ref=f6e42]
+    - link "Login" [ref=f6e44] [cursor=pointer]:
+      - /url: /login
+      - img [ref=f6e45]
+      - text: Login

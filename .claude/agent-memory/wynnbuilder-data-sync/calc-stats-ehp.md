@@ -24,7 +24,7 @@ Stats/EHP/defense/HPR + skillpoint reconciliation (verified against beta repo co
   - `src/calc/stats.ts:84` `getDefenseStats` equiv lives inline in `mergeEquipmentStats` (EHP block ~330-376)
   - `src/calc/damage.ts:34` `skillPointsToPercentage` (identical), `SKILLPOINT_DAMAGE_MULT=[1,1,1,0.867,0.951]` (note idx2=1, see below)
   - `src/calc/stats.ts:74` `getBaseHealth = 5*level+5`; `:414` `getMaxSkillPoints`
-  - `src/calc/skillpoints.ts` `solveSkillPoints` — recursive permutation search (different algorithm, see below)
+  - `src/calc/skillpoints.ts` `solveSkillPoints` — NOW ports WB cascade DP (`solveAssignment`); see resolved note below
 
 ## Verified EQUIVALENT (numeric spot-checks matched exactly)
 - EHP, EHP-no-agi, def%, agi%, HPR, EHPR all match to the rounding. Ours rounds (presentation); ref does not.
@@ -36,7 +36,10 @@ Stats/EHP/defense/HPR + skillpoint reconciliation (verified against beta repo co
 - `SKILLPOINT_DAMAGE_MULT` uses idx2=1 (intel) for DAMAGE; ref's `skillpoint_final_mult` idx2 = 0.5/sptp(150) is for SPELL COST only. Ref also keeps a separate `skillpoint_damage_mult=[1,1,1,0.867,0.951]`. Our single array = ref's damage array. EQUIVALENT.
 - Elemental defence % IDs use British "earthDefence" in ours (parser RAW_ID_TO_NAME eDefPct->earthDefence); ref raw "eDefPct". Translation, not discrepancy.
 
-## Skill-point solver: ALGORITHMIC divergence (flagged, needs user decision)
-- Ref `calculate_skillpoints` = bitmask DP with self-sustain + bootstrap constraints, returns min-assign + caps at SP_PER_ATTR_CAP(100)/SP_TOTAL_CAP/budget, returns null on impossible.
-- Ours `solveSkillPoints` = brute-force permutation of equip orders + `fixShouldPop` post-pass. MANUAL_SP_CAP=100, MAX_SUPPORTED_MANUAL_SP=150. No "self-sustain after later negative bonus" intermediate check like ref's sustain_ok loop.
-- Both aim for minimum assignment but differ in mechanics. Not yet proven equivalent across cascade/negative-bonus edge cases. UNCLEAR — do not auto-change.
+## Skill-point solver: divergence RESOLVED (2026-06-24) — WB cascade DP ported
+- Old `solveSkillPoints` was a brute-force equip-order permutation + `fixShouldPop` post-pass. Confirmed genuinely wrong on ~1.8% of real 2.2.1.0 builds (fuzzed): UNDER-assigned when a free NEGATIVE bonus (e.g. Shattered Aurora str/dex -40, Rustblood int -35; 293 such items) drags an axis below a positive-bonus-with-req item's floor. `fixShouldPop` only checked final accumulated state, not per-item activation in order. Always errored "too low".
+- FIX: ported ref `calculate_skillpoints` (js/game/skillpoints.js ~199-321) as internal `solveAssignment` in skillpoints.ts: `post_floor` (passive + bootstrap self-exclusion) + `_bt` backtracking with per-item activation demand `req - free - running_bonus` and the intermediate sustain loop `req + skp - free - running_bonus`.
+- DELIBERATE divergence from ref (to preserve caller contract): ref returns null when attr > SP_PER_ATTR_CAP(100) or total > budget. Our `solveSkillPoints` must report the REAL minimum so SkillPointPanel can flag `overCapBySkill`/`overSupportedCapBySkill`(150)/`overBudgetBy`. So our port DROPS all cap/budget early-rejects; numerically identical to ref on every build ref accepts. `optimizeSkillPoints` still clamps to MAX_SUPPORTED_MANUAL_SP=150.
+- Guild tome SP is folded into the DP as a free (no-req) item — equivalent to old behavior of seeding `current`.
+- `equipOrder` in the result is now produced by the existing greedy `computeEquipOrder(equipment, assigned, guild)` (the DP explores all orders, has no single canonical one). No caller depends on the DP's internal order — only tests read equipOrder.
+- Regression coverage in skillpoints.test.ts: int-axis trace expects 41 (was 27); over-cap-reports-real-minimum (no null); 2 controls. NOTE: the old "prefers under-100 / total 120" test was updated — DP finds the genuinely cheaper 110 (equip Unstable Ring first so its str+20 bonus frees the Starter Ring's str req). The old 120 was the suboptimal output of the buggy solver.

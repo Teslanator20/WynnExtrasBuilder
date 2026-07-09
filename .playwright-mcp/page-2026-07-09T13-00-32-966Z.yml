@@ -1,0 +1,769 @@
+- generic [ref=f1e3]:
+  - navigation [ref=f1e4]:
+    - generic [ref=f1e5]:
+      - link "WynnExtras" [ref=f1e6] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f1e8]: WynnExtras
+      - link "Join our Discord" [ref=f1e9] [cursor=pointer]:
+        - /url: https://discord.gg/jfe2c8S9z8
+        - img [ref=f1e10]
+      - link "Download" [ref=f1e12] [cursor=pointer]:
+        - /url: https://modrinth.com/mod/wynnextras
+        - img [ref=f1e13]
+        - text: Download
+    - generic [ref=f1e17]:
+      - link "Builder" [ref=f1e18] [cursor=pointer]:
+        - /url: /builder
+      - button "Tools" [ref=f1e20] [cursor=pointer]:
+        - text: Tools
+        - img [ref=f1e21]
+      - link "Items" [ref=f1e23] [cursor=pointer]:
+        - /url: /atlas
+      - button "Loot" [ref=f1e25] [cursor=pointer]:
+        - text: Loot
+        - img [ref=f1e26]
+      - button "Community" [ref=f1e29] [cursor=pointer]:
+        - text: Community
+        - img [ref=f1e30]
+      - link "Profile" [ref=f1e32] [cursor=pointer]:
+        - /url: /profile
+    - generic [ref=f1e33]:
+      - button "Switch to light mode" [ref=f1e34] [cursor=pointer]:
+        - img [ref=f1e35]
+      - button "Info" [ref=f1e41] [cursor=pointer]:
+        - img [ref=f1e42]
+      - link "Login" [ref=f1e44] [cursor=pointer]:
+        - /url: /login
+        - img [ref=f1e45]
+        - text: Login
+  - generic [ref=f1e342]:
+    - generic [ref=f1e344]:
+      - generic [ref=f1e345]: PRE-FRUMA BUILD|This build uses pre-Fruma data (level 106 cap). Some items or abilities may have changed.
+      - button "Open with current data" [ref=f1e346] [cursor=pointer]
+    - generic [ref=f1e347]:
+      - generic [ref=f1e350]:
+        - generic [ref=f1e351]:
+          - button "warrior Warrior" [ref=f1e352] [cursor=pointer]:
+            - img "warrior" [ref=f1e355]
+            - generic [ref=f1e356]: Warrior
+          - button "archer Archer" [ref=f1e357] [cursor=pointer]:
+            - img "archer" [ref=f1e360]
+            - generic [ref=f1e361]: Archer
+          - button "mage Mage" [ref=f1e362] [cursor=pointer]:
+            - img "mage" [ref=f1e365]
+            - generic [ref=f1e366]: Mage
+          - button "assassin Assassin" [ref=f1e367] [cursor=pointer]:
+            - img "assassin" [ref=f1e370]
+            - generic [ref=f1e371]: Assassin
+          - button "shaman Shaman" [ref=f1e372] [cursor=pointer]:
+            - img "shaman" [ref=f1e375]
+            - generic [ref=f1e376]: Shaman
+        - generic [ref=f1e377]:
+          - generic [ref=f1e378]: Lv
+          - generic [ref=f1e379]:
+            - button "−" [ref=f1e380] [cursor=pointer]
+            - spinbutton [ref=f1e381]: "106"
+            - button "+" [disabled] [ref=f1e382]
+        - textbox "Build name..." [ref=f1e383]: Tstack Alkatraz Fallen - Reach Hack Ver
+        - generic [ref=f1e384]:
+          - button "Save to Library" [ref=f1e385] [cursor=pointer]:
+            - img [ref=f1e387]
+          - button "Reset" [ref=f1e389] [cursor=pointer]
+          - button "Share" [ref=f1e390] [cursor=pointer]:
+            - generic [ref=f1e391]: Share
+          - button "Compare" [ref=f1e392] [cursor=pointer]
+          - button "WynnBuilder" [ref=f1e393] [cursor=pointer]
+          - button "Import" [ref=f1e394] [cursor=pointer]
+      - generic [ref=f1e395]:
+        - generic [ref=f1e396]:
+          - generic [ref=f1e397]:
+            - generic [ref=f1e398]:
+              - heading "Equipment" [level=2] [ref=f1e399]
+              - button "Edit Powders" [ref=f1e400] [cursor=pointer]
+            - generic [ref=f1e401]:
+              - generic [ref=f1e402]:
+                - generic [ref=f1e403]:
+                  - button "Helmet Ghostly Quasar Lv. 97 -10 Save to Library Remove item" [ref=f1e404]:
+                    - generic [ref=f1e406] [cursor=pointer]:
+                      - generic [ref=f1e408]:
+                        - generic [ref=f1e409]: Helmet
+                        - generic [ref=f1e410]: Ghostly Quasar
+                        - generic [ref=f1e411]:
+                          - generic [ref=f1e412]: Lv. 97
+                          - generic [ref=f1e413]: "-10"
+                      - button "Save to Library" [ref=f1e417]:
+                        - img [ref=f1e418]
+                      - button "Remove item" [ref=f1e420]:
+                        - img [ref=f1e421]
+                  - button "Ring 1 Dust Devil Lv. 88 Save to Library Remove item" [ref=f1e424]:
+                    - generic [ref=f1e426] [cursor=pointer]:
+                      - generic [ref=f1e428]:
+                        - generic [ref=f1e429]: Ring 1
+                        - generic [ref=f1e430]: Dust Devil
+                        - generic [ref=f1e432]: Lv. 88
+                      - button "Save to Library" [ref=f1e433]:
+                        - img [ref=f1e434]
+                      - button "Remove item" [ref=f1e436]:
+                        - img [ref=f1e437]
+                - generic [ref=f1e440]:
+                  - button "Chestplate Twilight-Gilded Cloak Lv. 100 Save to Library Remove item" [ref=f1e441]:
+                    - generic [ref=f1e443] [cursor=pointer]:
+                      - generic [ref=f1e445]:
+                        - generic [ref=f1e446]: Chestplate
+                        - generic [ref=f1e447]: Twilight-Gilded Cloak
+                        - generic [ref=f1e449]: Lv. 100
+                      - button "Save to Library" [ref=f1e453]:
+                        - img [ref=f1e454]
+                      - button "Remove item" [ref=f1e456]:
+                        - img [ref=f1e457]
+                  - button "Ring 2 Breezehands Lv. 85 Save to Library Remove item" [ref=f1e460]:
+                    - generic [ref=f1e462] [cursor=pointer]:
+                      - generic [ref=f1e464]:
+                        - generic [ref=f1e465]: Ring 2
+                        - generic [ref=f1e466]: Breezehands
+                        - generic [ref=f1e468]: Lv. 85
+                      - button "Save to Library" [ref=f1e469]:
+                        - img [ref=f1e470]
+                      - button "Remove item" [ref=f1e472]:
+                        - img [ref=f1e473]
+                - generic [ref=f1e476]:
+                  - button "Leggings Quick-Strike Leggings Lv. 70 Save to Library Remove item" [ref=f1e477]:
+                    - generic [ref=f1e479] [cursor=pointer]:
+                      - generic [ref=f1e481]:
+                        - generic [ref=f1e482]: Leggings
+                        - generic [ref=f1e483]: Quick-Strike Leggings
+                        - generic [ref=f1e485]: Lv. 70
+                      - button "Save to Library" [ref=f1e489]:
+                        - img [ref=f1e490]
+                      - button "Remove item" [ref=f1e492]:
+                        - img [ref=f1e493]
+                  - button "Bracelet Pride Lv. 93 Save to Library Remove item" [ref=f1e496]:
+                    - generic [ref=f1e498] [cursor=pointer]:
+                      - generic [ref=f1e500]:
+                        - generic [ref=f1e501]: Bracelet
+                        - generic [ref=f1e502]: Pride
+                        - generic [ref=f1e504]: Lv. 93
+                      - button "Save to Library" [ref=f1e505]:
+                        - img [ref=f1e506]
+                      - button "Remove item" [ref=f1e508]:
+                        - img [ref=f1e509]
+                - generic [ref=f1e512]:
+                  - button "Boots Warchief Lv. 98 -10 Save to Library Remove item" [ref=f1e513]:
+                    - generic [ref=f1e515] [cursor=pointer]:
+                      - generic [ref=f1e517]:
+                        - generic [ref=f1e518]: Boots
+                        - generic [ref=f1e519]: Warchief
+                        - generic [ref=f1e520]:
+                          - generic [ref=f1e521]: Lv. 98
+                          - generic [ref=f1e522]: "-10"
+                      - button "Save to Library" [ref=f1e527]:
+                        - img [ref=f1e528]
+                      - button "Remove item" [ref=f1e530]:
+                        - img [ref=f1e531]
+                  - button "Necklace Recalcitrance Lv. 100 Save to Library Remove item" [ref=f1e534]:
+                    - generic [ref=f1e536] [cursor=pointer]:
+                      - generic [ref=f1e538]:
+                        - generic [ref=f1e539]: Necklace
+                        - generic [ref=f1e540]: Recalcitrance
+                        - generic [ref=f1e542]: Lv. 100
+                      - button "Save to Library" [ref=f1e543]:
+                        - img [ref=f1e544]
+                      - button "Remove item" [ref=f1e546]:
+                        - img [ref=f1e547]
+              - button "Weapon Alkatraz Lv. 94 Save to Library Remove item" [ref=f1e551]:
+                - generic [ref=f1e553] [cursor=pointer]:
+                  - generic [ref=f1e555]:
+                    - generic [ref=f1e556]: Weapon
+                    - generic [ref=f1e557]: Alkatraz
+                    - generic [ref=f1e559]: Lv. 94
+                  - button "Save to Library" [ref=f1e560]:
+                    - img [ref=f1e561]
+                  - button "Remove item" [ref=f1e563]:
+                    - img [ref=f1e564]
+          - generic [ref=f1e567]:
+            - generic [ref=f1e569]:
+              - generic [ref=f1e570]:
+                - img [ref=f1e571]
+                - generic [ref=f1e573]: "11.035"
+                - generic [ref=f1e574]: HP
+              - generic [ref=f1e575]:
+                - generic [ref=f1e576]: "19.380"
+                - generic [ref=f1e577]: EHP
+            - generic [ref=f1e578]:
+              - generic [ref=f1e579]: Defense
+              - generic [ref=f1e581]:
+                - generic [ref=f1e582]:
+                  - generic [ref=f1e585]: Earth
+                  - generic [ref=f1e586]: "+360"
+                - generic [ref=f1e587]:
+                  - generic [ref=f1e590]: Thunder
+                  - generic [ref=f1e591]: "+25"
+                - generic [ref=f1e592]:
+                  - generic [ref=f1e595]: Water
+                  - generic [ref=f1e596]: "-375"
+                - generic [ref=f1e597]:
+                  - generic [ref=f1e600]: Fire
+                  - generic [ref=f1e601]: "-100"
+                - generic [ref=f1e602]:
+                  - generic [ref=f1e605]: Air
+                  - generic [ref=f1e606]: "+22"
+            - generic [ref=f1e607]:
+              - generic [ref=f1e608]: Identifications
+              - generic [ref=f1e609]:
+                - generic [ref=f1e611]:
+                  - generic [ref=f1e612]: Walk Speed
+                  - generic [ref=f1e613]:
+                    - generic [ref=f1e614]: +18%
+                    - generic [ref=f1e615]: ~
+                    - generic [ref=f1e616]: +70%
+                - generic [ref=f1e617]:
+                  - generic [ref=f1e618]:
+                    - generic [ref=f1e619]: Mana Steal
+                    - generic [ref=f1e620]:
+                      - generic [ref=f1e621]: "-2/3s"
+                      - generic [ref=f1e622]: ~
+                      - generic [ref=f1e623]: +2/3s
+                  - generic [ref=f1e624]:
+                    - generic [ref=f1e625]: ➜ Mana per hit
+                    - generic [ref=f1e626]: "0.2"
+                - generic [ref=f1e628]:
+                  - generic [ref=f1e629]: Max Mana
+                  - generic [ref=f1e630]:
+                    - generic [ref=f1e631]: "-39"
+                    - generic [ref=f1e632]: ~
+                    - generic [ref=f1e633]: "-21"
+                - generic [ref=f1e635]:
+                  - generic [ref=f1e636]: Jump Height
+                  - generic [ref=f1e638]: "+1"
+                - generic [ref=f1e640]:
+                  - generic [ref=f1e641]: Spell Damage
+                  - generic [ref=f1e643]: "-40%"
+                - generic [ref=f1e645]:
+                  - generic [ref=f1e646]: Main Attack Damage
+                  - generic [ref=f1e647]:
+                    - generic [ref=f1e648]: +39%
+                    - generic [ref=f1e649]: ~
+                    - generic [ref=f1e650]: +129%
+                - generic [ref=f1e652]:
+                  - generic [ref=f1e653]: Main Attack Damage
+                  - generic [ref=f1e654]:
+                    - generic [ref=f1e655]: "+185"
+                    - generic [ref=f1e656]: ~
+                    - generic [ref=f1e657]: "+500"
+                - generic [ref=f1e659]:
+                  - generic [ref=f1e660]: Attack Speed
+                  - generic [ref=f1e662]: "+6"
+                - generic [ref=f1e664]:
+                  - generic [ref=f1e665]: Health Regen
+                  - generic [ref=f1e666]:
+                    - generic [ref=f1e667]: +3%
+                    - generic [ref=f1e668]: ~
+                    - generic [ref=f1e669]: +12%
+                - generic [ref=f1e671]:
+                  - generic [ref=f1e672]: Earth Damage
+                  - generic [ref=f1e673]:
+                    - generic [ref=f1e674]: +52%
+                    - generic [ref=f1e675]: ~
+                    - generic [ref=f1e676]: +142%
+                - generic [ref=f1e678]:
+                  - generic [ref=f1e679]: Thunder Damage
+                  - generic [ref=f1e680]:
+                    - generic [ref=f1e681]: +36%
+                    - generic [ref=f1e682]: ~
+                    - generic [ref=f1e683]: +71%
+                - generic [ref=f1e685]:
+                  - generic [ref=f1e686]: Air Damage
+                  - generic [ref=f1e687]:
+                    - generic [ref=f1e688]: +28%
+                    - generic [ref=f1e689]: ~
+                    - generic [ref=f1e690]: +38%
+                - generic [ref=f1e692]:
+                  - generic [ref=f1e693]: Main Attack Range
+                  - generic [ref=f1e694]:
+                    - generic [ref=f1e695]: +28%
+                    - generic [ref=f1e696]: ~
+                    - generic [ref=f1e697]: +70%
+                - generic [ref=f1e699]:
+                  - generic [ref=f1e700]: XP Bonus
+                  - generic [ref=f1e702]: +8%
+                - generic [ref=f1e704]:
+                  - generic [ref=f1e705]: Exploding
+                  - generic [ref=f1e706]:
+                    - generic [ref=f1e707]: +17%
+                    - generic [ref=f1e708]: ~
+                    - generic [ref=f1e709]: +75%
+                - generic [ref=f1e711]:
+                  - generic [ref=f1e712]: Knockback
+                  - generic [ref=f1e713]:
+                    - generic [ref=f1e714]: +12%
+                    - generic [ref=f1e715]: ~
+                    - generic [ref=f1e716]: +52%
+                - generic [ref=f1e718]:
+                  - generic [ref=f1e719]: Earth Defence
+                  - generic [ref=f1e720]:
+                    - generic [ref=f1e721]: "-8%"
+                    - generic [ref=f1e722]: ~
+                    - generic [ref=f1e723]: 0%
+                - generic [ref=f1e725]:
+                  - generic [ref=f1e726]: Thunder Defence
+                  - generic [ref=f1e728]: +10%
+                - generic [ref=f1e730]:
+                  - generic [ref=f1e731]: Air Defence
+                  - generic [ref=f1e733]: +10%
+          - generic [ref=f1e734]:
+            - heading "Cost & Requirements" [level=2] [ref=f1e736]
+            - generic [ref=f1e738]:
+              - generic [ref=f1e739]: Quests
+              - generic [ref=f1e741]:
+                - generic [ref=f1e742]: ◆
+                - text: The Qira Hive
+          - generic [ref=f1e743]:
+            - heading "Set Bonuses" [level=3] [ref=f1e744]
+            - generic [ref=f1e745]:
+              - generic [ref=f1e747]:
+                - generic [ref=f1e748]: Master Hive
+                - generic [ref=f1e749]: 1/18 pieces
+              - generic [ref=f1e751]:
+                - generic [ref=f1e752]: Air Hive
+                - generic [ref=f1e753]: 1/6 pieces
+        - generic [ref=f1e754]:
+          - generic [ref=f1e756]:
+            - generic [ref=f1e757]:
+              - heading "Skill Points" [level=2] [ref=f1e758]
+              - generic [ref=f1e759]:
+                - text: "196"
+                - generic [ref=f1e760]: /200
+            - generic [ref=f1e761]:
+              - generic [ref=f1e762]:
+                - generic [ref=f1e763]:
+                  - generic [ref=f1e764]:
+                    - generic [ref=f1e765]: STR
+                    - generic [ref=f1e766]: Strength
+                    - generic [ref=f1e767]: "(req: 110)"
+                  - generic [ref=f1e768]:
+                    - button "-" [ref=f1e769] [cursor=pointer]
+                    - spinbutton [ref=f1e770]: "71"
+                    - button "+" [ref=f1e771] [cursor=pointer]
+                - generic [ref=f1e774]:
+                  - text: 71 manual
+                  - generic [ref=f1e775]: +79 items
+                  - generic [ref=f1e776]: = 150 effective
+              - generic [ref=f1e777]:
+                - generic [ref=f1e778]:
+                  - generic [ref=f1e779]:
+                    - generic [ref=f1e780]: DEX
+                    - generic [ref=f1e781]: Dexterity
+                    - generic [ref=f1e782]: "(req: 80)"
+                  - generic [ref=f1e783]:
+                    - button "-" [ref=f1e784] [cursor=pointer]
+                    - spinbutton [ref=f1e785]: "60"
+                    - button "+" [ref=f1e786] [cursor=pointer]
+                - generic [ref=f1e789]:
+                  - text: 60 manual
+                  - generic [ref=f1e790]: +20 items
+                  - generic [ref=f1e791]: = 80 effective
+              - generic [ref=f1e792]:
+                - generic [ref=f1e793]:
+                  - generic [ref=f1e794]:
+                    - generic [ref=f1e795]: INT
+                    - generic [ref=f1e796]: Intelligence
+                  - generic [ref=f1e797]:
+                    - button "-" [disabled] [ref=f1e798]
+                    - spinbutton [ref=f1e799]: "0"
+                    - button "+" [ref=f1e800] [cursor=pointer]
+                - generic [ref=f1e802]:
+                  - text: 0 manual
+                  - generic [ref=f1e803]: "-40 items"
+                  - generic [ref=f1e804]: = -40 effective
+              - generic [ref=f1e805]:
+                - generic [ref=f1e806]:
+                  - generic [ref=f1e807]:
+                    - generic [ref=f1e808]: DEF
+                    - generic [ref=f1e809]: Defense
+                  - generic [ref=f1e810]:
+                    - button "-" [disabled] [ref=f1e811]
+                    - spinbutton [ref=f1e812]: "0"
+                    - button "+" [ref=f1e813] [cursor=pointer]
+                - generic [ref=f1e815]:
+                  - text: 0 manual
+                  - generic [ref=f1e816]: "-40 items"
+                  - generic [ref=f1e817]: = -40 effective
+              - generic [ref=f1e818]:
+                - generic [ref=f1e819]:
+                  - generic [ref=f1e820]:
+                    - generic [ref=f1e821]: AGI
+                    - generic [ref=f1e822]: Agility
+                    - generic [ref=f1e823]: "(req: 65)"
+                  - generic [ref=f1e824]:
+                    - button "-" [ref=f1e825] [cursor=pointer]
+                    - spinbutton [ref=f1e826]: "65"
+                    - button "+" [ref=f1e827] [cursor=pointer]
+                - generic [ref=f1e830]:
+                  - text: 65 manual
+                  - generic [ref=f1e831]: "-10 items"
+                  - generic [ref=f1e832]: = 55 effective
+            - generic [ref=f1e833]:
+              - button "Auto-assign" [ref=f1e834] [cursor=pointer]
+              - button "Reset" [ref=f1e835] [cursor=pointer]
+          - generic [ref=f1e836]:
+            - heading "Damage" [level=2] [ref=f1e837]
+            - generic [ref=f1e838]:
+              - generic [ref=f1e839]:
+                - generic [ref=f1e840] [cursor=pointer]:
+                  - generic [ref=f1e841]:
+                    - generic [ref=f1e842]: Melee
+                    - generic [ref=f1e843]: Super Fast
+                  - generic [ref=f1e844]:
+                    - generic [ref=f1e845]: 73232.64 DPS
+                    - img [ref=f1e847]
+                - generic [ref=f1e849]:
+                  - generic [ref=f1e850]: Per Hit
+                  - generic [ref=f1e851]: "17030.85"
+              - generic [ref=f1e853] [cursor=pointer]:
+                - generic [ref=f1e854]:
+                  - generic [ref=f1e855]: Bash
+                  - generic [ref=f1e856]: "40.00"
+                  - generic [ref=f1e857]:
+                    - generic [ref=f1e858]: 165%
+                    - generic [ref=f1e859]: 30%
+                    - generic [ref=f1e860]: 5%
+                - generic [ref=f1e861]:
+                  - generic [ref=f1e862]: "15517.50"
+                  - img [ref=f1e864]
+              - generic [ref=f1e867] [cursor=pointer]:
+                - generic [ref=f1e868]:
+                  - generic [ref=f1e869]: Charge
+                  - generic [ref=f1e870]: "15.00"
+                - generic [ref=f1e871]:
+                  - generic [ref=f1e872]: Utility
+                  - img [ref=f1e874]
+              - generic [ref=f1e877] [cursor=pointer]:
+                - generic [ref=f1e878]:
+                  - generic [ref=f1e879]: Uppercut
+                  - generic [ref=f1e880]: "40.00"
+                  - generic [ref=f1e881]:
+                    - generic [ref=f1e882]: 420%
+                    - generic [ref=f1e883]: 60%
+                    - generic [ref=f1e884]: 60%
+                - generic [ref=f1e885]:
+                  - generic [ref=f1e886]: "23859.62"
+                  - img [ref=f1e888]
+              - generic [ref=f1e891] [cursor=pointer]:
+                - generic [ref=f1e892]:
+                  - generic [ref=f1e893]: War Scream
+                  - generic [ref=f1e894]: "25.00"
+                  - generic [ref=f1e895]:
+                    - generic [ref=f1e896]: 75%
+                    - generic [ref=f1e897]: 25%
+                - generic [ref=f1e898]:
+                  - generic [ref=f1e899]: "3732.71"
+                  - img [ref=f1e901]
+          - generic [ref=f1e903]:
+            - button "Tomes" [ref=f1e904] [cursor=pointer]
+            - button "Aspects" [ref=f1e905] [cursor=pointer]
+            - button "Powders 4" [ref=f1e906] [cursor=pointer]:
+              - text: Powders
+              - generic [ref=f1e907]: "4"
+            - button "Buffs" [ref=f1e908] [cursor=pointer]
+          - generic [ref=f1e910]:
+            - heading "Tomes" [level=3] [ref=f1e911]
+            - generic [ref=f1e912]:
+              - generic [ref=f1e913]: Weapon Tome
+              - button "+" [ref=f1e914] [cursor=pointer]:
+                - generic [ref=f1e916]: +
+            - generic [ref=f1e917]:
+              - generic [ref=f1e918]: Armor Tome
+              - button "+" [ref=f1e919] [cursor=pointer]:
+                - generic [ref=f1e921]: +
+            - generic [ref=f1e922]:
+              - generic [ref=f1e923]: Guild Tome SP Bonus
+              - generic [ref=f1e924]:
+                - generic [ref=f1e925]:
+                  - generic [ref=f1e926]: STR
+                  - generic [ref=f1e927]:
+                    - button "0" [ref=f1e928] [cursor=pointer]
+                    - button "1" [ref=f1e929] [cursor=pointer]
+                    - button "2" [ref=f1e930] [cursor=pointer]
+                    - button "3" [ref=f1e931] [cursor=pointer]
+                    - button "4" [ref=f1e932] [cursor=pointer]
+                - generic [ref=f1e933]:
+                  - generic [ref=f1e934]: DEX
+                  - generic [ref=f1e935]:
+                    - button "0" [ref=f1e936] [cursor=pointer]
+                    - button "1" [ref=f1e937] [cursor=pointer]
+                    - button "2" [ref=f1e938] [cursor=pointer]
+                    - button "3" [ref=f1e939] [cursor=pointer]
+                    - button "4" [ref=f1e940] [cursor=pointer]
+                - generic [ref=f1e941]:
+                  - generic [ref=f1e942]: INT
+                  - generic [ref=f1e943]:
+                    - button "0" [ref=f1e944] [cursor=pointer]
+                    - button "1" [ref=f1e945] [cursor=pointer]
+                    - button "2" [ref=f1e946] [cursor=pointer]
+                    - button "3" [ref=f1e947] [cursor=pointer]
+                    - button "4" [ref=f1e948] [cursor=pointer]
+                - generic [ref=f1e949]:
+                  - generic [ref=f1e950]: DEF
+                  - generic [ref=f1e951]:
+                    - button "0" [ref=f1e952] [cursor=pointer]
+                    - button "1" [ref=f1e953] [cursor=pointer]
+                    - button "2" [ref=f1e954] [cursor=pointer]
+                    - button "3" [ref=f1e955] [cursor=pointer]
+                    - button "4" [ref=f1e956] [cursor=pointer]
+                - generic [ref=f1e957]:
+                  - generic [ref=f1e958]: AGI
+                  - generic [ref=f1e959]:
+                    - button "0" [ref=f1e960] [cursor=pointer]
+                    - button "1" [ref=f1e961] [cursor=pointer]
+                    - button "2" [ref=f1e962] [cursor=pointer]
+                    - button "3" [ref=f1e963] [cursor=pointer]
+                    - button "4" [ref=f1e964] [cursor=pointer]
+      - generic [ref=f1e966]:
+        - generic [ref=f1e967]:
+          - generic [ref=f1e968]:
+            - heading "Ability Tree" [level=3] [ref=f1e969]
+            - generic [ref=f1e970]:
+              - button "Copy Tree" [ref=f1e971]
+              - button "Paste Tree" [ref=f1e972]
+              - generic [ref=f1e973]: "AP: 41/45"
+              - generic [ref=f1e974]: warrior
+          - generic [ref=f1e975]:
+            - generic [ref=f1e976]: "Battle Monk: 0"
+            - generic [ref=f1e977]: "Fallen: 10"
+            - generic [ref=f1e978]: "Paladin: 6"
+          - generic [ref=f1e980]:
+            - button "0" [ref=f1e986] [cursor=pointer]
+            - button "2" [ref=f1e1003] [cursor=pointer]
+            - button "1" [ref=f1e1006] [cursor=pointer]
+            - button "3" [ref=f1e1025] [cursor=pointer]
+            - button "6" [ref=f1e1042]
+            - button "4" [ref=f1e1045] [cursor=pointer]
+            - button "7" [ref=f1e1048] [cursor=pointer]
+            - button "8" [ref=f1e1063] [cursor=pointer]
+            - button "9" [ref=f1e1066] [cursor=pointer]
+            - button "10" [ref=f1e1069] [cursor=pointer]
+            - button "5" [ref=f1e1074] [cursor=pointer]
+            - button "11" [ref=f1e1083] [cursor=pointer]
+            - button "12" [ref=f1e1086] [cursor=pointer]
+            - button "14" [ref=f1e1091] [cursor=pointer]
+            - button "15" [ref=f1e1094] [cursor=pointer]
+            - button "13" [ref=f1e1100] [cursor=pointer]
+            - button "16" [ref=f1e1106] [cursor=pointer]
+            - button "17" [ref=f1e1109] [cursor=pointer]
+            - button "19" [ref=f1e1114]
+            - button "20" [ref=f1e1117] [cursor=pointer]
+            - button "18" [ref=f1e1123]
+            - button "21" [ref=f1e1127]
+            - button "22" [ref=f1e1141]
+            - button "23" [ref=f1e1144]
+            - button "24" [ref=f1e1148]
+            - button "25" [ref=f1e1152] [cursor=pointer]
+            - button "26" [ref=f1e1161] [cursor=pointer]
+            - button "27" [ref=f1e1166] [cursor=pointer]
+            - button "28" [ref=f1e1169]
+            - button "30" [ref=f1e1172]
+            - button "44" [ref=f1e1175] [cursor=pointer]
+            - button "29" [ref=f1e1180]
+            - button "53" [ref=f1e1183]
+            - button "31" [ref=f1e1195] [cursor=pointer]
+            - button "32" [ref=f1e1200]
+            - button "42" [ref=f1e1203]
+            - button "47" [ref=f1e1206]
+            - button "36" [ref=f1e1209] [cursor=pointer]
+            - button "37" [ref=f1e1216]
+            - button "39" [ref=f1e1219] [cursor=pointer]
+            - button "45" [ref=f1e1222] [cursor=pointer]
+            - button "58" [ref=f1e1225] [cursor=pointer]
+            - button "41" [ref=f1e1228] [cursor=pointer]
+            - button "33" [ref=f1e1231] [cursor=pointer]
+            - button "43" [ref=f1e1234] [cursor=pointer]
+            - button "46" [ref=f1e1239]
+            - button "34" [ref=f1e1242] [cursor=pointer]
+            - button "60" [ref=f1e1247] [cursor=pointer]
+            - button "35" [ref=f1e1254]
+            - button "48" [ref=f1e1265] [cursor=pointer]
+            - button "57" [ref=f1e1268] [cursor=pointer]
+            - button "50" [ref=f1e1271]
+            - button "51" [ref=f1e1275] [cursor=pointer]
+            - button "52" [ref=f1e1279] [cursor=pointer]
+            - button "49" [ref=f1e1282]
+            - button "76" [ref=f1e1285]
+            - button "38" [ref=f1e1292]
+            - button "40" [ref=f1e1295] [cursor=pointer]
+            - button "54" [ref=f1e1298] [cursor=pointer]
+            - button "55" [ref=f1e1301]
+            - button "56" [ref=f1e1303] [cursor=pointer]
+            - button "61" [ref=f1e1307] [cursor=pointer]
+            - button "63" [ref=f1e1312]
+            - button "77" [ref=f1e1316] [cursor=pointer]
+            - button "59" [ref=f1e1322]
+            - button "68" [ref=f1e1330]
+            - button "64" [ref=f1e1336] [cursor=pointer]
+            - button "65" [ref=f1e1339] [cursor=pointer]
+            - button "78" [ref=f1e1350]
+            - button "67" [ref=f1e1353]
+            - button "62" [ref=f1e1356]
+            - button "72" [ref=f1e1360]
+            - button "66" [ref=f1e1364]
+            - button "79" [ref=f1e1367]
+            - button "69" [ref=f1e1370]
+            - button "75" [ref=f1e1372]
+            - button "71" [ref=f1e1375]
+            - button "73" [ref=f1e1379]
+            - button "70" [ref=f1e1382]
+            - button "74" [ref=f1e1393]
+            - button "80" [ref=f1e1395]
+            - button "84" [ref=f1e1399]
+            - button "85" [ref=f1e1402]
+            - button "88" [ref=f1e1405]
+            - button "81" [ref=f1e1409]
+            - button "82" [ref=f1e1418]
+            - button "87" [ref=f1e1422]
+            - button "86" [ref=f1e1425]
+            - button "89" [ref=f1e1428]
+            - button "83" [ref=f1e1433]
+            - button "90" [ref=f1e1438]
+            - button "91" [ref=f1e1441]
+            - button "92" [ref=f1e1471]
+            - button "94" [ref=f1e1478]
+            - button "93" [ref=f1e1485]
+        - generic [ref=f1e1490]:
+          - generic [ref=f1e1491]:
+            - heading "Active Abilities" [level=3] [ref=f1e1492]
+            - generic [ref=f1e1493]: 31 selected
+          - generic [ref=f1e1494]:
+            - button "Battle Monk 0" [ref=f1e1495] [cursor=pointer]:
+              - generic [ref=f1e1497]: Battle Monk
+              - generic [ref=f1e1498]: "0"
+            - button "Fallen 10" [ref=f1e1499] [cursor=pointer]:
+              - generic [ref=f1e1501]: Fallen
+              - generic [ref=f1e1502]: "10"
+            - button "Paladin 6" [ref=f1e1503] [cursor=pointer]:
+              - generic [ref=f1e1505]: Paladin
+              - generic [ref=f1e1506]: "6"
+          - generic [ref=f1e1507]:
+            - generic [ref=f1e1511] [cursor=pointer]:
+              - generic [ref=f1e1512]:
+                - generic [ref=f1e1513]: Bak'al's Grasp
+                - generic [ref=f1e1514]: 2 AP
+              - text: Fallen
+            - generic [ref=f1e1518] [cursor=pointer]:
+              - generic [ref=f1e1519]:
+                - generic [ref=f1e1520]: Blood Pact
+                - generic [ref=f1e1521]: 2 AP
+              - text: Fallen
+            - generic [ref=f1e1525] [cursor=pointer]:
+              - generic [ref=f1e1526]:
+                - generic [ref=f1e1527]: Sacred Surge
+                - generic [ref=f1e1528]: 2 AP
+              - text: Paladin
+            - generic [ref=f1e1532] [cursor=pointer]:
+              - generic [ref=f1e1533]:
+                - generic [ref=f1e1534]: Fireworks
+                - generic [ref=f1e1535]: 2 AP
+              - text: Fallen
+            - generic [ref=f1e1539] [cursor=pointer]:
+              - generic [ref=f1e1540]:
+                - generic [ref=f1e1541]: Comet
+                - generic [ref=f1e1542]: 2 AP
+              - text: Fallen
+            - generic [ref=f1e1547] [cursor=pointer]:
+              - generic [ref=f1e1548]: Boiling Blood
+              - generic [ref=f1e1549]: 2 AP
+            - generic [ref=f1e1553] [cursor=pointer]:
+              - generic [ref=f1e1554]:
+                - generic [ref=f1e1555]: Luster Purge
+                - generic [ref=f1e1556]: 2 AP
+              - text: Paladin
+            - generic [ref=f1e1561] [cursor=pointer]:
+              - generic [ref=f1e1562]: Double Bash
+              - generic [ref=f1e1563]: 1 AP
+            - generic [ref=f1e1567] [cursor=pointer]:
+              - generic [ref=f1e1568]:
+                - generic [ref=f1e1569]: Tougher Skin
+                - generic [ref=f1e1570]: 1 AP
+              - text: Paladin
+            - generic [ref=f1e1574] [cursor=pointer]:
+              - generic [ref=f1e1575]:
+                - generic [ref=f1e1576]: Intoxicating Blood
+                - generic [ref=f1e1577]: 1 AP
+              - text: Fallen
+            - generic [ref=f1e1582] [cursor=pointer]:
+              - generic [ref=f1e1583]: Exhilarate
+              - generic [ref=f1e1584]: 1 AP
+            - generic [ref=f1e1588] [cursor=pointer]:
+              - generic [ref=f1e1589]:
+                - generic [ref=f1e1590]: Cleansing Breeze
+                - generic [ref=f1e1591]: 1 AP
+              - text: Paladin
+            - generic [ref=f1e1596] [cursor=pointer]:
+              - generic [ref=f1e1597]: Massacre
+              - generic [ref=f1e1598]: 1 AP
+            - generic [ref=f1e1602] [cursor=pointer]:
+              - generic [ref=f1e1603]:
+                - generic [ref=f1e1604]: Mythril Skin
+                - generic [ref=f1e1605]: 1 AP
+              - text: Paladin
+            - generic [ref=f1e1609] [cursor=pointer]:
+              - generic [ref=f1e1610]:
+                - generic [ref=f1e1611]: Mindless Slaughter
+                - generic [ref=f1e1612]: 1 AP
+              - text: Fallen
+            - generic [ref=f1e1617] [cursor=pointer]:
+              - generic [ref=f1e1618]: Spear Proficiency 1
+              - generic [ref=f1e1619]: 1 AP
+            - generic [ref=f1e1624] [cursor=pointer]:
+              - generic [ref=f1e1625]: Cheaper Charge
+              - generic [ref=f1e1626]: 1 AP
+            - generic [ref=f1e1630] [cursor=pointer]:
+              - generic [ref=f1e1631]:
+                - generic [ref=f1e1632]: Thunder Mastery
+                - generic [ref=f1e1633]: 1 AP
+              - text: Fallen
+            - generic [ref=f1e1637] [cursor=pointer]:
+              - generic [ref=f1e1638]:
+                - generic [ref=f1e1639]: Fire Mastery
+                - generic [ref=f1e1640]: 1 AP
+              - text: Paladin
+            - generic [ref=f1e1645] [cursor=pointer]:
+              - generic [ref=f1e1646]: Spear Proficiency II
+              - generic [ref=f1e1647]: 1 AP
+            - generic [ref=f1e1652] [cursor=pointer]:
+              - generic [ref=f1e1653]: Spirit of the Rabbit
+              - generic [ref=f1e1654]: 1 AP
+            - generic [ref=f1e1659] [cursor=pointer]:
+              - generic [ref=f1e1660]: Uncontainable Corruption
+              - generic [ref=f1e1661]: 1 AP
+            - generic [ref=f1e1666] [cursor=pointer]:
+              - generic [ref=f1e1667]: Cheaper War Scream II
+              - generic [ref=f1e1668]: 1 AP
+            - generic [ref=f1e1673] [cursor=pointer]:
+              - generic [ref=f1e1674]: Overwhelming Rage
+              - generic [ref=f1e1675]: 1 AP
+            - generic [ref=f1e1680] [cursor=pointer]:
+              - generic [ref=f1e1681]: Bash
+              - generic [ref=f1e1682]: 1 AP
+            - generic [ref=f1e1687] [cursor=pointer]:
+              - generic [ref=f1e1688]: Charge
+              - generic [ref=f1e1689]: 1 AP
+            - generic [ref=f1e1694] [cursor=pointer]:
+              - generic [ref=f1e1695]: Uppercut
+              - generic [ref=f1e1696]: 1 AP
+            - generic [ref=f1e1701] [cursor=pointer]:
+              - generic [ref=f1e1702]: War Scream
+              - generic [ref=f1e1703]: 1 AP
+            - generic [ref=f1e1707] [cursor=pointer]:
+              - generic [ref=f1e1708]:
+                - generic [ref=f1e1709]: Enraged Blow
+                - generic [ref=f1e1710]: 2 AP
+              - text: Fallen
+            - generic [ref=f1e1714] [cursor=pointer]:
+              - generic [ref=f1e1715]:
+                - generic [ref=f1e1716]: Armour Breaker
+                - generic [ref=f1e1717]: 2 AP
+              - text: Fallen
+            - generic [ref=f1e1721] [cursor=pointer]:
+              - generic [ref=f1e1722]:
+                - generic [ref=f1e1723]: Massive Bash
+                - generic [ref=f1e1724]: 2 AP
+              - text: Fallen
