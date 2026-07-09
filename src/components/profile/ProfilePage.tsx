@@ -1,9 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useParams, useNavigate } from 'react-router-dom'
-import { GlassCard } from '../ui/GlassCard'
-import { GlowInput } from '../ui/GlowInput'
-import { PillButton } from '../ui/PillButton'
 import { fetchPlayer } from '../../api/wynnApi'
 import { useLinkedPlayer } from '../../hooks/useLinkedPlayer'
 import { useProfileStore } from '../../store/profileStore'
@@ -37,8 +34,35 @@ const RANK_COLORS: Record<string, string> = {
   vip: '#55FF55',
 }
 
+// Guild rank → star count, like the in-game "★★★ STRATEGIST of ★★★" line
+const GUILD_STARS: Record<string, number> = {
+  owner: 5,
+  chief: 4,
+  strategist: 3,
+  captain: 2,
+  recruiter: 1,
+  recruit: 0,
+}
+
 function getRankColor(rank?: string) {
   return RANK_COLORS[rank?.toLowerCase() ?? ''] ?? '#AAAAAA'
+}
+
+function formatRank(rank?: string) {
+  if (!rank) return ''
+  const lower = rank.toLowerCase()
+  if (lower === 'vipplus') return 'VIP+'
+  if (lower === 'administrator') return 'ADMIN'
+  if (lower === 'moderator') return 'MOD'
+  return rank.toUpperCase()
+}
+
+function formatJoinDate(iso: string) {
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return iso
+  const dd = String(d.getDate()).padStart(2, '0')
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  return `${dd}.${mm}.${d.getFullYear()}`
 }
 
 export function ProfilePage() {
@@ -104,216 +128,131 @@ export function ProfilePage() {
 
   const rankKey = player?.supportRank ?? player?.rank
   const rankColor = getRankColor(rankKey)
+  const rankLabel = rankKey ? formatRank(rankKey) : null
+
+  const guildStars = player?.guild?.rank
+    ? '★'.repeat(GUILD_STARS[player.guild.rank.toLowerCase()] ?? 0)
+    : ''
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
-      {/* Page header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
-        className="mb-8"
-      >
-        <h1 className="text-3xl font-bold text-text-primary mb-1">Player Profile</h1>
-        <p className="text-text-muted text-sm">
-          Search any Wynncraft player by username or UUID.
-        </p>
-      </motion.div>
-
-      {/* Search */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.1 }}
-      >
-        <GlassCard className="mb-6">
-          <div className="flex gap-3">
-            <GlowInput
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && search(query)}
-              onClear={() => setQuery('')}
-              placeholder="Username or UUID..."
-              className="flex-1"
-              icon={
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-              }
-            />
-            <PillButton
-              variant="primary"
-              size="md"
-              onClick={() => search(query)}
-              disabled={loading || !query.trim()}
+    <div className="pv-ingame pv-scene min-h-[calc(100vh-4rem)]">
+      <div className="max-w-6xl mx-auto px-4 py-5">
+        {/* Tab bar — like the in-game top tab row */}
+        <div className="flex flex-wrap gap-2.5 mb-3">
+          {TABS.map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => player && setActiveTab(tab.id)}
+              disabled={!player}
+              className={`pv-tab ${player && activeTab === tab.id ? 'pv-tab-active' : ''}`}
             >
-              {loading ? '...' : 'Search'}
-            </PillButton>
-          </div>
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-          {/* Quick link shortcut */}
-          {linked && !loading && (
-            <div className="mt-3 flex items-center gap-2 text-xs text-text-dim">
-              <span>Linked:</span>
-              <button
-                className="text-text-muted hover:text-text-primary transition-colors cursor-pointer font-medium"
-                onClick={() => search(linked)}
-              >
-                {linked}
-              </button>
-            </div>
-          )}
-        </GlassCard>
-      </motion.div>
-
-      {/* Loading skeleton */}
-      {loading && (
-        <GlassCard className="animate-pulse">
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-32 h-6 bg-white/10 rounded-md" />
-              <div className="w-12 h-5 bg-white/8 rounded-full" />
-            </div>
-            <div className="w-48 h-4 bg-white/6 rounded" />
-            <div className="grid grid-cols-2 gap-2 mt-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-12 bg-white/5 rounded-lg" />
-              ))}
-            </div>
-          </div>
-        </GlassCard>
-      )}
-
-      {/* Error */}
-      <AnimatePresence>
-        {error && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            <GlassCard className="mb-6 border border-red-500/20">
-              <div className="flex items-center gap-3">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-red-400 shrink-0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                <p className="text-red-400 text-sm">{error}</p>
-              </div>
-            </GlassCard>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Player profile */}
-      <AnimatePresence>
-        {player && !loading && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            {/* Player banner */}
-            <div
-              className="rounded-xl px-5 py-4 mb-4 flex items-center justify-between gap-4 flex-wrap"
-              style={{
-                background: 'var(--color-surface)',
-                border: `1px solid ${rankColor}40`,
-              }}
-            >
-              <div className="flex items-center gap-3">
-                {player.username.toLowerCase() === 'teslanator' ? (
-                  <img
-                    src="/teslanator.png"
-                    alt={player.username}
-                    className="w-9 h-9 rounded-lg shrink-0"
-                    style={{ imageRendering: 'pixelated' }}
-                  />
-                ) : skinSrc !== 'letter' ? (
-                  <img
-                    key={`${player.uuid}-${skinSrc}`}
-                    src={
-                      skinSrc === 'crafatar'
-                        ? `https://crafatar.com/avatars/${player.uuid}?size=36&overlay=true`
-                        : `https://mc-heads.net/avatar/${player.uuid}/36`
-                    }
-                    alt={player.username}
-                    className="w-9 h-9 rounded-lg shrink-0"
-                    style={{ imageRendering: 'pixelated' }}
-                    onError={() => setSkinSrc(s => s === 'crafatar' ? 'mcheads' : 'letter')}
-                  />
-                ) : (
-                  <div
-                    className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm shrink-0"
-                    style={{ background: rankColor + '22', color: rankColor, border: `1px solid ${rankColor}44` }}
-                  >
-                    {player.username.charAt(0).toUpperCase()}
-                  </div>
-                )}
-                <div>
-                  <span className="text-text-primary font-bold">{player.username}</span>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${player.online ? '' : 'bg-text-dim'}`}
-                      style={player.online ? { background: '#55FF55' } : undefined}
-                    />
-                    <span className="text-text-dim text-xs">
-                      {player.online ? (player.server ?? 'Online') : 'Offline'}
-                    </span>
-                    {player.guild && (
-                      <span className="text-text-dim text-xs ml-1">· [{player.guild.prefix}] {player.guild.name}</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                {player.publicProfile && (
-                  <button
-                    onClick={() => setActiveTab('aspects')}
-                    className="text-xs cursor-pointer rounded-lg px-3 py-1.5 transition-colors font-medium"
-                    style={{
-                      color: 'var(--color-glow-purple)',
-                      background: 'color-mix(in srgb, var(--color-glow-purple) 12%, transparent)',
-                      border: '1px solid color-mix(in srgb, var(--color-glow-purple) 35%, transparent)',
-                    }}
-                  >
-                    Show Tree
-                  </button>
-                )}
-                {linked !== player.username && (
-                  <button
-                    onClick={() => link(player.username)}
-                    className="text-xs text-text-dim hover:text-text-secondary transition-colors cursor-pointer border border-white/8 rounded-lg px-3 py-1.5 hover:border-white/15"
-                  >
-                    Link as mine
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Tab bar */}
-            <div className="flex flex-wrap gap-1 mb-4">
-              {TABS.map(tab => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={[
-                    'flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer',
-                    activeTab === tab.id
-                      ? 'text-white'
-                      : 'text-text-muted hover:text-text-secondary',
-                  ].join(' ')}
-                  style={activeTab === tab.id ? {
-                    background: 'color-mix(in srgb, var(--color-glow-purple) 20%, transparent)',
-                    border: '1px solid color-mix(in srgb, var(--color-glow-purple) 45%, transparent)',
-                    boxShadow: '0 0 16px color-mix(in srgb, var(--color-glow-purple) 15%, transparent)',
-                  } : {
-                    background: 'var(--color-surface)',
-                    border: '1px solid var(--color-surface-light)',
+        <div className="flex flex-col md:flex-row gap-4 items-stretch">
+          {/* Left sidebar — player identity, skin, guild, stats */}
+          <div className="w-full md:w-[290px] shrink-0 flex flex-col">
+            {/* Name panel */}
+            <div className="pv-panel px-3 py-2 flex items-center gap-2 min-h-[46px]">
+              {rankLabel && (
+                <span
+                  className="pv-rank"
+                  style={{
+                    color: rankColor,
+                    borderColor: rankColor,
+                    background: `color-mix(in srgb, ${rankColor} 20%, #141414)`,
                   }}
                 >
-                  {tab.label}
-                </button>
-              ))}
+                  {rankLabel}
+                </span>
+              )}
+              <span className="text-xl truncate">{player?.username ?? '...'}</span>
             </div>
 
-            {/* Tab content */}
-            <GlassCard>
+            {/* Server / online */}
+            <div className="flex items-center gap-2.5 px-1 mt-3 mb-2">
+              <span
+                className="w-4 h-4 rounded-full border-2 border-black/70 shrink-0"
+                style={{ background: player?.online ? '#55FF55' : '#555555' }}
+              />
+              <span className="text-xl">
+                {player ? (player.online ? (player.server ?? 'Online') : 'Offline') : '—'}
+              </span>
+            </div>
+
+            {/* Skin render */}
+            <div className="pv-panel-dark flex-1 min-h-[360px] flex items-center justify-center overflow-hidden py-4">
+              {player && skinSrc !== 'letter' ? (
+                <img
+                  key={`${player.uuid}-${skinSrc}`}
+                  src={
+                    skinSrc === 'crafatar'
+                      ? `https://crafatar.com/renders/body/${player.uuid}?scale=10&overlay=true`
+                      : `https://mc-heads.net/body/${player.uuid}/right`
+                  }
+                  alt={player.username}
+                  className="item-icon-pixel max-h-full object-contain"
+                  style={{ maxHeight: '380px' }}
+                  onError={() => setSkinSrc(s => (s === 'crafatar' ? 'mcheads' : 'letter'))}
+                />
+              ) : player ? (
+                <span className="text-7xl" style={{ color: rankColor }}>
+                  {player.username.charAt(0).toUpperCase()}
+                </span>
+              ) : (
+                <span className="text-lg text-[#7E7E7E]">No player loaded</span>
+              )}
+            </div>
+
+            {/* Guild + account stats */}
+            <div className="text-center mt-3 space-y-0.5 text-[17px] leading-6">
+              {player?.guild && (
+                <>
+                  <div style={{ color: '#55FFFF' }}>
+                    {guildStars && <span>{guildStars} </span>}
+                    {(player.guild.rank ?? 'Member').toUpperCase()} of
+                    {guildStars && <span> {guildStars}</span>}
+                  </div>
+                  <div style={{ color: '#55FFFF' }}>
+                    [{player.guild.prefix}] {player.guild.name}
+                  </div>
+                </>
+              )}
+              {player && (
+                <>
+                  <div>First Joined: {formatJoinDate(player.firstJoin)}</div>
+                  <div>Total Playtime: {Math.round(player.playtime)}h</div>
+                  <div>
+                    Total Level: <span style={{ color: '#FFFF55' }}>{player.globalData.totalLevel}</span>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Main content area — cards sit directly on the backdrop, like in-game */}
+          <div className="flex-1 min-w-0 md:max-h-[calc(100vh-14rem)] md:overflow-y-auto pr-1">
+            {loading && (
+              <div className="animate-pulse text-center py-20 text-lg text-[#C6C6C6]">
+                Loading player data...
+              </div>
+            )}
+
+            {error && !loading && (
+              <div className="text-center py-20 text-lg" style={{ color: '#FF5555' }}>
+                {error}
+              </div>
+            )}
+
+            {!player && !loading && !error && (
+              <div className="text-center py-20 text-lg text-[#A0A0A0]">
+                Enter a player name below to view their profile.
+              </div>
+            )}
+
+            {player && !loading && (
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTab}
@@ -331,10 +270,44 @@ export function ProfilePage() {
                   {activeTab === 'misc' && <MiscTab player={player} />}
                 </motion.div>
               </AnimatePresence>
-            </GlassCard>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            )}
+          </div>
+        </div>
+
+        {/* Bottom bar — like the in-game name field row */}
+        <div className="flex flex-wrap items-center gap-2.5 mt-3">
+          {player?.publicProfile && (
+            <button className="pv-btn" onClick={() => setActiveTab('aspects')}>
+              Show Tree
+            </button>
+          )}
+          {player && linked !== player.username && (
+            <button className="pv-btn" onClick={() => link(player.username)}>
+              Link as mine
+            </button>
+          )}
+          <input
+            className="pv-input px-3 py-2 w-64 text-lg"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && search(query)}
+            placeholder="Player name or UUID..."
+            spellCheck={false}
+          />
+          <button
+            className="pv-btn"
+            onClick={() => search(query)}
+            disabled={loading || !query.trim()}
+          >
+            {loading ? '...' : 'Search'}
+          </button>
+          {linked && !loading && linked !== player?.username && (
+            <button className="pv-btn" onClick={() => search(linked)}>
+              Linked: {linked}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

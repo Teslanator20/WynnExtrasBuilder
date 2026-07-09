@@ -73,7 +73,7 @@ Dark theme with glass morphism. Key rules:
 - **Inputs:** Use `GlowInput` (purple focus glow)
 - **Colors:** See `src/theme/colors.ts` — bg `#0A0A0F`, glow purple `#B026FF`, element colors, rarity colors
 - **Icons:** `ClassIcon` for class images, `ItemIcon` for item sprites
-- **No external UI libraries** (no MUI, shadcn, Chakra)
+- External UI libraries/components (shadcn, 21st.dev, lucide, ...) are allowed (user OK, Jul 2026) — but adapt them to Aether tokens and prefer existing components for consistency
 - Prefer Tailwind classes over inline styles; use `style` only for dynamic values
 
 ## Stores (Zustand)

@@ -582,3 +582,155 @@ html[data-theme="light"] .border-red-500\/30 { border-color: rgba(220,38,38,0.20
 html[data-theme="light"] .border-red-500\/40 { border-color: rgba(220,38,38,0.28) !important; }
 html[data-theme="light"] .border-yellow-500\/50 { border-color: rgba(180,83,9,0.35) !important; }
 html[data-theme="light"] .border-green-500\/20 { border-color: rgba(22,163,74,0.15) !important; }
+
+/* ══════════════════════════════════════════════════════════════════
+   /profile — in-game WynnExtras /pv GUI replica.
+   Intentionally NOT the Aether design system: this one page mimics
+   the Minecraft in-game screen (user request). Everything is scoped
+   under .pv-ingame and dark-locked (same in light mode).
+   ══════════════════════════════════════════════════════════════════ */
+.pv-ingame {
+  font-family: 'Pixelify Sans', 'IBM Plex Mono', ui-monospace, monospace;
+  color: #FFFFFF;
+  color-scheme: dark;
+  letter-spacing: 0.01em;
+  /* Minecraft-ish text shadow, inherited by all text in the replica */
+  text-shadow: 0.085em 0.085em 0 rgba(0, 0, 0, 0.78);
+  /* Re-point theme tokens so tab components render Minecraft-gray */
+  --color-text-primary: #FFFFFF;
+  --color-text-secondary: #C6C6C6;
+  --color-text-muted: #A0A0A0;
+  --color-text-dim: #7E7E7E;
+  --color-surface: rgba(255, 255, 255, 0.06);
+  --color-surface-light: rgba(255, 255, 255, 0.10);
+}
+
+/* Dimmed-world backdrop (stand-in for the blurred game world) */
+.pv-scene {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 16%),
+    radial-gradient(ellipse 130% 110% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%),
+    radial-gradient(ellipse 100% 90% at 30% 10%, rgba(52, 84, 72, 0.5), transparent 65%),
+    radial-gradient(ellipse 80% 70% at 85% 90%, rgba(38, 66, 58, 0.45), transparent 62%),
+    radial-gradient(ellipse 120% 100% at 50% 50%, rgba(30, 48, 42, 0.35), transparent 75%),
+    linear-gradient(155deg, #17201c 0%, #101815 50%, #0a100d 100%);
+}
+
+/* Core panel: dark fill, gray bevel border, black outline — like the GUI */
+.pv-panel {
+  background: rgba(42, 42, 42, 0.88);
+  border: 2px solid #9A9A9A;
+  border-radius: 7px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+}
+.pv-panel-dark {
+  background: rgba(20, 20, 20, 0.9);
+  border: 2px solid #9A9A9A;
+  border-radius: 7px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5), inset 0 0 30px rgba(0, 0, 0, 0.55);
+}
+
+/* Tabs + buttons */
+.pv-tab, .pv-btn {
+  background: rgba(42, 42, 42, 0.88);
+  border: 2px solid #9A9A9A;
+  border-radius: 7px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 0.55rem 1.05rem;
+  cursor: pointer;
+  text-shadow: inherit;
+  transition: background 0.08s ease, border-color 0.08s ease;
+}
+.pv-tab:hover:not(:disabled), .pv-btn:hover:not(:disabled) {
+  background: rgba(62, 62, 62, 0.92);
+}
+.pv-tab-active {
+  color: #FFFF55;
+  background: rgba(52, 52, 52, 0.92);
+  border-color: #B8B8B8;
+}
+.pv-tab:disabled, .pv-btn:disabled {
+  color: #6E6E6E;
+  cursor: default;
+}
+
+/* Text field */
+.pv-input {
+  background: rgba(30, 30, 30, 0.92);
+  border: 2px solid #9A9A9A;
+  border-radius: 7px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+  color: #FFFFFF;
+  font-family: inherit;
+  outline: none;
+  text-shadow: inherit;
+}
+.pv-input:focus { border-color: #D6D6D6; }
+.pv-input::placeholder { color: #7E7E7E; }
+
+/* Rank badge, e.g. CHAMPION */
+.pv-rank {
+  border: 2px solid;
+  border-radius: 4px;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  flex-shrink: 0;
+}
+
+/* Gold hexagon class-icon frame */
+.pv-hex {
+  width: 54px;
+  height: 60px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background: linear-gradient(180deg, #F6DA82 0%, #C89033 48%, #7A4F17 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pv-hex-inner {
+  width: 46px;
+  height: 52px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background: #262019;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Reskin the shared surfaces used inside the tab components.
+   !important so the light-mode .glass overrides above can't leak in. */
+.pv-ingame .glass,
+.pv-ingame .glass-light,
+.pv-ingame .glass-strong {
+  background: rgba(36, 36, 36, 0.88) !important;
+  border: 2px solid #8A8A8A !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.pv-ingame .rounded-xl { border-radius: 6px; }
+.pv-ingame .rounded-lg,
+.pv-ingame .rounded-md,
+.pv-ingame .rounded { border-radius: 5px; }
+
+/* Dark-lock inside light mode (the replica is its own scene) */
+html[data-theme="light"] .pv-ingame {
+  --color-text-primary: #FFFFFF;
+  --color-text-secondary: #C6C6C6;
+  --color-text-muted: #A0A0A0;
+  --color-text-dim: #7E7E7E;
+}
+html[data-theme="light"] .pv-ingame .text-green-400 { color: #55FF55 !important; }
+html[data-theme="light"] .pv-ingame .text-red-400 { color: #FF5555 !important; }
+html[data-theme="light"] .pv-ingame .text-yellow-400 { color: #FFFF55 !important; }
+html[data-theme="light"] .pv-ingame .bg-white\/5 { background-color: rgba(255,255,255,0.05) !important; }
+html[data-theme="light"] .pv-ingame .bg-white\/8 { background-color: rgba(255,255,255,0.08) !important; }
+html[data-theme="light"] .pv-ingame .bg-white\/10 { background-color: rgba(255,255,255,0.10) !important; }
+html[data-theme="light"] .pv-ingame .border-white\/10 { border-color: rgba(255,255,255,0.10) !important; }

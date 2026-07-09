@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useDataSource } from '../../store/DataSourceContext'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
@@ -770,9 +771,50 @@ export function BuildShareBar() {
             : 'text-text-muted border border-border hover:text-yellow-400 hover:border-yellow-400/25 hover:bg-yellow-400/10 cursor-pointer'
         }`}
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5">
-          <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
-        </svg>
+        <motion.div
+          className="relative flex items-center justify-center"
+          animate={{ scale: isSaved ? 1.1 : 1, rotate: 0 }}
+          whileTap={isSaved ? { scale: 1 } : { scale: 0.8, rotate: -12 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 15 }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5">
+            <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+          </svg>
+          <AnimatePresence>
+            {isSaved && (
+              <>
+                <motion.div
+                  key="burst"
+                  className="absolute inset-[-6px] rounded-full pointer-events-none"
+                  style={{ background: 'radial-gradient(circle, rgba(250,204,21,0.45) 0%, rgba(250,204,21,0) 80%)' }}
+                  initial={{ scale: 0, opacity: 0 }}
+                  animate={{ scale: [0, 1.5, 1], opacity: [0, 0.5, 0] }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.6, ease: 'easeOut' }}
+                />
+                {[...Array(6)].map((_, i) => {
+                  const angle = (i / 6) * 2 * Math.PI
+                  return (
+                    <motion.div
+                      key={`p${i}`}
+                      className="absolute rounded-full pointer-events-none"
+                      style={{ width: 4, height: 4, background: '#FACC15', filter: 'blur(0.5px)' }}
+                      initial={{ scale: 0, opacity: 0.4, x: 0, y: 0 }}
+                      animate={{
+                        scale: [0, 1, 0],
+                        opacity: [0.4, 0.9, 0],
+                        x: [0, Math.cos(angle) * 20],
+                        y: [0, Math.sin(angle) * 15],
+                      }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.55, delay: i * 0.03, ease: 'easeOut' }}
+                    />
+                  )
+                })}
+              </>
+            )}
+          </AnimatePresence>
+        </motion.div>
       </button>
 
       {/* Reset button with confirm */}
@@ -828,7 +870,28 @@ export function BuildShareBar() {
             : 'bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25'
         }`}
       >
-        {copied ? 'Copied!' : publishStatus === 'success' ? 'Published!' : 'Share'}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={copied ? 'copied' : publishStatus === 'success' ? 'published' : 'share'}
+            className="inline-flex items-center gap-1.5"
+            initial={{ opacity: 0, filter: 'blur(6px)', scale: 1.06 }}
+            animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+            exit={{ opacity: 0, filter: 'blur(6px)', scale: 0.94 }}
+            transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
+          >
+            {(copied || publishStatus === 'success') && (
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <motion.path
+                  d="M5 13l4 4L19 7"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.4, delay: 0.1, ease: [0.4, 0, 0.2, 1] }}
+                />
+              </svg>
+            )}
+            {copied ? 'Copied!' : publishStatus === 'success' ? 'Published!' : 'Share'}
+          </motion.span>
+        </AnimatePresence>
       </button>
       {showShareMenu && shareRect && createPortal(
         <>
