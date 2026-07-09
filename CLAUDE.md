@@ -65,16 +65,18 @@ supabase/functions/ # Edge Functions (notify-login, discord-auth)
 
 All routes except `/` are lazy-loaded via `React.lazy` — see `src/App.tsx`.
 
-## Design System (PurpleUI)
+## Design System („Aether")
 
-Dark theme with glass morphism. Key rules:
-- **Glass cards:** Use `GlassCard` for all containers (`glass`, `glass-light`, `glass-strong`)
-- **Buttons:** Use `PillButton` (primary/secondary/ghost variants)
-- **Inputs:** Use `GlowInput` (purple focus glow)
-- **Colors:** See `src/theme/colors.ts` — bg `#0A0A0F`, glow purple `#B026FF`, element colors, rarity colors
+**Full spec: `DESIGN.md` + `PRODUCT.md` (read those first for any UI work).** Deep violet-night dark theme, ONE accent, solid panels (no glass on work surfaces). Key rules:
+- **Colors:** `src/theme/colors.ts` + `@theme` in `src/index.css` — bg `#0D0A12`, accent aether violet `#C77DFF` (token names `glow-purple` etc. kept for compatibility). Rarity/element colors are game-exact and untouchable. NO teal/cyan/blue accents, no second decorative accent.
+- **Fonts:** Instrument Sans (UI), IBM Plex Mono (all numbers/stats, `tabular-nums`). No Inter, no fantasy display font.
+- **Containers:** `GlassCard` renders solid panels now (`glass`/`glass-light` = solid); blur only for overlays (`glass-strong`, tooltips, modals).
+- **Buttons:** `PillButton` (now `rounded-lg`, primary = dark text on violet). No `border-left` accent stripes, no gradient text (detector-enforced: `npx impeccable detect src/`).
 - **Icons:** `ClassIcon` for class images, `ItemIcon` for item sprites
+- **Exception:** `/profile` intentionally replicates the in-game /pv GUI (scoped `.pv-ingame`, Pixelify Sans) — do not "clean it up" to Aether.
 - External UI libraries/components (shadcn, 21st.dev, lucide, ...) are allowed (user OK, Jul 2026) — but adapt them to Aether tokens and prefer existing components for consistency
 - Prefer Tailwind classes over inline styles; use `style` only for dynamic values
+- Landing hero: gameplay videos on Cloudinary are dead (401) — atmosphere is CSS glow layers; screenshots in `public/` are captured via Playwright (patterns in session scratchpad)
 
 ## Stores (Zustand)
 
