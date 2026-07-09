@@ -895,7 +895,7 @@ export function BuildShareBar() {
       </button>
       {showShareMenu && shareRect && createPortal(
         <>
-          <div className="fixed inset-0 z-[9998] backdrop-blur-sm bg-black/20" onClick={() => { setShowShareMenu(false); setShowPublishForm(false) }} />
+          <div className="fixed inset-0 z-[9998] bg-black/30" onClick={() => { setShowShareMenu(false); setShowPublishForm(false) }} />
           <div
             className="glass-strong rounded-xl border border-border overflow-hidden"
             style={{
