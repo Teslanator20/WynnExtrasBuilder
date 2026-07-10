@@ -294,9 +294,9 @@ export function AspectsTab({ player }: Props) {
         {inProgress.length > 0 && (
           <div
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg"
-            style={{ background: 'rgba(199, 125, 255,0.08)', border: '1px solid rgba(199, 125, 255,0.22)' }}
+            style={{ background: 'rgba(52, 211, 153,0.08)', border: '1px solid rgba(52, 211, 153,0.22)' }}
           >
-            <span className="text-sm font-bold tabular-nums" style={{ color: '#C77DFF' }}>{inProgress.length}</span>
+            <span className="text-sm font-bold tabular-nums" style={{ color: '#34D399' }}>{inProgress.length}</span>
             <span className="text-xs text-text-secondary">In Progress</span>
           </div>
         )}

@@ -29,7 +29,7 @@ function filterNonZero(usernames: string[], rows: TwpHistoryRow[], currentRaids:
 }
 
 const PALETTE = [
-  '#C77DFF', '#FF5555', '#FFAA00', '#55FF55', '#55AAFF',
+  '#34D399', '#FF5555', '#FFAA00', '#55FF55', '#55AAFF',
   '#FF55AA', '#AAFFEE', '#FFEE55', '#AA55FF', '#55FFAA',
   '#FF8844', '#88CCFF',
 ]

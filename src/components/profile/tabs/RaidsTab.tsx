@@ -18,12 +18,12 @@ export function RaidsTab({ player }: Props) {
       {/* Total */}
       <div
         className="flex items-center justify-between p-4 rounded-xl"
-        style={{ background: 'rgba(199, 125, 255,0.08)', border: '1px solid rgba(199, 125, 255,0.2)' }}
+        style={{ background: 'rgba(52, 211, 153,0.08)', border: '1px solid rgba(52, 211, 153,0.2)' }}
       >
         <span className="font-medium text-text-secondary">Total Raids</span>
         <span
           className="text-3xl font-bold tabular-nums"
-          style={{ color: '#C77DFF', textShadow: '0 0 20px rgba(199, 125, 255,0.5)' }}
+          style={{ color: 'var(--color-accent)' }}
         >
           {raidsGlobal?.total ?? 0}
         </span>

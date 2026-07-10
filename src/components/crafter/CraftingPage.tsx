@@ -583,8 +583,8 @@ function CraftResultPanel({
               <span
                 className="text-[9px] px-1 rounded"
                 style={{
-                  background: matType === 'dernic' ? 'rgba(199, 125, 255,0.15)' : 'rgba(85,255,255,0.1)',
-                  color: matType === 'dernic' ? '#C77DFF' : '#55FFFF',
+                  background: matType === 'dernic' ? 'rgba(170, 0, 170, 0.18)' : 'rgba(85,255,255,0.1)',
+                  color: matType === 'dernic' ? '#D06BD0' : '#55FFFF',
                 }}
                 title={matType === 'dernic' ? 'Dernic materials: XP decay starts at profession level 114' : 'Sky/Voidstone materials: XP decay starts at profession level 111'}
               >

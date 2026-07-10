@@ -1551,7 +1551,7 @@ export function LibraryPage() {
                                 {CLASS_ARCHETYPES[build.classType].map(arch => {
                                   const isActive = effectiveArchs.includes(arch)
                                   const isAutoOnly = !hasExplicit && autoArchs.includes(arch)
-                                  const color = ARCHETYPE_COLORS[arch] ?? '#C77DFF'
+                                  const color = ARCHETYPE_COLORS[arch] ?? '#34D399'
                                   return (
                                     <button key={arch} onClick={() => { const base = hasExplicit ? (build.archetypes ?? []) : [...autoArchs]; updateBuildMeta(build.id, { archetypes: isActive ? base.filter(a => a !== arch) : [...base, arch] }, userId) }} className="px-2.5 py-0.5 rounded-md text-xs border cursor-pointer transition-all" style={isActive ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color, borderStyle: isAutoOnly ? 'dashed' : 'solid' } : { borderColor: 'color-mix(in srgb, var(--color-text-muted) 40%, transparent)', color: 'var(--color-text-muted)', background: 'transparent', borderStyle: 'solid' }}>
                                       {arch}
@@ -2211,7 +2211,7 @@ export function LibraryPage() {
                 <div className="flex flex-wrap gap-1.5">
                   {archs.map(arch => {
                     const active = publishArchetypes.includes(arch)
-                    const color = ARCHETYPE_COLORS[arch] ?? '#C77DFF'
+                    const color = ARCHETYPE_COLORS[arch] ?? '#34D399'
                     return (
                       <button
                         key={arch}

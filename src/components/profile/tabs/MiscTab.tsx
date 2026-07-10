@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import type { WynnPlayer } from '../../../api/wynnApi'
 
-function StatCard({ label, value, icon, color = '#C77DFF' }: {
+function StatCard({ label, value, icon, color = '#34D399' }: {
   label: string
   value: string | number
   icon: string
@@ -12,7 +12,7 @@ function StatCard({ label, value, icon, color = '#C77DFF' }: {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       className="panel rounded-xl px-4 py-4"
-      style={{ borderLeft: `2px solid ${color}44` }}
+      style={{ borderColor: `${color}44` }}
     >
       <div className="flex items-center gap-2 mb-1">
         <span className="text-base">{icon}</span>

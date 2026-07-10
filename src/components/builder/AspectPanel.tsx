@@ -220,9 +220,9 @@ export function AspectPanel() {
                       className="text-[9px] px-1.5 py-0.5 rounded cursor-pointer transition-all duration-100"
                       style={{
                         background: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
-                          ? 'rgba(199, 125, 255,0.25)' : 'var(--color-surface)',
+                          ? 'rgba(52, 211, 153,0.25)' : 'var(--color-surface)',
                         border: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
-                          ? '1px solid rgba(199, 125, 255,0.5)' : '1px solid var(--color-surface-light)',
+                          ? '1px solid rgba(52, 211, 153,0.5)' : '1px solid var(--color-surface-light)',
                         color: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
                           ? 'var(--color-accent)' : 'var(--color-text-dim)',
                       }}

@@ -72,7 +72,7 @@ export function LootPoolPage() {
         <h1 className="text-3xl font-bold text-text-primary mb-3">Loot Pool</h1>
         <div
           className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 rounded-xl border border-white/10 w-fit max-w-full"
-          style={{ background: 'rgba(199, 125, 255,0.08)' }}
+          style={{ background: 'rgba(52, 211, 153,0.08)' }}
         >
           <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse shrink-0" />
           <span className="text-text-muted text-sm">Weekly reset in</span>
@@ -93,7 +93,7 @@ export function LootPoolPage() {
             <div className="flex items-center gap-2 shrink-0">
               <div
                 className="w-7 h-7 rounded-lg flex items-center justify-center text-sm"
-                style={{ background: 'rgba(199, 125, 255,0.15)', border: '1px solid rgba(199, 125, 255,0.3)' }}
+                style={{ background: 'rgba(52, 211, 153,0.15)', border: '1px solid rgba(52, 211, 153,0.3)' }}
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
               </div>
@@ -102,10 +102,7 @@ export function LootPoolPage() {
 
             {linked ? (
               <>
-                <span
-                  className="font-bold text-text-primary flex-1"
-                  style={{ textShadow: '0 0 20px rgba(199, 125, 255,0.4)' }}
-                >
+                <span className="font-bold text-text-primary flex-1">
                   {linked}
                 </span>
                 <button

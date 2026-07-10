@@ -139,9 +139,9 @@ export function RaidPoolView({ playerAspects }: Props) {
                   : 'text-text-muted hover:text-text-secondary',
               ].join(' ')}
               style={activeRaid === r.id ? {
-                background: 'rgba(199, 125, 255,0.2)',
-                border: '1px solid rgba(199, 125, 255,0.5)',
-                boxShadow: '0 0 16px rgba(199, 125, 255,0.15)',
+                background: 'rgba(52, 211, 153,0.2)',
+                border: '1px solid rgba(52, 211, 153,0.5)',
+                boxShadow: '0 0 16px rgba(52, 211, 153,0.15)',
               } : {
                 background: 'var(--color-surface)',
                 border: '1px solid var(--color-surface-light)',
@@ -179,7 +179,7 @@ export function RaidPoolView({ playerAspects }: Props) {
         {poolScore !== null ? (
           <div
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg"
-            style={{ background: 'rgba(199, 125, 255,0.1)', border: '1px solid rgba(199, 125, 255,0.25)' }}
+            style={{ background: 'rgba(52, 211, 153,0.1)', border: '1px solid rgba(52, 211, 153,0.25)' }}
           >
             <span className="text-text-muted text-xs">Pool score</span>
             <span className="text-white font-bold">{poolScore}</span>
@@ -278,7 +278,7 @@ export function RaidPoolView({ playerAspects }: Props) {
                     {score !== null && score > 0 && (
                       <span
                         className="text-xs font-bold shrink-0"
-                        style={{ color: '#C77DFF' }}
+                        style={{ color: '#34D399' }}
                       >
                         +{score}
                       </span>

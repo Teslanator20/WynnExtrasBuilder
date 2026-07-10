@@ -365,10 +365,9 @@ export function TwpPage() {
         <span
           className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold tracking-wide"
           style={{
-            background: 'rgba(199, 125, 255,0.15)',
-            border: '1px solid rgba(199, 125, 255,0.35)',
-            color: '#c084fc',
-            textShadow: '0 0 20px rgba(199, 125, 255,0.4)',
+            background: 'rgba(52, 211, 153,0.15)',
+            border: '1px solid rgba(52, 211, 153,0.35)',
+            color: 'var(--color-accent)',
           }}
         >
           TWP

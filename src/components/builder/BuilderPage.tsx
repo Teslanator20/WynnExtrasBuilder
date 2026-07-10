@@ -109,8 +109,8 @@ export function BuilderPage() {
 
   return (
     <div className="relative overflow-hidden max-w-[1400px] mx-auto px-3 sm:px-4 py-4 sm:py-6">
-      <GlowOrb x="75%" y="-5%" size={700} color="rgba(123, 47, 191,0.08)" />
-      <GlowOrb x="-8%" y="55%" size={600} color="rgba(123, 47, 191,0.05)" />
+      <GlowOrb x="75%" y="-5%" size={700} color="rgba(5, 150, 105,0.08)" />
+      <GlowOrb x="-8%" y="55%" size={600} color="rgba(5, 150, 105,0.05)" />
       {/* Header Bar — single flex-wrap row */}
       <div className="mb-6">
         <Panel padding="sm">
@@ -178,7 +178,7 @@ export function BuilderPage() {
                 if (!e.target.value) setCustomBuildName(null)
               }}
               placeholder="Build name..."
-              className="flex-1 min-w-0 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 focus:shadow-[0_0_0_2px_rgba(199,125,255,0.3)] transition-all placeholder-text-muted"
+              className="flex-1 min-w-0 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)] transition-all placeholder-text-muted"
             />
 
             {/* Share / import */}

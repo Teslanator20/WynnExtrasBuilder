@@ -20,22 +20,16 @@ export function PageLayout({ children }: PageLayoutProps) {
 
   return (
     <div className="min-h-screen bg-bg-base relative">
-      {/* Background ambient glow — soft diffused gradients, no visible shapes */}
-      <div
-        className="fixed inset-0 pointer-events-none"
-        style={{
-          background: isDark
-            ? [
-                "radial-gradient(ellipse 90% 50% at 70% 0%, rgba(199, 125, 255, 0.06) 0%, transparent 60%)",
-                "radial-gradient(ellipse 60% 80% at 0% 60%, rgba(90, 20, 160, 0.05) 0%, transparent 50%)",
-                "radial-gradient(ellipse 50% 40% at 100% 100%, rgba(120, 0, 200, 0.03) 0%, transparent 50%)",
-              ].join(", ")
-            : [
-                "radial-gradient(ellipse 90% 50% at 70% 0%, rgba(199, 125, 255, 0.04) 0%, transparent 60%)",
-                "radial-gradient(ellipse 60% 80% at 0% 60%, rgba(140, 80, 200, 0.03) 0%, transparent 50%)",
-              ].join(", "),
-        }}
-      />
+      {/* Background ambience — neutral warm light-from-above, no colored shapes */}
+      {isDark && (
+        <div
+          className="fixed inset-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(ellipse 90% 50% at 70% 0%, rgba(237, 230, 220, 0.03) 0%, transparent 60%)",
+          }}
+        />
+      )}
 
       {/* Navbar */}
       <Navbar />

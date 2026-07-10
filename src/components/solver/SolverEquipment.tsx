@@ -66,7 +66,7 @@ function SlotRow({ slot, label, openSlot, setOpenSlot }: {
   }
 
   const rarityColor = item ? (RARITY_COLORS[item.rarity as keyof typeof RARITY_COLORS] ?? '#AAAAAA') : '#555'
-  const borderColor = isWeapon ? '#C77DFF' : isLocked ? '#2ecc71' : '#444'
+  const borderColor = isWeapon ? '#34D399' : isLocked ? '#DEC178' : '#444'
 
   return (
     <div className="relative" ref={slotRef}>
@@ -96,7 +96,7 @@ function SlotRow({ slot, label, openSlot, setOpenSlot }: {
           </button>
         ) : (
           <div className="w-4 h-4 flex items-center justify-center shrink-0" title="Weapon is always locked">
-            <svg viewBox="0 0 16 16" width="12" height="12" fill="#C77DFF">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="#34D399">
               <path d="M11 6V4a3 3 0 0 0-6 0v2H4a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1zM7 4a1 1 0 0 1 2 0v2H7V4z"/>
             </svg>
           </div>
