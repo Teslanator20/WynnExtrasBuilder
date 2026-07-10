@@ -526,6 +526,7 @@ html[data-theme="light"] {
   --color-legendary: #009999;
   --color-unique: #998800;
   --color-set-item: #008800;
+  --color-rare: #CC00CC;
 }
 
 /* Input fields in light mode */

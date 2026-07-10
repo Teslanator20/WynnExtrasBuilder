@@ -4,7 +4,7 @@ import { useDataStore } from "../../store/dataStore"
 import { getTomeSlotLabel, type TomeSlot } from "../../data/tomes"
 import type { SkillPoints } from "../../data/items"
 import { Panel } from "../ui/Panel"
-import { RARITY_COLORS } from '../../theme/colors'
+import { RARITY_COLORS, RARITY_TEXT_COLORS } from '../../theme/colors'
 import { ELEMENT_COLORS } from '../../theme/elements'
 
 const WEAPON_TOME_SLOTS: TomeSlot[] = ["weapon_tome_1"]
@@ -112,7 +112,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
                   className="w-[2px] self-stretch rounded-full shrink-0"
                   style={{ backgroundColor: RARITY_COLORS[tome.rarity] || '#AAAAAA' }}
                 />
-                <span style={{ color: RARITY_COLORS[tome.rarity] || '#AAAAAA' }} className="truncate">
+                <span style={{ color: RARITY_TEXT_COLORS[tome.rarity] || '#AAAAAA' }} className="truncate">
                   {tome.displayName}
                 </span>
               </button>
@@ -136,7 +136,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
       {isFilled ? (
         <span
           className="text-xs truncate block"
-          style={{ color: selectedTome ? (RARITY_COLORS[selectedTome.rarity] || '#AAAAAA') : '#AAAAAA' }}
+          style={{ color: selectedTome ? (RARITY_TEXT_COLORS[selectedTome.rarity] || '#AAAAAA') : '#AAAAAA' }}
         >
           {tomeName}
         </span>

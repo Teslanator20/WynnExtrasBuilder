@@ -10,7 +10,7 @@ import { Panel } from '../ui/Panel'
 import { ItemIcon } from '../ui/ItemIcon'
 import { ItemSearch } from './ItemSearch'
 import { ItemTooltip } from './ItemTooltip'
-import { RARITY_COLORS } from '../../theme/colors'
+import { RARITY_COLORS, RARITY_TEXT_COLORS } from '../../theme/colors'
 import { ELEMENT_COLORS } from '../../theme/elements'
 import { encodeCraftedWBHash } from '../../calc/encoding'
 import { getTomeSkillBonuses } from '../../calc/stats'
@@ -202,6 +202,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
 
   if (hasItem) {
     const rarityColor = RARITY_COLORS[item.rarity]
+    const rarityTextColor = RARITY_TEXT_COLORS[item.rarity]
     const borderColor = reqsMet ? rarityColor : '#FF5555'
     const maxPowders = item.powderSlots || 0
 
@@ -239,10 +240,10 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                       onKeyDown={handleRenameKeyDown}
                       onClick={e => e.stopPropagation()}
                       className="text-sm font-medium w-full bg-transparent border-b border-accent/60 outline-none pb-px"
-                      style={{ color: rarityColor }}
+                      style={{ color: rarityTextColor }}
                     />
                   ) : (
-                    <div className="text-sm font-medium truncate" style={{ color: rarityColor }}>
+                    <div className="text-sm font-medium truncate" style={{ color: rarityTextColor }}>
                       {item.displayName || item.name}
                     </div>
                   )}

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { useDataStore } from '../../store/dataStore'
 import { useLoadData } from '../../data/useLoadData'
-import { RARITY_COLORS } from '../../theme/colors'
+import { RARITY_COLORS, RARITY_TEXT_COLORS } from '../../theme/colors'
 import { ItemTooltip } from '../builder/ItemTooltip'
 import { DarkSelect } from '../ui/DarkSelect'
 import { ItemIcon } from '../ui/ItemIcon'
@@ -830,7 +830,7 @@ export function AtlasPage() {
                   <td className="px-4 py-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <ItemIcon item={item} className="w-4 h-4 rounded-sm shrink-0" alt="" />
-                      <span className="font-medium truncate" style={{ color: RARITY_COLORS[item.rarity] || '#FFFFFF' }}>
+                      <span className="font-medium truncate" style={{ color: RARITY_TEXT_COLORS[item.rarity] || 'var(--color-text-primary)' }}>
                         {item.name}
                       </span>
                       {item.classReq && (
@@ -848,7 +848,7 @@ export function AtlasPage() {
                     <span
                       className="text-[11px] px-1.5 py-0.5 rounded capitalize"
                       style={{
-                        color: RARITY_COLORS[item.rarity] || '#FFFFFF',
+                        color: RARITY_TEXT_COLORS[item.rarity] || 'var(--color-text-primary)',
                         background: RARITY_COLORS[item.rarity]
                           ? `${RARITY_COLORS[item.rarity]}18`
                           : 'transparent',

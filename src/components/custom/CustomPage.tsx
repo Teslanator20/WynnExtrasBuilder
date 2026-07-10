@@ -7,7 +7,7 @@ import { DarkSelect } from '../ui/DarkSelect'
 import { IDENTIFICATION_NAMES } from '../../data/items'
 import { getItemCategory } from '../../data/items'
 import type { Item, ItemType, Rarity, AttackSpeed, Element, ClassType } from '../../data/items'
-import { RARITY_COLORS } from '../../theme/colors'
+import { RARITY_COLORS, RARITY_TEXT_COLORS } from '../../theme/colors'
 
 const ITEM_TYPES: { value: ItemType; label: string; category: string }[] = [
   { value: 'helmet', label: 'Helmet', category: 'Armor' },
@@ -303,7 +303,7 @@ export function CustomPage() {
                   value={rarity}
                   onChange={v => setRarity(v as Rarity)}
                   options={RARITIES.map(r => ({ value: r.value, label: r.label, color: RARITY_COLORS[r.value] }))}
-                  triggerStyle={{ color: RARITY_COLORS[rarity] }}
+                  triggerStyle={{ color: RARITY_TEXT_COLORS[rarity] }}
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -503,7 +503,7 @@ export function CustomPage() {
           <Panel padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Preview</h2>
             <div className="bg-surface/50 rounded-lg p-3 font-mono text-xs leading-relaxed">
-              <div className="font-semibold mb-1" style={{ color: RARITY_COLORS[rarity] }}>{name || 'Unnamed'}</div>
+              <div className="font-semibold mb-1" style={{ color: RARITY_TEXT_COLORS[rarity] }}>{name || 'Unnamed'}</div>
               <div className="text-gray-400">
                 {type.charAt(0).toUpperCase() + type.slice(1)} · Level {level} · {RARITIES.find(r => r.value === rarity)?.label}
               </div>

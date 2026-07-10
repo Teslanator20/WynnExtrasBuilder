@@ -6,7 +6,7 @@ import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import type { SolverResult } from '../../calc/solverEngine'
 import { Panel } from '../ui/Panel'
 import { Button } from '../ui/Button'
-import { RARITY_COLORS } from '../../theme/colors'
+import { RARITY_COLORS, RARITY_TEXT_COLORS } from '../../theme/colors'
 
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M'
@@ -53,6 +53,7 @@ const ACCESSORY_SLOTS = [
 function EquipSlotRow({ slot, label, result }: { slot: string; label: string; result: SolverResult }) {
   const item = result.equipment[slot as keyof typeof result.equipment]
   const rarityColor = item ? (RARITY_COLORS[item.rarity] || '#aaa') : undefined
+  const rarityTextColor = item ? (RARITY_TEXT_COLORS[item.rarity] || 'var(--color-text-primary)') : undefined
 
   return (
     <div
@@ -66,7 +67,7 @@ function EquipSlotRow({ slot, label, result }: { slot: string; label: string; re
       {item ? (
         <span
           className="text-[11px] font-medium truncate"
-          style={{ color: rarityColor }}
+          style={{ color: rarityTextColor }}
           title={`${item.name} (Lv. ${item.level})`}
         >
           {item.name}
@@ -149,7 +150,7 @@ function ResultCard({ result, rank, target, baselineScore }: { result: SolverRes
           <span className="text-[9px] text-text-dim w-[52px] shrink-0 uppercase tracking-wider">Weapon</span>
           <span
             className="text-[11px] font-medium truncate"
-            style={{ color: RARITY_COLORS[weapon.rarity] || '#aaa' }}
+            style={{ color: RARITY_TEXT_COLORS[weapon.rarity] || 'var(--color-text-primary)' }}
           >
             {weapon.name}
           </span>

@@ -519,8 +519,8 @@ function CraftResultPanel({
             title="Copy shareable link to this crafted item"
             className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
               copiedLink
-                ? 'bg-green-500/20 border-green-500/40 text-green-400'
-                : 'bg-blue-500/20 border-blue-500/40 text-blue-400 hover:bg-blue-500/30'
+                ? 'bg-success/20 border-success/40 text-success'
+                : 'bg-accent/15 border-accent/40 text-accent hover:bg-accent/25'
             }`}
           >
             {copiedLink ? 'Copied!' : 'Share Link'}

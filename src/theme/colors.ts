@@ -75,6 +75,20 @@ export const RARITY_COLORS: Record<Rarity, string> = {
   crafted: '#00AAAA',
 }
 
+/** Theme-aware rarity TEXT colors — resolve to CSS tokens so light mode
+ *  swaps in darker readable variants (see index.css). Use for plain text;
+ *  keep RARITY_COLORS for hex-alpha tints (`${hex}18`) and hexToRgb(). */
+export const RARITY_TEXT_COLORS: Record<Rarity, string> = {
+  mythic: 'var(--color-mythic)',
+  fabled: 'var(--color-fabled)',
+  legendary: 'var(--color-legendary)',
+  rare: 'var(--color-rare)',
+  unique: 'var(--color-unique)',
+  set: 'var(--color-set-item)',
+  normal: '#AAAAAA',
+  crafted: '#00AAAA',
+}
+
 /** Convert "#AA00AA" → "170, 0, 170" for use in rgba() */
 export function hexToRgb(hex: string): string {
   const h = hex.replace('#', '')

@@ -27,7 +27,7 @@ import {
 } from '../../store/buildStore'
 import type { Item, ClassType, SkillPoints, ItemType } from '../../data/items'
 import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
-import { RARITY_COLORS } from '../../theme/colors'
+import { RARITY_COLORS, RARITY_TEXT_COLORS } from '../../theme/colors'
 
 const OUR_SLOTS: EquipmentSlot[] = [
   'helmet', 'chestplate', 'leggings', 'boots',
@@ -296,7 +296,7 @@ function SlotSearch({
           >
             <span className="w-[3px] self-stretch rounded-full shrink-0" style={{ backgroundColor: RARITY_COLORS[item.rarity] }} />
             <div className="min-w-0 flex-1">
-              <div className="text-xs truncate" style={{ color: RARITY_COLORS[item.rarity] }}>{item.displayName || item.name}</div>
+              <div className="text-xs truncate" style={{ color: RARITY_TEXT_COLORS[item.rarity] }}>{item.displayName || item.name}</div>
               <div className="text-[10px] text-text-muted">Lv. {item.level} · {item.type}</div>
             </div>
           </button>
@@ -348,7 +348,7 @@ function BuildColumn({
                   >
                     <span className="text-text-dim shrink-0">{SLOT_LABELS[slot]}</span>
                     {item ? (
-                      <span className="font-medium truncate" style={{ color: RARITY_COLORS[item.rarity] ?? '#fff' }}>
+                      <span className="font-medium truncate" style={{ color: RARITY_TEXT_COLORS[item.rarity] ?? "var(--color-text-primary)" }}>
                         {item.displayName || item.name}
                       </span>
                     ) : (
