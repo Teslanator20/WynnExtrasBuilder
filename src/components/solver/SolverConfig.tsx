@@ -441,7 +441,7 @@ export function SolverConfig() {
                 onChange={e => { setPasteValue(e.target.value); setPasteError('') }}
                 onKeyDown={e => e.key === 'Enter' && handlePasteImport()}
                 placeholder="https://wynnbuilder.github.io/builder/#..."
-                className="flex-1 text-[11px] bg-bg-secondary border border-border rounded px-2 py-1.5 text-text-primary placeholder-text-dim/50 focus:border-glow-purple/40 focus:outline-none"
+                className="flex-1 text-[11px] bg-bg-secondary border border-border rounded px-2 py-1.5 text-text-primary placeholder-text-dim/50 focus:border-accent/40 focus:outline-none"
               />
               <PillButton variant="secondary" size="sm" onClick={handlePasteImport} disabled={!pasteValue.trim()}>
                 Import
@@ -531,7 +531,7 @@ export function SolverConfig() {
             onChange={e => { setPasteValue(e.target.value); setPasteError('') }}
             onKeyDown={e => e.key === 'Enter' && handlePasteImport()}
             placeholder="Paste WynnBuilder URL to switch build..."
-            className="flex-1 text-[10px] bg-bg-secondary border border-border rounded px-2 py-1 text-text-primary placeholder-text-dim/50 focus:border-glow-purple/40 focus:outline-none"
+            className="flex-1 text-[10px] bg-bg-secondary border border-border rounded px-2 py-1 text-text-primary placeholder-text-dim/50 focus:border-accent/40 focus:outline-none"
           />
           <PillButton variant="ghost" size="sm" onClick={handlePasteImport} disabled={!pasteValue.trim()}>
             Load

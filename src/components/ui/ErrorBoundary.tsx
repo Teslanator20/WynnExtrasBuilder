@@ -30,7 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
           </p>
           <button
             onClick={() => { this.setState({ hasError: false, error: null }); window.location.hash = '' }}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-glow-purple/20 text-glow-purple border border-glow-purple/30 hover:bg-glow-purple/30 transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg text-sm font-medium bg-accent/20 text-accent border border-accent/30 hover:bg-accent/30 transition-colors cursor-pointer"
           >
             Reload Page
           </button>

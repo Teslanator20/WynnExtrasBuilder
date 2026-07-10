@@ -427,7 +427,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
             setQuery(v)
           }}
           placeholder="Search items, paste crafted ID or CR-hash..."
-          className="w-full rounded-lg text-sm text-text-primary bg-surface border border-border placeholder-text-muted transition-all outline-none focus:border-glow-purple/50 px-4 py-2.5"
+          className="w-full rounded-lg text-sm text-text-primary bg-surface border border-border placeholder-text-muted transition-all outline-none focus:border-accent/50 px-4 py-2.5"
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               const first = matchedCraftedItems[0] ?? results[0]
@@ -440,7 +440,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
       <div className="overflow-y-auto max-h-[400px] border-t border-border">
         {matchedCraftedItems.length > 0 && (
           <>
-            <div className="px-3 py-1 text-[10px] text-text-muted uppercase tracking-wider bg-glow-purple/5 border-b border-border">
+            <div className="px-3 py-1 text-[10px] text-text-muted uppercase tracking-wider bg-accent/5 border-b border-border">
               Saved Crafted
             </div>
             {matchedCraftedItems.map((item) => {
@@ -467,7 +467,7 @@ export function ItemSearch({ slot, onClose, currentItem }: ItemSearchProps) {
                       <div className="flex items-center gap-2 text-xs">
                         <span className="text-text-muted">Lv. {item.level}</span>
                         <span className="text-text-dim opacity-50">|</span>
-                        <span className="text-glow-purple/70">crafted</span>
+                        <span className="text-accent/70">crafted</span>
                         {reqText && <><span className="text-text-dim opacity-50">|</span><span className={equippable ? 'text-text-muted' : 'text-red-400'}>{reqText}</span></>}
                       </div>
                     </div>

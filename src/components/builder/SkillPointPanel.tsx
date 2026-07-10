@@ -261,7 +261,7 @@ export function SkillPointPanel() {
                         setSkillPoint(skill.key, Math.max(0, Math.min(MAX_SUPPORTED_MANUAL_SP, v)))
                       }
                     }}
-                    className="w-12 text-center text-xs font-mono text-text-primary bg-surface border border-border rounded px-1 py-0.5 outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 text-center text-xs font-mono text-text-primary bg-surface border border-border rounded px-1 py-0.5 outline-none focus:border-accent/50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <button
                     type="button"

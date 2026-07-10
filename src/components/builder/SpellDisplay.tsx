@@ -95,7 +95,7 @@ function ExpandedDamageDetail({
   critTotalMin,
   critTotalMax,
   averageDamage,
-  averageClass = 'text-glow-purple',
+  averageClass = 'text-accent',
   subPartName,
   subPartAverage,
 }: {
@@ -433,7 +433,7 @@ export function SpellDisplay() {
               </div>
               <div className="flex items-center gap-3">
                 {meleeDamage && (
-                  <span className="text-sm font-mono text-glow-purple">
+                  <span className="text-sm font-mono text-accent">
                     {meleeDamage.averageDps.toFixed(2)} DPS
                   </span>
                 )}

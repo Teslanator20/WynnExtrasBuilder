@@ -120,7 +120,7 @@ function SlotRow({ slot, label, openSlot, setOpenSlot }: {
               {item.displayName || item.name}
             </div>
           ) : (
-            <div className="text-[10px] text-glow-purple/60 italic">{label} — click to search</div>
+            <div className="text-[10px] text-accent/60 italic">{label} — click to search</div>
           )}
         </div>
 

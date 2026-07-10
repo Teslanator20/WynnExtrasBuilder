@@ -280,7 +280,7 @@ function SlotSearch({
             if (e.key === 'Enter' && results[0]) { onSelect(results[0]); onClose() }
           }}
           placeholder="Search…"
-          className="w-full rounded-lg text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-2.5 py-1.5"
+          className="w-full rounded-lg text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-accent/50 px-2.5 py-1.5"
         />
       </div>
       <div className="max-h-52 overflow-y-auto border-t border-border">
@@ -325,7 +325,7 @@ function BuildColumn({
         value={hash}
         onChange={e => onHashChange(e.target.value)}
         placeholder="Paste WynnBuilder or WPB1: hash…"
-        className="w-full rounded-lg text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-3 py-2 font-mono"
+        className="w-full rounded-lg text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-accent/50 px-3 py-2 font-mono"
       />
       {build && (
         <div>
@@ -530,7 +530,7 @@ export function ComparePage() {
                 onClick={() => toggleBuff(key)}
                 className={`px-2.5 py-1 rounded-full text-xs transition-all cursor-pointer border ${
                   buffs[key]
-                    ? 'bg-glow-purple/20 text-glow-purple border-glow-purple/40'
+                    ? 'bg-accent/20 text-accent border-accent/40'
                     : 'bg-surface text-text-muted border-border hover:text-text-secondary'
                 }`}
               >
@@ -559,7 +559,7 @@ export function ComparePage() {
             <button onClick={() => {
               const h = encodeWPBHash({ buildName: buildA.buildName, classType: buildA.classType, level: buildA.level, items: OUR_SLOTS.map(s => buildA.equipment[s]), powders: OUR_SLOTS.map(s => buildA.powders[s] ?? []), skillPoints: buildA.skillPoints, aspects: buildA.aspects, dataSource: buildA.dataSource })
               navigate(`/${buildA.dataSource === 'legacy' ? 'legacy' : 'builder'}/#${h}`)
-            }} className="px-4 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer">
+            }} className="px-4 py-1.5 rounded-full text-xs font-medium bg-accent/15 text-accent border border-accent/25 hover:bg-accent/25 transition-all cursor-pointer">
               Load Build A in Builder
             </button>
           )}
@@ -567,7 +567,7 @@ export function ComparePage() {
             <button onClick={() => {
               const h = encodeWPBHash({ buildName: buildB.buildName, classType: buildB.classType, level: buildB.level, items: OUR_SLOTS.map(s => buildB.equipment[s]), powders: OUR_SLOTS.map(s => buildB.powders[s] ?? []), skillPoints: buildB.skillPoints, aspects: buildB.aspects, dataSource: buildB.dataSource })
               navigate(`/${buildB.dataSource === 'legacy' ? 'legacy' : 'builder'}/#${h}`)
-            }} className="px-4 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer">
+            }} className="px-4 py-1.5 rounded-full text-xs font-medium bg-accent/15 text-accent border border-accent/25 hover:bg-accent/25 transition-all cursor-pointer">
               Load Build B in Builder
             </button>
           )}

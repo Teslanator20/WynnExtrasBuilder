@@ -206,7 +206,7 @@ export function Navbar() {
             if (window.innerWidth < 768) { e.preventDefault(); setMenuOpen((v) => !v); }
           }}
         >
-          <span className="w-2.5 h-2.5 rounded-full bg-glow-purple shadow-[0_0_8px_rgba(199,125,255,0.6)]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-accent shadow-[0_0_8px_rgba(199,125,255,0.6)]" />
           <span className="text-lg font-bold text-text-primary">WynnExtras</span>
           <svg
             className="md:hidden w-3 h-3 text-text-muted transition-transform duration-200"
@@ -233,7 +233,7 @@ export function Navbar() {
             rel="noopener noreferrer"
             animate={{ opacity: showNavDownload ? 1 : 0, y: showNavDownload ? 0 : 10, pointerEvents: showNavDownload ? 'auto' : 'none' }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-surface text-text-secondary text-xs font-medium no-underline hover:text-text-primary hover:border-glow-purple/40 hover:bg-surface-hover transition-colors duration-200"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-surface text-text-secondary text-xs font-medium no-underline hover:text-text-primary hover:border-accent/40 hover:bg-surface-hover transition-colors duration-200"
           >
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -311,12 +311,12 @@ export function Navbar() {
                 type="button"
                 onClick={() => setSettingsOpen(true)}
                 title="Open settings"
-                className="inline-flex items-center gap-2 text-sm font-medium text-text-primary bg-surface border border-border rounded-full pl-2 pr-4 py-1.5 hover:border-glow-purple/30 hover:bg-surface-hover transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 text-sm font-medium text-text-primary bg-surface border border-border rounded-full pl-2 pr-4 py-1.5 hover:border-accent/30 hover:bg-surface-hover transition-all cursor-pointer"
               >
                 {displayAvatar ? (
                   <img src={displayAvatar} alt={username ?? 'Account'} className={`w-6 h-6 object-cover ${minecraftUsername ? 'rounded' : 'rounded-full'}`} />
                 ) : (
-                  <span className="w-6 h-6 rounded-full bg-glow-purple/20 flex items-center justify-center text-xs font-bold text-glow-purple">
+                  <span className="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center text-xs font-bold text-accent">
                     {username ? username[0].toUpperCase() : '?'}
                   </span>
                 )}
@@ -327,7 +327,7 @@ export function Navbar() {
             <Link
               to="/login"
               state={{ from: location.pathname }}
-              className="hidden sm:inline-flex items-center justify-center gap-2 bg-surface border border-border text-text-primary rounded-full px-5 py-2 text-sm font-medium no-underline transition-all duration-200 hover:bg-surface-hover hover:border-glow-purple/40 hover:shadow-[0_0_12px_rgba(199,125,255,0.2)] cursor-pointer select-none"
+              className="hidden sm:inline-flex items-center justify-center gap-2 bg-surface border border-border text-text-primary rounded-full px-5 py-2 text-sm font-medium no-underline transition-all duration-200 hover:bg-surface-hover hover:border-accent/40 hover:shadow-[0_0_12px_rgba(199,125,255,0.2)] cursor-pointer select-none"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />

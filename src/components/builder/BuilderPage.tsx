@@ -79,7 +79,7 @@ export function BuilderPage() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="w-8 h-8 border-2 border-glow-purple border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-text-muted text-sm">Loading item database...</p>
         </div>
       </div>
@@ -123,7 +123,7 @@ export function BuilderPage() {
                   onClick={() => setClass(cls.type)}
                   className={`px-3 py-1.5 text-sm rounded-full transition-all duration-150 cursor-pointer flex items-center gap-1.5 ${
                     classType === cls.type
-                      ? 'bg-glow-purple/20 text-text-primary font-medium border border-glow-purple/30'
+                      ? 'bg-accent/20 text-text-primary font-medium border border-accent/30'
                       : 'text-text-muted hover:text-text-primary hover:bg-surface-hover'
                   }`}
                 >
@@ -178,7 +178,7 @@ export function BuilderPage() {
                 if (!e.target.value) setCustomBuildName(null)
               }}
               placeholder="Build name..."
-              className="flex-1 min-w-0 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(199,125,255,0.3)] transition-all placeholder-text-muted"
+              className="flex-1 min-w-0 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 focus:shadow-[0_0_0_2px_rgba(199,125,255,0.3)] transition-all placeholder-text-muted"
             />
 
             {/* Share / import */}
@@ -203,7 +203,7 @@ export function BuilderPage() {
                     document.getElementById('builder-secondary-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
                   }}
                   title="Edit powders on equipped items"
-                  className="text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-surface border-border text-text-muted transition-all cursor-pointer hover:text-glow-purple hover:border-glow-purple/40 hover:bg-glow-purple/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+                  className="text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-surface border-border text-text-muted transition-all cursor-pointer hover:text-accent hover:border-accent/40 hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                 >
                   Edit Powders
                 </button>
@@ -235,15 +235,15 @@ export function BuilderPage() {
                 role="tab"
                 aria-selected={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-all duration-150 cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-all duration-150 cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
                   activeTab === tab.id
-                    ? 'bg-glow-purple/15 text-text-primary font-medium border-glow-purple/30'
+                    ? 'bg-accent/15 text-text-primary font-medium border-accent/30'
                     : 'text-text-muted border-transparent hover:text-text-secondary hover:bg-surface-hover'
                 }`}
               >
                 {tab.label}
                 {tab.badge !== undefined && (
-                  <span className="w-4 h-4 rounded-full bg-glow-purple/20 text-glow-purple text-[10px] flex items-center justify-center font-mono leading-none">
+                  <span className="w-4 h-4 rounded-full bg-accent/20 text-accent text-[10px] flex items-center justify-center font-mono leading-none">
                     {tab.badge}
                   </span>
                 )}

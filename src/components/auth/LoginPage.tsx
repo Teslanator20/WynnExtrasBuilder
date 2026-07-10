@@ -43,7 +43,7 @@ export function LoginPage() {
 
       <motion.div
         className="glass-strong rounded-2xl w-full max-w-sm relative z-10"
-        style={{ boxShadow: "var(--shadow-glow-md)" }}
+        style={{ boxShadow: "var(--shadow-raised)" }}
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: "easeOut" }}
@@ -52,7 +52,7 @@ export function LoginPage() {
           {/* header */}
           <div className="text-center mb-7">
             <div className="flex items-center justify-center gap-2 mb-3">
-              <span className="w-2.5 h-2.5 rounded-full bg-glow-purple shadow-[0_0_8px_rgba(199,125,255,0.6)]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-accent shadow-[0_0_8px_rgba(199,125,255,0.6)]" />
               <span className="text-lg font-bold text-text-primary">WynnExtras</span>
             </div>
             <h1 className="text-2xl font-bold text-text-primary">Welcome</h1>
@@ -97,7 +97,7 @@ export function LoginPage() {
       <AnimatePresence>
         {toast && (
           <motion.div
-            className={`fixed bottom-8 left-1/2 z-50 glass-strong rounded-full px-6 py-3 text-sm shadow-glow-md ${toast.ok ? "text-emerald-400" : "text-text-primary"}`}
+            className={`fixed bottom-8 left-1/2 z-50 glass-strong rounded-full px-6 py-3 text-sm shadow-raised ${toast.ok ? "text-emerald-400" : "text-text-primary"}`}
             initial={{ opacity: 0, y: 20, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: 20, x: "-50%" }}
@@ -125,7 +125,7 @@ function OAuthButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex-1 inline-flex items-center justify-center gap-2.5 rounded-full border border-border bg-transparent text-text-primary text-sm py-2.5 transition-all duration-200 cursor-pointer hover:border-glow-purple/40 hover:bg-white/[0.03] hover:shadow-[0_0_16px_rgba(199,125,255,0.15)] disabled:opacity-50 disabled:cursor-not-allowed"
+      className="flex-1 inline-flex items-center justify-center gap-2.5 rounded-full border border-border bg-transparent text-text-primary text-sm py-2.5 transition-all duration-200 cursor-pointer hover:border-accent/40 hover:bg-white/[0.03] hover:shadow-[0_0_16px_rgba(199,125,255,0.15)] disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {loading ? (
         <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

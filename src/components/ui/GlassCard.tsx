@@ -36,9 +36,9 @@ const paddingMap = {
 
 const glowMap = {
   none: "none",
-  subtle: "var(--shadow-glow-sm)",
-  medium: "var(--shadow-glow-md)",
-  strong: "var(--shadow-glow-lg)",
+  subtle: "var(--shadow-raised)",
+  medium: "var(--shadow-raised)",
+  strong: "var(--shadow-raised-lg)",
 } as const;
 
 export function GlassCard({

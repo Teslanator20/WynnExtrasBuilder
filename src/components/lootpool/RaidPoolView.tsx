@@ -159,7 +159,7 @@ export function RaidPoolView({ playerAspects }: Props) {
               onClick={() => setClassFilter(classFilter === cls ? '' : cls)}
               className={`w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden transition-all cursor-pointer border ${
                 classFilter === cls
-                  ? 'bg-glow-purple/20 border-glow-purple/50'
+                  ? 'bg-accent/20 border-accent/50'
                   : 'bg-white/[0.04] border-white/[0.08] hover:bg-white/[0.08] opacity-60 hover:opacity-100'
               }`}
               title={cls.charAt(0).toUpperCase() + cls.slice(1)}

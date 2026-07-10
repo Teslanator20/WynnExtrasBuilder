@@ -52,7 +52,7 @@ function HashRedirect({ to }: { to: string }) {
 function RouteFallback() {
   return (
     <div className="min-h-[40vh] flex items-center justify-center">
-      <div className="w-8 h-8 rounded-full border-2 border-glow-purple/20 border-t-glow-purple animate-spin" />
+      <div className="w-8 h-8 rounded-full border-2 border-accent/20 border-t-accent animate-spin" />
     </div>
   )
 }
@@ -99,7 +99,7 @@ function App() {
     <PageLayout>
       {saveError && (
         <div
-          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 glass-strong rounded-xl px-5 py-3 text-sm text-red-400 shadow-glow-md cursor-pointer"
+          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 glass-strong rounded-xl px-5 py-3 text-sm text-red-400 shadow-raised cursor-pointer"
           onClick={clearSaveError}
         >
           {saveError}

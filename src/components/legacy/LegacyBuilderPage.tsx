@@ -18,7 +18,7 @@ export function LegacyBuilderPage() {
             </div>
             <button
               onClick={() => { window.location.href = `/builder${location.hash}` }}
-              className="px-3 py-1 rounded-full text-xs font-medium bg-glow-purple/20 text-glow-purple border border-glow-purple/30 hover:bg-glow-purple/30 transition-all cursor-pointer whitespace-nowrap"
+              className="px-3 py-1 rounded-full text-xs font-medium bg-accent/20 text-accent border border-accent/30 hover:bg-accent/30 transition-all cursor-pointer whitespace-nowrap"
             >
               Open with current data
             </button>

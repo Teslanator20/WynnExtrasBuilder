@@ -230,7 +230,7 @@ export function BrowsePage() {
                 key={s}
                 onClick={() => setSort(s)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
-                  sort === s ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-muted hover:text-text-primary'
+                  sort === s ? 'bg-accent/20 text-accent' : 'text-text-muted hover:text-text-primary'
                 }`}
               >
                 {s === 'newest' ? 'Newest' : 'Most Popular'}
@@ -248,7 +248,7 @@ export function BrowsePage() {
               onClick={() => { setFilterClass(filterClass === c ? 'all' : c); setFilterArchetypes(new Set()) }}
               className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
                 filterClass === c
-                  ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple'
+                  ? 'bg-accent/20 border-accent/40 text-accent'
                   : 'bg-surface border-border text-text-muted hover:text-text-secondary'
               }`}
             >
@@ -333,7 +333,7 @@ export function BrowsePage() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search by name, weapon, author, or description…"
-            className="w-full bg-surface border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
+            className="w-full bg-surface border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-accent/50 transition-colors"
           />
         </div>
       </div>
@@ -351,7 +351,7 @@ export function BrowsePage() {
       {error && (
         <div className="py-12 text-center">
           <p className="text-red-400 text-sm mb-2">{error}</p>
-          <p className="text-text-dim text-xs">Make sure the <code className="text-glow-purple">published_builds</code> Supabase table has been created.</p>
+          <p className="text-text-dim text-xs">Make sure the <code className="text-accent">published_builds</code> Supabase table has been created.</p>
         </div>
       )}
 
@@ -458,7 +458,7 @@ export function BrowsePage() {
                           ))}
                           <button
                             onClick={() => navigate(`/${detectHashDataSource(build.hash) === 'legacy' ? 'legacy' : 'builder'}#${build.hash}`, { state: { linkName: build.name } })}
-                            className="px-3 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/25 transition-all cursor-pointer"
+                            className="px-3 py-1.5 rounded-full text-xs font-medium bg-accent/15 border border-accent/30 text-accent hover:bg-accent/25 transition-all cursor-pointer"
                           >
                             Open
                           </button>

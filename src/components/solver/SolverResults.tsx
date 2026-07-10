@@ -101,7 +101,7 @@ function ResultCard({ result, rank, target, baselineScore }: { result: SolverRes
       {/* Header — rank, score, export */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2">
-          <span className="text-lg font-bold text-glow-purple">#{rank}</span>
+          <span className="text-lg font-bold text-accent">#{rank}</span>
           <div>
             <div className="text-sm font-semibold text-text-primary">
               {formatNumber(result.score)} {target === 'ehp' ? 'EHP' : 'dmg'}
@@ -243,7 +243,7 @@ export function SolverResults() {
           <div className="flex gap-4 text-[10px] text-text-muted mb-2">
             <span>Feasible: <span className="text-text-secondary font-mono">{formatNumber(totalFeasible)}</span></span>
             {bestScore > 0 && (
-              <span>Best: <span className="text-glow-purple font-mono">{formatNumber(bestScore)}</span></span>
+              <span>Best: <span className="text-accent font-mono">{formatNumber(bestScore)}</span></span>
             )}
             {totalChecked > 0 && elapsedMs > 0 && (
               <span>Speed: <span className="text-text-secondary font-mono">{formatNumber(Math.round(totalChecked / (elapsedMs / 1000)))}/s</span></span>
@@ -254,7 +254,7 @@ export function SolverResults() {
           {(isRunning || status === 'done') && totalPossibilities > 0 && (
             <div className="w-full h-1.5 bg-surface rounded-full overflow-hidden">
               <div
-                className="h-full bg-glow-purple/60 rounded-full transition-all duration-300"
+                className="h-full bg-accent/60 rounded-full transition-all duration-300"
                 style={{ width: `${Math.max(isRunning ? 1 : 0, progressPct)}%` }}
               />
             </div>

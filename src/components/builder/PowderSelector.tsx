@@ -106,7 +106,7 @@ export function PowderSelector({ slot }: PowderSelectorProps) {
                   onClick={() => setSelectedTier(tier)}
                   className={`flex-1 h-6 rounded text-[10px] font-bold cursor-pointer transition-all ${
                     effectiveSelectedTier === tier
-                      ? 'bg-glow-purple/35 border border-glow-purple text-glow-pink'
+                      ? 'bg-accent/35 border border-accent text-accent-soft'
                       : 'bg-surface border border-white/10 text-text-muted hover:bg-surface-hover'
                   }`}
                   title={`Tier ${tier}`}

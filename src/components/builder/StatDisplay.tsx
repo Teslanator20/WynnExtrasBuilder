@@ -225,7 +225,7 @@ export function StatDisplay() {
             <span className="text-sm text-text-muted">HP</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-glow-purple">{stats.ehp.toLocaleString()}</span>
+            <span className="text-2xl font-bold font-mono tabular-nums text-accent">{stats.ehp.toLocaleString()}</span>
             <span className="text-sm text-text-muted">EHP</span>
           </div>
         </div>

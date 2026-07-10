@@ -30,11 +30,11 @@ const sizeClasses = {
 
 const variantClasses = {
   primary:
-    "bg-glow-purple text-[#1A0E24] font-semibold hover:bg-glow-purple/90 active:bg-glow-purple/80",
+    "bg-accent text-[#1A0E24] font-semibold hover:bg-accent/90 active:bg-accent/80",
   secondary: [
     "bg-transparent border border-border text-text-primary",
-    "hover:border-glow-purple/50 hover:shadow-[0_0_20px_rgba(199,125,255,0.3)]",
-    "active:border-glow-purple/70",
+    "hover:border-accent/50 hover:shadow-[0_0_20px_rgba(199,125,255,0.3)]",
+    "active:border-accent/70",
   ].join(" "),
   ghost:
     "bg-transparent text-text-primary hover:bg-surface-hover active:bg-surface",

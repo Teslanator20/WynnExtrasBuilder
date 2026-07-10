@@ -97,7 +97,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
             if (e.key === 'Escape') { setSearching(false); setQuery('') }
           }}
           placeholder={`Search ${label}...`}
-          className="w-full rounded-md text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-2 py-1.5"
+          className="w-full rounded-md text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-accent/50 px-2 py-1.5"
         />
         {results.length > 0 && (
           <div className="absolute top-full left-0 right-0 mt-1 rounded-lg overflow-hidden max-h-[200px] overflow-y-auto border border-border bg-bg-deep" style={{ zIndex: 'var(--z-dropdown)' }}>
@@ -129,7 +129,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
       className={`w-full text-left rounded-md p-1.5 transition-all duration-100 cursor-pointer
         ${isFilled
           ? "glass-light hover:bg-surface-hover"
-          : "border border-dashed border-border hover:border-glow-purple/40 hover:bg-white/[0.03]"
+          : "border border-dashed border-border hover:border-accent/40 hover:bg-white/[0.03]"
         }`}
       title={isFilled ? `${label}: ${tomeName} - Click to remove` : `${label} - Click to select`}
     >
@@ -183,7 +183,7 @@ function GuildTomeSelector() {
                   className={`w-6 h-6 rounded text-[11px] font-mono transition-all cursor-pointer border ${
                     current === val
                       ? 'border-transparent text-bg-base font-bold'
-                      : 'border-border text-text-muted hover:border-glow-purple/40 hover:text-text-secondary'
+                      : 'border-border text-text-muted hover:border-accent/40 hover:text-text-secondary'
                   }`}
                   style={current === val ? { backgroundColor: color, boxShadow: `0 0 4px ${color}33` } : {}}
                 >

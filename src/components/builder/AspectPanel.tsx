@@ -127,7 +127,7 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape') { setSearching(false); setQuery('') } }}
             placeholder="Search aspects..."
-            className="w-full text-xs text-text-primary bg-transparent border-b border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-2 py-1.5"
+            className="w-full text-xs text-text-primary bg-transparent border-b border-border placeholder-text-muted outline-none focus:border-accent/50 px-2 py-1.5"
           />
           {results.length > 0 && (
             <div className="max-h-[220px] overflow-y-auto">
@@ -224,7 +224,7 @@ export function AspectPanel() {
                         border: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
                           ? '1px solid rgba(199, 125, 255,0.5)' : '1px solid var(--color-surface-light)',
                         color: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
-                          ? 'var(--color-glow-purple)' : 'var(--color-text-dim)',
+                          ? 'var(--color-accent)' : 'var(--color-text-dim)',
                       }}
                       title={`Tier ${ti + 1} (lv${tier.threshold}+): ${tier.description}`}
                     >

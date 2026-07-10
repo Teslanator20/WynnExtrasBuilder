@@ -80,9 +80,9 @@ export function DarkSelect({ value, onChange, options, groups, placeholder, clas
               type="button"
               onClick={() => { onChange(o.value); setOpen(false) }}
               className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
-                value === o.value ? 'bg-glow-purple/20' : 'hover:bg-white/5'
+                value === o.value ? 'bg-accent/20' : 'hover:bg-white/5'
               }`}
-              style={{ color: value === o.value ? 'var(--color-glow-purple)' : (o.color ?? 'var(--color-text-secondary)') }}
+              style={{ color: value === o.value ? 'var(--color-accent)' : (o.color ?? 'var(--color-text-secondary)') }}
             >
               {o.label}
             </button>
@@ -96,9 +96,9 @@ export function DarkSelect({ value, onChange, options, groups, placeholder, clas
         type="button"
         onClick={() => { onChange(o.value); setOpen(false) }}
         className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
-          value === o.value ? 'bg-glow-purple/20' : 'hover:bg-white/5'
+          value === o.value ? 'bg-accent/20' : 'hover:bg-white/5'
         }`}
-        style={{ color: value === o.value ? 'var(--color-glow-purple)' : (o.color ?? 'var(--color-text-secondary)') }}
+        style={{ color: value === o.value ? 'var(--color-accent)' : (o.color ?? 'var(--color-text-secondary)') }}
       >
         {o.label}
       </button>
@@ -112,7 +112,7 @@ export function DarkSelect({ value, onChange, options, groups, placeholder, clas
         type="button"
         onClick={handleOpen}
         className={`flex items-center justify-between gap-2 w-full bg-surface border rounded-lg px-2 py-1.5 text-xs outline-none transition-all cursor-pointer ${
-          open ? 'border-glow-purple/60' : 'border-border hover:border-glow-purple/40'
+          open ? 'border-accent/60' : 'border-border hover:border-accent/40'
         }`}
         style={triggerStyle}
       >
@@ -138,7 +138,7 @@ export function DarkSelect({ value, onChange, options, groups, placeholder, clas
               type="button"
               onClick={() => { onChange(''); setOpen(false) }}
               className={`w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer ${
-                !value ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-muted hover:bg-white/5 hover:text-text-primary'
+                !value ? 'bg-accent/20 text-accent' : 'text-text-muted hover:bg-white/5 hover:text-text-primary'
               }`}
             >
               {placeholder}

@@ -269,7 +269,7 @@ function RefreshButton({ loading, onClick }: { loading: boolean; onClick: () => 
 
 function SortIndicator({ active }: { active: boolean }) {
   if (!active) return null
-  return <span className="ml-0.5 text-glow-purple">▼</span>
+  return <span className="ml-0.5 text-accent">▼</span>
 }
 
 // ─── ALL Tab ─────────────────────────────────────────────────────────
@@ -741,7 +741,7 @@ export function GuildRaidLeaderboard() {
     return (
       <div className="max-w-5xl mx-auto px-4 py-12">
         <div className="flex items-center justify-center gap-3 py-20">
-          <div className="w-5 h-5 rounded-full border-2 border-glow-purple border-t-transparent animate-spin" />
+          <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
           <span className="text-text-muted text-sm">Loading leaderboard...</span>
         </div>
       </div>
@@ -800,7 +800,7 @@ export function GuildRaidLeaderboard() {
                   onClick={() => handleQuickPeriod(tp.hours)}
                   className={`px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer ${
                     selectedHours === tp.hours && !customInput
-                      ? 'bg-glow-purple/20 text-glow-purple border border-glow-purple/40'
+                      ? 'bg-accent/20 text-accent border border-accent/40'
                       : 'text-text-muted hover:text-text-secondary border border-white/8 hover:border-white/15'
                   }`}
                 >
@@ -818,13 +818,13 @@ export function GuildRaidLeaderboard() {
                   placeholder="e.g. 12h, 5d"
                   className={`w-24 px-2 py-1 text-xs rounded-md bg-white/5 border transition-colors outline-none ${
                     customInput && selectedHours > 0 && !QUICK_PERIODS.some(p => p.hours === selectedHours)
-                      ? 'border-glow-purple/40 text-glow-purple'
+                      ? 'border-accent/40 text-accent'
                       : 'border-white/8 text-text-secondary focus:border-white/20'
                   }`}
                 />
               </form>
               {snapshotLoading && (
-                <div className="w-4 h-4 rounded-full border-2 border-glow-purple border-t-transparent animate-spin" />
+                <div className="w-4 h-4 rounded-full border-2 border-accent border-t-transparent animate-spin" />
               )}
             </div>
           )}

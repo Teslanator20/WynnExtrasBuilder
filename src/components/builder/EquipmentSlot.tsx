@@ -238,7 +238,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                       onBlur={handleCommitRename}
                       onKeyDown={handleRenameKeyDown}
                       onClick={e => e.stopPropagation()}
-                      className="text-sm font-medium w-full bg-transparent border-b border-glow-purple/60 outline-none pb-px"
+                      className="text-sm font-medium w-full bg-transparent border-b border-accent/60 outline-none pb-px"
                       style={{ color: rarityColor }}
                     />
                   ) : (
@@ -276,7 +276,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleStartRename}
-                  className="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
+                  className="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-accent transition-colors duration-150 cursor-pointer shrink-0"
                   aria-label="Rename item"
                   title="Rename item"
                 >
@@ -290,7 +290,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleLoadRecipe}
-                  className="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
+                  className="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-accent transition-colors duration-150 cursor-pointer shrink-0"
                   aria-label="Load recipe in Crafter"
                   title="Load recipe in Crafter"
                 >

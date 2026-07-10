@@ -476,7 +476,7 @@ export function AtlasPage() {
       )
     }
     return (
-      <svg className="inline-block ml-1 text-glow-purple" width="8" height="12" viewBox="0 0 8 12" fill="none">
+      <svg className="inline-block ml-1 text-accent" width="8" height="12" viewBox="0 0 8 12" fill="none">
         {sortAsc ? (
           <path d="M4 1L7 5H1L4 1Z" fill="currentColor"/>
         ) : (
@@ -491,7 +491,7 @@ export function AtlasPage() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="w-8 h-8 border-2 border-glow-purple border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-text-muted text-sm">Loading item database...</p>
         </div>
       </div>
@@ -516,7 +516,7 @@ export function AtlasPage() {
               key={key}
               onClick={() => { setViewMode(key); setPage(0) }}
               className={`px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
-                viewMode === key ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-muted hover:text-text-primary'
+                viewMode === key ? 'bg-accent/20 text-accent' : 'text-text-muted hover:text-text-primary'
               }`}
             >
               {label}
@@ -540,7 +540,7 @@ export function AtlasPage() {
               value={query}
               onChange={e => { setQuery(e.target.value); setPage(0) }}
               placeholder="Item name..."
-              className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
+              className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary placeholder-text-muted outline-none focus:border-accent/50 transition-colors"
             />
           </div>
 
@@ -613,7 +613,7 @@ export function AtlasPage() {
                   }}
                   onFocus={() => { setIngStatFocused(true); updateIngStatDropdownPos() }}
                   placeholder={ingStatFilters.length ? 'Add more...' : 'Search stats...'}
-                  className="w-44 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
+                  className="w-44 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary placeholder-text-muted outline-none focus:border-accent/50 transition-colors"
                 />
               </div>
             </>
@@ -628,7 +628,7 @@ export function AtlasPage() {
                 onChange={e => { setMinLevel(e.target.value); setPage(0) }}
                 placeholder="0"
                 min={0} max={106}
-                className="w-14 bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 text-center"
+                className="w-14 bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 text-center"
               />
               <span className="text-text-muted text-xs">–</span>
               <input
@@ -637,7 +637,7 @@ export function AtlasPage() {
                 onChange={e => { setMaxLevel(e.target.value); setPage(0) }}
                 placeholder="106"
                 min={0} max={106}
-                className="w-14 bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 text-center"
+                className="w-14 bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 text-center"
               />
             </div>
           </div>
@@ -657,7 +657,7 @@ export function AtlasPage() {
             {ingStatFilters.map(sf => (
               <span
                 key={sf.key}
-                className="inline-flex items-center gap-1.5 text-[11px] pl-2 pr-1 py-0.5 rounded-md bg-glow-purple/15 text-glow-purple border border-glow-purple/20"
+                className="inline-flex items-center gap-1.5 text-[11px] pl-2 pr-1 py-0.5 rounded-md bg-accent/15 text-accent border border-accent/20"
               >
                 {INGRED_STAT_LABELS[sf.key] || sf.key}
                 <span className="text-text-muted">&gt;</span>
@@ -666,7 +666,7 @@ export function AtlasPage() {
                   value={sf.min}
                   onChange={e => handleIngStatMinChange(sf.key, e.target.value)}
                   placeholder="any"
-                  className="w-12 bg-transparent border-b border-glow-purple/30 text-glow-purple text-[11px] text-center outline-none focus:border-glow-purple"
+                  className="w-12 bg-transparent border-b border-accent/30 text-accent text-[11px] text-center outline-none focus:border-accent"
                 />
                 <button
                   type="button"
@@ -695,7 +695,7 @@ export function AtlasPage() {
               }}
               onFocus={() => { setStatFocused(true); updateStatDropdownPos() }}
               placeholder={equipStatFilters.length ? 'Add more...' : 'Search stats...'}
-              className="w-44 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors"
+              className="w-44 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary placeholder-text-muted outline-none focus:border-accent/50 transition-colors"
             />
           </div>
 
@@ -713,7 +713,7 @@ export function AtlasPage() {
             onClick={() => handleSort('powderSlots')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
               sortKey === 'powderSlots'
-                ? 'bg-glow-purple/20 text-glow-purple border-glow-purple/30'
+                ? 'bg-accent/20 text-accent border-accent/30'
                 : 'text-text-muted border-border hover:text-text-primary hover:border-white/25'
             }`}
           >
@@ -724,7 +724,7 @@ export function AtlasPage() {
             onClick={() => handleSort('health')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
               sortKey === 'health'
-                ? 'bg-glow-purple/20 text-glow-purple border-glow-purple/30'
+                ? 'bg-accent/20 text-accent border-accent/30'
                 : 'text-text-muted border-border hover:text-text-primary hover:border-white/25'
             }`}
           >
@@ -739,7 +739,7 @@ export function AtlasPage() {
             {equipStatFilters.map(sf => (
               <span
                 key={sf.key}
-                className="inline-flex items-center gap-1.5 text-[11px] pl-2 pr-1 py-0.5 rounded-md bg-glow-purple/15 text-glow-purple border border-glow-purple/20"
+                className="inline-flex items-center gap-1.5 text-[11px] pl-2 pr-1 py-0.5 rounded-md bg-accent/15 text-accent border border-accent/20"
               >
                 {STAT_FILTER_OPTIONS.find(s => s.value === sf.key)?.label || sf.key}
                 <span className="text-text-muted">&gt;</span>
@@ -748,7 +748,7 @@ export function AtlasPage() {
                   value={sf.min}
                   onChange={e => handleStatMinChange(sf.key, e.target.value)}
                   placeholder="any"
-                  className="w-12 bg-transparent border-b border-glow-purple/30 text-glow-purple text-[11px] text-center outline-none focus:border-glow-purple"
+                  className="w-12 bg-transparent border-b border-accent/30 text-accent text-[11px] text-center outline-none focus:border-accent"
                 />
                 <button
                   type="button"
@@ -1011,7 +1011,7 @@ export function AtlasPage() {
                   onClick={() => setPage(p)}
                   className={`w-7 h-7 flex items-center justify-center rounded-md text-xs font-medium tabular-nums transition-all cursor-pointer ${
                     p === page
-                      ? 'bg-glow-purple/20 text-glow-purple shadow-[0_0_8px_rgba(199,125,255,0.2)]'
+                      ? 'bg-accent/20 text-accent shadow-[0_0_8px_rgba(199,125,255,0.2)]'
                       : 'bg-white/[0.04] text-text-muted hover:bg-white/[0.08] hover:text-text-primary'
                   }`}
                 >

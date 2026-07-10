@@ -45,7 +45,7 @@ export function GlowInput({
           "placeholder-text-muted",
           "transition-all duration-200 ease-out",
           "outline-none",
-          "focus:border-glow-purple/50 focus:shadow-[var(--shadow-glow-focus)]",
+          "focus:border-accent/50 focus:shadow-[var(--shadow-focus)]",
           icon ? "pl-10" : "px-4",
           hasRight ? "pr-8 py-2.5" : "pr-4 py-2.5",
         ].join(" ")}

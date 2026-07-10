@@ -49,7 +49,7 @@ export function SolverAbilityTree() {
               ({activeNodes.length} nodes)
             </span>
           </h3>
-          <span className="text-[10px] text-glow-purple/70">{expanded ? 'Close' : 'Edit Tree'}</span>
+          <span className="text-[10px] text-accent/70">{expanded ? 'Close' : 'Edit Tree'}</span>
         </button>
       </GlassCard>
 

@@ -245,7 +245,7 @@ export function CustomPage() {
     setIdents(prev => prev.filter((_, i) => i !== idx))
   }
 
-  const inputCls = "bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 transition-colors w-full"
+  const inputCls = "bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 transition-colors w-full"
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
@@ -344,14 +344,14 @@ export function CustomPage() {
                     value={skillReqs[sk.key]}
                     onChange={e => setSkillReqs(prev => ({ ...prev, [sk.key]: e.target.value }))}
                     placeholder="0"
-                    className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                    className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                   />
                   <input
                     type="number" min={-200} max={200}
                     value={skillBonuses[sk.key]}
                     onChange={e => setSkillBonuses(prev => ({ ...prev, [sk.key]: e.target.value }))}
                     placeholder="0"
-                    className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                    className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                   />
                 </Fragment>
               ))}
@@ -369,7 +369,7 @@ export function CustomPage() {
                     type="number" value={health}
                     onChange={e => setHealth(e.target.value)}
                     placeholder="0"
-                    className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-24"
+                    className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-24"
                   />
                 </div>
               )}
@@ -381,14 +381,14 @@ export function CustomPage() {
                       type="number" value={neutralDmg.min}
                       onChange={e => setNeutralDmg(p => ({ ...p, min: e.target.value }))}
                       placeholder="min"
-                      className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                      className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                     />
                     <span className="text-text-muted text-xs">–</span>
                     <input
                       type="number" value={neutralDmg.max}
                       onChange={e => setNeutralDmg(p => ({ ...p, max: e.target.value }))}
                       placeholder="max"
-                      className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                      className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                     />
                   </div>
                   {ELEMENTS.map(elem => (
@@ -406,14 +406,14 @@ export function CustomPage() {
                             type="number" value={elemDmg[elem.key].min}
                             onChange={e => setElemDmg(p => ({ ...p, [elem.key]: { ...p[elem.key], min: e.target.value } }))}
                             placeholder="min"
-                            className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                            className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                           />
                           <span className="text-text-muted text-xs">–</span>
                           <input
                             type="number" value={elemDmg[elem.key].max}
                             onChange={e => setElemDmg(p => ({ ...p, [elem.key]: { ...p[elem.key], max: e.target.value } }))}
                             placeholder="max"
-                            className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                            className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                           />
                         </>
                       )}
@@ -436,7 +436,7 @@ export function CustomPage() {
                       type="number" value={elemDef[elem.key]}
                       onChange={e => setElemDef(p => ({ ...p, [elem.key]: e.target.value }))}
                       placeholder="0"
-                      className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-20"
+                      className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-20"
                     />
                   </div>
                 ))}
@@ -454,7 +454,7 @@ export function CustomPage() {
               <h2 className="text-xs text-text-muted uppercase tracking-wider">Identifications</h2>
               <button
                 onClick={addIdent}
-                className="text-xs px-2 py-1 rounded border border-glow-purple/30 bg-glow-purple/10 text-glow-purple hover:bg-glow-purple/20 transition-colors cursor-pointer"
+                className="text-xs px-2 py-1 rounded border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 transition-colors cursor-pointer"
               >
                 + Add
               </button>
@@ -479,14 +479,14 @@ export function CustomPage() {
                       if (!ident.max) updateIdent(idx, 'max', e.target.value)
                     }}
                     placeholder="min"
-                    className="bg-surface border border-border rounded px-1.5 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                    className="bg-surface border border-border rounded px-1.5 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                   />
                   <span className="text-text-muted text-xs">–</span>
                   <input
                     type="number" value={ident.max}
                     onChange={e => updateIdent(idx, 'max', e.target.value)}
                     placeholder="max"
-                    className="bg-surface border border-border rounded px-1.5 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                    className="bg-surface border border-border rounded px-1.5 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                   />
                   <button
                     onClick={() => removeIdent(idx)}
@@ -544,7 +544,7 @@ export function CustomPage() {
                 className={`w-full py-2.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
                   addedTo && addedTo !== 'saved'
                     ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                    : 'bg-glow-purple/20 text-glow-purple border border-glow-purple/30 hover:bg-glow-purple/30'
+                    : 'bg-accent/20 text-accent border border-accent/30 hover:bg-accent/30'
                 }`}
               >
                 {addedTo && addedTo !== 'saved' ? `Added to ${addedTo}! Redirecting...` : 'Save & Add to Builder'}

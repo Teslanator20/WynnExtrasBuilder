@@ -432,7 +432,7 @@ export function TwpPage() {
                   value={refreshCount}
                   onChange={(e) => setRefreshCount(e.target.value.replace(/[^0-9]/g, ''))}
                   onKeyDown={(e) => { if (e.key === 'Enter') void refreshTopN() }}
-                  className="w-16 px-2 py-1.5 text-sm rounded-md bg-surface border border-border text-text-primary tabular-nums focus:outline-none focus:border-glow-purple/60"
+                  className="w-16 px-2 py-1.5 text-sm rounded-md bg-surface border border-border text-text-primary tabular-nums focus:outline-none focus:border-accent/60"
                 />
                 <PillButton
                   variant="secondary"
@@ -486,7 +486,7 @@ export function TwpPage() {
           {showStatus && (
             <div className="h-0.5 rounded-full bg-surface mb-2 overflow-hidden">
               <div
-                className="h-full bg-glow-purple transition-all duration-300"
+                className="h-full bg-accent transition-all duration-300"
                 style={{ width: `${progress.pct}%` }}
               />
             </div>
@@ -514,8 +514,8 @@ export function TwpPage() {
                   }
                   className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer border ${
                     activeGuild === g
-                      ? 'bg-glow-purple/20 text-glow-purple border-glow-purple/40'
-                      : 'bg-surface text-text-secondary border-border hover:border-glow-purple/40 hover:text-glow-purple'
+                      ? 'bg-accent/20 text-accent border-accent/40'
+                      : 'bg-surface text-text-secondary border-border hover:border-accent/40 hover:text-accent'
                   }`}
                 >
                   {g} ({c})
@@ -535,7 +535,7 @@ export function TwpPage() {
                       <button
                         type="button"
                         onClick={() => setSortBy('rank')}
-                        className={`inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer transition-colors ${sortBy === 'rank' ? 'text-glow-purple' : 'hover:text-text-primary'}`}
+                        className={`inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer transition-colors ${sortBy === 'rank' ? 'text-accent' : 'hover:text-text-primary'}`}
                         title="Sort by SR rank"
                       >
                         Rank {sortBy === 'rank' && <span aria-hidden>↑</span>}
@@ -548,7 +548,7 @@ export function TwpPage() {
                       <button
                         type="button"
                         onClick={() => setSortBy('gains')}
-                        className={`inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer transition-colors ${sortBy === 'gains' ? 'text-glow-purple' : 'hover:text-text-primary'}`}
+                        className={`inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer transition-colors ${sortBy === 'gains' ? 'text-accent' : 'hover:text-text-primary'}`}
                         title={`Raids gained in the last ${gainsHours}h. Click to sort.`}
                       >
                         Gains {loadingGains ? '…' : `${gainsHours}h`} {sortBy === 'gains' && <span aria-hidden>↓</span>}
@@ -592,7 +592,7 @@ export function TwpPage() {
                           />
                           {r.name}
                         </td>
-                        <td className="py-1.5 px-3 text-sm text-glow-purple font-medium">{r.guild}</td>
+                        <td className="py-1.5 px-3 text-sm text-accent font-medium">{r.guild}</td>
                         <td className="py-1.5 px-3 text-sm text-text-secondary text-right tabular-nums">
                           {r.unknownRaids ?? '—'}
                         </td>
@@ -620,8 +620,8 @@ export function TwpPage() {
                             title={isSelected ? 'Remove from chart (shift+click for range)' : 'Add to chart (shift+click for range)'}
                             className={`inline-flex items-center justify-center w-6 h-6 rounded-md border transition-colors cursor-pointer ${
                               isSelected
-                                ? 'bg-glow-purple/20 border-glow-purple/50 text-glow-purple'
-                                : 'border-white/10 text-text-muted hover:border-glow-purple/40 hover:text-glow-purple'
+                                ? 'bg-accent/20 border-accent/50 text-accent'
+                                : 'border-white/10 text-text-muted hover:border-accent/40 hover:text-accent'
                             }`}
                           >
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -709,7 +709,7 @@ export function TwpPage() {
                         <td className={`py-2 px-3 text-sm font-semibold tabular-nums ${rankColor}`}>
                           {rank}
                         </td>
-                        <td className="py-2 px-3 text-sm text-glow-purple font-medium">
+                        <td className="py-2 px-3 text-sm text-accent font-medium">
                           <span className="mr-1">{expanded ? '▾' : '▸'}</span>
                           {g.guild}
                         </td>
