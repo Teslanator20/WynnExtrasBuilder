@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'framer-motion'
-import { GlassCard } from '../../ui/GlassCard'
+import { Panel } from '../../ui/Panel'
 import { Tooltip } from '../../ui/Tooltip'
 import { fetchPlayerAspects } from '../../../api/wynnExtrasApi'
 import { getTierInfo } from '../../../calc/aspectScoring'
@@ -227,7 +227,7 @@ export function AspectsTab({ player }: Props) {
     return (
       <div className="space-y-2">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="glass rounded-lg p-3.5 animate-pulse flex gap-3">
+          <div key={i} className="panel rounded-lg p-3.5 animate-pulse flex gap-3">
             <div className="flex-1 h-3 bg-white/10 rounded" />
             <div className="w-10 h-3 bg-white/6 rounded" />
           </div>
@@ -238,7 +238,7 @@ export function AspectsTab({ player }: Props) {
 
   if (error) {
     return (
-      <GlassCard className="border border-red-500/20">
+      <Panel className="border border-red-500/20">
         <div className="flex items-start gap-3">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-red-400 shrink-0">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
@@ -249,7 +249,7 @@ export function AspectsTab({ player }: Props) {
             <p className="text-text-muted text-xs mt-1">Failed to load aspect data. Try refreshing.</p>
           </div>
         </div>
-      </GlassCard>
+      </Panel>
     )
   }
 
@@ -294,9 +294,9 @@ export function AspectsTab({ player }: Props) {
         {inProgress.length > 0 && (
           <div
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg"
-            style={{ background: 'rgba(199, 125, 255,0.08)', border: '1px solid rgba(199, 125, 255,0.22)' }}
+            style={{ background: 'rgba(52, 211, 153,0.08)', border: '1px solid rgba(52, 211, 153,0.22)' }}
           >
-            <span className="text-sm font-bold tabular-nums" style={{ color: '#C77DFF' }}>{inProgress.length}</span>
+            <span className="text-sm font-bold tabular-nums" style={{ color: '#34D399' }}>{inProgress.length}</span>
             <span className="text-xs text-text-secondary">In Progress</span>
           </div>
         )}

@@ -3,8 +3,8 @@ import { useBuildStore } from "../../store/buildStore"
 import { useDataStore } from "../../store/dataStore"
 import { getTomeSlotLabel, type TomeSlot } from "../../data/tomes"
 import type { SkillPoints } from "../../data/items"
-import { GlassCard } from "../ui/GlassCard"
-import { RARITY_COLORS } from '../../theme/colors'
+import { Panel } from "../ui/Panel"
+import { RARITY_COLORS, RARITY_TEXT_COLORS } from '../../theme/colors'
 import { ELEMENT_COLORS } from '../../theme/elements'
 
 const WEAPON_TOME_SLOTS: TomeSlot[] = ["weapon_tome_1"]
@@ -97,7 +97,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
             if (e.key === 'Escape') { setSearching(false); setQuery('') }
           }}
           placeholder={`Search ${label}...`}
-          className="w-full rounded-md text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-2 py-1.5"
+          className="w-full rounded-md text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-accent/50 px-2 py-1.5"
         />
         {results.length > 0 && (
           <div className="absolute top-full left-0 right-0 mt-1 rounded-lg overflow-hidden max-h-[200px] overflow-y-auto border border-border bg-bg-deep" style={{ zIndex: 'var(--z-dropdown)' }}>
@@ -112,7 +112,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
                   className="w-[2px] self-stretch rounded-full shrink-0"
                   style={{ backgroundColor: RARITY_COLORS[tome.rarity] || '#AAAAAA' }}
                 />
-                <span style={{ color: RARITY_COLORS[tome.rarity] || '#AAAAAA' }} className="truncate">
+                <span style={{ color: RARITY_TEXT_COLORS[tome.rarity] || '#AAAAAA' }} className="truncate">
                   {tome.displayName}
                 </span>
               </button>
@@ -128,15 +128,15 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
       onClick={() => { if (isFilled) setTome(slot, null); else setSearching(true) }}
       className={`w-full text-left rounded-md p-1.5 transition-all duration-100 cursor-pointer
         ${isFilled
-          ? "glass-light hover:bg-surface-hover"
-          : "border border-dashed border-border hover:border-glow-purple/40 hover:bg-white/[0.03]"
+          ? "panel-subtle hover:bg-surface-hover"
+          : "border border-dashed border-border hover:border-accent/40 hover:bg-white/[0.03]"
         }`}
       title={isFilled ? `${label}: ${tomeName} - Click to remove` : `${label} - Click to select`}
     >
       {isFilled ? (
         <span
           className="text-xs truncate block"
-          style={{ color: selectedTome ? (RARITY_COLORS[selectedTome.rarity] || '#AAAAAA') : '#AAAAAA' }}
+          style={{ color: selectedTome ? (RARITY_TEXT_COLORS[selectedTome.rarity] || '#AAAAAA') : '#AAAAAA' }}
         >
           {tomeName}
         </span>
@@ -183,7 +183,7 @@ function GuildTomeSelector() {
                   className={`w-6 h-6 rounded text-[11px] font-mono transition-all cursor-pointer border ${
                     current === val
                       ? 'border-transparent text-bg-base font-bold'
-                      : 'border-border text-text-muted hover:border-glow-purple/40 hover:text-text-secondary'
+                      : 'border-border text-text-muted hover:border-accent/40 hover:text-text-secondary'
                   }`}
                   style={current === val ? { backgroundColor: color, boxShadow: `0 0 4px ${color}33` } : {}}
                 >
@@ -203,7 +203,7 @@ function GuildTomeSelector() {
 
 export function TomePanel() {
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <h3 className="text-xs text-text-muted uppercase tracking-wider mb-2.5">Tomes</h3>
 
       {/* Weapon Tome */}
@@ -234,6 +234,6 @@ export function TomePanel() {
         </span>
         <GuildTomeSelector />
       </div>
-    </GlassCard>
+    </Panel>
   )
 }

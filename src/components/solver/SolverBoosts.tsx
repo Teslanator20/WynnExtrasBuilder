@@ -2,7 +2,7 @@
 
 import { useSolverStore } from '../../store/solverStore'
 import type { GuildTomeMode } from '../../calc/solverEngine'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { DarkSelect } from '../ui/DarkSelect'
 
 interface BoostToggleProps {
@@ -64,7 +64,7 @@ export function SolverBoosts() {
   const setGuildTomeMode = useSolverStore(s => s.setGuildTomeMode)
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <h3 className="text-xs text-text-muted uppercase tracking-wider mb-3">Boosts</h3>
 
       {/* Major IDs */}
@@ -154,6 +154,6 @@ export function SolverBoosts() {
           options={GUILD_TOME_OPTIONS}
         />
       </div>
-    </GlassCard>
+    </Panel>
   )
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { GlassCard } from '../ui/GlassCard'
-import { PillButton } from '../ui/PillButton'
-import { GlowInput } from '../ui/GlowInput'
+import { Panel } from '../ui/Panel'
+import { Button } from '../ui/Button'
+import { Input } from '../ui/Input'
 import { loadTwpPlayers, saveTwpPlayers, recordTwpHistory, loadTwpBaselineSince, loadTwpPresenceSince, type TwpPlayerRow, type TwpPresenceSnapshot } from '../../lib/supabase'
 import { TwpHistoryChart } from './TwpHistoryChart'
 
@@ -365,10 +365,9 @@ export function TwpPage() {
         <span
           className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold tracking-wide"
           style={{
-            background: 'rgba(199, 125, 255,0.15)',
-            border: '1px solid rgba(199, 125, 255,0.35)',
-            color: '#c084fc',
-            textShadow: '0 0 20px rgba(199, 125, 255,0.4)',
+            background: 'rgba(52, 211, 153,0.15)',
+            border: '1px solid rgba(52, 211, 153,0.35)',
+            color: 'var(--color-accent)',
           }}
         >
           TWP
@@ -379,29 +378,29 @@ export function TwpPage() {
 
       {/* Tabs */}
       <div className="flex gap-2 mb-4">
-        <PillButton
+        <Button
           variant={tab === 'players' ? 'primary' : 'ghost'}
           size="sm"
           onClick={() => setTab('players')}
         >
           Player SR
-        </PillButton>
-        <PillButton
+        </Button>
+        <Button
           variant={tab === 'guilds' ? 'primary' : 'ghost'}
           size="sm"
           onClick={() => setTab('guilds')}
         >
           Guild SR
-        </PillButton>
+        </Button>
       </div>
 
       {tab === 'players' && (
         <>
           {/* Scan controls */}
-          <GlassCard padding="sm" className="mb-3">
+          <Panel padding="sm" className="mb-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-                <GlowInput
+                <Input
                   value={playerInput}
                   onChange={(e) => setPlayerInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') void scanPlayer() }}
@@ -414,14 +413,14 @@ export function TwpPage() {
                     </svg>
                   }
                 />
-                <PillButton
+                <Button
                   variant="secondary"
                   size="sm"
                   onClick={scanPlayer}
                   disabled={isRunning || !playerInput.trim()}
                 >
                   Scan
-                </PillButton>
+                </Button>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-text-muted">Refresh top</span>
@@ -432,24 +431,24 @@ export function TwpPage() {
                   value={refreshCount}
                   onChange={(e) => setRefreshCount(e.target.value.replace(/[^0-9]/g, ''))}
                   onKeyDown={(e) => { if (e.key === 'Enter') void refreshTopN() }}
-                  className="w-16 px-2 py-1.5 text-sm rounded-md bg-surface border border-border text-text-primary tabular-nums focus:outline-none focus:border-glow-purple/60"
+                  className="w-16 px-2 py-1.5 text-sm rounded-md bg-surface border border-border text-text-primary tabular-nums focus:outline-none focus:border-accent/60"
                 />
-                <PillButton
+                <Button
                   variant="secondary"
                   size="sm"
                   onClick={refreshTopN}
                   disabled={isRunning || allData.length === 0}
                 >
                   Refresh
-                </PillButton>
+                </Button>
               </div>
             </div>
-          </GlassCard>
+          </Panel>
 
           {/* Filter + gains window + count */}
           <div className="flex items-center gap-2 mb-3">
             <div className="flex-1">
-              <GlowInput
+              <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter players or guilds..."
@@ -486,7 +485,7 @@ export function TwpPage() {
           {showStatus && (
             <div className="h-0.5 rounded-full bg-surface mb-2 overflow-hidden">
               <div
-                className="h-full bg-glow-purple transition-all duration-300"
+                className="h-full bg-accent transition-all duration-300"
                 style={{ width: `${progress.pct}%` }}
               />
             </div>
@@ -514,8 +513,8 @@ export function TwpPage() {
                   }
                   className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer border ${
                     activeGuild === g
-                      ? 'bg-glow-purple/20 text-glow-purple border-glow-purple/40'
-                      : 'bg-surface text-text-secondary border-border hover:border-glow-purple/40 hover:text-glow-purple'
+                      ? 'bg-accent/20 text-accent border-accent/40'
+                      : 'bg-surface text-text-secondary border-border hover:border-accent/40 hover:text-accent'
                   }`}
                 >
                   {g} ({c})
@@ -525,7 +524,7 @@ export function TwpPage() {
           )}
 
           {/* Player table */}
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
@@ -535,7 +534,7 @@ export function TwpPage() {
                       <button
                         type="button"
                         onClick={() => setSortBy('rank')}
-                        className={`inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer transition-colors ${sortBy === 'rank' ? 'text-glow-purple' : 'hover:text-text-primary'}`}
+                        className={`inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer transition-colors ${sortBy === 'rank' ? 'text-accent' : 'hover:text-text-primary'}`}
                         title="Sort by SR rank"
                       >
                         Rank {sortBy === 'rank' && <span aria-hidden>↑</span>}
@@ -548,7 +547,7 @@ export function TwpPage() {
                       <button
                         type="button"
                         onClick={() => setSortBy('gains')}
-                        className={`inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer transition-colors ${sortBy === 'gains' ? 'text-glow-purple' : 'hover:text-text-primary'}`}
+                        className={`inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer transition-colors ${sortBy === 'gains' ? 'text-accent' : 'hover:text-text-primary'}`}
                         title={`Raids gained in the last ${gainsHours}h. Click to sort.`}
                       >
                         Gains {loadingGains ? '…' : `${gainsHours}h`} {sortBy === 'gains' && <span aria-hidden>↓</span>}
@@ -592,7 +591,7 @@ export function TwpPage() {
                           />
                           {r.name}
                         </td>
-                        <td className="py-1.5 px-3 text-sm text-glow-purple font-medium">{r.guild}</td>
+                        <td className="py-1.5 px-3 text-sm text-accent font-medium">{r.guild}</td>
                         <td className="py-1.5 px-3 text-sm text-text-secondary text-right tabular-nums">
                           {r.unknownRaids ?? '—'}
                         </td>
@@ -620,8 +619,8 @@ export function TwpPage() {
                             title={isSelected ? 'Remove from chart (shift+click for range)' : 'Add to chart (shift+click for range)'}
                             className={`inline-flex items-center justify-center w-6 h-6 rounded-md border transition-colors cursor-pointer ${
                               isSelected
-                                ? 'bg-glow-purple/20 border-glow-purple/50 text-glow-purple'
-                                : 'border-white/10 text-text-muted hover:border-glow-purple/40 hover:text-glow-purple'
+                                ? 'bg-accent/20 border-accent/50 text-accent'
+                                : 'border-white/10 text-text-muted hover:border-accent/40 hover:text-accent'
                             }`}
                           >
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -643,14 +642,14 @@ export function TwpPage() {
                 </tbody>
               </table>
             </div>
-          </GlassCard>
+          </Panel>
         </>
       )}
 
       {/* Floating compare bar */}
       {selected.size > 0 && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40">
-          <GlassCard
+          <Panel
             padding="sm"
             className="flex items-center gap-2 shadow-lg"
             style={{ background: 'var(--tooltip-bg)' }}
@@ -658,13 +657,13 @@ export function TwpPage() {
             <span className="text-xs text-text-secondary px-2">
               {selected.size} selected
             </span>
-            <PillButton variant="primary" size="sm" onClick={() => setChartOpen(true)}>
+            <Button variant="primary" size="sm" onClick={() => setChartOpen(true)}>
               Graph
-            </PillButton>
-            <PillButton variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
               Clear
-            </PillButton>
-          </GlassCard>
+            </Button>
+          </Panel>
         </div>
       )}
 
@@ -677,7 +676,7 @@ export function TwpPage() {
       )}
 
       {tab === 'guilds' && (
-        <GlassCard padding="sm">
+        <Panel padding="sm">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
@@ -709,7 +708,7 @@ export function TwpPage() {
                         <td className={`py-2 px-3 text-sm font-semibold tabular-nums ${rankColor}`}>
                           {rank}
                         </td>
-                        <td className="py-2 px-3 text-sm text-glow-purple font-medium">
+                        <td className="py-2 px-3 text-sm text-accent font-medium">
                           <span className="mr-1">{expanded ? '▾' : '▸'}</span>
                           {g.guild}
                         </td>
@@ -756,7 +755,7 @@ export function TwpPage() {
               </tbody>
             </table>
           </div>
-        </GlassCard>
+        </Panel>
       )}
     </div>
   )

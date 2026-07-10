@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { Badge } from '../ui/Badge'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Tooltip } from '../ui/Tooltip'
@@ -139,9 +139,9 @@ export function RaidPoolView({ playerAspects }: Props) {
                   : 'text-text-muted hover:text-text-secondary',
               ].join(' ')}
               style={activeRaid === r.id ? {
-                background: 'rgba(199, 125, 255,0.2)',
-                border: '1px solid rgba(199, 125, 255,0.5)',
-                boxShadow: '0 0 16px rgba(199, 125, 255,0.15)',
+                background: 'rgba(52, 211, 153,0.2)',
+                border: '1px solid rgba(52, 211, 153,0.5)',
+                boxShadow: '0 0 16px rgba(52, 211, 153,0.15)',
               } : {
                 background: 'var(--color-surface)',
                 border: '1px solid var(--color-surface-light)',
@@ -159,7 +159,7 @@ export function RaidPoolView({ playerAspects }: Props) {
               onClick={() => setClassFilter(classFilter === cls ? '' : cls)}
               className={`w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden transition-all cursor-pointer border ${
                 classFilter === cls
-                  ? 'bg-glow-purple/20 border-glow-purple/50'
+                  ? 'bg-accent/20 border-accent/50'
                   : 'bg-white/[0.04] border-white/[0.08] hover:bg-white/[0.08] opacity-60 hover:opacity-100'
               }`}
               title={cls.charAt(0).toUpperCase() + cls.slice(1)}
@@ -179,7 +179,7 @@ export function RaidPoolView({ playerAspects }: Props) {
         {poolScore !== null ? (
           <div
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg"
-            style={{ background: 'rgba(199, 125, 255,0.1)', border: '1px solid rgba(199, 125, 255,0.25)' }}
+            style={{ background: 'rgba(52, 211, 153,0.1)', border: '1px solid rgba(52, 211, 153,0.25)' }}
           >
             <span className="text-text-muted text-xs">Pool score</span>
             <span className="text-white font-bold">{poolScore}</span>
@@ -213,7 +213,7 @@ export function RaidPoolView({ playerAspects }: Props) {
       {loading && aspects.length === 0 && (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="glass rounded-lg p-3.5 animate-pulse flex gap-3">
+            <div key={i} className="panel rounded-lg p-3.5 animate-pulse flex gap-3">
               <div className="w-2 h-2 rounded-full bg-white/15 mt-1 shrink-0" />
               <div className="flex-1 h-3 bg-white/10 rounded" />
             </div>
@@ -222,9 +222,9 @@ export function RaidPoolView({ playerAspects }: Props) {
       )}
 
       {error && (
-        <GlassCard>
+        <Panel>
           <p className="text-red-400 text-sm">{error}</p>
-        </GlassCard>
+        </Panel>
       )}
 
       {aspects.length > 0 && !error && (
@@ -244,7 +244,7 @@ export function RaidPoolView({ playerAspects }: Props) {
               return (
                 <div
                   key={`${activeRaid}-${aspect.name}`}
-                  className="glass rounded-lg px-2 py-0.5"
+                  className="panel rounded-lg px-2 py-0.5"
                   style={{
                     border: `1px solid ${color}40`,
                     background: `${color}0D`,
@@ -278,7 +278,7 @@ export function RaidPoolView({ playerAspects }: Props) {
                     {score !== null && score > 0 && (
                       <span
                         className="text-xs font-bold shrink-0"
-                        style={{ color: '#C77DFF' }}
+                        style={{ color: '#34D399' }}
                       >
                         +{score}
                       </span>

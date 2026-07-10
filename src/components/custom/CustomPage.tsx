@@ -2,12 +2,12 @@ import { useState, Fragment } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useBuildStore } from '../../store/buildStore'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { DarkSelect } from '../ui/DarkSelect'
 import { IDENTIFICATION_NAMES } from '../../data/items'
 import { getItemCategory } from '../../data/items'
 import type { Item, ItemType, Rarity, AttackSpeed, Element, ClassType } from '../../data/items'
-import { RARITY_COLORS } from '../../theme/colors'
+import { RARITY_COLORS, RARITY_TEXT_COLORS } from '../../theme/colors'
 
 const ITEM_TYPES: { value: ItemType; label: string; category: string }[] = [
   { value: 'helmet', label: 'Helmet', category: 'Armor' },
@@ -245,7 +245,7 @@ export function CustomPage() {
     setIdents(prev => prev.filter((_, i) => i !== idx))
   }
 
-  const inputCls = "bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 transition-colors w-full"
+  const inputCls = "bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 transition-colors w-full"
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
@@ -269,7 +269,7 @@ export function CustomPage() {
         <div className="flex flex-col gap-5">
 
           {/* Metadata */}
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Item Info</h2>
             <div className="flex flex-col gap-3">
               <div>
@@ -303,7 +303,7 @@ export function CustomPage() {
                   value={rarity}
                   onChange={v => setRarity(v as Rarity)}
                   options={RARITIES.map(r => ({ value: r.value, label: r.label, color: RARITY_COLORS[r.value] }))}
-                  triggerStyle={{ color: RARITY_COLORS[rarity] }}
+                  triggerStyle={{ color: RARITY_TEXT_COLORS[rarity] }}
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -327,10 +327,10 @@ export function CustomPage() {
                 )}
               </div>
             </div>
-          </GlassCard>
+          </Panel>
 
           {/* Skill Reqs & Bonuses */}
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Skills</h2>
             <div className="grid grid-cols-[1fr_auto_auto] gap-x-2 gap-y-2 items-center">
               <div />
@@ -344,23 +344,23 @@ export function CustomPage() {
                     value={skillReqs[sk.key]}
                     onChange={e => setSkillReqs(prev => ({ ...prev, [sk.key]: e.target.value }))}
                     placeholder="0"
-                    className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                    className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                   />
                   <input
                     type="number" min={-200} max={200}
                     value={skillBonuses[sk.key]}
                     onChange={e => setSkillBonuses(prev => ({ ...prev, [sk.key]: e.target.value }))}
                     placeholder="0"
-                    className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                    className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                   />
                 </Fragment>
               ))}
             </div>
-          </GlassCard>
+          </Panel>
 
           {/* Base Stats */}
           {(isArmor || isWeapon) && (
-            <GlassCard padding="sm">
+            <Panel padding="sm">
               <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Base Stats</h2>
               {isArmor && (
                 <div className="flex items-center gap-3 mb-3">
@@ -369,7 +369,7 @@ export function CustomPage() {
                     type="number" value={health}
                     onChange={e => setHealth(e.target.value)}
                     placeholder="0"
-                    className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-24"
+                    className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-24"
                   />
                 </div>
               )}
@@ -381,14 +381,14 @@ export function CustomPage() {
                       type="number" value={neutralDmg.min}
                       onChange={e => setNeutralDmg(p => ({ ...p, min: e.target.value }))}
                       placeholder="min"
-                      className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                      className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                     />
                     <span className="text-text-muted text-xs">–</span>
                     <input
                       type="number" value={neutralDmg.max}
                       onChange={e => setNeutralDmg(p => ({ ...p, max: e.target.value }))}
                       placeholder="max"
-                      className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                      className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                     />
                   </div>
                   {ELEMENTS.map(elem => (
@@ -406,14 +406,14 @@ export function CustomPage() {
                             type="number" value={elemDmg[elem.key].min}
                             onChange={e => setElemDmg(p => ({ ...p, [elem.key]: { ...p[elem.key], min: e.target.value } }))}
                             placeholder="min"
-                            className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                            className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                           />
                           <span className="text-text-muted text-xs">–</span>
                           <input
                             type="number" value={elemDmg[elem.key].max}
                             onChange={e => setElemDmg(p => ({ ...p, [elem.key]: { ...p[elem.key], max: e.target.value } }))}
                             placeholder="max"
-                            className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                            className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                           />
                         </>
                       )}
@@ -421,12 +421,12 @@ export function CustomPage() {
                   ))}
                 </div>
               )}
-            </GlassCard>
+            </Panel>
           )}
 
           {/* Element Defenses (armor) */}
           {isArmor && (
-            <GlassCard padding="sm">
+            <Panel padding="sm">
               <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Element Defenses</h2>
               <div className="grid grid-cols-2 gap-2">
                 {ELEMENTS.map(elem => (
@@ -436,12 +436,12 @@ export function CustomPage() {
                       type="number" value={elemDef[elem.key]}
                       onChange={e => setElemDef(p => ({ ...p, [elem.key]: e.target.value }))}
                       placeholder="0"
-                      className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-20"
+                      className="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-20"
                     />
                   </div>
                 ))}
               </div>
-            </GlassCard>
+            </Panel>
           )}
         </div>
 
@@ -449,12 +449,12 @@ export function CustomPage() {
         <div className="flex flex-col gap-5">
 
           {/* Identifications */}
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-xs text-text-muted uppercase tracking-wider">Identifications</h2>
               <button
                 onClick={addIdent}
-                className="text-xs px-2 py-1 rounded border border-glow-purple/30 bg-glow-purple/10 text-glow-purple hover:bg-glow-purple/20 transition-colors cursor-pointer"
+                className="text-xs px-2 py-1 rounded border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 transition-colors cursor-pointer"
               >
                 + Add
               </button>
@@ -479,14 +479,14 @@ export function CustomPage() {
                       if (!ident.max) updateIdent(idx, 'max', e.target.value)
                     }}
                     placeholder="min"
-                    className="bg-surface border border-border rounded px-1.5 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                    className="bg-surface border border-border rounded px-1.5 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                   />
                   <span className="text-text-muted text-xs">–</span>
                   <input
                     type="number" value={ident.max}
                     onChange={e => updateIdent(idx, 'max', e.target.value)}
                     placeholder="max"
-                    className="bg-surface border border-border rounded px-1.5 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 text-center w-16"
+                    className="bg-surface border border-border rounded px-1.5 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
                   />
                   <button
                     onClick={() => removeIdent(idx)}
@@ -497,13 +497,13 @@ export function CustomPage() {
                 </div>
               ))}
             </div>
-          </GlassCard>
+          </Panel>
 
           {/* Preview */}
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Preview</h2>
             <div className="bg-surface/50 rounded-lg p-3 font-mono text-xs leading-relaxed">
-              <div className="font-semibold mb-1" style={{ color: RARITY_COLORS[rarity] }}>{name || 'Unnamed'}</div>
+              <div className="font-semibold mb-1" style={{ color: RARITY_TEXT_COLORS[rarity] }}>{name || 'Unnamed'}</div>
               <div className="text-gray-400">
                 {type.charAt(0).toUpperCase() + type.slice(1)} · Level {level} · {RARITIES.find(r => r.value === rarity)?.label}
               </div>
@@ -529,10 +529,10 @@ export function CustomPage() {
                 </div>
               ))}
             </div>
-          </GlassCard>
+          </Panel>
 
           {/* Add to Build */}
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Actions</h2>
             <p className="text-xs text-text-muted mb-3">
               Item will be added to the <span className="text-text-secondary capitalize">{SLOT_FOR_TYPE[type]}</span> slot in the builder.
@@ -544,7 +544,7 @@ export function CustomPage() {
                 className={`w-full py-2.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
                   addedTo && addedTo !== 'saved'
                     ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                    : 'bg-glow-purple/20 text-glow-purple border border-glow-purple/30 hover:bg-glow-purple/30'
+                    : 'bg-accent/20 text-accent border border-accent/30 hover:bg-accent/30'
                 }`}
               >
                 {addedTo && addedTo !== 'saved' ? `Added to ${addedTo}! Redirecting...` : 'Save & Add to Builder'}
@@ -560,7 +560,7 @@ export function CustomPage() {
                 {addedTo === 'saved' ? 'Saved!' : 'Save to Library'}
               </button>
             </div>
-          </GlassCard>
+          </Panel>
         </div>
       </motion.div>
     </div>

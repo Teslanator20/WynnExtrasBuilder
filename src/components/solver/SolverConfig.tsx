@@ -21,8 +21,8 @@ import { optimizeSkillPoints } from '../../calc/skillpoints'
 import { getMaxSkillPoints } from '../../calc/stats'
 import { getGameConstants } from '../../data/powders'
 import type { TomeSlot } from '../../data/tomes'
-import { GlassCard } from '../ui/GlassCard'
-import { PillButton } from '../ui/PillButton'
+import { Panel } from '../ui/Panel'
+import { Button } from '../ui/Button'
 import { RARITY_COLORS } from '../../theme/colors'
 
 const CLASS_LABELS: Record<string, string> = {
@@ -418,19 +418,19 @@ export function SolverConfig() {
 
   if (!imported) {
     return (
-      <GlassCard padding="sm">
+      <Panel padding="sm">
         <div className="text-center py-6">
           <div className="text-text-muted text-sm mb-1">Import your build to optimize it</div>
           <div className="text-text-dim text-[11px] mb-4">
             The solver keeps your weapon & ability tree fixed and finds the best armor + accessories
           </div>
-          <PillButton
+          <Button
             variant="primary"
             onClick={() => handleImportFromBuilder()}
             disabled={!builderWeapon}
           >
             {builderWeapon ? 'Import from Builder' : 'No weapon in Builder'}
-          </PillButton>
+          </Button>
 
           <div className="mt-4 pt-3 border-t border-border">
             <div className="text-text-dim text-[10px] mb-2">Or paste a WynnBuilder URL</div>
@@ -441,11 +441,11 @@ export function SolverConfig() {
                 onChange={e => { setPasteValue(e.target.value); setPasteError('') }}
                 onKeyDown={e => e.key === 'Enter' && handlePasteImport()}
                 placeholder="https://wynnbuilder.github.io/builder/#..."
-                className="flex-1 text-[11px] bg-bg-secondary border border-border rounded px-2 py-1.5 text-text-primary placeholder-text-dim/50 focus:border-glow-purple/40 focus:outline-none"
+                className="flex-1 text-[11px] bg-bg-secondary border border-border rounded px-2 py-1.5 text-text-primary placeholder-text-dim/50 focus:border-accent/40 focus:outline-none"
               />
-              <PillButton variant="secondary" size="sm" onClick={handlePasteImport} disabled={!pasteValue.trim()}>
+              <Button variant="secondary" size="sm" onClick={handlePasteImport} disabled={!pasteValue.trim()}>
                 Import
-              </PillButton>
+              </Button>
             </div>
             {pasteError && (
               <div className="text-[10px] text-red-400 mt-1">{pasteError}</div>
@@ -458,18 +458,18 @@ export function SolverConfig() {
             </div>
           )}
         </div>
-      </GlassCard>
+      </Panel>
     )
   }
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-xs text-text-muted uppercase tracking-wider">Imported Build</h3>
         <div className="flex gap-1">
-          <PillButton variant="ghost" size="sm" onClick={() => handleImportFromBuilder()}>
+          <Button variant="ghost" size="sm" onClick={() => handleImportFromBuilder()}>
             Re-import
-          </PillButton>
+          </Button>
         </div>
       </div>
 
@@ -531,16 +531,16 @@ export function SolverConfig() {
             onChange={e => { setPasteValue(e.target.value); setPasteError('') }}
             onKeyDown={e => e.key === 'Enter' && handlePasteImport()}
             placeholder="Paste WynnBuilder URL to switch build..."
-            className="flex-1 text-[10px] bg-bg-secondary border border-border rounded px-2 py-1 text-text-primary placeholder-text-dim/50 focus:border-glow-purple/40 focus:outline-none"
+            className="flex-1 text-[10px] bg-bg-secondary border border-border rounded px-2 py-1 text-text-primary placeholder-text-dim/50 focus:border-accent/40 focus:outline-none"
           />
-          <PillButton variant="ghost" size="sm" onClick={handlePasteImport} disabled={!pasteValue.trim()}>
+          <Button variant="ghost" size="sm" onClick={handlePasteImport} disabled={!pasteValue.trim()}>
             Load
-          </PillButton>
+          </Button>
         </div>
         {pasteError && (
           <div className="text-[10px] text-red-400 mt-1">{pasteError}</div>
         )}
       </div>
-    </GlassCard>
+    </Panel>
   )
 }

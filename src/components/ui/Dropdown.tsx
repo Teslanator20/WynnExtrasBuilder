@@ -26,7 +26,7 @@ export function Dropdown({
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className={`glass-strong rounded-xl overflow-hidden ${className}`}
+          className={`panel-overlay rounded-xl overflow-hidden ${className}`}
           initial={{ opacity: 0, y: -8, scaleY: 0.95 }}
           animate={{ opacity: 1, y: 0, scaleY: 1 }}
           exit={{ opacity: 0, y: -8, scaleY: 0.95 }}

@@ -24,7 +24,7 @@ export function FeatureSection({
   secondCtaText,
   secondCtaHref,
   reverse = false,
-  accentColor = '#C77DFF',
+  accentColor = '#34D399',
   mockup,
   dimBg = false,
 }: FeatureSectionProps) {
@@ -72,7 +72,7 @@ export function FeatureSection({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.55, delay: 0.1 }}
-            className="feature-heading font-bold leading-tight"
+            className="feature-heading font-serif font-semibold leading-tight"
             style={{ fontSize: 'clamp(2rem, 3.5vw, 3rem)', marginBottom: 20 }}
           >
             {title}
@@ -97,7 +97,7 @@ export function FeatureSection({
             style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}
           >
             <motion.div
-              whileHover={{ y: -3, boxShadow: '0 0 36px rgba(199, 125, 255, 0.3)' }}
+              whileHover={{ y: -3, boxShadow: '0 14px 36px rgba(0, 0, 0, 0.4)' }}
               transition={{ duration: 0.2 }}
               style={{ display: 'inline-block', borderRadius: 9999 }}
             >
@@ -107,8 +107,8 @@ export function FeatureSection({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
-                  background: '#C77DFF',
-                  color: '#1A0E24',
+                  background: 'var(--color-accent)',
+                  color: 'var(--color-on-accent)',
                   fontWeight: 600,
                   fontSize: '0.9rem',
                   borderRadius: 9999,
@@ -137,7 +137,7 @@ export function FeatureSection({
                     alignItems: 'center',
                     gap: 8,
                     background: 'transparent',
-                    border: '1px solid rgba(199, 125, 255, 0.4)',
+                    border: '1px solid var(--color-border-strong)',
                     color: 'var(--color-text-primary)',
                     fontWeight: 600,
                     fontSize: '0.9rem',
@@ -165,7 +165,7 @@ export function FeatureSection({
             style={{
               borderRadius: 16,
               overflow: 'hidden',
-              boxShadow: '0 0 60px rgba(123, 47, 191, 0.12)',
+              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.35)',
               transformOrigin: 'center',
             }}
           >

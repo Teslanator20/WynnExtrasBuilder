@@ -7,7 +7,7 @@ import { getAtreeToggles, getAtreeSliders } from '../../calc/atreeEffects'
 import { getPowderSpecialPowerIndex, getPowderSpecialForElement, getPowderSpecialDataForSource } from '../../data/powders'
 import type { Element } from '../../data/items'
 import { ELEMENT_COLORS } from '../../theme/elements'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 
 interface BuffToggleProps {
   label: string
@@ -156,7 +156,7 @@ export function BuffsPanel() {
   const hasPowderSpecials = weaponBoostSpecials.length > 0 || armorSpecials.length > 0
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <h3 className="text-xs text-text-muted uppercase tracking-wider mb-3">Active Buffs</h3>
 
       {/* Major IDs (own character) */}
@@ -355,7 +355,7 @@ export function BuffsPanel() {
                     step={info.step || 1}
                     value={val}
                     onChange={(e) => setAtreeSlider(sliderName, Number(e.target.value))}
-                    className="w-full h-1 accent-glow-purple"
+                    className="w-full h-1 accent-accent"
                   />
                 </div>
               )
@@ -363,6 +363,6 @@ export function BuffsPanel() {
           </div>
         </div>
       )}
-    </GlassCard>
+    </Panel>
   )
 }

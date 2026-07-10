@@ -100,7 +100,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <button
                   type="button"
                   onClick={() => { onClose(); navigate('/login') }}
-                  className="px-4 py-1.5 rounded-lg text-xs font-medium bg-glow-purple border-0 text-white hover:bg-glow-purple/80 transition-colors cursor-pointer"
+                  className="px-4 py-1.5 rounded-lg text-xs font-medium bg-accent border-0 text-white hover:bg-accent/80 transition-colors cursor-pointer"
                 >
                   Sign in
                 </button>
@@ -126,7 +126,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                           {providers.map((p) => (
                             <span
                               key={p}
-                              className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-glow-purple/15 text-glow-purple border border-glow-purple/20"
+                              className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-accent/15 text-accent border border-accent/20"
                             >
                               {PROVIDER_LABELS[p] ?? p}
                             </span>
@@ -155,7 +155,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                           type="button"
                           onClick={() => handleLinkProvider(p)}
                           disabled={linkingProvider === p}
-                          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-surface border border-border hover:border-glow-purple/40 text-text-secondary hover:text-text-primary transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="text-xs font-medium px-3 py-1.5 rounded-lg bg-surface border border-border hover:border-accent/40 text-text-secondary hover:text-text-primary transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {linkingProvider === p ? 'Linking...' : `Link ${PROVIDER_LABELS[p]}`}
                         </button>
@@ -194,13 +194,13 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                         onChange={(e) => setMcInput(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') handleLinkMinecraft() }}
                         placeholder="Minecraft username..."
-                        className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:shadow-[0_0_0_2px_rgba(199,125,255,0.15)] transition-all placeholder-text-muted"
+                        className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)] transition-all placeholder-text-muted"
                       />
                       <button
                         type="button"
                         onClick={handleLinkMinecraft}
                         disabled={!mcInput.trim()}
-                        className="px-4 py-1.5 rounded-lg text-xs font-medium bg-glow-purple border-0 text-white hover:bg-glow-purple/80 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
+                        className="px-4 py-1.5 rounded-lg text-xs font-medium bg-accent border-0 text-white hover:bg-accent/80 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
                       >
                         Link
                       </button>
@@ -223,7 +223,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   href="https://wynnbuilder.github.io"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-glow-purple hover:underline"
+                  className="text-accent hover:underline"
                 >
                   WynnBuilder
                 </a>{' '}
@@ -239,7 +239,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     href="https://github.com/Teslanator20"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm font-semibold text-glow-purple hover:underline"
+                    className="text-sm font-semibold text-accent hover:underline"
                   >
                     Teslanator20
                   </a>
@@ -252,7 +252,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     href="https://github.com/OneNoted"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm font-semibold text-glow-purple hover:underline"
+                    className="text-sm font-semibold text-accent hover:underline"
                   >
                     OneNoted
                   </a>

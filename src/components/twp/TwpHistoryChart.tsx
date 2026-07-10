@@ -8,7 +8,7 @@ import {
   ResponsiveContainer,
 } from 'recharts'
 import { Modal } from '../ui/Modal'
-import { PillButton } from '../ui/PillButton'
+import { Button } from '../ui/Button'
 import { loadTwpHistory, loadTwpPresenceHistory, TWP_PRESENCE_MAX_GAP_MIN, type TwpHistoryRow, type TwpPresenceRow } from '../../lib/supabase'
 
 interface TwpHistoryChartProps {
@@ -29,7 +29,7 @@ function filterNonZero(usernames: string[], rows: TwpHistoryRow[], currentRaids:
 }
 
 const PALETTE = [
-  '#C77DFF', '#FF5555', '#FFAA00', '#55FF55', '#55AAFF',
+  '#34D399', '#FF5555', '#FFAA00', '#55FF55', '#55AAFF',
   '#FF55AA', '#AAFFEE', '#FFEE55', '#AA55FF', '#55FFAA',
   '#FF8844', '#88CCFF',
 ]
@@ -232,7 +232,7 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
                 onClick={() => { setRangeHours(tr.hours); setCustomVal('') }}
                 className={`px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer ${
                   active
-                    ? 'bg-glow-purple/20 text-glow-purple border border-glow-purple/40'
+                    ? 'bg-accent/20 text-accent border border-accent/40'
                     : 'text-text-muted hover:text-text-secondary border border-white/8 hover:border-white/15'
                 }`}
               >
@@ -244,7 +244,7 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
           {/* Custom range: number input + unit select */}
           <div
             className={`flex items-center gap-1 ml-1 pl-2 border-l border-white/10 ${
-              customActive ? 'text-glow-purple' : 'text-text-muted'
+              customActive ? 'text-accent' : 'text-text-muted'
             }`}
           >
             <input
@@ -260,7 +260,7 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
               }}
               placeholder="5"
               className={`w-12 px-1.5 py-0.5 text-xs rounded-md bg-surface border tabular-nums focus:outline-none ${
-                customActive ? 'border-glow-purple/40 text-glow-purple' : 'border-white/10 text-text-secondary focus:border-glow-purple/60'
+                customActive ? 'border-accent/40 text-accent' : 'border-white/10 text-text-secondary focus:border-accent/60'
               }`}
             />
             <select
@@ -271,7 +271,7 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
                 const n = parseInt(customVal, 10)
                 if (Number.isFinite(n) && n > 0) setRangeHours(n * (unit === 'd' ? 24 : 1))
               }}
-              className="px-1.5 py-0.5 text-xs rounded-md bg-surface border border-white/10 text-text-secondary focus:outline-none focus:border-glow-purple/60 cursor-pointer"
+              className="px-1.5 py-0.5 text-xs rounded-md bg-surface border border-white/10 text-text-secondary focus:outline-none focus:border-accent/60 cursor-pointer"
             >
               <option value="h">hours</option>
               <option value="d">days</option>
@@ -280,15 +280,15 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
         </div>
 
         <div className="flex items-center gap-1 ml-auto">
-          <PillButton variant={chartMode === 'totals' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('totals')}>
+          <Button variant={chartMode === 'totals' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('totals')}>
             Totals
-          </PillButton>
-          <PillButton variant={chartMode === 'since' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('since')}>
+          </Button>
+          <Button variant={chartMode === 'since' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('since')}>
             Since
-          </PillButton>
-          <PillButton variant={chartMode === 'online' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('online')}>
+          </Button>
+          <Button variant={chartMode === 'online' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('online')}>
             Online
-          </PillButton>
+          </Button>
         </div>
       </div>
 
@@ -315,7 +315,7 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
 
       {loading && (
         <div className="flex items-center gap-2 text-sm text-text-muted py-8 justify-center">
-          <div className="w-4 h-4 rounded-full border-2 border-glow-purple border-t-transparent animate-spin" />
+          <div className="w-4 h-4 rounded-full border-2 border-accent border-t-transparent animate-spin" />
           Loading history...
         </div>
       )}

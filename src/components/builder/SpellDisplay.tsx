@@ -13,7 +13,7 @@ import {
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import type { DamageResult, SpellDamageResult } from '../../calc/damage'
 import { getPowderSpecialDataForSource, getPowderSpecialPowerIndex } from '../../data/powders'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { ELEMENT_COLORS } from '../../theme/elements'
 import { getAttackSpeedDisplay } from '../../data/items'
 import type { Element, SkillPoints } from '../../data/items'
@@ -95,7 +95,7 @@ function ExpandedDamageDetail({
   critTotalMin,
   critTotalMax,
   averageDamage,
-  averageClass = 'text-glow-purple',
+  averageClass = 'text-accent',
   subPartName,
   subPartAverage,
 }: {
@@ -410,15 +410,15 @@ export function SpellDisplay() {
   return (
     <div className="flex flex-col gap-3">
       {!weapon ? (
-        <GlassCard padding="sm">
+        <Panel padding="sm">
           <div className="text-sm text-text-muted text-center py-6">
             Equip a weapon to see damage calculations
           </div>
-        </GlassCard>
+        </Panel>
       ) : (
         <>
           {/* Melee — collapsed: Average DPS, Attack Speed, Per Hit */}
-          <GlassCard padding="sm" hoverable>
+          <Panel padding="sm" hoverable>
             <div
               className="flex items-center justify-between cursor-pointer select-none"
               onClick={() => toggleExpand('__melee__')}
@@ -433,7 +433,7 @@ export function SpellDisplay() {
               </div>
               <div className="flex items-center gap-3">
                 {meleeDamage && (
-                  <span className="text-sm font-mono text-glow-purple">
+                  <span className="text-sm font-mono text-accent">
                     {meleeDamage.averageDps.toFixed(2)} DPS
                   </span>
                 )}
@@ -463,7 +463,7 @@ export function SpellDisplay() {
             {!meleeDamage && (
               <div className="text-sm text-text-muted text-center py-4">No damage data available</div>
             )}
-          </GlassCard>
+          </Panel>
 
           {/* Spells — collapsed: single average number */}
           {spells.map((spell, i) => {
@@ -475,7 +475,7 @@ export function SpellDisplay() {
             const sideHeal = sd && !isHeal && sd.healAmount > 0 ? sd.healAmount : 0
 
             return (
-              <GlassCard key={spell.name} padding="sm" hoverable>
+              <Panel key={spell.name} padding="sm" hoverable>
                 <div
                   className="flex items-center justify-between cursor-pointer select-none"
                   onClick={() => toggleExpand(spell.name)}
@@ -549,7 +549,7 @@ export function SpellDisplay() {
                     </div>
                   </div>
                 )}
-              </GlassCard>
+              </Panel>
             )
           })}
         </>

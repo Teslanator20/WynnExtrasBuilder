@@ -4,7 +4,7 @@ import { mergeEquipmentStats, getStatDisplayName, applyRadianceBoost, getTomeSki
 import { applyAtreeEffects, computeNonToggleRawStatIdBonuses } from '../../calc/atreeEffects'
 import { useDataStore } from '../../store/dataStore'
 import { useDataSource } from '../../store/DataSourceContext'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { ELEMENT_COLORS } from '../../theme/elements'
 import type { Element } from '../../data/items'
 import type { AbilityNode, AbilityNodeEffect } from '../../data/atree'
@@ -215,7 +215,7 @@ export function StatDisplay() {
     <div className="flex flex-col gap-3">
 
       {/* Health + EHP */}
-      <GlassCard padding="sm">
+      <Panel padding="sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="#FF5555">
@@ -225,7 +225,7 @@ export function StatDisplay() {
             <span className="text-sm text-text-muted">HP</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-glow-purple">{stats.ehp.toLocaleString()}</span>
+            <span className="text-2xl font-bold font-mono tabular-nums text-accent">{stats.ehp.toLocaleString()}</span>
             <span className="text-sm text-text-muted">EHP</span>
           </div>
         </div>
@@ -245,10 +245,10 @@ export function StatDisplay() {
             </div>
           </div>
         )}
-      </GlassCard>
+      </Panel>
 
       {/* Defense */}
-      <GlassCard padding="sm">
+      <Panel padding="sm">
         <div className="text-xs text-text-muted uppercase tracking-wider mb-2">Defense</div>
         <div className="bg-white/[0.02] rounded-lg p-2">
           <div className="grid grid-cols-1 gap-1.5">
@@ -276,10 +276,10 @@ export function StatDisplay() {
             })}
           </div>
         </div>
-      </GlassCard>
+      </Panel>
 
       {/* Identifications */}
-      <GlassCard padding="sm">
+      <Panel padding="sm">
         <div className="text-xs text-text-muted uppercase tracking-wider mb-2">
           Identifications
         </div>
@@ -356,7 +356,7 @@ export function StatDisplay() {
             })}
           </div>
         )}
-      </GlassCard>
+      </Panel>
     </div>
   )
 }

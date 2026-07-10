@@ -1,36 +1,36 @@
-// „Aether" Color Palette — deep violet-night, one violet accent (see DESIGN.md)
+// „Hearth" Color Palette — warm charcoal, one emerald accent (see DESIGN.md)
 export const colors = {
   // Backgrounds
   bg: {
-    base: '#0D0A12',
-    deep: '#161020',
-    surface: 'rgba(255, 255, 255, 0.05)',
-    surfaceLight: 'rgba(255, 255, 255, 0.08)',
-    surfaceHover: 'rgba(255, 255, 255, 0.10)',
+    base: '#131110',
+    deep: '#181512',
+    surface: 'rgba(237, 230, 220, 0.05)',
+    surfaceLight: 'rgba(237, 230, 220, 0.08)',
+    surfaceHover: 'rgba(237, 230, 220, 0.10)',
   },
 
-  // Aether accent system (token names kept for compatibility)
-  glow: {
-    purple: '#C77DFF',   // primary — aether violet
-    magenta: '#A44DF0',  // secondary — deeper violet
-    pink: '#E3C1FF',     // highlight — pale violet
-    purpleRgb: '199, 125, 255',
-    magentaRgb: '164, 77, 240',
+  // Hearth accent system — emerald (Wynncraft's currency)
+  accent: {
+    primary: '#34D399',
+    deep: '#059669',
+    soft: '#6EE7B7',
+    primaryRgb: '52, 211, 153',
+    deepRgb: '5, 150, 105',
   },
 
   // Text
   text: {
-    primary: '#F2EFF6',
-    secondary: '#B3ABC2',
-    muted: '#948CA3',
-    dim: '#6B6478',
+    primary: '#EDEAE4',
+    secondary: '#B3ACA1',
+    muted: '#8E877B',
+    dim: '#6B655C',
   },
 
   // Borders
   border: {
-    subtle: 'rgba(255, 255, 255, 0.08)',
-    light: 'rgba(255, 255, 255, 0.15)',
-    glow: 'rgba(199, 125, 255, 0.4)',
+    subtle: 'rgba(237, 230, 220, 0.08)',
+    light: 'rgba(237, 230, 220, 0.15)',
+    focus: 'rgba(52, 211, 153, 0.4)',
   },
 
   // Element colors (Wynncraft skill points)
@@ -54,9 +54,9 @@ export const colors = {
     crafted: '#00AAAA',    // §3 dark aqua
   },
 
-  // Status
+  // Status — success shares the accent green
   status: {
-    success: '#4ADE80',
+    success: '#34D399',
     warning: '#FFAA00',
     error: '#FF5555',
   },
@@ -71,6 +71,20 @@ export const RARITY_COLORS: Record<Rarity, string> = {
   rare: '#FF55FF',
   unique: '#FFFF55',
   set: '#55FF55',
+  normal: '#AAAAAA',
+  crafted: '#00AAAA',
+}
+
+/** Theme-aware rarity TEXT colors — resolve to CSS tokens so light mode
+ *  swaps in darker readable variants (see index.css). Use for plain text;
+ *  keep RARITY_COLORS for hex-alpha tints (`${hex}18`) and hexToRgb(). */
+export const RARITY_TEXT_COLORS: Record<Rarity, string> = {
+  mythic: 'var(--color-mythic)',
+  fabled: 'var(--color-fabled)',
+  legendary: 'var(--color-legendary)',
+  rare: 'var(--color-rare)',
+  unique: 'var(--color-unique)',
+  set: 'var(--color-set-item)',
   normal: '#AAAAAA',
   crafted: '#00AAAA',
 }

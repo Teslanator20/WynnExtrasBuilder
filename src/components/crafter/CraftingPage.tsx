@@ -6,9 +6,9 @@ import { useDataStore } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { useLoadData } from '../../data/useLoadData'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { DarkSelect } from '../ui/DarkSelect'
-import { GlowInput } from '../ui/GlowInput'
+import { Input } from '../ui/Input'
 import {
   calculateCraft, craftedItemName, estimateCraftXp,
   detectCraftMaterialType, computeIngBase, computeIngBaseFullTier,
@@ -191,7 +191,7 @@ function IngredientSlotCard({
         onMouseLeave={() => setTooltipPos(null)}
         className={`w-full text-left rounded-lg p-2 transition-all cursor-pointer min-h-[64px] ${
           ingredient
-            ? 'glass-light hover:bg-white/8 border border-white/10'
+            ? 'panel-subtle hover:bg-white/8 border border-white/10'
             : 'border border-dashed border-white/10 hover:border-white/25 hover:bg-white/3'
         }`}
       >
@@ -248,7 +248,7 @@ function IngredientSlotCard({
               else if (e.key === 'Enter' && results.length > 0) { onSelect(slotIdx, results[0]); setSearching(false); setQuery('') }
             }}
             placeholder="Search ingredients..."
-            className="w-full text-xs text-white border-b border-white/12 placeholder-text-muted outline-none focus:border-glow-purple/60 px-2 py-1.5"
+            className="w-full text-xs text-white border-b border-white/12 placeholder-text-muted outline-none focus:border-accent/60 px-2 py-1.5"
             style={{ background: 'transparent' }}
           />
           <div className="overflow-y-auto" style={{ maxHeight: '220px' }}>
@@ -333,7 +333,7 @@ function RecipePicker({
         onClick={() => onSelect(recipe)}
         className={`w-full text-left px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
           isSelected
-            ? 'bg-glow-purple/20 border border-glow-purple/40 text-white'
+            ? 'bg-accent/20 border border-accent/40 text-white'
             : 'hover:bg-surface-hover text-text-secondary border border-transparent'
         }`}
       >
@@ -348,7 +348,7 @@ function RecipePicker({
   const anyResults = equipmentButtons.length > 0 || consumableButtons.length > 0 || weaponButtons.length > 0
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <div className="flex items-center justify-between mb-2.5">
         <h3 className="text-sm font-medium text-text-secondary">Recipe</h3>
         <DarkSelect
@@ -383,7 +383,7 @@ function RecipePicker({
           <p className="text-xs text-text-muted px-2 py-2">No recipes at this level</p>
         )}
       </div>
-    </GlassCard>
+    </Panel>
   )
 }
 
@@ -473,11 +473,11 @@ function CraftResultPanel({
 
   if (!recipe) {
     return (
-      <GlassCard padding="sm">
+      <Panel padding="sm">
         <h3 className="text-sm font-medium text-text-secondary mb-3">Crafted Result</h3>
         {levelInputs}
         <p className="text-xs text-text-muted">Select a recipe to see the crafted item.</p>
-      </GlassCard>
+      </Panel>
     )
   }
 
@@ -502,12 +502,12 @@ function CraftResultPanel({
   ].filter(([, v]) => (v as number) > 0)
 
   return (
-    <GlassCard padding="sm" glow="subtle">
+    <Panel padding="sm" glow="subtle">
       <h3 className="text-sm font-medium text-text-secondary mb-3">Crafted Result</h3>
 
       {/* Name + actions */}
       <div className="flex items-center gap-2 mb-2">
-        <GlowInput
+        <Input
           value={itemName}
           onChange={e => onItemNameChange(e.target.value)}
           placeholder="Item name..."
@@ -519,8 +519,8 @@ function CraftResultPanel({
             title="Copy shareable link to this crafted item"
             className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
               copiedLink
-                ? 'bg-green-500/20 border-green-500/40 text-green-400'
-                : 'bg-blue-500/20 border-blue-500/40 text-blue-400 hover:bg-blue-500/30'
+                ? 'bg-success/20 border-success/40 text-success'
+                : 'bg-accent/15 border-accent/40 text-accent hover:bg-accent/25'
             }`}
           >
             {copiedLink ? 'Copied!' : 'Share Link'}
@@ -535,7 +535,7 @@ function CraftResultPanel({
                 className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
                   copiedCR
                     ? 'bg-green-500/20 border-green-500/40 text-green-400'
-                    : 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple hover:bg-glow-purple/30'
+                    : 'bg-accent/20 border-accent/40 text-accent hover:bg-accent/30'
                 }`}
               >
                 {copiedCR ? 'Copied!' : 'Copy CR'}
@@ -583,8 +583,8 @@ function CraftResultPanel({
               <span
                 className="text-[9px] px-1 rounded"
                 style={{
-                  background: matType === 'dernic' ? 'rgba(199, 125, 255,0.15)' : 'rgba(85,255,255,0.1)',
-                  color: matType === 'dernic' ? '#C77DFF' : '#55FFFF',
+                  background: matType === 'dernic' ? 'rgba(170, 0, 170, 0.18)' : 'rgba(85,255,255,0.1)',
+                  color: matType === 'dernic' ? '#D06BD0' : '#55FFFF',
                 }}
                 title={matType === 'dernic' ? 'Dernic materials: XP decay starts at profession level 114' : 'Sky/Voidstone materials: XP decay starts at profession level 111'}
               >
@@ -609,7 +609,7 @@ function CraftResultPanel({
               onBlur={() => commitProfLevel(profDraft)}
               onKeyDown={e => { if (e.key === 'Enter') { commitProfLevel(profDraft); e.currentTarget.blur() } }}
               title="Your profession level (affects XP decay at high levels)"
-              className="w-12 text-center bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[10px] text-text-secondary outline-none focus:border-glow-purple/40 tabular-nums"
+              className="w-12 text-center bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[10px] text-text-secondary outline-none focus:border-accent/40 tabular-nums"
             />
             <span className="text-[10px] text-text-dim shrink-0">Bonus</span>
             <div className="flex gap-0.5 flex-wrap">
@@ -655,7 +655,7 @@ function CraftResultPanel({
                   onChange={e => setTargetDraft(e.target.value)}
                   onBlur={() => commitTargetLevel(targetDraft)}
                   onKeyDown={e => { if (e.key === 'Enter') { commitTargetLevel(targetDraft); e.currentTarget.blur() } }}
-                  className="w-14 text-center bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[10px] text-text-secondary outline-none focus:border-glow-purple/40 tabular-nums"
+                  className="w-14 text-center bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[10px] text-text-secondary outline-none focus:border-accent/40 tabular-nums"
                 />
               </div>
               <div className="space-y-0.5 text-[10px]">
@@ -789,7 +789,7 @@ function CraftResultPanel({
           </div>
         )}
       </div>
-    </GlassCard>
+    </Panel>
   )
 }
 
@@ -1120,7 +1120,7 @@ function ReverseSearchPanel({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.2, ease: 'easeOut' }}
     >
-      <GlassCard padding="sm">
+      <Panel padding="sm">
         {/* Collapsible header */}
         <button
           type="button"
@@ -1180,7 +1180,7 @@ function ReverseSearchPanel({
                       onClick={() => setRevAtkSpd(spd)}
                       className={`flex-1 py-1 rounded-md text-[10px] font-medium transition-all cursor-pointer border ${
                         revAtkSpd === spd
-                          ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple'
+                          ? 'bg-accent/20 border-accent/40 text-accent'
                           : 'border-white/10 text-text-muted hover:bg-white/5'
                       }`}
                     >
@@ -1203,7 +1203,7 @@ function ReverseSearchPanel({
                       value={revReqs[key]}
                       onChange={e => setRevReqs(prev => ({ ...prev, [key]: e.target.value }))}
                       placeholder="0"
-                      className="w-full bg-surface border border-border rounded px-1 py-0.5 text-[10px] text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-dim text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="w-full bg-surface border border-border rounded px-1 py-0.5 text-[10px] text-text-primary outline-none focus:border-accent/50 placeholder-text-dim text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   </div>
                 ))}
@@ -1246,7 +1246,7 @@ function ReverseSearchPanel({
                 value={isConsumableType ? revMinDuration : revMinDura}
                 onChange={e => isConsumableType ? setRevMinDuration(e.target.value) : setRevMinDura(e.target.value)}
                 placeholder="any"
-                className="w-full bg-surface border border-border rounded px-2 py-0.5 text-xs text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-dim [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                className="w-full bg-surface border border-border rounded px-2 py-0.5 text-xs text-text-primary outline-none focus:border-accent/50 placeholder-text-dim [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
             </div>
 
@@ -1275,7 +1275,7 @@ function ReverseSearchPanel({
                   value={revIngMinLevel}
                   onChange={e => setRevIngMinLevel(e.target.value)}
                   placeholder="0"
-                  className="w-full bg-surface border border-border rounded px-2 py-0.5 text-xs text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-dim [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  className="w-full bg-surface border border-border rounded px-2 py-0.5 text-xs text-text-primary outline-none focus:border-accent/50 placeholder-text-dim [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
               </div>
               <div>
@@ -1333,7 +1333,7 @@ function ReverseSearchPanel({
                       value={stat.value}
                       onChange={e => updateStatValue(i, e.target.value)}
                       placeholder="value"
-                      className="w-20 bg-surface border border-border rounded px-2 py-0.5 text-xs text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-dim text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="w-20 bg-surface border border-border rounded px-2 py-0.5 text-xs text-text-primary outline-none focus:border-accent/50 placeholder-text-dim text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                     <button
                       type="button"
@@ -1402,7 +1402,7 @@ function ReverseSearchPanel({
                     }
                   }}
                   placeholder="Type to add stat, or paste Wynntils stats..."
-                  className="w-full bg-surface border border-border rounded-lg px-2.5 py-1 text-xs text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-dim"
+                  className="w-full bg-surface border border-border rounded-lg px-2.5 py-1 text-xs text-text-primary outline-none focus:border-accent/50 placeholder-text-dim"
                 />
                 {statDropdownOpen && statSuggestions.length > 0 && (() => {
                   const rect = statInputRef.current?.getBoundingClientRect()
@@ -1443,7 +1443,7 @@ function ReverseSearchPanel({
                   type="button"
                   onClick={handleSearch}
                   disabled={!matchedRecipe || revStats.length === 0 || revStats.some(s => s.value === '') || !revMatTiers.some(Boolean)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-accent/20 border border-accent/30 text-accent hover:bg-accent/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   Search
                 </button>
@@ -1458,7 +1458,7 @@ function ReverseSearchPanel({
               )}
               {searching && (
                 <span className="text-[10px] text-text-muted">
-                  {searchPhase === 'priority' && <span className="text-glow-purple font-medium mr-1">Priority</span>}
+                  {searchPhase === 'priority' && <span className="text-accent font-medium mr-1">Priority</span>}
                   {searchPhase === 'full' && <span className="text-text-dim font-medium mr-1">Full pool</span>}
                   {progress.checked.toLocaleString()} / {progress.total.toLocaleString()}
                   {' '}({progressPct.toFixed(1)}%)
@@ -1470,7 +1470,7 @@ function ReverseSearchPanel({
             {searching && (
               <div className="w-full bg-surface rounded-full h-1.5 overflow-hidden">
                 <div
-                  className="h-full bg-glow-purple/60 transition-all duration-300 rounded-full"
+                  className="h-full bg-accent/60 transition-all duration-300 rounded-full"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
@@ -1487,7 +1487,7 @@ function ReverseSearchPanel({
                   {results.map((result, i) => (
                     <div
                       key={i}
-                      className="p-2 rounded-lg bg-surface/50 border border-white/[0.06] hover:border-glow-purple/20 transition-colors"
+                      className="p-2 rounded-lg bg-surface/50 border border-white/[0.06] hover:border-accent/20 transition-colors"
                     >
                       {/* 3x2 ingredient grid */}
                       <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 mb-1.5">
@@ -1536,7 +1536,7 @@ function ReverseSearchPanel({
                       <button
                         type="button"
                         onClick={() => onLoadResult(result, result.recipe)}
-                        className="mt-1.5 px-2 py-0.5 rounded text-[10px] font-medium bg-glow-purple/15 border border-glow-purple/25 text-glow-purple hover:bg-glow-purple/25 transition-colors cursor-pointer"
+                        className="mt-1.5 px-2 py-0.5 rounded text-[10px] font-medium bg-accent/15 border border-accent/25 text-accent hover:bg-accent/25 transition-colors cursor-pointer"
                       >
                         Load in Crafter
                       </button>
@@ -1547,7 +1547,7 @@ function ReverseSearchPanel({
             )}
           </div>
         )}
-      </GlassCard>
+      </Panel>
     </motion.div>
   )
 }
@@ -1857,7 +1857,7 @@ export function CraftingPage() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="w-8 h-8 border-2 border-glow-purple border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-text-muted text-sm">Loading crafting data...</p>
         </div>
       </div>
@@ -1891,12 +1891,12 @@ export function CraftingPage() {
                 onKeyDown={e => { if (e.key === 'Enter') handleImportCR(); if (e.key === 'Escape') { setImportCROpen(false); setImportCRError(null) } }}
                 placeholder="Paste CR- hash or WynnBuilder URL..."
                 autoFocus
-                className="w-72 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary outline-none focus:border-glow-purple/50 placeholder-text-muted"
+                className="w-72 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary outline-none focus:border-accent/50 placeholder-text-muted"
               />
               <button
                 onClick={handleImportCR}
                 disabled={!importCRInput.trim()}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-accent/20 border border-accent/30 text-accent hover:bg-accent/30 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 Import
               </button>
@@ -1914,7 +1914,7 @@ export function CraftingPage() {
             <>
               <button
                 onClick={() => setImportCROpen(true)}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-glow-purple/30 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-accent/30 transition-colors cursor-pointer"
               >
                 Import CR
               </button>
@@ -1942,7 +1942,7 @@ export function CraftingPage() {
 
         {/* Ingredient slots + material/attack speed controls */}
         <div className="lg:col-span-4 flex flex-col gap-4">
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <div className="flex items-center justify-between mb-2.5">
               <h3 className="text-sm font-medium text-text-secondary">Ingredients</h3>
               {selectedRecipe && (
@@ -1954,7 +1954,7 @@ export function CraftingPage() {
                 <p className="text-xs text-text-muted mb-2">Select a recipe first.</p>
                 <p className="text-xs text-text-dim">
                   Click{' '}
-                  <Link to="/atlas" className="text-glow-purple hover:underline">
+                  <Link to="/atlas" className="text-accent hover:underline">
                     here
                   </Link>
                   {' '}to search for ingredients
@@ -1988,11 +1988,11 @@ export function CraftingPage() {
                 </div>
               </>
             )}
-          </GlassCard>
+          </Panel>
 
           {/* Material tiers */}
           {selectedRecipe && (
-            <GlassCard padding="sm">
+            <Panel padding="sm">
               <div className="flex items-center justify-between mb-2.5">
                 <h3 className="text-sm font-medium text-text-secondary">Material Tiers</h3>
                 <label className="flex items-center gap-1.5 cursor-pointer select-none">
@@ -2034,12 +2034,12 @@ export function CraftingPage() {
                   </div>
                 ))}
               </div>
-            </GlassCard>
+            </Panel>
           )}
 
           {/* Attack speed (weapons only) */}
           {isWeaponRecipe && (
-            <GlassCard padding="sm">
+            <Panel padding="sm">
               <h3 className="text-sm font-medium text-text-secondary mb-2.5">Attack Speed</h3>
               <div className="flex gap-2">
                 {ATK_SPD_OPTIONS.map(spd => (
@@ -2048,7 +2048,7 @@ export function CraftingPage() {
                     onClick={() => setAttackSpeed(spd)}
                     className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer border ${
                       attackSpeed === spd
-                        ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple'
+                        ? 'bg-accent/20 border-accent/40 text-accent'
                         : 'border-white/10 text-text-muted hover:bg-white/5'
                     }`}
                   >
@@ -2056,7 +2056,7 @@ export function CraftingPage() {
                   </button>
                 ))}
               </div>
-            </GlassCard>
+            </Panel>
           )}
         </div>
 

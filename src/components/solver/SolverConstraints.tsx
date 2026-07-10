@@ -3,9 +3,9 @@
 import { useState, useMemo } from 'react'
 import { useSolverStore, type OptimizationTarget } from '../../store/solverStore'
 import { useDataStore } from '../../store/dataStore'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { DarkSelect } from '../ui/DarkSelect'
-import { GlowInput } from '../ui/GlowInput'
+import { Input } from '../ui/Input'
 import { CONSTRAINABLE_STATS, ROLL_GROUP_DEFAULTS, type RollGroup, type BuildDirections } from '../../calc/solverEngine'
 import { useDataSource } from '../../store/DataSourceContext'
 import { getGameConstants } from '../../data/powders'
@@ -91,7 +91,7 @@ export function SolverConstraints() {
   }, [blacklistQuery, items, blacklist])
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <h3 className="text-xs text-text-muted uppercase tracking-wider mb-3">Constraints</h3>
 
       {/* Optimization target */}
@@ -117,7 +117,7 @@ export function SolverConstraints() {
                 onChange={e => setRollGroup(group, Number(e.target.value) || 0)}
                 min={0}
                 max={100}
-                className="w-14 bg-surface border border-border rounded-lg px-1.5 py-0.5 text-[10px] text-text-primary outline-none focus:border-glow-purple/60 text-center"
+                className="w-14 bg-surface border border-border rounded-lg px-1.5 py-0.5 text-[10px] text-text-primary outline-none focus:border-accent/60 text-center"
               />
             </div>
           ))}
@@ -132,7 +132,7 @@ export function SolverConstraints() {
               setRollGroup('healing', ROLL_GROUP_DEFAULTS.healing)
               setRollGroup('misc', ROLL_GROUP_DEFAULTS.misc)
             }}
-            className="text-[10px] text-glow-purple/70 hover:text-glow-purple cursor-pointer mt-1"
+            className="text-[10px] text-accent/70 hover:text-accent cursor-pointer mt-1"
           >
             Reset to defaults
           </button>
@@ -172,7 +172,7 @@ export function SolverConstraints() {
             onChange={e => setLevelMin(Number(e.target.value) || 1)}
             min={1}
             max={maxLevel}
-            className="w-16 bg-surface border border-border rounded-lg px-1.5 py-1 text-[10px] text-text-primary outline-none focus:border-glow-purple/60 text-center"
+            className="w-16 bg-surface border border-border rounded-lg px-1.5 py-1 text-[10px] text-text-primary outline-none focus:border-accent/60 text-center"
           />
           <span className="text-[10px] text-text-dim">to</span>
           <input
@@ -181,7 +181,7 @@ export function SolverConstraints() {
             onChange={e => setLevelMax(Number(e.target.value) || maxLevel)}
             min={1}
             max={maxLevel}
-            className="w-16 bg-surface border border-border rounded-lg px-1.5 py-1 text-[10px] text-text-primary outline-none focus:border-glow-purple/60 text-center"
+            className="w-16 bg-surface border border-border rounded-lg px-1.5 py-1 text-[10px] text-text-primary outline-none focus:border-accent/60 text-center"
           />
         </div>
       </div>
@@ -193,7 +193,7 @@ export function SolverConstraints() {
             type="checkbox"
             checked={noMajorIds}
             onChange={e => setNoMajorIds(e.target.checked)}
-            className="accent-glow-purple"
+            className="accent-accent"
           />
           <span className="text-[10px] text-text-muted">No Major IDs</span>
         </label>
@@ -202,7 +202,7 @@ export function SolverConstraints() {
             type="checkbox"
             checked={manaEnabled}
             onChange={e => setManaEnabled(e.target.checked)}
-            className="accent-glow-purple"
+            className="accent-accent"
           />
           <span className="text-[10px] text-text-muted">Mana Constraint</span>
         </label>
@@ -212,7 +212,7 @@ export function SolverConstraints() {
               type="checkbox"
               checked={allowDowntime}
               onChange={e => setAllowDowntime(e.target.checked)}
-              className="accent-glow-purple"
+              className="accent-accent"
             />
             <span className="text-[10px] text-text-muted">Allow Downtime</span>
           </label>
@@ -235,7 +235,7 @@ export function SolverConstraints() {
             if (!isNaN(v)) { setMinEHP(v); e.target.value = String(v) }
           }}
           placeholder="No minimum (supports k/m)"
-          className="w-full bg-surface border border-border rounded-lg px-2 py-1.5 text-xs text-text-primary outline-none focus:border-glow-purple/60 transition-colors placeholder:text-text-dim"
+          className="w-full bg-surface border border-border rounded-lg px-2 py-1.5 text-xs text-text-primary outline-none focus:border-accent/60 transition-colors placeholder:text-text-dim"
         />
       </div>
 
@@ -255,7 +255,7 @@ export function SolverConstraints() {
             if (!isNaN(v)) { setMinWalkSpeed(v); e.target.value = String(v) }
           }}
           placeholder="No minimum"
-          className="w-full bg-surface border border-border rounded-lg px-2 py-1.5 text-xs text-text-primary outline-none focus:border-glow-purple/60 transition-colors placeholder:text-text-dim"
+          className="w-full bg-surface border border-border rounded-lg px-2 py-1.5 text-xs text-text-primary outline-none focus:border-accent/60 transition-colors placeholder:text-text-dim"
         />
       </div>
 
@@ -288,7 +288,7 @@ export function SolverConstraints() {
                 const v = parseSuffixedNumber(e.target.value)
                 if (!isNaN(v)) { updateThreshold(i, { ...t, value: v }); e.target.value = String(v) }
               }}
-              className="w-20 bg-surface border border-border rounded-lg px-1.5 py-1 text-[10px] text-text-primary outline-none focus:border-glow-purple/60"
+              className="w-20 bg-surface border border-border rounded-lg px-1.5 py-1 text-[10px] text-text-primary outline-none focus:border-accent/60"
             />
             <button
               type="button"
@@ -303,7 +303,7 @@ export function SolverConstraints() {
           <button
             type="button"
             onClick={() => addThreshold({ stat: 'ehp', op: 'ge', value: 0 })}
-            className="text-[10px] text-glow-purple/70 hover:text-glow-purple cursor-pointer"
+            className="text-[10px] text-accent/70 hover:text-accent cursor-pointer"
           >
             + Add threshold
           </button>
@@ -314,7 +314,7 @@ export function SolverConstraints() {
       <div>
         <div className="text-[10px] uppercase tracking-wider text-text-dim mb-1">Blacklisted Items</div>
         <div className="relative mb-2">
-          <GlowInput
+          <Input
             value={blacklistQuery}
             onChange={e => setBlacklistQuery(e.target.value)}
             placeholder="Search items to exclude..."
@@ -358,6 +358,6 @@ export function SolverConstraints() {
           </div>
         )}
       </div>
-    </GlassCard>
+    </Panel>
   )
 }

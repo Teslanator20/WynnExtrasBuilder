@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useSolverStore } from '../../store/solverStore'
 import type { ComboRow } from '../../calc/solverEngine'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { DarkSelect } from '../ui/DarkSelect'
 
 /** Serialize combo rows to WynnBuilder pipe-delimited text format. */
@@ -166,7 +166,7 @@ export function ComboEditor() {
   }
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <h3 className="text-xs text-text-muted uppercase tracking-wider mb-3">Combo Rotation</h3>
 
       <div className="flex flex-col gap-1.5">
@@ -186,7 +186,7 @@ export function ComboEditor() {
               step="1"
               value={row.qty ?? 1}
               onChange={e => handleQtyChange(row.id, e.target.value)}
-              className="w-10 text-center text-[11px] bg-bg-secondary border border-border rounded px-1 py-0.5 text-text-primary focus:border-glow-purple/40 focus:outline-none"
+              className="w-10 text-center text-[11px] bg-bg-secondary border border-border rounded px-1 py-0.5 text-text-primary focus:border-accent/40 focus:outline-none"
               title="Cast count"
             />
             <div className="flex gap-0.5 shrink-0">
@@ -223,7 +223,7 @@ export function ComboEditor() {
         <button
           type="button"
           onClick={handleAdd}
-          className="flex-1 text-center text-[11px] text-text-muted hover:text-glow-purple border border-dashed border-border hover:border-glow-purple/40 rounded-lg py-1.5 cursor-pointer transition-colors"
+          className="flex-1 text-center text-[11px] text-text-muted hover:text-accent border border-dashed border-border hover:border-accent/40 rounded-lg py-1.5 cursor-pointer transition-colors"
         >
           + Add Row
         </button>
@@ -260,7 +260,7 @@ export function ComboEditor() {
               }
             }}
             placeholder="Paste: War Scream, Uppercut x3, Melee..."
-            className="flex-1 text-[10px] bg-bg-secondary border border-border rounded px-2 py-1 text-text-primary placeholder-text-dim/50 focus:border-glow-purple/40 focus:outline-none"
+            className="flex-1 text-[10px] bg-bg-secondary border border-border rounded px-2 py-1 text-text-primary placeholder-text-dim/50 focus:border-accent/40 focus:outline-none"
           />
           <button
             type="button"
@@ -295,6 +295,6 @@ export function ComboEditor() {
           Add spells/melee to define your damage rotation
         </div>
       )}
-    </GlassCard>
+    </Panel>
   )
 }

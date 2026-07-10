@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { useDataStore } from '../../store/dataStore'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { ClassIcon } from '../ui/ClassIcon'
 import { ItemIcon } from '../ui/ItemIcon'
 import { RARITY_COLORS } from '../../theme/colors'
@@ -178,7 +178,7 @@ const FolderPlusIcon = () => (
 
 const CheckCircleIcon = ({ checked }: { checked: boolean }) => (
   <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
-    checked ? 'bg-glow-purple border-glow-purple' : 'border-border bg-transparent hover:border-glow-purple/60'
+    checked ? 'bg-accent border-accent' : 'border-border bg-transparent hover:border-accent/60'
   }`}>
     {checked && (
       <svg width="8" height="8" fill="none" stroke="white" strokeWidth="3" viewBox="0 0 24 24">
@@ -247,7 +247,7 @@ function RenameInput({ value, onChange, onCommit, onCancel, color }: {
       onBlur={onCommit}
       onKeyDown={e => { if (e.key === 'Enter') onCommit(); else if (e.key === 'Escape') onCancel() }}
       onClick={e => e.stopPropagation()}
-      className="text-sm font-semibold w-full bg-surface border border-glow-purple/50 rounded-md px-2 py-1 outline-none focus:ring-2 focus:ring-glow-purple/50"
+      className="text-sm font-semibold w-full bg-surface border border-accent/50 rounded-md px-2 py-1 outline-none focus:ring-2 focus:ring-accent/50"
       style={color ? { color } : undefined}
     />
   )
@@ -1077,7 +1077,7 @@ export function LibraryPage() {
           {/* Browse Builds (primary) */}
           <button
             onClick={() => navigate('/browse')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-glow-purple/15 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/25 transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent/15 border border-accent/30 text-accent hover:bg-accent/25 transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
           >
             <GlobeIcon /> Browse Builds
           </button>
@@ -1088,7 +1088,7 @@ export function LibraryPage() {
               onClick={() => { setImportError(null); setShowImportDropdown(v => !v); setShowExportMenu(false); setShowImportBuild(false) }}
               aria-haspopup="menu"
               aria-expanded={showImportDropdown}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             >
               <DownloadIcon /> Import
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${showImportDropdown ? 'rotate-180' : ''}`}>
@@ -1161,11 +1161,11 @@ export function LibraryPage() {
                     onChange={e => { setImportBuildUrl(e.target.value); setImportBuildStatus('idle') }}
                     onKeyDown={e => { if (e.key === 'Enter') handleImportBuild(); if (e.key === 'Escape') setShowImportBuild(false) }}
                     placeholder="https://wynnbuilder.github.io/..."
-                    className="flex-1 rounded-lg text-xs text-text-primary bg-bg-base border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 focus:ring-2 focus:ring-glow-purple/50 px-2 py-1.5"
+                    className="flex-1 rounded-lg text-xs text-text-primary bg-bg-base border border-border placeholder-text-muted outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50 px-2 py-1.5"
                   />
                   <button
                     onClick={handleImportBuild}
-                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 transition-all cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-accent/20 border border-accent/30 text-accent hover:bg-accent/30 transition-all cursor-pointer"
                   >
                     Save
                   </button>
@@ -1184,7 +1184,7 @@ export function LibraryPage() {
               title={isLibraryEmpty ? 'Your library is empty — nothing to export yet.' : undefined}
               aria-haspopup="menu"
               aria-expanded={showExportMenu}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-text-secondary disabled:hover:bg-surface"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-text-secondary disabled:hover:bg-surface"
             >
               <UploadIcon /> Export Library
             </button>
@@ -1231,12 +1231,12 @@ export function LibraryPage() {
           <button
             key={key}
             onClick={() => switchTab(key)}
-            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-sm font-medium transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${
-              tab === key ? 'bg-glow-purple/20 text-glow-purple' : 'text-text-muted hover:text-text-primary'
+            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-sm font-medium transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
+              tab === key ? 'bg-accent/20 text-accent' : 'text-text-muted hover:text-text-primary'
             }`}
           >
             {label}
-            <span className={`text-xs px-1.5 py-0.5 rounded ${tab === key ? 'bg-glow-purple/25 text-glow-purple' : 'bg-surface-hover text-text-muted'}`}>
+            <span className={`text-xs px-1.5 py-0.5 rounded ${tab === key ? 'bg-accent/25 text-accent' : 'bg-surface-hover text-text-muted'}`}>
               {count}
             </span>
           </button>
@@ -1261,7 +1261,7 @@ export function LibraryPage() {
                   onClick={() => { setFilterClass(c); setFilterArchetypes(new Set()) }}
                   className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer ${
                     filterClass === c
-                      ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple'
+                      ? 'bg-accent/20 border-accent/40 text-accent'
                       : 'bg-surface border-border text-text-muted hover:text-text-secondary hover:border-border/80'
                   }`}
                 >
@@ -1342,12 +1342,12 @@ export function LibraryPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={tab === 'builds' ? 'Filter by name or weapon…' : `Filter ${tab}…`}
-              className="w-full bg-surface border border-border rounded-lg pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 focus:ring-2 focus:ring-glow-purple/50 transition-colors"
+              className="w-full bg-surface border border-border rounded-lg pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50 transition-colors"
             />
           </div>
           <button
             onClick={() => { setSelectMode(v => !v); if (selectMode) clearSelection() }}
-            className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${selectMode ? 'bg-glow-purple/20 border-glow-purple/40 text-glow-purple' : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
+            className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${selectMode ? 'bg-accent/20 border-accent/40 text-accent' : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
           >
             Select
           </button>
@@ -1360,14 +1360,14 @@ export function LibraryPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18 }}
-              className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-glow-purple/10 border border-glow-purple/20"
+              className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-accent/10 border border-accent/20"
             >
-              <span className="text-xs text-glow-purple font-medium flex-1">{selCount} selected</span>
+              <span className="text-xs text-accent font-medium flex-1">{selCount} selected</span>
               {tab === 'builds' && (
                 <div ref={selExportMenuRef} className="relative">
                   <button
                     onClick={() => { setShowSelExportMenu(v => !v); setShowExportMenu(false) }}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                   >
                     <UploadIcon /> Export
                   </button>
@@ -1442,7 +1442,7 @@ export function LibraryPage() {
                 onDragStart={() => setDragBuildId(build.id)}
                 onDragEnd={() => { setDragBuildId(null); setDragOverFolderId(null) }}
               >
-              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-glow-magenta) 70%, transparent)' } : undefined}>
+              <Panel padding="sm" hoverable style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-accent-deep) 70%, transparent)' } : undefined}>
                 <div
                   className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors select-none"
                   onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(build.id) } }}
@@ -1476,13 +1476,13 @@ export function LibraryPage() {
                     <TagChips tags={build.tags} archetypes={build.archetypes ?? buildAutoArchetypes.get(build.id) ?? []} classType={build.classType} />
                   </div>
                   <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
-                    <button onClick={() => handleShare(build.hash, build.id)} className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${copied ? 'bg-success/15 text-success border-success/25' : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`} title="Copy share link" aria-label="Copy share link">
+                    <button onClick={() => handleShare(build.hash, build.id)} className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${copied ? 'bg-success/15 text-success border-success/25' : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`} title="Copy share link" aria-label="Copy share link">
                       {copied ? <><svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><span className="hidden sm:inline">Copied</span></> : <><ShareIcon /><span className="hidden sm:inline">Share</span></>}
                     </button>
-                    <button onClick={() => setEditingTagsBuildId(isEditingTags ? null : build.id)} className={`p-1.5 transition-colors cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${isEditingTags ? 'text-glow-purple bg-glow-purple/10' : 'text-text-muted hover:text-glow-purple hover:bg-glow-purple/10'}`} title="Edit tags, archetype & folder" aria-label="Edit tags, archetype and folder">
+                    <button onClick={() => setEditingTagsBuildId(isEditingTags ? null : build.id)} className={`p-1.5 transition-colors cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${isEditingTags ? 'text-accent bg-accent/10' : 'text-text-muted hover:text-accent hover:bg-accent/10'}`} title="Edit tags, archetype & folder" aria-label="Edit tags, archetype and folder">
                       <TagIcon />
                     </button>
-                    <button onClick={() => startRename(build.id, build.name)} className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60" title="Rename" aria-label="Rename build">
+                    <button onClick={() => startRename(build.id, build.name)} className="p-1.5 text-text-muted hover:text-accent transition-colors cursor-pointer rounded-lg hover:bg-accent/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60" title="Rename" aria-label="Rename build">
                       <PencilIcon />
                     </button>
                     {build.publishedId ? (
@@ -1497,7 +1497,7 @@ export function LibraryPage() {
                         </button>
                       )
                     ) : (
-                      <button onClick={() => openPublish(build)} className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60" title="Publish build" aria-label="Publish build">
+                      <button onClick={() => openPublish(build)} className="p-1.5 text-text-muted hover:text-accent transition-colors cursor-pointer rounded-lg hover:bg-accent/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60" title="Publish build" aria-label="Publish build">
                         <GlobeIcon />
                       </button>
                     )}
@@ -1513,7 +1513,7 @@ export function LibraryPage() {
                         >Cancel</button>
                       </span>
                     ) : (
-                      <button onClick={() => setConfirmDeleteKey(`build:${build.id}`)} className="p-1.5 text-text-muted hover:text-error transition-colors cursor-pointer rounded-lg hover:bg-error/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60" title="Delete build" aria-label="Delete build">
+                      <button onClick={() => setConfirmDeleteKey(`build:${build.id}`)} className="p-1.5 text-text-muted hover:text-error transition-colors cursor-pointer rounded-lg hover:bg-error/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60" title="Delete build" aria-label="Delete build">
                         <TrashIcon />
                       </button>
                     )}
@@ -1545,13 +1545,13 @@ export function LibraryPage() {
                             <div>
                               <span className="text-[10px] text-text-muted uppercase tracking-wider block mb-1.5">
                                 Archetypes
-                                {autoArchs.length > 0 && !hasExplicit && <span className="ml-1 text-glow-purple/50 normal-case font-normal">(auto-detected)</span>}
+                                {autoArchs.length > 0 && !hasExplicit && <span className="ml-1 text-accent/50 normal-case font-normal">(auto-detected)</span>}
                               </span>
                               <div className="flex flex-wrap gap-1.5">
                                 {CLASS_ARCHETYPES[build.classType].map(arch => {
                                   const isActive = effectiveArchs.includes(arch)
                                   const isAutoOnly = !hasExplicit && autoArchs.includes(arch)
-                                  const color = ARCHETYPE_COLORS[arch] ?? '#C77DFF'
+                                  const color = ARCHETYPE_COLORS[arch] ?? '#34D399'
                                   return (
                                     <button key={arch} onClick={() => { const base = hasExplicit ? (build.archetypes ?? []) : [...autoArchs]; updateBuildMeta(build.id, { archetypes: isActive ? base.filter(a => a !== arch) : [...base, arch] }, userId) }} className="px-2.5 py-0.5 rounded-md text-xs border cursor-pointer transition-all" style={isActive ? { backgroundColor: `${color}22`, borderColor: `${color}55`, color, borderStyle: isAutoOnly ? 'dashed' : 'solid' } : { borderColor: 'color-mix(in srgb, var(--color-text-muted) 40%, transparent)', color: 'var(--color-text-muted)', background: 'transparent', borderStyle: 'solid' }}>
                                       {arch}
@@ -1570,7 +1570,7 @@ export function LibraryPage() {
                               {folders.map(f => {
                                 const inFolder = getBuildFolderIds(build).includes(f.id)
                                 return (
-                                  <button key={f.id} onClick={() => toggleBuildFolder(build.id, f.id)} className="flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs border cursor-pointer transition-all" style={inFolder ? { backgroundColor: 'color-mix(in srgb, var(--color-glow-purple) 15%, transparent)', borderColor: 'color-mix(in srgb, var(--color-glow-purple) 40%, transparent)', color: 'var(--color-glow-purple)' } : { borderColor: 'color-mix(in srgb, var(--color-text-muted) 40%, transparent)', color: 'var(--color-text-muted)', background: 'transparent' }}>
+                                  <button key={f.id} onClick={() => toggleBuildFolder(build.id, f.id)} className="flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs border cursor-pointer transition-all" style={inFolder ? { backgroundColor: 'color-mix(in srgb, var(--color-accent) 15%, transparent)', borderColor: 'color-mix(in srgb, var(--color-accent) 40%, transparent)', color: 'var(--color-accent)' } : { borderColor: 'color-mix(in srgb, var(--color-text-muted) 40%, transparent)', color: 'var(--color-text-muted)', background: 'transparent' }}>
                                     {inFolder ? <FolderOpenIcon size={11} /> : <FolderClosedIcon size={11} />} {f.name}
                                   </button>
                                 )
@@ -1581,7 +1581,7 @@ export function LibraryPage() {
                     </div>
                   </div>
                 )}
-              </GlassCard>
+              </Panel>
               </div>
             </motion.div>
           )
@@ -1592,8 +1592,8 @@ export function LibraryPage() {
           <div className="flex items-center gap-2 mb-3">
             {showNewFolder ? (
               <div className="flex items-center gap-1.5">
-                <input autoFocus value={newFolderName} onChange={e => setNewFolderName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreateFolder(); if (e.key === 'Escape') { setShowNewFolder(false); setNewFolderName('') } }} placeholder="Folder name…" className="text-xs rounded-md border border-glow-purple/40 bg-surface px-2.5 py-1.5 text-text-primary outline-none focus:border-glow-purple/70 focus:ring-2 focus:ring-glow-purple/50 w-36" />
-                <button onClick={handleCreateFolder} className="text-xs px-2.5 py-1.5 rounded-lg bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 transition-all cursor-pointer">Create</button>
+                <input autoFocus value={newFolderName} onChange={e => setNewFolderName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreateFolder(); if (e.key === 'Escape') { setShowNewFolder(false); setNewFolderName('') } }} placeholder="Folder name…" className="text-xs rounded-md border border-accent/40 bg-surface px-2.5 py-1.5 text-text-primary outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/50 w-36" />
+                <button onClick={handleCreateFolder} className="text-xs px-2.5 py-1.5 rounded-lg bg-accent/20 border border-accent/30 text-accent hover:bg-accent/30 transition-all cursor-pointer">Create</button>
                 <button onClick={() => { setShowNewFolder(false); setNewFolderName('') }} className="text-xs text-text-muted hover:text-text-primary cursor-pointer transition-colors">Cancel</button>
               </div>
             ) : (
@@ -1644,29 +1644,29 @@ export function LibraryPage() {
                   onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverFolderId(null) }}
                   onDrop={(e) => { e.preventDefault(); if (dragBuildId) { const build = builds.find(b => b.id === dragBuildId); if (build && !getBuildFolderIds(build).includes(folder.id)) toggleBuildFolder(dragBuildId, folder.id) } setDragOverFolderId(null) }}
                 >
-                  <div className={`group flex items-center gap-2 px-2 py-1.5 mb-1 rounded-lg transition-all ${isDragOver ? 'bg-glow-purple/15 ring-1 ring-glow-purple/40' : 'hover:bg-surface/50'}`}>
+                  <div className={`group flex items-center gap-2 px-2 py-1.5 mb-1 rounded-lg transition-all ${isDragOver ? 'bg-accent/15 ring-1 ring-accent/40' : 'hover:bg-surface/50'}`}>
                     {/* Chevron + folder icon */}
-                    <button onClick={() => toggleFolderCollapse(folder.id)} className="flex items-center gap-1 text-glow-purple/70 hover:text-glow-purple transition-colors cursor-pointer shrink-0">
+                    <button onClick={() => toggleFolderCollapse(folder.id)} className="flex items-center gap-1 text-accent/70 hover:text-accent transition-colors cursor-pointer shrink-0">
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${isCollapsed ? '' : 'rotate-90'}`}>
                         <polyline points="9 18 15 12 9 6"/>
                       </svg>
                       {isCollapsed ? <FolderClosedIcon size={15} /> : <FolderOpenIcon size={15} />}
                     </button>
                     {isRenamingThisFolder ? (
-                      <input autoFocus value={renameFolderValue} onChange={e => setRenameFolderValue(e.target.value)} onBlur={commitFolderRename} onKeyDown={e => { if (e.key === 'Enter') commitFolderRename(); if (e.key === 'Escape') setRenamingFolderId(null) }} className="text-sm font-medium text-text-primary bg-surface border border-glow-purple/50 rounded-md px-2 py-1 outline-none focus:ring-2 focus:ring-glow-purple/50 flex-1" />
+                      <input autoFocus value={renameFolderValue} onChange={e => setRenameFolderValue(e.target.value)} onBlur={commitFolderRename} onKeyDown={e => { if (e.key === 'Enter') commitFolderRename(); if (e.key === 'Escape') setRenamingFolderId(null) }} className="text-sm font-medium text-text-primary bg-surface border border-accent/50 rounded-md px-2 py-1 outline-none focus:ring-2 focus:ring-accent/50 flex-1" />
                     ) : (
                       <span className="text-sm font-medium text-text-secondary hover:text-text-primary cursor-pointer transition-colors flex-1 truncate select-none" onClick={() => toggleFolderCollapse(folder.id)}>
                         {folder.name}
                       </span>
                     )}
                     <span className="text-xs text-text-muted shrink-0">{folderBuilds.length}</span>
-                    {isDragOver && <span className="text-[10px] text-glow-purple/70 shrink-0">Drop to add</span>}
-                    <button onClick={() => startRenameFolder(folder.id, folder.name)} className="opacity-60 hover:opacity-100 p-1 text-text-muted hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder" aria-label="Rename folder">
+                    {isDragOver && <span className="text-[10px] text-accent/70 shrink-0">Drop to add</span>}
+                    <button onClick={() => startRenameFolder(folder.id, folder.name)} className="opacity-60 hover:opacity-100 p-1 text-text-muted hover:text-accent transition-all cursor-pointer rounded" title="Rename folder" aria-label="Rename folder">
                       <PencilIcon />
                     </button>
                     <button
                       onClick={() => shareFolder(folder, folderBuilds)}
-                      className={`opacity-60 hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedFolderId === folder.id ? 'text-success opacity-100' : 'text-text-muted hover:text-glow-purple'}`}
+                      className={`opacity-60 hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedFolderId === folder.id ? 'text-success opacity-100' : 'text-text-muted hover:text-accent'}`}
                       title="Copy folder to clipboard"
                       aria-label="Copy folder to clipboard"
                     >
@@ -1765,7 +1765,7 @@ export function LibraryPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: Math.min(i, 8) * 0.03, ease: 'easeOut' }}
               >
-                <GlassCard padding="sm" style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-glow-magenta) 70%, transparent)' } : undefined}>
+                <Panel padding="sm" style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-accent-deep) 70%, transparent)' } : undefined}>
                   <div
                     className="flex items-center gap-3 rounded-lg transition-colors select-none"
                     onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(item.name) } }}
@@ -1802,7 +1802,7 @@ export function LibraryPage() {
                       {item.crHash && (
                         <button
                           onClick={() => navigate(`/crafter?import=${encodeURIComponent(item.crHash!)}`)}
-                          className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+                          className="p-1.5 text-text-muted hover:text-accent transition-colors cursor-pointer rounded-lg hover:bg-accent/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                           title="Show recipe"
                           aria-label="Show recipe"
                         >
@@ -1811,7 +1811,7 @@ export function LibraryPage() {
                       )}
                       <button
                         onClick={() => startRename(item.name, item.displayName ?? item.name)}
-                        className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+                        className="p-1.5 text-text-muted hover:text-accent transition-colors cursor-pointer rounded-lg hover:bg-accent/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                         title="Rename"
                         aria-label="Rename item"
                       >
@@ -1831,7 +1831,7 @@ export function LibraryPage() {
                       ) : (
                         <button
                           onClick={() => setConfirmDeleteKey(`item:${item.name}`)}
-                          className="p-1.5 text-text-muted hover:text-error transition-colors cursor-pointer rounded-lg hover:bg-error/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+                          className="p-1.5 text-text-muted hover:text-error transition-colors cursor-pointer rounded-lg hover:bg-error/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                           title="Delete item"
                           aria-label="Delete item"
                         >
@@ -1840,7 +1840,7 @@ export function LibraryPage() {
                       )}
                     </div>
                   </div>
-                </GlassCard>
+                </Panel>
               </motion.div>
             )
           })}
@@ -1870,7 +1870,7 @@ export function LibraryPage() {
                 onDragStart={() => setDragRecipeCrHash(key)}
                 onDragEnd={() => { setDragRecipeCrHash(null); setDragOverRecipeFolderId(null) }}
               >
-              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-glow-magenta) 70%, transparent)' } : undefined}>
+              <Panel padding="sm" hoverable style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-accent-deep) 70%, transparent)' } : undefined}>
                 <div
                   className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors select-none"
                   onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(key) } }}
@@ -1912,7 +1912,7 @@ export function LibraryPage() {
                       <div className="relative" style={{ zIndex: 'var(--z-dropdown)' }}>
                         <button
                           onClick={() => setRecipeFolderMenuCrHash(isMenuOpen ? null : key)}
-                          className={`p-1.5 transition-colors cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${recipe.folderId ? 'text-glow-purple bg-glow-purple/10' : 'text-text-muted hover:text-glow-purple hover:bg-glow-purple/10'}`}
+                          className={`p-1.5 transition-colors cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${recipe.folderId ? 'text-accent bg-accent/10' : 'text-text-muted hover:text-accent hover:bg-accent/10'}`}
                           title="Move to folder"
                           aria-label="Move recipe to folder"
                         >
@@ -1924,7 +1924,7 @@ export function LibraryPage() {
                               <button
                                 key={f.id}
                                 onClick={() => { setRecipeFolder(recipe.crHash, recipe.folderId === f.id ? undefined : f.id, userId); setRecipeFolderMenuCrHash(null) }}
-                                className={`w-full flex items-center gap-2 px-3 py-2 text-xs text-left transition-colors cursor-pointer ${recipe.folderId === f.id ? 'text-glow-purple bg-glow-purple/10' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
+                                className={`w-full flex items-center gap-2 px-3 py-2 text-xs text-left transition-colors cursor-pointer ${recipe.folderId === f.id ? 'text-accent bg-accent/10' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
                               >
                                 {recipe.folderId === f.id ? <FolderOpenIcon size={11} /> : <FolderClosedIcon size={11} />}
                                 {f.name}
@@ -1944,7 +1944,7 @@ export function LibraryPage() {
                     )}
                     <button
                       onClick={() => startRename(key, recipe.name)}
-                      className="p-1.5 text-text-muted hover:text-glow-purple transition-colors cursor-pointer rounded-lg hover:bg-glow-purple/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+                      className="p-1.5 text-text-muted hover:text-accent transition-colors cursor-pointer rounded-lg hover:bg-accent/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                       title="Rename"
                       aria-label="Rename recipe"
                     >
@@ -1964,7 +1964,7 @@ export function LibraryPage() {
                     ) : (
                       <button
                         onClick={() => setConfirmDeleteKey(`recipe:${key}`)}
-                        className="p-1.5 text-text-muted hover:text-error transition-colors cursor-pointer rounded-lg hover:bg-error/10 outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+                        className="p-1.5 text-text-muted hover:text-error transition-colors cursor-pointer rounded-lg hover:bg-error/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                         title="Delete recipe"
                         aria-label="Delete recipe"
                       >
@@ -1973,7 +1973,7 @@ export function LibraryPage() {
                     )}
                   </div>
                 </div>
-              </GlassCard>
+              </Panel>
               </div>
             </motion.div>
           )
@@ -1983,8 +1983,8 @@ export function LibraryPage() {
           <div className="flex items-center gap-2 mb-3">
             {showNewRecipeFolder ? (
               <div className="flex items-center gap-1.5">
-                <input autoFocus value={newRecipeFolderName} onChange={e => setNewRecipeFolderName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreateRecipeFolder(); if (e.key === 'Escape') { setShowNewRecipeFolder(false); setNewRecipeFolderName('') } }} placeholder="Folder name…" className="text-xs rounded-md border border-glow-purple/40 bg-surface px-2.5 py-1.5 text-text-primary outline-none focus:border-glow-purple/70 focus:ring-2 focus:ring-glow-purple/50 w-36" />
-                <button onClick={handleCreateRecipeFolder} className="text-xs px-2.5 py-1.5 rounded-lg bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 transition-all cursor-pointer">Create</button>
+                <input autoFocus value={newRecipeFolderName} onChange={e => setNewRecipeFolderName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreateRecipeFolder(); if (e.key === 'Escape') { setShowNewRecipeFolder(false); setNewRecipeFolderName('') } }} placeholder="Folder name…" className="text-xs rounded-md border border-accent/40 bg-surface px-2.5 py-1.5 text-text-primary outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/50 w-36" />
+                <button onClick={handleCreateRecipeFolder} className="text-xs px-2.5 py-1.5 rounded-lg bg-accent/20 border border-accent/30 text-accent hover:bg-accent/30 transition-all cursor-pointer">Create</button>
                 <button onClick={() => { setShowNewRecipeFolder(false); setNewRecipeFolderName('') }} className="text-xs text-text-muted hover:text-text-primary cursor-pointer transition-colors">Cancel</button>
               </div>
             ) : (
@@ -2033,27 +2033,27 @@ export function LibraryPage() {
                   onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverRecipeFolderId(null) }}
                   onDrop={(e) => { e.preventDefault(); if (dragRecipeCrHash) { setRecipeFolder(dragRecipeCrHash, folder.id, userId) } setDragOverRecipeFolderId(null) }}
                 >
-                  <div className={`group flex items-center gap-2 px-2 py-1.5 mb-1 rounded-lg transition-all ${isDragOver ? 'bg-glow-purple/15 ring-1 ring-glow-purple/40' : 'hover:bg-surface/50'}`}>
-                    <button onClick={() => toggleRecipeFolderCollapse(folder.id)} className="flex items-center gap-1 text-glow-purple/70 hover:text-glow-purple transition-colors cursor-pointer shrink-0">
+                  <div className={`group flex items-center gap-2 px-2 py-1.5 mb-1 rounded-lg transition-all ${isDragOver ? 'bg-accent/15 ring-1 ring-accent/40' : 'hover:bg-surface/50'}`}>
+                    <button onClick={() => toggleRecipeFolderCollapse(folder.id)} className="flex items-center gap-1 text-accent/70 hover:text-accent transition-colors cursor-pointer shrink-0">
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${isCollapsed ? '' : 'rotate-90'}`}>
                         <polyline points="9 18 15 12 9 6"/>
                       </svg>
                       {isCollapsed ? <FolderClosedIcon size={15} /> : <FolderOpenIcon size={15} />}
                     </button>
                     {isRenamingThisFolder ? (
-                      <input autoFocus value={renamingRecipeFolderValue} onChange={e => setRenamingRecipeFolderValue(e.target.value)} onBlur={commitRecipeFolderRename} onKeyDown={e => { if (e.key === 'Enter') commitRecipeFolderRename(); if (e.key === 'Escape') setRenamingRecipeFolderId(null) }} className="text-sm font-medium text-text-primary bg-surface border border-glow-purple/50 rounded-md px-2 py-1 outline-none focus:ring-2 focus:ring-glow-purple/50 flex-1" />
+                      <input autoFocus value={renamingRecipeFolderValue} onChange={e => setRenamingRecipeFolderValue(e.target.value)} onBlur={commitRecipeFolderRename} onKeyDown={e => { if (e.key === 'Enter') commitRecipeFolderRename(); if (e.key === 'Escape') setRenamingRecipeFolderId(null) }} className="text-sm font-medium text-text-primary bg-surface border border-accent/50 rounded-md px-2 py-1 outline-none focus:ring-2 focus:ring-accent/50 flex-1" />
                     ) : (
                       <span className="text-sm font-medium text-text-secondary hover:text-text-primary cursor-pointer transition-colors flex-1 truncate select-none" onClick={() => toggleRecipeFolderCollapse(folder.id)}>
                         {folder.name}
                       </span>
                     )}
                     <span className="text-xs text-text-muted shrink-0">{folderRecipes.length}</span>
-                    <button onClick={() => { setRenamingRecipeFolderValue(folder.name); setRenamingRecipeFolderId(folder.id) }} className="opacity-60 hover:opacity-100 p-1 text-text-muted hover:text-glow-purple transition-all cursor-pointer rounded" title="Rename folder" aria-label="Rename folder">
+                    <button onClick={() => { setRenamingRecipeFolderValue(folder.name); setRenamingRecipeFolderId(folder.id) }} className="opacity-60 hover:opacity-100 p-1 text-text-muted hover:text-accent transition-all cursor-pointer rounded" title="Rename folder" aria-label="Rename folder">
                       <PencilIcon />
                     </button>
                     <button
                       onClick={() => shareRecipeFolder(folder, folderRecipes)}
-                      className={`opacity-60 hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedRecipeFolderId === folder.id ? 'text-success opacity-100' : 'text-text-muted hover:text-glow-purple'}`}
+                      className={`opacity-60 hover:opacity-100 p-1 transition-all cursor-pointer rounded ${copiedRecipeFolderId === folder.id ? 'text-success opacity-100' : 'text-text-muted hover:text-accent'}`}
                       title="Copy folder to clipboard"
                       aria-label="Copy folder to clipboard"
                     >
@@ -2130,13 +2130,13 @@ export function LibraryPage() {
           value={bulkImportText}
           onChange={e => { setBulkImportText(e.target.value); setBulkImportResult(null) }}
           placeholder={"spell dmg food\nhttps://wynnbuilder.github.io/crafter/#4aMaMaMaMaMaMac00\n\nFallen warrior\nhttps://wynnbuilder.github.io/builder/#..."}
-          className="w-full h-48 rounded-lg text-xs text-text-primary bg-bg-base border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 focus:ring-2 focus:ring-glow-purple/50 px-3 py-2 resize-none font-mono"
+          className="w-full h-48 rounded-lg text-xs text-text-primary bg-bg-base border border-border placeholder-text-muted outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50 px-3 py-2 resize-none font-mono"
         />
         <div className="flex items-center gap-2 mt-3">
           <button
             onClick={processBulkImport}
             disabled={!bulkImportText.trim() || !isDataLoaded}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-glow-purple/20 border border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-4 py-2 rounded-lg text-sm font-medium bg-accent/20 border border-accent/30 text-accent hover:bg-accent/30 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Import
           </button>
@@ -2172,7 +2172,7 @@ export function LibraryPage() {
             <input
               value={publishName}
               onChange={e => setPublishName(e.target.value)}
-              className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary outline-none focus:border-glow-purple/50 focus:ring-2 focus:ring-glow-purple/50 transition-colors"
+              className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50 transition-colors"
             />
           </div>
 
@@ -2211,7 +2211,7 @@ export function LibraryPage() {
                 <div className="flex flex-wrap gap-1.5">
                   {archs.map(arch => {
                     const active = publishArchetypes.includes(arch)
-                    const color = ARCHETYPE_COLORS[arch] ?? '#C77DFF'
+                    const color = ARCHETYPE_COLORS[arch] ?? '#34D399'
                     return (
                       <button
                         key={arch}
@@ -2239,7 +2239,7 @@ export function LibraryPage() {
               onChange={e => setPublishDesc(e.target.value)}
               rows={3}
               placeholder="Describe your build — playstyle, gear choices, tips..."
-              className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 focus:ring-2 focus:ring-glow-purple/50 transition-colors resize-none"
+              className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50 transition-colors resize-none"
             />
           </div>
 
@@ -2255,10 +2255,10 @@ export function LibraryPage() {
             <button
               onClick={handlePublish}
               disabled={publishing || publishDone}
-              className={`px-5 py-2 rounded-lg text-sm font-medium border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 disabled:opacity-60 disabled:cursor-not-allowed ${
+              className={`px-5 py-2 rounded-lg text-sm font-medium border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-60 disabled:cursor-not-allowed ${
                 publishDone
                   ? 'bg-success/20 text-success border-success/30'
-                  : 'bg-glow-purple/20 border-glow-purple/30 text-glow-purple hover:bg-glow-purple/30'
+                  : 'bg-accent/20 border-accent/30 text-accent hover:bg-accent/30'
               }`}
             >
               {publishDone ? '✓ Published!' : publishing ? 'Publishing...' : 'Publish'}
@@ -2291,9 +2291,9 @@ function EmptyState({ empty, emptyMsg, filteredMsg, tab }: { empty: boolean; emp
           <Link
             key={cta.to}
             to={cta.to}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
               idx === 0
-                ? 'bg-glow-purple/15 border-glow-purple/30 text-glow-purple hover:bg-glow-purple/25'
+                ? 'bg-accent/15 border-accent/30 text-accent hover:bg-accent/25'
                 : 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'
             }`}
           >

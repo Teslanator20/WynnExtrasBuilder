@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { Badge } from '../ui/Badge'
 import { fetchLootrunPool } from '../../api/wynnExtrasApi'
 import type { LootrunType, LootrunItem } from '../../api/wynnExtrasApi'
@@ -66,9 +66,9 @@ export function LootrunPoolView() {
               activeRegion === r.id ? 'text-white' : 'text-text-muted hover:text-text-secondary',
             ].join(' ')}
             style={activeRegion === r.id ? {
-              background: 'rgba(199, 125, 255,0.2)',
-              border: '1px solid rgba(199, 125, 255,0.5)',
-              boxShadow: '0 0 16px rgba(199, 125, 255,0.15)',
+              background: 'rgba(52, 211, 153,0.2)',
+              border: '1px solid rgba(52, 211, 153,0.5)',
+              boxShadow: '0 0 16px rgba(52, 211, 153,0.15)',
             } : {
               background: 'var(--color-surface)',
               border: '1px solid var(--color-surface-light)',
@@ -84,7 +84,7 @@ export function LootrunPoolView() {
       {loading && items.length === 0 && (
         <div className="space-y-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="glass rounded-lg p-3.5 animate-pulse flex gap-3">
+            <div key={i} className="panel rounded-lg p-3.5 animate-pulse flex gap-3">
               <div className="w-2 h-2 rounded-full bg-white/15 mt-1 shrink-0" />
               <div className="flex-1 h-3 bg-white/10 rounded" />
             </div>
@@ -93,9 +93,9 @@ export function LootrunPoolView() {
       )}
 
       {error && (
-        <GlassCard>
+        <Panel>
           <p className="text-red-400 text-sm">{error}</p>
-        </GlassCard>
+        </Panel>
       )}
 
       {items.length > 0 && !error && (
@@ -109,7 +109,7 @@ export function LootrunPoolView() {
               return (
                 <div
                   key={`${activeRegion}-${item.name}-${i}`}
-                  className="glass rounded-lg px-4 py-3 flex items-center gap-3"
+                  className="panel rounded-lg px-4 py-3 flex items-center gap-3"
                 >
                   <span className="text-text-primary text-sm flex-1">{item.name}</span>
                   {item.shiny && <span className="text-sm" title="Shiny">✨</span>}

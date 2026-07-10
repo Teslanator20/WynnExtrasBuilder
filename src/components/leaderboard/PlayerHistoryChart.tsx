@@ -9,7 +9,7 @@ import {
   Legend,
 } from 'recharts'
 import { Modal } from '../ui/Modal'
-import { PillButton } from '../ui/PillButton'
+import { Button } from '../ui/Button'
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -54,7 +54,7 @@ interface PlayerHistoryChartProps {
 // ─── Constants ───────────────────────────────────────────────────────
 
 const RAID_LINES = [
-  { key: 'Total', color: '#C77DFF' },
+  { key: 'Total', color: '#34D399' },
   { key: 'TCC', color: '#FF5555' },
   { key: 'NOL', color: '#FFAA00' },
   { key: 'NOTG', color: '#55FF55' },
@@ -256,7 +256,7 @@ export function PlayerHistoryChart({
               onClick={() => setRangeHours(tr.hours)}
               className={`px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer ${
                 rangeHours === tr.hours
-                  ? 'bg-glow-purple/20 text-glow-purple border border-glow-purple/40'
+                  ? 'bg-accent/20 text-accent border border-accent/40'
                   : 'text-text-muted hover:text-text-secondary border border-white/8 hover:border-white/15'
               }`}
             >
@@ -267,27 +267,27 @@ export function PlayerHistoryChart({
 
         {/* Mode toggle */}
         <div className="flex items-center gap-1 ml-auto">
-          <PillButton
+          <Button
             variant={chartMode === 'totals' ? 'primary' : 'ghost'}
             size="sm"
             onClick={() => setChartMode('totals')}
           >
             Totals
-          </PillButton>
-          <PillButton
+          </Button>
+          <Button
             variant={chartMode === 'since' ? 'primary' : 'ghost'}
             size="sm"
             onClick={() => setChartMode('since')}
           >
             Since
-          </PillButton>
-          <PillButton
+          </Button>
+          <Button
             variant={chartMode === 'gains' ? 'primary' : 'ghost'}
             size="sm"
             onClick={() => setChartMode('gains')}
           >
             Gains
-          </PillButton>
+          </Button>
         </div>
       </div>
 
@@ -317,12 +317,12 @@ export function PlayerHistoryChart({
       {loading && (
         <div className="mb-4">
           <div className="flex items-center gap-2 text-sm text-text-muted mb-1">
-            <div className="w-4 h-4 rounded-full border-2 border-glow-purple border-t-transparent animate-spin" />
+            <div className="w-4 h-4 rounded-full border-2 border-accent border-t-transparent animate-spin" />
             Loading snapshots... {loadProgress.done}/{loadProgress.total}
           </div>
           <div className="w-full bg-white/5 rounded-full h-1.5">
             <div
-              className="bg-glow-purple h-1.5 rounded-full transition-all"
+              className="bg-accent h-1.5 rounded-full transition-all"
               style={{ width: loadProgress.total ? `${(loadProgress.done / loadProgress.total) * 100}%` : '0%' }}
             />
           </div>

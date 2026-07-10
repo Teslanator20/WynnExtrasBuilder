@@ -21,7 +21,7 @@ export function ProgressBar({
   size = "md",
 }: ProgressBarProps) {
   const percent = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
-  const fillColor = color ?? "var(--color-glow-purple)";
+  const fillColor = color ?? "var(--color-accent)";
 
   return (
     <div className="w-full">

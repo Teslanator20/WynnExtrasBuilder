@@ -81,7 +81,7 @@ function CharExpanded({ char }: { char: WynnCharacter }) {
           {Object.entries(SP_LABELS).map(([key, abbr]) => {
             const val = sp[key as keyof typeof sp] ?? 0
             return (
-              <div key={key} className="glass rounded px-2 py-1 text-center min-w-[40px]">
+              <div key={key} className="panel rounded px-2 py-1 text-center min-w-[40px]">
                 <div className="text-text-secondary">{abbr}</div>
                 <div className="text-white tabular-nums">{val}</div>
               </div>
@@ -94,7 +94,7 @@ function CharExpanded({ char }: { char: WynnCharacter }) {
       {profs.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {profs.map(([name, p]) => (
-            <div key={name} className="glass rounded px-2 py-1">
+            <div key={name} className="panel rounded px-2 py-1">
               <span className="capitalize text-text-secondary">{name} </span>
               <span
                 style={{ color: p.level >= 132 ? '#FF55FF' : p.level >= 110 ? '#FFFF55' : '#FFFFFF' }}

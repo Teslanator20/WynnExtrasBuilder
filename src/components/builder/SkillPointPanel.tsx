@@ -9,7 +9,7 @@ import {
   solveSkillPoints,
   MAX_SUPPORTED_MANUAL_SP,
 } from '../../calc/skillpoints'
-import { PillButton } from '../ui/PillButton'
+import { Button } from '../ui/Button'
 import { ELEMENT_COLORS } from '../../theme/elements'
 import type { SkillPoints } from '../../data/items'
 
@@ -207,7 +207,7 @@ export function SkillPointPanel() {
           return (
             <div
               key={skill.key}
-              className={`glass-light rounded-lg p-3 transition-all duration-200 ${
+              className={`panel-subtle rounded-lg p-3 transition-all duration-200 ${
                 !isMet ? 'ring-1 ring-red-500/30' : ''
               }`}
             >
@@ -261,7 +261,7 @@ export function SkillPointPanel() {
                         setSkillPoint(skill.key, Math.max(0, Math.min(MAX_SUPPORTED_MANUAL_SP, v)))
                       }
                     }}
-                    className="w-12 text-center text-xs font-mono text-text-primary bg-surface border border-border rounded px-1 py-0.5 outline-none focus:border-glow-purple/50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 text-center text-xs font-mono text-text-primary bg-surface border border-border rounded px-1 py-0.5 outline-none focus:border-accent/50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <button
                     type="button"
@@ -336,12 +336,12 @@ export function SkillPointPanel() {
       </div>
 
       <div className="flex items-center gap-2 mt-4">
-        <PillButton size="sm" variant="secondary" onClick={handleAutoAssign}>
+        <Button size="sm" variant="secondary" onClick={handleAutoAssign}>
           Auto-assign
-        </PillButton>
-        <PillButton size="sm" variant="ghost" onClick={resetSkillPoints}>
+        </Button>
+        <Button size="sm" variant="ghost" onClick={resetSkillPoints}>
           Reset
-        </PillButton>
+        </Button>
       </div>
     </div>
   )

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { fetchGambits } from '../../api/wynnExtrasApi'
 import { getNextDailyResetMs, formatCountdown } from '../../calc/aspectScoring'
 import type { Gambit } from '../../api/wynnExtrasApi'
@@ -16,7 +16,7 @@ function useCountdown(getMs: () => number) {
 
 function SkeletonCard() {
   return (
-    <div className="glass rounded-xl p-5 animate-pulse">
+    <div className="panel rounded-xl p-5 animate-pulse">
       <div className="flex items-start gap-4">
         <div className="w-8 h-8 rounded-lg bg-white/8 shrink-0" />
         <div className="flex-1 space-y-2.5">
@@ -56,7 +56,7 @@ export function GambitsPage() {
         {/* Countdown card */}
         <div
           className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl border border-white/10"
-          style={{ background: 'rgba(199, 125, 255,0.08)' }}
+          style={{ background: 'rgba(52, 211, 153,0.08)' }}
         >
           <span className="w-2 h-2 rounded-full bg-yellow-400 animate-pulse shrink-0" />
           <span className="text-text-muted text-sm">Resets in</span>
@@ -73,7 +73,7 @@ export function GambitsPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
           >
-            <GlassCard className="mb-6 border border-red-500/20">
+            <Panel className="mb-6 border border-red-500/20">
               <div className="flex items-start gap-3">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-red-400 shrink-0 mt-0.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 <div>
@@ -83,7 +83,7 @@ export function GambitsPage() {
                   </p>
                 </div>
               </div>
-            </GlassCard>
+            </Panel>
           </motion.div>
         )}
       </AnimatePresence>
@@ -97,9 +97,9 @@ export function GambitsPage() {
 
       {/* Empty */}
       {!loading && !error && gambits.length === 0 && (
-        <GlassCard>
+        <Panel>
           <p className="text-text-muted text-sm text-center py-4">No gambits available right now.</p>
-        </GlassCard>
+        </Panel>
       )}
 
       {/* Gambits list */}
@@ -112,15 +112,15 @@ export function GambitsPage() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.35, delay: i * 0.06 }}
             >
-              <GlassCard hoverable padding="md">
+              <Panel hoverable padding="md">
                 <div className="flex items-start gap-4">
                   {/* Number badge */}
                   <div
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold shrink-0"
                     style={{
-                      background: 'rgba(199, 125, 255,0.15)',
-                      color: '#C77DFF',
-                      border: '1px solid rgba(199, 125, 255,0.3)',
+                      background: 'rgba(52, 211, 153,0.15)',
+                      color: '#34D399',
+                      border: '1px solid rgba(52, 211, 153,0.3)',
                     }}
                   >
                     {i + 1}
@@ -131,7 +131,7 @@ export function GambitsPage() {
                     <p className="text-text-muted text-sm leading-relaxed">{gambit.description}</p>
                   </div>
                 </div>
-              </GlassCard>
+              </Panel>
             </motion.div>
           ))}
         </div>

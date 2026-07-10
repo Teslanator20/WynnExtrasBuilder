@@ -12,7 +12,7 @@ import { SolverConstraints } from './SolverConstraints'
 import { SolverEquipment } from './SolverEquipment'
 import { SolverAbilityTree } from './SolverAbilityTree'
 import { SolverResults } from './SolverResults'
-import { PillButton } from '../ui/PillButton'
+import { Button } from '../ui/Button'
 import { encodeSolverParams, getRestrictionStatIndex, SOLVER_HASH_SEP } from '../../calc/encoding'
 
 export function SolverPage() {
@@ -144,22 +144,22 @@ export function SolverPage() {
             {/* Start / Cancel */}
             <div className="flex gap-2">
               {isRunning ? (
-                <PillButton
+                <Button
                   variant="secondary"
                   className="flex-1 !border-red-500/40 !text-red-400 hover:!bg-red-500/10"
                   onClick={cancelSolver}
                 >
                   Stop Solver
-                </PillButton>
+                </Button>
               ) : (
-                <PillButton
+                <Button
                   variant="primary"
                   className="flex-1"
                   onClick={handleStart}
                   disabled={!canStart}
                 >
                   {!dataLoaded ? 'Loading data...' : 'Start Solver'}
-                </PillButton>
+                </Button>
               )}
             </div>
           </div>

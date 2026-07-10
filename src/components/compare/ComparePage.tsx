@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useDataStore } from '../../store/dataStore'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { ClassIcon } from '../ui/ClassIcon'
 import {
   mergeEquipmentStats, getStatDisplayName, isPercentageStat, applyRadianceBoost,
@@ -27,7 +27,7 @@ import {
 } from '../../store/buildStore'
 import type { Item, ClassType, SkillPoints, ItemType } from '../../data/items'
 import type { EquipmentSlot, PowderAssignment } from '../../store/buildStore'
-import { RARITY_COLORS } from '../../theme/colors'
+import { RARITY_COLORS, RARITY_TEXT_COLORS } from '../../theme/colors'
 
 const OUR_SLOTS: EquipmentSlot[] = [
   'helmet', 'chestplate', 'leggings', 'boots',
@@ -280,7 +280,7 @@ function SlotSearch({
             if (e.key === 'Enter' && results[0]) { onSelect(results[0]); onClose() }
           }}
           placeholder="Search…"
-          className="w-full rounded-lg text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-2.5 py-1.5"
+          className="w-full rounded-lg text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-accent/50 px-2.5 py-1.5"
         />
       </div>
       <div className="max-h-52 overflow-y-auto border-t border-border">
@@ -296,7 +296,7 @@ function SlotSearch({
           >
             <span className="w-[3px] self-stretch rounded-full shrink-0" style={{ backgroundColor: RARITY_COLORS[item.rarity] }} />
             <div className="min-w-0 flex-1">
-              <div className="text-xs truncate" style={{ color: RARITY_COLORS[item.rarity] }}>{item.displayName || item.name}</div>
+              <div className="text-xs truncate" style={{ color: RARITY_TEXT_COLORS[item.rarity] }}>{item.displayName || item.name}</div>
               <div className="text-[10px] text-text-muted">Lv. {item.level} · {item.type}</div>
             </div>
           </button>
@@ -318,14 +318,14 @@ function BuildColumn({
   const [openSlot, setOpenSlot] = useState<EquipmentSlot | null>(null)
 
   return (
-    <GlassCard padding="sm" className="flex flex-col gap-3">
+    <Panel padding="sm" className="flex flex-col gap-3">
       <div className="text-[10px] text-text-muted uppercase tracking-wider">{label}</div>
       <input
         type="text"
         value={hash}
         onChange={e => onHashChange(e.target.value)}
         placeholder="Paste WynnBuilder or WPB1: hash…"
-        className="w-full rounded-lg text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-3 py-2 font-mono"
+        className="w-full rounded-lg text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-accent/50 px-3 py-2 font-mono"
       />
       {build && (
         <div>
@@ -348,7 +348,7 @@ function BuildColumn({
                   >
                     <span className="text-text-dim shrink-0">{SLOT_LABELS[slot]}</span>
                     {item ? (
-                      <span className="font-medium truncate" style={{ color: RARITY_COLORS[item.rarity] ?? '#fff' }}>
+                      <span className="font-medium truncate" style={{ color: RARITY_TEXT_COLORS[item.rarity] ?? "var(--color-text-primary)" }}>
                         {item.displayName || item.name}
                       </span>
                     ) : (
@@ -374,7 +374,7 @@ function BuildColumn({
       {!build && hash && <div className="text-xs text-red-400">Could not decode hash</div>}
       {/* suppress side prop lint */}
       <span className="hidden">{side}</span>
-    </GlassCard>
+    </Panel>
   )
 }
 
@@ -519,7 +519,7 @@ export function ComparePage() {
       </div>
 
       {/* Buff toggles + actions */}
-      <GlassCard padding="sm" className="mb-5">
+      <Panel padding="sm" className="mb-5">
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-[10px] text-text-muted uppercase tracking-wider shrink-0">Buffs</div>
           <div className="flex flex-wrap gap-1.5 flex-1">
@@ -530,7 +530,7 @@ export function ComparePage() {
                 onClick={() => toggleBuff(key)}
                 className={`px-2.5 py-1 rounded-full text-xs transition-all cursor-pointer border ${
                   buffs[key]
-                    ? 'bg-glow-purple/20 text-glow-purple border-glow-purple/40'
+                    ? 'bg-accent/20 text-accent border-accent/40'
                     : 'bg-surface text-text-muted border-border hover:text-text-secondary'
                 }`}
               >
@@ -550,7 +550,7 @@ export function ComparePage() {
             </button>
           )}
         </div>
-      </GlassCard>
+      </Panel>
 
       {/* Load buttons */}
       {hasSomeBuild && (
@@ -559,7 +559,7 @@ export function ComparePage() {
             <button onClick={() => {
               const h = encodeWPBHash({ buildName: buildA.buildName, classType: buildA.classType, level: buildA.level, items: OUR_SLOTS.map(s => buildA.equipment[s]), powders: OUR_SLOTS.map(s => buildA.powders[s] ?? []), skillPoints: buildA.skillPoints, aspects: buildA.aspects, dataSource: buildA.dataSource })
               navigate(`/${buildA.dataSource === 'legacy' ? 'legacy' : 'builder'}/#${h}`)
-            }} className="px-4 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer">
+            }} className="px-4 py-1.5 rounded-full text-xs font-medium bg-accent/15 text-accent border border-accent/25 hover:bg-accent/25 transition-all cursor-pointer">
               Load Build A in Builder
             </button>
           )}
@@ -567,7 +567,7 @@ export function ComparePage() {
             <button onClick={() => {
               const h = encodeWPBHash({ buildName: buildB.buildName, classType: buildB.classType, level: buildB.level, items: OUR_SLOTS.map(s => buildB.equipment[s]), powders: OUR_SLOTS.map(s => buildB.powders[s] ?? []), skillPoints: buildB.skillPoints, aspects: buildB.aspects, dataSource: buildB.dataSource })
               navigate(`/${buildB.dataSource === 'legacy' ? 'legacy' : 'builder'}/#${h}`)
-            }} className="px-4 py-1.5 rounded-full text-xs font-medium bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25 transition-all cursor-pointer">
+            }} className="px-4 py-1.5 rounded-full text-xs font-medium bg-accent/15 text-accent border border-accent/25 hover:bg-accent/25 transition-all cursor-pointer">
               Load Build B in Builder
             </button>
           )}
@@ -576,7 +576,7 @@ export function ComparePage() {
 
       {/* Comparison table — shows even with just one build */}
       {hasSomeBuild && (damagesA?.stats || damagesB?.stats) && (
-        <GlassCard padding="sm">
+        <Panel padding="sm">
           <div className="overflow-x-auto">
             <table className="w-full text-xs font-mono">
               <thead>
@@ -696,17 +696,17 @@ export function ComparePage() {
               </tbody>
             </table>
           </div>
-        </GlassCard>
+        </Panel>
       )}
 
       {!hasSomeBuild && (
-        <GlassCard padding="lg">
+        <Panel padding="lg">
           <p className="text-center text-text-muted text-sm">
             Paste a build hash above to view stats — add a second to compare side by side.
             <br />
             <span className="text-text-dim text-xs mt-1 block">Accepts WynnExtras Builder (WPB1:) and WynnBuilder URL/hash formats.</span>
           </p>
-        </GlassCard>
+        </Panel>
       )}
     </div>
   )

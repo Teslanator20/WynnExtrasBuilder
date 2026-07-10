@@ -750,7 +750,7 @@ export function BuildShareBar() {
       {/* Import warnings banner */}
       {importWarnings.length > 0 && createPortal(
         <div
-          className="fixed top-16 left-1/2 -translate-x-1/2 glass-strong rounded-xl px-5 py-3 text-sm text-warning shadow-glow-md max-w-md cursor-pointer"
+          className="fixed top-16 left-1/2 -translate-x-1/2 panel-overlay rounded-xl px-5 py-3 text-sm text-warning shadow-raised max-w-md cursor-pointer"
           style={{ zIndex: 'var(--z-toast)' }}
           onClick={() => setImportWarnings([])}
         >
@@ -764,7 +764,7 @@ export function BuildShareBar() {
         onClick={handleSave}
         disabled={!isSaved && atLimit}
         title={!isSaved && atLimit ? 'Build limit reached (200/200)' : isSaved ? 'Remove from Library' : 'Save to Library'}
-        className={`px-2.5 py-1.5 rounded-lg text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${
+        className={`px-2.5 py-1.5 rounded-lg text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
           !isSaved && atLimit
             ? 'text-text-muted/50 border border-border/50 cursor-not-allowed opacity-50'
             : isSaved
@@ -822,7 +822,7 @@ export function BuildShareBar() {
       <button
         ref={resetBtnRef}
         onClick={handleResetToggle}
-        className="px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-error hover:border-error/25 hover:bg-error/10 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+        className="px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-error hover:border-error/25 hover:bg-error/10 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
       >
         Reset
       </button>
@@ -831,7 +831,7 @@ export function BuildShareBar() {
           {/* Backdrop to close on outside click */}
           <div className="fixed inset-0" style={{ zIndex: 'var(--z-modal)' }} onClick={() => setShowReset(false)} />
           <div
-            className="glass-strong rounded-xl p-3 w-52 border border-border"
+            className="panel-overlay rounded-xl p-3 w-52 border border-border"
             style={{
               position: 'fixed',
               top: resetRect.bottom + 8,
@@ -863,12 +863,12 @@ export function BuildShareBar() {
       <button
         ref={shareBtnRef}
         onClick={handleShareToggle}
-        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${
+        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
           copied || publishStatus === 'success'
             ? 'bg-success/20 text-success border border-success/30'
             : showShareMenu
-            ? 'bg-glow-purple/25 text-glow-purple border border-glow-purple/40'
-            : 'bg-glow-purple/15 text-glow-purple border border-glow-purple/25 hover:bg-glow-purple/25'
+            ? 'bg-accent/25 text-accent border border-accent/40'
+            : 'bg-accent/15 text-accent border border-accent/25 hover:bg-accent/25'
         }`}
       >
         <AnimatePresence mode="wait" initial={false}>
@@ -898,7 +898,7 @@ export function BuildShareBar() {
         <>
           <div className="fixed inset-0 bg-black/30" style={{ zIndex: 'var(--z-modal)' }} onClick={() => { setShowShareMenu(false); setShowPublishForm(false) }} />
           <div
-            className="glass-strong rounded-xl border border-border overflow-hidden"
+            className="panel-overlay rounded-xl border border-border overflow-hidden"
             style={{
               position: 'fixed',
               top: shareRect.bottom + 8,
@@ -953,7 +953,7 @@ export function BuildShareBar() {
                       onChange={e => setPublishDesc(e.target.value)}
                       placeholder="Description (optional)"
                       rows={2}
-                      className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder-text-muted outline-none focus:border-glow-purple/50 transition-colors resize-none mb-2"
+                      className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder-text-muted outline-none focus:border-accent/50 transition-colors resize-none mb-2"
                     />
                     {publishError && <p className="text-[10px] text-error mb-2">{publishError}</p>}
                     <div className="flex gap-2">
@@ -968,7 +968,7 @@ export function BuildShareBar() {
                         type="button"
                         onClick={handlePublishSubmit}
                         disabled={isPublishing}
-                        className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-glow-purple/20 text-glow-purple hover:bg-glow-purple/30 transition-colors cursor-pointer disabled:opacity-50"
+                        className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-accent/20 text-accent hover:bg-accent/30 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         {isPublishing ? 'Publishing…' : 'Publish'}
                       </button>
@@ -985,14 +985,14 @@ export function BuildShareBar() {
       <button
         onClick={() => navigate(`/compare?a=${encodeURIComponent(wpbHash)}`)}
         title="Compare with another build"
-        className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+        className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
       >
         Compare
       </button>
 
       <button
         onClick={handleExportWB}
-        className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60"
+        className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         title="Open in WynnBuilder"
       >
         WynnBuilder
@@ -1001,7 +1001,7 @@ export function BuildShareBar() {
       <button
         ref={importBtnRef}
         onClick={handleImportClick}
-        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow-purple/60 ${
+        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
           importStatus === 'success'
             ? 'bg-success/20 text-success border border-success/30'
             : importStatus === 'error'
@@ -1015,7 +1015,7 @@ export function BuildShareBar() {
         <>
           <div className="fixed inset-0" style={{ zIndex: 'var(--z-modal)' }} onClick={() => setShowImport(false)} />
           <div
-            className="glass-strong rounded-xl p-3 w-80 border border-border"
+            className="panel-overlay rounded-xl p-3 w-80 border border-border"
             style={{
               position: 'fixed',
               top: importRect.bottom + 8,
@@ -1031,7 +1031,7 @@ export function BuildShareBar() {
                 onChange={(e) => { setImportUrl(e.target.value); setImportStatus('idle') }}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleImportSubmit(); if (e.key === 'Escape') setShowImport(false) }}
                 placeholder="wynnbuilder.github.io/builder/#..."
-                className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary placeholder-text-muted font-mono outline-none focus:border-glow-purple/50 transition-colors"
+                className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary placeholder-text-muted font-mono outline-none focus:border-accent/50 transition-colors"
                 autoFocus
               />
               <button
@@ -1039,7 +1039,7 @@ export function BuildShareBar() {
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer ${
                   importStatus === 'success' ? 'bg-success/20 text-success'
                   : importStatus === 'error' ? 'bg-error/20 text-error'
-                  : 'bg-glow-purple/20 text-glow-purple hover:bg-glow-purple/30'
+                  : 'bg-accent/20 text-accent hover:bg-accent/30'
                 }`}
               >
                 {importStatus === 'success' ? 'Done!' : importStatus === 'error' ? 'Invalid' : 'Go'}

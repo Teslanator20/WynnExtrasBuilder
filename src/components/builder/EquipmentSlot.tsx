@@ -6,11 +6,11 @@ import { useBuildStore } from '../../store/buildStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { useDataStore } from '../../store/dataStore'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { ItemIcon } from '../ui/ItemIcon'
 import { ItemSearch } from './ItemSearch'
 import { ItemTooltip } from './ItemTooltip'
-import { RARITY_COLORS } from '../../theme/colors'
+import { RARITY_COLORS, RARITY_TEXT_COLORS } from '../../theme/colors'
 import { ELEMENT_COLORS } from '../../theme/elements'
 import { encodeCraftedWBHash } from '../../calc/encoding'
 import { getTomeSkillBonuses } from '../../calc/stats'
@@ -202,6 +202,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
 
   if (hasItem) {
     const rarityColor = RARITY_COLORS[item.rarity]
+    const rarityTextColor = RARITY_TEXT_COLORS[item.rarity]
     const borderColor = reqsMet ? rarityColor : '#FF5555'
     const maxPowders = item.powderSlots || 0
 
@@ -216,7 +217,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
           onMouseEnter={handleMouseEnter}
           onMouseLeave={() => setIsHovered(false)}
         >
-          <GlassCard
+          <Panel
             hoverable
             padding="sm"
             className={`cursor-pointer ${!reqsMet ? 'ring-1 ring-red-500/40' : ''}`}
@@ -238,11 +239,11 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                       onBlur={handleCommitRename}
                       onKeyDown={handleRenameKeyDown}
                       onClick={e => e.stopPropagation()}
-                      className="text-sm font-medium w-full bg-transparent border-b border-glow-purple/60 outline-none pb-px"
-                      style={{ color: rarityColor }}
+                      className="text-sm font-medium w-full bg-transparent border-b border-accent/60 outline-none pb-px"
+                      style={{ color: rarityTextColor }}
                     />
                   ) : (
-                    <div className="text-sm font-medium truncate" style={{ color: rarityColor }}>
+                    <div className="text-sm font-medium truncate" style={{ color: rarityTextColor }}>
                       {item.displayName || item.name}
                     </div>
                   )}
@@ -276,7 +277,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleStartRename}
-                  className="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
+                  className="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-accent transition-colors duration-150 cursor-pointer shrink-0"
                   aria-label="Rename item"
                   title="Rename item"
                 >
@@ -290,7 +291,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 <button
                   type="button"
                   onClick={handleLoadRecipe}
-                  className="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-glow-purple transition-colors duration-150 cursor-pointer shrink-0"
+                  className="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-accent transition-colors duration-150 cursor-pointer shrink-0"
                   aria-label="Load recipe in Crafter"
                   title="Load recipe in Crafter"
                 >
@@ -333,7 +334,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 </svg>
               </button>
             </div>
-          </GlassCard>
+          </Panel>
         </div>
         {tooltipPortal}
         {searchPortal}
@@ -352,13 +353,13 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
           if (e.key === 'Enter') handleSlotClick()
         }}
       >
-        <GlassCard hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick} style={{ borderStyle: 'dashed', borderColor: 'var(--color-border)' }}>
+        <Panel hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick} style={{ borderStyle: 'dashed', borderColor: 'var(--color-border)' }}>
           <div className="text-[10px] text-text-dim uppercase tracking-wider">{label}</div>
           <div className="text-sm text-text-muted flex items-center gap-1 mt-5">
             <span className="text-base leading-none">+</span>
             <span>Empty</span>
           </div>
-        </GlassCard>
+        </Panel>
       </div>
       {searchPortal}
     </>

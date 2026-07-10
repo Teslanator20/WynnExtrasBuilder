@@ -6,7 +6,7 @@ import { useBuildStore, type EquipmentSlot } from '../../store/buildStore'
 import { useSolverStore } from '../../store/solverStore'
 import { ItemSearch } from '../builder/ItemSearch'
 import { handleImportFromBuilder } from './SolverConfig'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { ItemIcon } from '../ui/ItemIcon'
 import { RARITY_COLORS } from '../../theme/colors'
 
@@ -66,7 +66,7 @@ function SlotRow({ slot, label, openSlot, setOpenSlot }: {
   }
 
   const rarityColor = item ? (RARITY_COLORS[item.rarity as keyof typeof RARITY_COLORS] ?? '#AAAAAA') : '#555'
-  const borderColor = isWeapon ? '#C77DFF' : isLocked ? '#2ecc71' : '#444'
+  const borderColor = isWeapon ? '#34D399' : isLocked ? '#DEC178' : '#444'
 
   return (
     <div className="relative" ref={slotRef}>
@@ -96,7 +96,7 @@ function SlotRow({ slot, label, openSlot, setOpenSlot }: {
           </button>
         ) : (
           <div className="w-4 h-4 flex items-center justify-center shrink-0" title="Weapon is always locked">
-            <svg viewBox="0 0 16 16" width="12" height="12" fill="#C77DFF">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="#34D399">
               <path d="M11 6V4a3 3 0 0 0-6 0v2H4a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1zM7 4a1 1 0 0 1 2 0v2H7V4z"/>
             </svg>
           </div>
@@ -120,7 +120,7 @@ function SlotRow({ slot, label, openSlot, setOpenSlot }: {
               {item.displayName || item.name}
             </div>
           ) : (
-            <div className="text-[10px] text-glow-purple/60 italic">{label} — click to search</div>
+            <div className="text-[10px] text-accent/60 italic">{label} — click to search</div>
           )}
         </div>
 
@@ -144,7 +144,7 @@ export function SolverEquipment() {
   const [openSlot, setOpenSlot] = useState<EquipmentSlot | null>(null)
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <h3 className="text-xs text-text-muted uppercase tracking-wider mb-2">Equipment</h3>
       <p className="text-[9px] text-text-dim mb-2">
         Click slot to change item. Click lock to keep it during solve.
@@ -169,6 +169,6 @@ export function SolverEquipment() {
       <div className="mt-1">
         <SlotRow slot="weapon" label="Weapon" openSlot={openSlot} setOpenSlot={setOpenSlot} />
       </div>
-    </GlassCard>
+    </Panel>
   )
 }

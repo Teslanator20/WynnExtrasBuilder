@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { useBuildStore } from "../../store/buildStore"
 import { useDataStore } from "../../store/dataStore"
-import { GlassCard } from "../ui/GlassCard"
+import { Panel } from "../ui/Panel"
 import { ClassIcon } from "../ui/ClassIcon"
 import { RARITY_COLORS } from '../../theme/colors'
 import type { ClassType } from '../../data/items'
@@ -91,7 +91,7 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
         onClick={() => { if (currentAspect) { onSelect(index, null) } else { openSearch() } }}
         className={`w-full text-left rounded-md p-2 transition-all duration-100 cursor-pointer ${
           currentAspect
-            ? "glass-light hover:bg-surface-hover"
+            ? "panel-subtle hover:bg-surface-hover"
             : "border border-solid border-white/[0.08] hover:border-white/[0.14] hover:bg-white/[0.03]"
         }`}
         title={currentAspect ? `${currentAspect.name} - Click to remove` : `Aspect ${index + 1} - Click to select`}
@@ -127,7 +127,7 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape') { setSearching(false); setQuery('') } }}
             placeholder="Search aspects..."
-            className="w-full text-xs text-text-primary bg-transparent border-b border-border placeholder-text-muted outline-none focus:border-glow-purple/50 px-2 py-1.5"
+            className="w-full text-xs text-text-primary bg-transparent border-b border-border placeholder-text-muted outline-none focus:border-accent/50 px-2 py-1.5"
           />
           {results.length > 0 && (
             <div className="max-h-[220px] overflow-y-auto">
@@ -196,7 +196,7 @@ export function AspectPanel() {
   }
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <div className="flex items-center justify-between mb-2.5">
         <h3 className="text-xs text-text-muted uppercase tracking-wider">Aspects</h3>
         <div className="flex items-center gap-1">
@@ -220,11 +220,11 @@ export function AspectPanel() {
                       className="text-[9px] px-1.5 py-0.5 rounded cursor-pointer transition-all duration-100"
                       style={{
                         background: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
-                          ? 'rgba(199, 125, 255,0.25)' : 'var(--color-surface)',
+                          ? 'rgba(52, 211, 153,0.25)' : 'var(--color-surface)',
                         border: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
-                          ? '1px solid rgba(199, 125, 255,0.5)' : '1px solid var(--color-surface-light)',
+                          ? '1px solid rgba(52, 211, 153,0.5)' : '1px solid var(--color-surface-light)',
                         color: (aspectTiers[i] === ti + 1 || (aspectTiers[i] === 0 && ti === 0))
-                          ? 'var(--color-glow-purple)' : 'var(--color-text-dim)',
+                          ? 'var(--color-accent)' : 'var(--color-text-dim)',
                       }}
                       title={`Tier ${ti + 1} (lv${tier.threshold}+): ${tier.description}`}
                     >
@@ -237,6 +237,6 @@ export function AspectPanel() {
           )
         })}
       </div>
-    </GlassCard>
+    </Panel>
   )
 }
