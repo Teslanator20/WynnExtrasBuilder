@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useBuildStore } from '../../store/buildStore'
 import { useDataStore } from '../../store/dataStore'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 
 const EMPTY_INGREDIENT_ID = 4000
 
@@ -60,7 +60,7 @@ export function CostAndRequirements() {
   }
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-xs text-text-muted uppercase tracking-wider">Cost & Requirements</h2>
         {materials.length > 0 && (
@@ -123,6 +123,6 @@ export function CostAndRequirements() {
           </div>
         )}
       </div>
-    </GlassCard>
+    </Panel>
   )
 }

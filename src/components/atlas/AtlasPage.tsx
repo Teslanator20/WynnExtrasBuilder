@@ -527,7 +527,7 @@ export function AtlasPage() {
 
       {/* Filters */}
       <motion.div
-        className="glass-light rounded-xl p-4 mb-6 border border-white/[0.06]"
+        className="panel-subtle rounded-xl p-4 mb-6 border border-white/[0.06]"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.1, ease: 'easeOut' }}
@@ -765,7 +765,7 @@ export function AtlasPage() {
 
       {/* Table */}
       <motion.div
-        className="glass-light rounded-xl border border-white/[0.06] overflow-hidden relative"
+        className="panel-subtle rounded-xl border border-white/[0.06] overflow-hidden relative"
         initial={{ opacity: 0, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.2, ease: 'easeOut' }}
@@ -1069,7 +1069,7 @@ export function AtlasPage() {
         document.body
       )}
 
-      {/* Portalled autocomplete dropdowns — escape glass backdrop-filter stacking context */}
+      {/* Portalled autocomplete dropdowns — escape panel backdrop-filter stacking context */}
       {statFocused && statSuggestions.length > 0 && statDropdownPos && createPortal(
         <div
           ref={statDropdownRef}

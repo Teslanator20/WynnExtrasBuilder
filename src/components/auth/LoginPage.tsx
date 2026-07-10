@@ -42,7 +42,7 @@ export function LoginPage() {
       />
 
       <motion.div
-        className="glass-strong rounded-2xl w-full max-w-sm relative z-10"
+        className="panel-overlay rounded-2xl w-full max-w-sm relative z-10"
         style={{ boxShadow: "var(--shadow-raised)" }}
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
@@ -97,7 +97,7 @@ export function LoginPage() {
       <AnimatePresence>
         {toast && (
           <motion.div
-            className={`fixed bottom-8 left-1/2 z-50 glass-strong rounded-full px-6 py-3 text-sm shadow-raised ${toast.ok ? "text-emerald-400" : "text-text-primary"}`}
+            className={`fixed bottom-8 left-1/2 z-50 panel-overlay rounded-full px-6 py-3 text-sm shadow-raised ${toast.ok ? "text-emerald-400" : "text-text-primary"}`}
             initial={{ opacity: 0, y: 20, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: 20, x: "-50%" }}

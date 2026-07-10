@@ -39,7 +39,7 @@ export function Modal({
   }, [isOpen, handleKeyDown]);
 
   // Portalled to document.body so the modal escapes any transform-based stacking
-  // context created by parent GlassCards / Framer-Motion wrappers.
+  // context created by parent Panels / Framer-Motion wrappers.
   return createPortal(
     <AnimatePresence>
       {isOpen && (
@@ -62,7 +62,7 @@ export function Modal({
 
           {/* Modal */}
           <motion.div
-            className={`relative glass-strong rounded-xl w-full ${sizeClasses[size]} max-h-[85vh] overflow-y-auto`}
+            className={`relative panel-overlay rounded-xl w-full ${sizeClasses[size]} max-h-[85vh] overflow-y-auto`}
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}

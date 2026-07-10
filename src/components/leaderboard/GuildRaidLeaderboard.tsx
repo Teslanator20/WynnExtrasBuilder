@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react'
 import { motion } from 'framer-motion'
-import { GlassCard } from '../ui/GlassCard'
-import { PillButton } from '../ui/PillButton'
-import { GlowInput } from '../ui/GlowInput'
+import { Panel } from '../ui/Panel'
+import { Button } from '../ui/Button'
+import { Input } from '../ui/Input'
 
 const PlayerHistoryChart = lazy(() => import('./PlayerHistoryChart').then(m => ({ default: m.PlayerHistoryChart })))
 
@@ -359,7 +359,7 @@ function AllTable({ entries, search, sortBy, onSort, onFilterGuild, refreshingUs
           return (
             <div
               key={e.username}
-              className="glass rounded-lg px-3 py-2.5 cursor-pointer"
+              className="panel rounded-lg px-3 py-2.5 cursor-pointer"
               style={medal && e.rank <= 3 ? { borderLeft: `2px solid ${medal.color}44` } : undefined}
               onClick={() => onPlayerClick?.(e.username)}
             >
@@ -460,7 +460,7 @@ function RaidTable({ entries, raid, search, onFilterGuild, refreshingUsers, onRe
           return (
             <div
               key={e.username}
-              className="glass rounded-lg px-3 py-2.5 flex items-center justify-between cursor-pointer"
+              className="panel rounded-lg px-3 py-2.5 flex items-center justify-between cursor-pointer"
               style={medal && e.rank <= 3 ? { borderLeft: `2px solid ${medal.color}44` } : undefined}
               onClick={() => onPlayerClick?.(e.username)}
             >
@@ -544,7 +544,7 @@ function GuildsTable({ entries, search, onFilterGuild }: GuildsTableProps) {
           return (
             <div
               key={e.name}
-              className="glass rounded-lg px-3 py-2.5"
+              className="panel rounded-lg px-3 py-2.5"
               style={medal && e.rank <= 3 ? { borderLeft: `2px solid ${medal.color}44` } : undefined}
             >
               <div className="flex items-center justify-between mb-1">
@@ -751,11 +751,11 @@ export function GuildRaidLeaderboard() {
   if (error || !data) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-12">
-        <GlassCard>
+        <Panel>
           <p className="text-center py-8 text-sm text-red-400">
             Failed to load leaderboard data. {error && `(${error})`}
           </p>
-        </GlassCard>
+        </Panel>
       </div>
     )
   }
@@ -778,14 +778,14 @@ export function GuildRaidLeaderboard() {
         {/* Tabs */}
         <div className="flex flex-wrap items-center gap-2 mb-4">
           {TABS.map((t) => (
-            <PillButton
+            <Button
               key={t.key}
               variant={tab === t.key ? 'primary' : 'ghost'}
               size="sm"
               onClick={() => setTab(t.key)}
             >
               {t.label}
-            </PillButton>
+            </Button>
           ))}
         </div>
 
@@ -829,7 +829,7 @@ export function GuildRaidLeaderboard() {
             </div>
           )}
           <div className="max-w-xs flex-1">
-            <GlowInput
+            <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={tab === 'GUILDS' ? 'Search guilds...' : 'Search players...'}
@@ -865,14 +865,14 @@ export function GuildRaidLeaderboard() {
         )}
 
         {/* Content */}
-        <GlassCard padding="sm">
+        <Panel padding="sm">
           {tab === 'ALL' && <AllTable entries={effectiveAllEntries} search={search} sortBy={sortBy} onSort={handleSort} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefresh={handleRefreshAll} onPlayerClick={setGraphPlayer} />}
           {tab === 'TCC' && <RaidTable entries={effectiveRaidEntries('TCC')} raid="TCC" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} onPlayerClick={setGraphPlayer} />}
           {tab === 'NOL' && <RaidTable entries={effectiveRaidEntries('NOL')} raid="NOL" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} onPlayerClick={setGraphPlayer} />}
           {tab === 'NOTG' && <RaidTable entries={effectiveRaidEntries('NOTG')} raid="NOTG" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} onPlayerClick={setGraphPlayer} />}
           {tab === 'TNA' && <RaidTable entries={effectiveRaidEntries('TNA')} raid="TNA" search={search} onFilterGuild={handleFilterGuild} refreshingUsers={refreshing} onRefreshRaid={handleRefreshRaid} onPlayerClick={setGraphPlayer} />}
           {tab === 'GUILDS' && <GuildsTable entries={data.guild_totals} search={search} onFilterGuild={handleFilterGuild} />}
-        </GlassCard>
+        </Panel>
       </motion.div>
 
       {/* Player history chart modal */}

@@ -1,6 +1,6 @@
 import { type ReactNode, type ButtonHTMLAttributes } from "react";
 
-interface PillButtonBaseProps {
+interface ButtonBaseProps {
   children: ReactNode;
   variant?: "primary" | "secondary" | "ghost";
   size?: "sm" | "md" | "lg";
@@ -8,19 +8,19 @@ interface PillButtonBaseProps {
   disabled?: boolean;
 }
 
-interface PillButtonAsButton extends PillButtonBaseProps {
+interface ButtonAsButton extends ButtonBaseProps {
   as?: "button";
   href?: never;
   onClick?: ButtonHTMLAttributes<HTMLButtonElement>["onClick"];
 }
 
-interface PillButtonAsAnchor extends PillButtonBaseProps {
+interface ButtonAsAnchor extends ButtonBaseProps {
   as: "a";
   href?: string;
   onClick?: () => void;
 }
 
-type PillButtonProps = PillButtonAsButton | PillButtonAsAnchor;
+type ButtonProps = ButtonAsButton | ButtonAsAnchor;
 
 const sizeClasses = {
   sm: "text-xs px-4 py-1.5",
@@ -30,17 +30,17 @@ const sizeClasses = {
 
 const variantClasses = {
   primary:
-    "bg-accent text-[#1A0E24] font-semibold hover:bg-accent/90 active:bg-accent/80",
+    "bg-accent text-on-accent font-semibold hover:bg-accent/90 active:bg-accent/80",
   secondary: [
     "bg-transparent border border-border text-text-primary",
-    "hover:border-accent/50 hover:shadow-[0_0_20px_rgba(199,125,255,0.3)]",
-    "active:border-accent/70",
+    "hover:border-accent/60 hover:bg-surface",
+    "active:border-accent/80",
   ].join(" "),
   ghost:
     "bg-transparent text-text-primary hover:bg-surface-hover active:bg-surface",
 } as const;
 
-export function PillButton({
+export function Button({
   children,
   variant = "primary",
   size = "md",
@@ -49,7 +49,7 @@ export function PillButton({
   as = "button",
   href,
   onClick,
-}: PillButtonProps) {
+}: ButtonProps) {
   const classes = [
     "inline-flex items-center justify-center rounded-lg",
     "transition-all duration-200 ease-out",

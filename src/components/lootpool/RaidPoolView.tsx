@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { Badge } from '../ui/Badge'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Tooltip } from '../ui/Tooltip'
@@ -213,7 +213,7 @@ export function RaidPoolView({ playerAspects }: Props) {
       {loading && aspects.length === 0 && (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="glass rounded-lg p-3.5 animate-pulse flex gap-3">
+            <div key={i} className="panel rounded-lg p-3.5 animate-pulse flex gap-3">
               <div className="w-2 h-2 rounded-full bg-white/15 mt-1 shrink-0" />
               <div className="flex-1 h-3 bg-white/10 rounded" />
             </div>
@@ -222,9 +222,9 @@ export function RaidPoolView({ playerAspects }: Props) {
       )}
 
       {error && (
-        <GlassCard>
+        <Panel>
           <p className="text-red-400 text-sm">{error}</p>
-        </GlassCard>
+        </Panel>
       )}
 
       {aspects.length > 0 && !error && (
@@ -244,7 +244,7 @@ export function RaidPoolView({ playerAspects }: Props) {
               return (
                 <div
                   key={`${activeRaid}-${aspect.name}`}
-                  className="glass rounded-lg px-2 py-0.5"
+                  className="panel rounded-lg px-2 py-0.5"
                   style={{
                     border: `1px solid ${color}40`,
                     background: `${color}0D`,

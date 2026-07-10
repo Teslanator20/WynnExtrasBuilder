@@ -9,7 +9,7 @@ import {
   Legend,
 } from 'recharts'
 import { Modal } from '../ui/Modal'
-import { PillButton } from '../ui/PillButton'
+import { Button } from '../ui/Button'
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -267,27 +267,27 @@ export function PlayerHistoryChart({
 
         {/* Mode toggle */}
         <div className="flex items-center gap-1 ml-auto">
-          <PillButton
+          <Button
             variant={chartMode === 'totals' ? 'primary' : 'ghost'}
             size="sm"
             onClick={() => setChartMode('totals')}
           >
             Totals
-          </PillButton>
-          <PillButton
+          </Button>
+          <Button
             variant={chartMode === 'since' ? 'primary' : 'ghost'}
             size="sm"
             onClick={() => setChartMode('since')}
           >
             Since
-          </PillButton>
-          <PillButton
+          </Button>
+          <Button
             variant={chartMode === 'gains' ? 'primary' : 'ghost'}
             size="sm"
             onClick={() => setChartMode('gains')}
           >
             Gains
-          </PillButton>
+          </Button>
         </div>
       </div>
 

@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { useBuildStore } from "../../store/buildStore"
 import { useDataStore } from "../../store/dataStore"
-import { GlassCard } from "../ui/GlassCard"
+import { Panel } from "../ui/Panel"
 import { ClassIcon } from "../ui/ClassIcon"
 import { RARITY_COLORS } from '../../theme/colors'
 import type { ClassType } from '../../data/items'
@@ -91,7 +91,7 @@ function AspectSlotCard({ index, classType, selectedAspects, onSelect }: AspectS
         onClick={() => { if (currentAspect) { onSelect(index, null) } else { openSearch() } }}
         className={`w-full text-left rounded-md p-2 transition-all duration-100 cursor-pointer ${
           currentAspect
-            ? "glass-light hover:bg-surface-hover"
+            ? "panel-subtle hover:bg-surface-hover"
             : "border border-solid border-white/[0.08] hover:border-white/[0.14] hover:bg-white/[0.03]"
         }`}
         title={currentAspect ? `${currentAspect.name} - Click to remove` : `Aspect ${index + 1} - Click to select`}
@@ -196,7 +196,7 @@ export function AspectPanel() {
   }
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <div className="flex items-center justify-between mb-2.5">
         <h3 className="text-xs text-text-muted uppercase tracking-wider">Aspects</h3>
         <div className="flex items-center gap-1">
@@ -237,6 +237,6 @@ export function AspectPanel() {
           )
         })}
       </div>
-    </GlassCard>
+    </Panel>
   )
 }

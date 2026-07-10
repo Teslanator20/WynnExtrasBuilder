@@ -8,7 +8,7 @@ import {
   ResponsiveContainer,
 } from 'recharts'
 import { Modal } from '../ui/Modal'
-import { PillButton } from '../ui/PillButton'
+import { Button } from '../ui/Button'
 import { loadTwpHistory, loadTwpPresenceHistory, TWP_PRESENCE_MAX_GAP_MIN, type TwpHistoryRow, type TwpPresenceRow } from '../../lib/supabase'
 
 interface TwpHistoryChartProps {
@@ -280,15 +280,15 @@ export function TwpHistoryChart({ usernames: rawUsernames, currentRaids, onClose
         </div>
 
         <div className="flex items-center gap-1 ml-auto">
-          <PillButton variant={chartMode === 'totals' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('totals')}>
+          <Button variant={chartMode === 'totals' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('totals')}>
             Totals
-          </PillButton>
-          <PillButton variant={chartMode === 'since' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('since')}>
+          </Button>
+          <Button variant={chartMode === 'since' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('since')}>
             Since
-          </PillButton>
-          <PillButton variant={chartMode === 'online' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('online')}>
+          </Button>
+          <Button variant={chartMode === 'online' ? 'primary' : 'ghost'} size="sm" onClick={() => setChartMode('online')}>
             Online
-          </PillButton>
+          </Button>
         </div>
       </div>
 

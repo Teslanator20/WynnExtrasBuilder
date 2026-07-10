@@ -6,7 +6,7 @@ import { useBuildStore, type EquipmentSlot } from '../../store/buildStore'
 import { useSolverStore } from '../../store/solverStore'
 import { ItemSearch } from '../builder/ItemSearch'
 import { handleImportFromBuilder } from './SolverConfig'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { ItemIcon } from '../ui/ItemIcon'
 import { RARITY_COLORS } from '../../theme/colors'
 
@@ -144,7 +144,7 @@ export function SolverEquipment() {
   const [openSlot, setOpenSlot] = useState<EquipmentSlot | null>(null)
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <h3 className="text-xs text-text-muted uppercase tracking-wider mb-2">Equipment</h3>
       <p className="text-[9px] text-text-dim mb-2">
         Click slot to change item. Click lock to keep it during solve.
@@ -169,6 +169,6 @@ export function SolverEquipment() {
       <div className="mt-1">
         <SlotRow slot="weapon" label="Weapon" openSlot={openSlot} setOpenSlot={setOpenSlot} />
       </div>
-    </GlassCard>
+    </Panel>
   )
 }

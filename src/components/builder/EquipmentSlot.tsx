@@ -6,7 +6,7 @@ import { useBuildStore } from '../../store/buildStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { useDataStore } from '../../store/dataStore'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { ItemIcon } from '../ui/ItemIcon'
 import { ItemSearch } from './ItemSearch'
 import { ItemTooltip } from './ItemTooltip'
@@ -216,7 +216,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
           onMouseEnter={handleMouseEnter}
           onMouseLeave={() => setIsHovered(false)}
         >
-          <GlassCard
+          <Panel
             hoverable
             padding="sm"
             className={`cursor-pointer ${!reqsMet ? 'ring-1 ring-red-500/40' : ''}`}
@@ -333,7 +333,7 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
                 </svg>
               </button>
             </div>
-          </GlassCard>
+          </Panel>
         </div>
         {tooltipPortal}
         {searchPortal}
@@ -352,13 +352,13 @@ export function EquipmentSlot({ slot, label }: EquipmentSlotProps) {
           if (e.key === 'Enter') handleSlotClick()
         }}
       >
-        <GlassCard hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick} style={{ borderStyle: 'dashed', borderColor: 'var(--color-border)' }}>
+        <Panel hoverable padding="sm" className="cursor-pointer" onClick={handleSlotClick} style={{ borderStyle: 'dashed', borderColor: 'var(--color-border)' }}>
           <div className="text-[10px] text-text-dim uppercase tracking-wider">{label}</div>
           <div className="text-sm text-text-muted flex items-center gap-1 mt-5">
             <span className="text-base leading-none">+</span>
             <span>Empty</span>
           </div>
-        </GlassCard>
+        </Panel>
       </div>
       {searchPortal}
     </>

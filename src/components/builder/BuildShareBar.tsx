@@ -750,7 +750,7 @@ export function BuildShareBar() {
       {/* Import warnings banner */}
       {importWarnings.length > 0 && createPortal(
         <div
-          className="fixed top-16 left-1/2 -translate-x-1/2 glass-strong rounded-xl px-5 py-3 text-sm text-warning shadow-raised max-w-md cursor-pointer"
+          className="fixed top-16 left-1/2 -translate-x-1/2 panel-overlay rounded-xl px-5 py-3 text-sm text-warning shadow-raised max-w-md cursor-pointer"
           style={{ zIndex: 'var(--z-toast)' }}
           onClick={() => setImportWarnings([])}
         >
@@ -831,7 +831,7 @@ export function BuildShareBar() {
           {/* Backdrop to close on outside click */}
           <div className="fixed inset-0" style={{ zIndex: 'var(--z-modal)' }} onClick={() => setShowReset(false)} />
           <div
-            className="glass-strong rounded-xl p-3 w-52 border border-border"
+            className="panel-overlay rounded-xl p-3 w-52 border border-border"
             style={{
               position: 'fixed',
               top: resetRect.bottom + 8,
@@ -898,7 +898,7 @@ export function BuildShareBar() {
         <>
           <div className="fixed inset-0 bg-black/30" style={{ zIndex: 'var(--z-modal)' }} onClick={() => { setShowShareMenu(false); setShowPublishForm(false) }} />
           <div
-            className="glass-strong rounded-xl border border-border overflow-hidden"
+            className="panel-overlay rounded-xl border border-border overflow-hidden"
             style={{
               position: 'fixed',
               top: shareRect.bottom + 8,
@@ -1015,7 +1015,7 @@ export function BuildShareBar() {
         <>
           <div className="fixed inset-0" style={{ zIndex: 'var(--z-modal)' }} onClick={() => setShowImport(false)} />
           <div
-            className="glass-strong rounded-xl p-3 w-80 border border-border"
+            className="panel-overlay rounded-xl p-3 w-80 border border-border"
             style={{
               position: 'fixed',
               top: importRect.bottom + 8,

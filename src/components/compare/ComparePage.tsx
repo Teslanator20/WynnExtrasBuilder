@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useDataStore } from '../../store/dataStore'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { ClassIcon } from '../ui/ClassIcon'
 import {
   mergeEquipmentStats, getStatDisplayName, isPercentageStat, applyRadianceBoost,
@@ -318,7 +318,7 @@ function BuildColumn({
   const [openSlot, setOpenSlot] = useState<EquipmentSlot | null>(null)
 
   return (
-    <GlassCard padding="sm" className="flex flex-col gap-3">
+    <Panel padding="sm" className="flex flex-col gap-3">
       <div className="text-[10px] text-text-muted uppercase tracking-wider">{label}</div>
       <input
         type="text"
@@ -374,7 +374,7 @@ function BuildColumn({
       {!build && hash && <div className="text-xs text-red-400">Could not decode hash</div>}
       {/* suppress side prop lint */}
       <span className="hidden">{side}</span>
-    </GlassCard>
+    </Panel>
   )
 }
 
@@ -519,7 +519,7 @@ export function ComparePage() {
       </div>
 
       {/* Buff toggles + actions */}
-      <GlassCard padding="sm" className="mb-5">
+      <Panel padding="sm" className="mb-5">
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-[10px] text-text-muted uppercase tracking-wider shrink-0">Buffs</div>
           <div className="flex flex-wrap gap-1.5 flex-1">
@@ -550,7 +550,7 @@ export function ComparePage() {
             </button>
           )}
         </div>
-      </GlassCard>
+      </Panel>
 
       {/* Load buttons */}
       {hasSomeBuild && (
@@ -576,7 +576,7 @@ export function ComparePage() {
 
       {/* Comparison table — shows even with just one build */}
       {hasSomeBuild && (damagesA?.stats || damagesB?.stats) && (
-        <GlassCard padding="sm">
+        <Panel padding="sm">
           <div className="overflow-x-auto">
             <table className="w-full text-xs font-mono">
               <thead>
@@ -696,17 +696,17 @@ export function ComparePage() {
               </tbody>
             </table>
           </div>
-        </GlassCard>
+        </Panel>
       )}
 
       {!hasSomeBuild && (
-        <GlassCard padding="lg">
+        <Panel padding="lg">
           <p className="text-center text-text-muted text-sm">
             Paste a build hash above to view stats — add a second to compare side by side.
             <br />
             <span className="text-text-dim text-xs mt-1 block">Accepts WynnExtras Builder (WPB1:) and WynnBuilder URL/hash formats.</span>
           </p>
-        </GlassCard>
+        </Panel>
       )}
     </div>
   )

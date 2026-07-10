@@ -36,7 +36,7 @@ export function RaidsTab({ player }: Props) {
           return (
             <div
               key={name}
-              className="glass rounded-xl px-4 py-4"
+              className="panel rounded-xl px-4 py-4"
               style={{ border: `1px solid ${meta.color}${count > 0 ? '55' : '22'}` }}
             >
               <div className="flex items-center justify-between mb-2">

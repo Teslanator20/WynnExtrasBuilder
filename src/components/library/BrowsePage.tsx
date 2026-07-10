@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { ClassIcon } from '../ui/ClassIcon'
 import { fetchPublishedBuilds, incrementBuildSaves, decrementBuildSaves, unpublishBuild, type PublishedBuild } from '../../lib/supabase'
 import { PREDEFINED_TAGS, TAG_COLORS, CLASS_ARCHETYPES, ARCHETYPE_COLORS } from './constants'
@@ -368,7 +368,7 @@ export function BrowsePage() {
             const copied = copiedId === build.id
             return (
               <div key={build.id}>
-                <GlassCard padding="sm" hoverable>
+                <Panel padding="sm" hoverable>
                   <div className="flex items-start gap-3 cursor-pointer" onClick={() => toggleExpand(build.id)}>
                     {/* Class icon */}
                     <div
@@ -496,7 +496,7 @@ export function BrowsePage() {
                       </div>
                     </div>
                   </div>
-                </GlassCard>
+                </Panel>
               </div>
             )
           })}

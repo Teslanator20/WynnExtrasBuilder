@@ -102,7 +102,7 @@ export function RankingsTab({ player }: Props) {
                 return (
                   <div
                     key={r.key}
-                    className="glass rounded-lg px-4 py-2.5 flex items-center justify-between"
+                    className="panel rounded-lg px-4 py-2.5 flex items-center justify-between"
                     style={medal ? { borderLeft: `2px solid ${medal.color}55` } : undefined}
                   >
                     <span className="text-sm text-text-primary">{r.label}</span>
@@ -136,7 +136,7 @@ export function RankingsTab({ player }: Props) {
               return (
                 <div
                   key={key}
-                  className="glass rounded-lg px-4 py-2.5 flex items-center justify-between"
+                  className="panel rounded-lg px-4 py-2.5 flex items-center justify-between"
                   style={medal ? { borderLeft: `2px solid ${medal.color}55` } : undefined}
                 >
                   <span className="text-sm text-text-primary">{label}</span>

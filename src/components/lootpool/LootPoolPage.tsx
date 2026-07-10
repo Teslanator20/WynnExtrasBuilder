@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { GlassCard } from '../ui/GlassCard'
-import { GlowInput } from '../ui/GlowInput'
-import { PillButton } from '../ui/PillButton'
+import { Panel } from '../ui/Panel'
+import { Input } from '../ui/Input'
+import { Button } from '../ui/Button'
 import { RaidPoolView } from './RaidPoolView'
 import { LootrunPoolView } from './LootrunPoolView'
 import { useLinkedPlayer } from '../../hooks/useLinkedPlayer'
@@ -87,7 +87,7 @@ export function LootPoolPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.1 }}
       >
-        <GlassCard className="mb-6">
+        <Panel className="mb-6">
           <div className="flex items-center gap-4 flex-wrap">
             {/* Label */}
             <div className="flex items-center gap-2 shrink-0">
@@ -117,20 +117,20 @@ export function LootPoolPage() {
               </>
             ) : (
               <div className="flex items-center gap-2 flex-1 min-w-0">
-                <GlowInput
+                <Input
                   value={inputName}
                   onChange={e => setInputName(e.target.value)}
                   placeholder="Enter username..."
                   className="flex-1 min-w-0"
                 />
-                <PillButton
+                <Button
                   variant="primary"
                   size="sm"
                   onClick={handleLink}
                   disabled={linkLoading || !inputName.trim()}
                 >
                   {linkLoading ? '...' : 'Link'}
-                </PillButton>
+                </Button>
               </div>
             )}
           </div>
@@ -145,7 +145,7 @@ export function LootPoolPage() {
               <span className="text-text-dim text-xs">Loading aspect data…</span>
             </div>
           )}
-        </GlassCard>
+        </Panel>
       </motion.div>
 
       {/* View toggle */}
@@ -156,26 +156,26 @@ export function LootPoolPage() {
         className="flex gap-2 mb-6"
       >
         {(['raids', 'lootruns'] as View[]).map(v => (
-          <PillButton
+          <Button
             key={v}
             variant={view === v ? 'primary' : 'ghost'}
             size="md"
             onClick={() => setView(v)}
           >
             {v === 'raids' ? 'Raids' : 'Lootruns'}
-          </PillButton>
+          </Button>
         ))}
       </motion.div>
 
       {/* Content — both always mounted so state/data survives tab switches */}
-      <GlassCard>
+      <Panel>
         <div style={{ display: view === 'raids' ? 'block' : 'none' }}>
           <RaidPoolView playerAspects={playerAspects} />
         </div>
         <div style={{ display: view === 'lootruns' ? 'block' : 'none' }}>
           <LootrunPoolView />
         </div>
-      </GlassCard>
+      </Panel>
     </div>
   )
 }

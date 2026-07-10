@@ -47,7 +47,7 @@ export function PowderSelector({ slot }: PowderSelectorProps) {
   }
 
   return (
-    <div className="glass-light rounded-lg p-2.5">
+    <div className="panel-subtle rounded-lg p-2.5">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-medium text-text-secondary capitalize">{slot}</span>
         <span className="text-[10px] text-text-muted">

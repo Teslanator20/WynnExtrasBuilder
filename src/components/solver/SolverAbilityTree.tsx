@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useBuildStore } from '../../store/buildStore'
 import { useSolverStore } from '../../store/solverStore'
 import { AbilityTree } from '../builder/AbilityTree'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { handleImportFromBuilder } from './SolverConfig'
 
 export function SolverAbilityTree() {
@@ -37,7 +37,7 @@ export function SolverAbilityTree() {
 
   return (
     <>
-      <GlassCard padding="sm">
+      <Panel padding="sm">
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
@@ -51,7 +51,7 @@ export function SolverAbilityTree() {
           </h3>
           <span className="text-[10px] text-accent/70">{expanded ? 'Close' : 'Edit Tree'}</span>
         </button>
-      </GlassCard>
+      </Panel>
 
       {/* Full-width overlay for the ability tree */}
       {expanded && (

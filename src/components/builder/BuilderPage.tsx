@@ -17,7 +17,7 @@ import { CostAndRequirements } from './CostAndRequirements'
 import { BuildShareBar } from './BuildShareBar'
 import { AbilityTree } from './AbilityTree'
 import { BuffsPanel } from './BuffsPanel'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { GlowOrb } from '../landing/GlowOrb'
 import { ClassIcon } from '../ui/ClassIcon'
 import type { ClassType } from '../../data/items'
@@ -89,10 +89,10 @@ export function BuilderPage() {
   if (error) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <GlassCard padding="lg" className="max-w-md text-center">
+        <Panel padding="lg" className="max-w-md text-center">
           <p className="text-error text-lg font-semibold mb-2">Failed to load data</p>
           <p className="text-text-muted text-sm">{error}</p>
-        </GlassCard>
+        </Panel>
       </div>
     )
   }
@@ -113,7 +113,7 @@ export function BuilderPage() {
       <GlowOrb x="-8%" y="55%" size={600} color="rgba(123, 47, 191,0.05)" />
       {/* Header Bar — single flex-wrap row */}
       <div className="mb-6">
-        <GlassCard padding="sm">
+        <Panel padding="sm">
           <div className="flex flex-wrap items-center gap-3">
             {/* Class selector */}
             <div className="flex items-center gap-0.5 rounded-full border border-border bg-surface p-0.5 shrink-0">
@@ -184,7 +184,7 @@ export function BuilderPage() {
             {/* Share / import */}
             <BuildShareBar />
           </div>
-        </GlassCard>
+        </Panel>
       </div>
 
       {/* Main two-column layout — stacks on mobile, 7/5 split from md (768px) */}
@@ -192,7 +192,7 @@ export function BuilderPage() {
 
         {/* Left Column: Equipment → Cost → Sets → Stats */}
         <div className="md:col-span-7 flex flex-col gap-3">
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <div className="flex items-center justify-between mb-3 border-b border-white/[0.06] pb-3">
               <h2 className="text-xs text-text-muted uppercase tracking-wider">Equipment</h2>
               {slotsWithPowders.length > 0 && (
@@ -210,7 +210,7 @@ export function BuilderPage() {
               )}
             </div>
             <EquipmentGrid />
-          </GlassCard>
+          </Panel>
           <StatDisplay />
           <CostAndRequirements />
           <ItemSetBonuses />
@@ -218,14 +218,14 @@ export function BuilderPage() {
 
         {/* Right Column: Skills → Damage → Tabs */}
         <div className="md:col-span-5 flex flex-col gap-3">
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <SkillPointPanel />
-          </GlassCard>
+          </Panel>
 
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Damage</h2>
             <SpellDisplay />
-          </GlassCard>
+          </Panel>
 
           {/* Tab buttons */}
           <div id="builder-secondary-tabs" role="tablist" aria-label="Build extras" className="flex items-center gap-1">
@@ -266,20 +266,20 @@ export function BuilderPage() {
               {activeTab === 'buffs' && <BuffsPanel />}
               {activeTab === 'powders' && (
                 slotsWithPowders.length > 0 ? (
-                  <GlassCard padding="sm">
+                  <Panel padding="sm">
                     <div className="flex flex-col gap-2">
                       {slotsWithPowders.map(slot => (
                         <PowderSelector key={slot} slot={slot} />
                       ))}
                     </div>
                     <PowderSpecialsDisplay />
-                  </GlassCard>
+                  </Panel>
                 ) : (
-                  <GlassCard padding="sm">
+                  <Panel padding="sm">
                     <p className="text-sm text-text-muted text-center py-6">
                       Equip items with powder slots to add powders
                     </p>
-                  </GlassCard>
+                  </Panel>
                 )
               )}
             </motion.div>

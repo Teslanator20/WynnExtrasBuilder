@@ -176,18 +176,18 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.25);
 }
 
-/* Surface utility classes — solid panels (blur is reserved for overlays via .glass-strong) */
-.glass {
+/* Surface utility classes — solid panels (blur is reserved for overlays via .panel-overlay) */
+.panel {
   background: #1C1917;
   border: 1px solid rgba(237, 230, 220, 0.08);
 }
 
-.glass-light {
+.panel-subtle {
   background: #191613;
   border: 1px solid rgba(237, 230, 220, 0.07);
 }
 
-.glass-strong {
+.panel-overlay {
   background: rgba(24, 21, 18, 0.90);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -201,19 +201,19 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
 html[data-theme="light"] .rarity-hover-row:hover { background-color: rgba(var(--rarity-rgb), 0.06); }
 html[data-theme="light"] .rarity-hover-row:active { background-color: rgba(var(--rarity-rgb), 0.10); }
 
-html[data-theme="light"] .glass {
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+html[data-theme="light"] .panel {
+  background: #FFFFFF;
+  border: 1px solid rgba(28, 25, 23, 0.10);
 }
 
-html[data-theme="light"] .glass-light {
-  background: rgba(255, 255, 255, 0.45);
-  border: 1px solid rgba(0, 0, 0, 0.07);
+html[data-theme="light"] .panel-subtle {
+  background: #FBFAF7;
+  border: 1px solid rgba(28, 25, 23, 0.08);
 }
 
-html[data-theme="light"] .glass-strong {
-  background: rgba(255, 255, 255, 0.75);
-  border: 1px solid rgba(0, 0, 0, 0.1);
+html[data-theme="light"] .panel-overlay {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(28, 25, 23, 0.12);
 }
 
 /* Glow animations — restrained emerald pulse (used sparingly, landing only) */
@@ -539,15 +539,15 @@ html[data-theme="light"] input::placeholder {
 }
 
 /* Panel overrides for light mode — solid paper-white surfaces */
-html[data-theme="light"] .glass {
+html[data-theme="light"] .panel {
   background: #FFFFFF !important;
   border-color: rgba(28, 25, 23, 0.10) !important;
 }
-html[data-theme="light"] .glass-light {
+html[data-theme="light"] .panel-subtle {
   background: #FBFAF7 !important;
   border-color: rgba(28, 25, 23, 0.08) !important;
 }
-html[data-theme="light"] .glass-strong {
+html[data-theme="light"] .panel-overlay {
   background: rgba(255, 255, 255, 0.88) !important;
   border-color: rgba(28, 25, 23, 0.12) !important;
 }
@@ -716,10 +716,10 @@ html[data-theme="light"] .border-green-500\/20 { border-color: rgba(22,163,74,0.
 }
 
 /* Reskin the shared surfaces used inside the tab components.
-   !important so the light-mode .glass overrides above can't leak in. */
-.pv-ingame .glass,
-.pv-ingame .glass-light,
-.pv-ingame .glass-strong {
+   !important so the light-mode .panel overrides above can't leak in. */
+.pv-ingame .panel,
+.pv-ingame .panel-subtle,
+.pv-ingame .panel-overlay {
   background: rgba(36, 36, 36, 0.88) !important;
   border: 2px solid #8A8A8A !important;
   backdrop-filter: none !important;

@@ -99,7 +99,7 @@ function App() {
     <PageLayout>
       {saveError && (
         <div
-          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 glass-strong rounded-xl px-5 py-3 text-sm text-red-400 shadow-raised cursor-pointer"
+          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 panel-overlay rounded-xl px-5 py-3 text-sm text-red-400 shadow-raised cursor-pointer"
           onClick={clearSaveError}
         >
           {saveError}

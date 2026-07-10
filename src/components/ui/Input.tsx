@@ -1,6 +1,6 @@
 import { type ReactNode, type ChangeEvent, type KeyboardEvent } from "react";
 
-interface GlowInputProps {
+interface InputProps {
   value: string;
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
   placeholder?: string;
@@ -11,7 +11,7 @@ interface GlowInputProps {
   autoComplete?: string;
 }
 
-export function GlowInput({
+export function Input({
   value,
   onChange,
   placeholder,
@@ -20,7 +20,7 @@ export function GlowInput({
   onKeyDown,
   onClear,
   autoComplete = "off",
-}: GlowInputProps) {
+}: InputProps) {
   const hasRight = onClear && value.length > 0;
   return (
     <div className={`relative ${className}`}>

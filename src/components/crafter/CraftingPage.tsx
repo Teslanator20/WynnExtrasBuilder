@@ -6,9 +6,9 @@ import { useDataStore } from '../../store/dataStore'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { useLoadData } from '../../data/useLoadData'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { DarkSelect } from '../ui/DarkSelect'
-import { GlowInput } from '../ui/GlowInput'
+import { Input } from '../ui/Input'
 import {
   calculateCraft, craftedItemName, estimateCraftXp,
   detectCraftMaterialType, computeIngBase, computeIngBaseFullTier,
@@ -191,7 +191,7 @@ function IngredientSlotCard({
         onMouseLeave={() => setTooltipPos(null)}
         className={`w-full text-left rounded-lg p-2 transition-all cursor-pointer min-h-[64px] ${
           ingredient
-            ? 'glass-light hover:bg-white/8 border border-white/10'
+            ? 'panel-subtle hover:bg-white/8 border border-white/10'
             : 'border border-dashed border-white/10 hover:border-white/25 hover:bg-white/3'
         }`}
       >
@@ -348,7 +348,7 @@ function RecipePicker({
   const anyResults = equipmentButtons.length > 0 || consumableButtons.length > 0 || weaponButtons.length > 0
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <div className="flex items-center justify-between mb-2.5">
         <h3 className="text-sm font-medium text-text-secondary">Recipe</h3>
         <DarkSelect
@@ -383,7 +383,7 @@ function RecipePicker({
           <p className="text-xs text-text-muted px-2 py-2">No recipes at this level</p>
         )}
       </div>
-    </GlassCard>
+    </Panel>
   )
 }
 
@@ -473,11 +473,11 @@ function CraftResultPanel({
 
   if (!recipe) {
     return (
-      <GlassCard padding="sm">
+      <Panel padding="sm">
         <h3 className="text-sm font-medium text-text-secondary mb-3">Crafted Result</h3>
         {levelInputs}
         <p className="text-xs text-text-muted">Select a recipe to see the crafted item.</p>
-      </GlassCard>
+      </Panel>
     )
   }
 
@@ -502,12 +502,12 @@ function CraftResultPanel({
   ].filter(([, v]) => (v as number) > 0)
 
   return (
-    <GlassCard padding="sm" glow="subtle">
+    <Panel padding="sm" glow="subtle">
       <h3 className="text-sm font-medium text-text-secondary mb-3">Crafted Result</h3>
 
       {/* Name + actions */}
       <div className="flex items-center gap-2 mb-2">
-        <GlowInput
+        <Input
           value={itemName}
           onChange={e => onItemNameChange(e.target.value)}
           placeholder="Item name..."
@@ -789,7 +789,7 @@ function CraftResultPanel({
           </div>
         )}
       </div>
-    </GlassCard>
+    </Panel>
   )
 }
 
@@ -1120,7 +1120,7 @@ function ReverseSearchPanel({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.2, ease: 'easeOut' }}
     >
-      <GlassCard padding="sm">
+      <Panel padding="sm">
         {/* Collapsible header */}
         <button
           type="button"
@@ -1547,7 +1547,7 @@ function ReverseSearchPanel({
             )}
           </div>
         )}
-      </GlassCard>
+      </Panel>
     </motion.div>
   )
 }
@@ -1942,7 +1942,7 @@ export function CraftingPage() {
 
         {/* Ingredient slots + material/attack speed controls */}
         <div className="lg:col-span-4 flex flex-col gap-4">
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <div className="flex items-center justify-between mb-2.5">
               <h3 className="text-sm font-medium text-text-secondary">Ingredients</h3>
               {selectedRecipe && (
@@ -1988,11 +1988,11 @@ export function CraftingPage() {
                 </div>
               </>
             )}
-          </GlassCard>
+          </Panel>
 
           {/* Material tiers */}
           {selectedRecipe && (
-            <GlassCard padding="sm">
+            <Panel padding="sm">
               <div className="flex items-center justify-between mb-2.5">
                 <h3 className="text-sm font-medium text-text-secondary">Material Tiers</h3>
                 <label className="flex items-center gap-1.5 cursor-pointer select-none">
@@ -2034,12 +2034,12 @@ export function CraftingPage() {
                   </div>
                 ))}
               </div>
-            </GlassCard>
+            </Panel>
           )}
 
           {/* Attack speed (weapons only) */}
           {isWeaponRecipe && (
-            <GlassCard padding="sm">
+            <Panel padding="sm">
               <h3 className="text-sm font-medium text-text-secondary mb-2.5">Attack Speed</h3>
               <div className="flex gap-2">
                 {ATK_SPD_OPTIONS.map(spd => (
@@ -2056,7 +2056,7 @@ export function CraftingPage() {
                   </button>
                 ))}
               </div>
-            </GlassCard>
+            </Panel>
           )}
         </div>
 

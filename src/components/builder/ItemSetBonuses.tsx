@@ -4,7 +4,7 @@ import { type ItemSet } from "../../data/sets";
 import { formatStat } from "../../utils/format";
 import { getStatDisplayName } from "../../calc/stats";
 import { RAW_ID_TO_NAME } from "../../data/parser";
-import { GlassCard } from "../ui/GlassCard";
+import { Panel } from "../ui/Panel";
 
 interface ActiveSet {
   set: ItemSet;
@@ -45,7 +45,7 @@ export function ItemSetBonuses() {
   if (activeSets.length === 0) return null;
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <h3 className="text-xs text-text-muted uppercase tracking-wider mb-2.5">
         Set Bonuses
       </h3>
@@ -114,6 +114,6 @@ export function ItemSetBonuses() {
           ))}
         </div>
       )}
-    </GlassCard>
+    </Panel>
   );
 }

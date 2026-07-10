@@ -3,9 +3,9 @@
 import { useState, useMemo } from 'react'
 import { useSolverStore, type OptimizationTarget } from '../../store/solverStore'
 import { useDataStore } from '../../store/dataStore'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { DarkSelect } from '../ui/DarkSelect'
-import { GlowInput } from '../ui/GlowInput'
+import { Input } from '../ui/Input'
 import { CONSTRAINABLE_STATS, ROLL_GROUP_DEFAULTS, type RollGroup, type BuildDirections } from '../../calc/solverEngine'
 import { useDataSource } from '../../store/DataSourceContext'
 import { getGameConstants } from '../../data/powders'
@@ -91,7 +91,7 @@ export function SolverConstraints() {
   }, [blacklistQuery, items, blacklist])
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <h3 className="text-xs text-text-muted uppercase tracking-wider mb-3">Constraints</h3>
 
       {/* Optimization target */}
@@ -314,7 +314,7 @@ export function SolverConstraints() {
       <div>
         <div className="text-[10px] uppercase tracking-wider text-text-dim mb-1">Blacklisted Items</div>
         <div className="relative mb-2">
-          <GlowInput
+          <Input
             value={blacklistQuery}
             onChange={e => setBlacklistQuery(e.target.value)}
             placeholder="Search items to exclude..."
@@ -358,6 +358,6 @@ export function SolverConstraints() {
           </div>
         )}
       </div>
-    </GlassCard>
+    </Panel>
   )
 }

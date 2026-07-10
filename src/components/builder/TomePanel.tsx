@@ -3,7 +3,7 @@ import { useBuildStore } from "../../store/buildStore"
 import { useDataStore } from "../../store/dataStore"
 import { getTomeSlotLabel, type TomeSlot } from "../../data/tomes"
 import type { SkillPoints } from "../../data/items"
-import { GlassCard } from "../ui/GlassCard"
+import { Panel } from "../ui/Panel"
 import { RARITY_COLORS } from '../../theme/colors'
 import { ELEMENT_COLORS } from '../../theme/elements'
 
@@ -128,7 +128,7 @@ function TomeSlotCard({ slot }: TomeSlotCardProps) {
       onClick={() => { if (isFilled) setTome(slot, null); else setSearching(true) }}
       className={`w-full text-left rounded-md p-1.5 transition-all duration-100 cursor-pointer
         ${isFilled
-          ? "glass-light hover:bg-surface-hover"
+          ? "panel-subtle hover:bg-surface-hover"
           : "border border-dashed border-border hover:border-accent/40 hover:bg-white/[0.03]"
         }`}
       title={isFilled ? `${label}: ${tomeName} - Click to remove` : `${label} - Click to select`}
@@ -203,7 +203,7 @@ function GuildTomeSelector() {
 
 export function TomePanel() {
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <h3 className="text-xs text-text-muted uppercase tracking-wider mb-2.5">Tomes</h3>
 
       {/* Weapon Tome */}
@@ -234,6 +234,6 @@ export function TomePanel() {
         </span>
         <GuildTomeSelector />
       </div>
-    </GlassCard>
+    </Panel>
   )
 }

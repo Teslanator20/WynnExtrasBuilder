@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { hexToRgb } from "../../theme/colors";
 
 /** Build a many-stop gradient to prevent 8-bit banding on subtle fades.
- *  Layers the tint on top of the glass base color so there's no cutoff. */
+ *  Layers the tint on top of the panel base color so there's no cutoff. */
 function smoothGradient(rgb: string, maxAlpha: number, steps = 24): string {
   const stops: string[] = []
   for (let i = 0; i <= steps; i++) {
@@ -16,7 +16,7 @@ function smoothGradient(rgb: string, maxAlpha: number, steps = 24): string {
   return `${stops.join(',')}`
 }
 
-interface GlassCardProps {
+interface PanelProps {
   children: ReactNode;
   className?: string;
   style?: React.CSSProperties;
@@ -24,7 +24,7 @@ interface GlassCardProps {
   hoverable?: boolean;
   padding?: "sm" | "md" | "lg";
   onClick?: () => void;
-  /** When provided, hover shifts border to this color instead of default purple glow */
+  /** When provided, hover shifts border to this color (rarity tint) instead of the neutral hover */
   glowColor?: string;
 }
 
@@ -41,7 +41,7 @@ const glowMap = {
   strong: "var(--shadow-raised-lg)",
 } as const;
 
-export function GlassCard({
+export function Panel({
   children,
   className = "",
   style,
@@ -50,8 +50,8 @@ export function GlassCard({
   padding = "md",
   onClick,
   glowColor,
-}: GlassCardProps) {
-  const baseClasses = `glass rounded-xl ${paddingMap[padding]} ${className}`;
+}: PanelProps) {
+  const baseClasses = `panel rounded-xl ${paddingMap[padding]} ${className}`;
 
   if (hoverable) {
     // Rarity-tinted cards: directional gradient + outer glow for equipped items
@@ -87,8 +87,8 @@ export function GlassCard({
           ...style,
         }}
         whileHover={{
-          borderColor: "var(--color-border)",
-          boxShadow: `0 0 14px rgba(199, 125, 255, 0.06), inset 0 0 0 40px rgba(199, 125, 255, 0.04)`,
+          borderColor: "var(--color-border-strong)",
+          boxShadow: "var(--shadow-raised)",
           y: -2,
         }}
         transition={{ duration: 0.15, ease: "easeOut" }}

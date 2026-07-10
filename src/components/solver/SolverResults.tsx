@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router-dom'
 import { useSolverStore } from '../../store/solverStore'
 import { useBuildStore, EQUIPMENT_SLOTS } from '../../store/buildStore'
 import type { SolverResult } from '../../calc/solverEngine'
-import { GlassCard } from '../ui/GlassCard'
-import { PillButton } from '../ui/PillButton'
+import { Panel } from '../ui/Panel'
+import { Button } from '../ui/Button'
 import { RARITY_COLORS } from '../../theme/colors'
 
 function formatNumber(n: number): string {
@@ -97,7 +97,7 @@ function ResultCard({ result, rank, target, baselineScore }: { result: SolverRes
   const totalSP = Object.values(result.skillPoints).reduce((a, b) => a + b, 0)
 
   return (
-    <GlassCard padding="sm" hoverable>
+    <Panel padding="sm" hoverable>
       {/* Header — rank, score, export */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2">
@@ -116,9 +116,9 @@ function ResultCard({ result, rank, target, baselineScore }: { result: SolverRes
             </div>
           </div>
         </div>
-        <PillButton variant="primary" size="sm" onClick={handleExport}>
+        <Button variant="primary" size="sm" onClick={handleExport}>
           Export to Builder
-        </PillButton>
+        </Button>
       </div>
 
       {/* Equipment grid — 2 columns like builder */}
@@ -197,7 +197,7 @@ function ResultCard({ result, rank, target, baselineScore }: { result: SolverRes
           </div>
         </div>
       )}
-    </GlassCard>
+    </Panel>
   )
 }
 
@@ -219,7 +219,7 @@ export function SolverResults() {
     <div className="flex flex-col gap-3">
       {/* Progress section */}
       {(isRunning || status === 'done' || status === 'cancelled') && (
-        <GlassCard padding="sm">
+        <Panel padding="sm">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-text-muted uppercase tracking-wider">
               {status === 'preparing' ? 'Preparing...' :
@@ -259,12 +259,12 @@ export function SolverResults() {
               />
             </div>
           )}
-        </GlassCard>
+        </Panel>
       )}
 
       {/* Current build baseline */}
       {currentBuildScore && (
-        <GlassCard padding="sm">
+        <Panel padding="sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-text-dim uppercase tracking-wider">Your Build</span>
@@ -285,7 +285,7 @@ export function SolverResults() {
               ))}
             </div>
           )}
-        </GlassCard>
+        </Panel>
       )}
 
       {/* Results */}
@@ -295,22 +295,22 @@ export function SolverResults() {
 
       {/* Empty state */}
       {status === 'idle' && results.length === 0 && (
-        <GlassCard padding="sm">
+        <Panel padding="sm">
           <div className="text-center py-8">
             <div className="text-text-muted text-sm mb-2">No results yet</div>
             <div className="text-text-dim text-xs">
               Configure your build and click Start Solver
             </div>
           </div>
-        </GlassCard>
+        </Panel>
       )}
 
       {status === 'done' && results.length === 0 && (
-        <GlassCard padding="sm">
+        <Panel padding="sm">
           <div className="text-center py-6 text-text-muted text-sm">
             No feasible builds found. Try relaxing constraints.
           </div>
-        </GlassCard>
+        </Panel>
       )}
     </div>
   )

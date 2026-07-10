@@ -2,7 +2,7 @@ import { useState, Fragment } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useBuildStore } from '../../store/buildStore'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { DarkSelect } from '../ui/DarkSelect'
 import { IDENTIFICATION_NAMES } from '../../data/items'
 import { getItemCategory } from '../../data/items'
@@ -269,7 +269,7 @@ export function CustomPage() {
         <div className="flex flex-col gap-5">
 
           {/* Metadata */}
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Item Info</h2>
             <div className="flex flex-col gap-3">
               <div>
@@ -327,10 +327,10 @@ export function CustomPage() {
                 )}
               </div>
             </div>
-          </GlassCard>
+          </Panel>
 
           {/* Skill Reqs & Bonuses */}
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Skills</h2>
             <div className="grid grid-cols-[1fr_auto_auto] gap-x-2 gap-y-2 items-center">
               <div />
@@ -356,11 +356,11 @@ export function CustomPage() {
                 </Fragment>
               ))}
             </div>
-          </GlassCard>
+          </Panel>
 
           {/* Base Stats */}
           {(isArmor || isWeapon) && (
-            <GlassCard padding="sm">
+            <Panel padding="sm">
               <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Base Stats</h2>
               {isArmor && (
                 <div className="flex items-center gap-3 mb-3">
@@ -421,12 +421,12 @@ export function CustomPage() {
                   ))}
                 </div>
               )}
-            </GlassCard>
+            </Panel>
           )}
 
           {/* Element Defenses (armor) */}
           {isArmor && (
-            <GlassCard padding="sm">
+            <Panel padding="sm">
               <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Element Defenses</h2>
               <div className="grid grid-cols-2 gap-2">
                 {ELEMENTS.map(elem => (
@@ -441,7 +441,7 @@ export function CustomPage() {
                   </div>
                 ))}
               </div>
-            </GlassCard>
+            </Panel>
           )}
         </div>
 
@@ -449,7 +449,7 @@ export function CustomPage() {
         <div className="flex flex-col gap-5">
 
           {/* Identifications */}
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-xs text-text-muted uppercase tracking-wider">Identifications</h2>
               <button
@@ -497,10 +497,10 @@ export function CustomPage() {
                 </div>
               ))}
             </div>
-          </GlassCard>
+          </Panel>
 
           {/* Preview */}
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Preview</h2>
             <div className="bg-surface/50 rounded-lg p-3 font-mono text-xs leading-relaxed">
               <div className="font-semibold mb-1" style={{ color: RARITY_COLORS[rarity] }}>{name || 'Unnamed'}</div>
@@ -529,10 +529,10 @@ export function CustomPage() {
                 </div>
               ))}
             </div>
-          </GlassCard>
+          </Panel>
 
           {/* Add to Build */}
-          <GlassCard padding="sm">
+          <Panel padding="sm">
             <h2 className="text-xs text-text-muted uppercase tracking-wider mb-3">Actions</h2>
             <p className="text-xs text-text-muted mb-3">
               Item will be added to the <span className="text-text-secondary capitalize">{SLOT_FOR_TYPE[type]}</span> slot in the builder.
@@ -560,7 +560,7 @@ export function CustomPage() {
                 {addedTo === 'saved' ? 'Saved!' : 'Save to Library'}
               </button>
             </div>
-          </GlassCard>
+          </Panel>
         </div>
       </motion.div>
     </div>

@@ -22,7 +22,7 @@ function ProfCell({ name, prof }: { name: string; prof: WynnProfession | undefin
   const isMaxed = level >= MAX_LEVEL
 
   return (
-    <div className="glass rounded-lg px-2 py-3 flex flex-col items-center gap-0.5">
+    <div className="panel rounded-lg px-2 py-3 flex flex-col items-center gap-0.5">
       <span
         className="text-xl font-bold tabular-nums leading-none"
         style={{ color }}

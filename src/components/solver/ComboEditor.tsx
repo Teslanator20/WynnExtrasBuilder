@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useSolverStore } from '../../store/solverStore'
 import type { ComboRow } from '../../calc/solverEngine'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { DarkSelect } from '../ui/DarkSelect'
 
 /** Serialize combo rows to WynnBuilder pipe-delimited text format. */
@@ -166,7 +166,7 @@ export function ComboEditor() {
   }
 
   return (
-    <GlassCard padding="sm">
+    <Panel padding="sm">
       <h3 className="text-xs text-text-muted uppercase tracking-wider mb-3">Combo Rotation</h3>
 
       <div className="flex flex-col gap-1.5">
@@ -295,6 +295,6 @@ export function ComboEditor() {
           Add spells/melee to define your damage rotation
         </div>
       )}
-    </GlassCard>
+    </Panel>
   )
 }

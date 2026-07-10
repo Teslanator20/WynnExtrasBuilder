@@ -4,7 +4,7 @@ import { useDataStore } from '../../store/dataStore'
 import { useBuildStore } from '../../store/buildStore'
 import { useDataSource } from '../../store/DataSourceContext'
 import { getGameConstants } from '../../data/powders'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { sanitizeGameHtml } from '../../utils/sanitize'
 import type { AbilityNode } from '../../data/atree'
 
@@ -484,13 +484,13 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
   }, [])
 
   if (nodes.length === 0) {
-    return <GlassCard padding="sm"><p className="text-text-muted text-sm">No ability tree data available.</p></GlassCard>
+    return <Panel padding="sm"><p className="text-text-muted text-sm">No ability tree data available.</p></Panel>
   }
 
   return (
     <div ref={containerRef} className="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-3">
       {/* Left panel: Tree */}
-      <GlassCard padding="sm" glow="subtle">
+      <Panel padding="sm" glow="subtle">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-medium text-text-secondary">Ability Tree</h3>
           <div className="flex items-center gap-3">
@@ -628,10 +628,10 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
           />,
           document.body
         )}
-      </GlassCard>
+      </Panel>
 
       {/* Right panel: Active abilities (B3) */}
-      <GlassCard padding="sm" glow="subtle">
+      <Panel padding="sm" glow="subtle">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-medium text-text-secondary">Active Abilities</h3>
           <span className="text-[11px] text-text-muted">{activeAbilities.length} selected</span>
@@ -707,7 +707,7 @@ export function AbilityTree({ classType }: AbilityTreeProps) {
             )
           })}
         </div>
-      </GlassCard>
+      </Panel>
     </div>
   )
 }

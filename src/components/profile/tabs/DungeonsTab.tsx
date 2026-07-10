@@ -53,7 +53,7 @@ export function DungeonsTab({ player }: Props) {
             {normal.map(([name, count]) => (
               <div
                 key={name}
-                className="glass rounded-lg px-4 py-2.5 flex items-center justify-between"
+                className="panel rounded-lg px-4 py-2.5 flex items-center justify-between"
                 style={{ borderLeft: '2px solid rgba(85,255,255,0.3)' }}
               >
                 <span className="text-sm text-text-primary">{name}</span>
@@ -75,7 +75,7 @@ export function DungeonsTab({ player }: Props) {
             {corrupted.map(([name, count]) => (
               <div
                 key={name}
-                className="glass rounded-lg px-4 py-2.5 flex items-center justify-between"
+                className="panel rounded-lg px-4 py-2.5 flex items-center justify-between"
                 style={{ borderLeft: '2px solid rgba(255,85,85,0.35)' }}
               >
                 <span className="text-sm text-text-primary">

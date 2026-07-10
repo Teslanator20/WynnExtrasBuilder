@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useFavoritesStore } from '../../store/favoritesStore'
 import { useProfileStore } from '../../store/profileStore'
 import { useDataStore } from '../../store/dataStore'
-import { GlassCard } from '../ui/GlassCard'
+import { Panel } from '../ui/Panel'
 import { ClassIcon } from '../ui/ClassIcon'
 import { ItemIcon } from '../ui/ItemIcon'
 import { RARITY_COLORS } from '../../theme/colors'
@@ -1442,7 +1442,7 @@ export function LibraryPage() {
                 onDragStart={() => setDragBuildId(build.id)}
                 onDragEnd={() => { setDragBuildId(null); setDragOverFolderId(null) }}
               >
-              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-accent-deep) 70%, transparent)' } : undefined}>
+              <Panel padding="sm" hoverable style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-accent-deep) 70%, transparent)' } : undefined}>
                 <div
                   className="flex items-center gap-3 cursor-pointer rounded-lg transition-colors select-none"
                   onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(build.id) } }}
@@ -1581,7 +1581,7 @@ export function LibraryPage() {
                     </div>
                   </div>
                 )}
-              </GlassCard>
+              </Panel>
               </div>
             </motion.div>
           )
@@ -1765,7 +1765,7 @@ export function LibraryPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: Math.min(i, 8) * 0.03, ease: 'easeOut' }}
               >
-                <GlassCard padding="sm" style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-accent-deep) 70%, transparent)' } : undefined}>
+                <Panel padding="sm" style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-accent-deep) 70%, transparent)' } : undefined}>
                   <div
                     className="flex items-center gap-3 rounded-lg transition-colors select-none"
                     onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(item.name) } }}
@@ -1840,7 +1840,7 @@ export function LibraryPage() {
                       )}
                     </div>
                   </div>
-                </GlassCard>
+                </Panel>
               </motion.div>
             )
           })}
@@ -1870,7 +1870,7 @@ export function LibraryPage() {
                 onDragStart={() => setDragRecipeCrHash(key)}
                 onDragEnd={() => { setDragRecipeCrHash(null); setDragOverRecipeFolderId(null) }}
               >
-              <GlassCard padding="sm" hoverable style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-accent-deep) 70%, transparent)' } : undefined}>
+              <Panel padding="sm" hoverable style={isSelected ? { borderColor: 'color-mix(in srgb, var(--color-accent-deep) 70%, transparent)' } : undefined}>
                 <div
                   className="flex items-center gap-4 cursor-pointer rounded-lg transition-colors select-none"
                   onMouseDown={e => { if (selectMode && e.button === 0) { e.preventDefault(); startDragSelect(key) } }}
@@ -1973,7 +1973,7 @@ export function LibraryPage() {
                     )}
                   </div>
                 </div>
-              </GlassCard>
+              </Panel>
               </div>
             </motion.div>
           )
