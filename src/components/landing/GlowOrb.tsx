@@ -6,7 +6,7 @@ interface GlowOrbProps {
   opacity?: number
 }
 
-export function GlowOrb({ x, y, size = 600, color = 'rgba(123, 47, 191,0.12)', opacity = 1 }: GlowOrbProps) {
+export function GlowOrb({ x, y, size = 600, color = 'rgba(5, 150, 105, 0.08)', opacity = 1 }: GlowOrbProps) {
   return (
     <div
       style={{

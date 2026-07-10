@@ -44,7 +44,7 @@ function AtlasMockup() {
         <div style={{ flex: 1, background: 'var(--color-surface-light)', border: '1px solid var(--color-surface-hover)', borderRadius: 8, padding: '8px 12px', color: 'var(--color-text-muted)', fontSize: 12 }}>
           Search items...
         </div>
-        <div style={{ background: 'rgba(123, 47, 191,0.15)', border: '1px solid rgba(123, 47, 191,0.3)', borderRadius: 8, padding: '8px 12px', color: '#7B2FBF', fontSize: 12 }}>
+        <div style={{ background: 'var(--color-surface-light)', border: '1px solid var(--color-border)', borderRadius: 8, padding: '8px 12px', color: 'var(--color-text-secondary)', fontSize: 12 }}>
           Filter
         </div>
       </div>
@@ -71,9 +71,9 @@ function ProfileMockup() {
         {(['ingame', 'web'] as const).map(v => (
           <button key={v} onClick={() => setView(v)} style={{
             padding: '3px 8px', fontSize: 10, borderRadius: 6, cursor: 'pointer',
-            background: view === v ? 'rgba(123, 47, 191,0.3)' : 'rgba(0,0,0,0.5)',
-            border: `1px solid ${view === v ? 'rgba(123, 47, 191,0.5)' : 'var(--color-border)'}`,
-            color: view === v ? '#a78bfa' : 'var(--color-text-muted)',
+            background: view === v ? 'rgba(52, 211, 153, 0.18)' : 'rgba(0,0,0,0.5)',
+            border: `1px solid ${view === v ? 'rgba(52, 211, 153, 0.45)' : 'var(--color-border)'}`,
+            color: view === v ? '#6EE7B7' : 'var(--color-text-muted)',
           }}>
             {v === 'ingame' ? 'In-Game' : 'Web'}
           </button>
@@ -162,7 +162,7 @@ function LootPoolMockup() {
               border: 'none',
               transition: 'all 0.15s',
               ...(activeRaid === r.id
-                ? { background: 'rgba(199, 125, 255,0.2)', color: 'var(--color-text-primary)', outline: '1px solid rgba(199, 125, 255,0.5)' }
+                ? { background: 'rgba(52, 211, 153, 0.18)', color: 'var(--color-text-primary)', outline: '1px solid rgba(52, 211, 153, 0.5)' }
                 : { background: 'var(--color-surface)', color: 'var(--color-text-muted)' }),
             }}
           >
@@ -294,7 +294,7 @@ function BentoSection() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.55 }}
-        className="feature-heading font-bold leading-tight"
+        className="feature-heading font-serif font-semibold leading-tight"
         style={{ fontSize: 'clamp(2rem, 3.5vw, 3rem)', marginBottom: 12 }}
       >
         More than a builder.
@@ -349,7 +349,7 @@ function ProfileSection() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.55 }}
-        className="feature-heading font-bold leading-tight"
+        className="feature-heading font-serif font-semibold leading-tight"
         style={{ fontSize: 'clamp(2rem, 3.5vw, 3rem)', marginBottom: 12 }}
       >
         Look up any player.
@@ -370,7 +370,7 @@ function ProfileSection() {
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         className="feature-mockup-card"
-        style={{ borderRadius: 16, overflow: 'hidden', boxShadow: '0 0 60px rgba(123, 47, 191, 0.12)' }}
+        style={{ borderRadius: 16, overflow: 'hidden', boxShadow: '0 20px 60px rgba(0, 0, 0, 0.35)' }}
       >
         <ProfileMockup />
       </motion.div>
@@ -387,8 +387,8 @@ function ProfileSection() {
             display: 'inline-flex',
             alignItems: 'center',
             gap: 8,
-            background: '#C77DFF',
-            color: '#1A0E24',
+            background: 'var(--color-accent)',
+            color: 'var(--color-on-accent)',
             fontWeight: 600,
             fontSize: '0.9rem',
             borderRadius: 9999,
@@ -423,7 +423,7 @@ function FinalCTA() {
         style={{
           position: 'absolute',
           inset: 0,
-          background: 'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(123, 47, 191,0.18) 0%, transparent 70%)',
+          background: 'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(5, 150, 105, 0.13) 0%, transparent 70%)',
           pointerEvents: 'none',
         }}
       />
@@ -433,7 +433,7 @@ function FinalCTA() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.5 }}
-          style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(199, 125, 255,0.8)', marginBottom: 16 }}
+          style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-accent)', marginBottom: 16 }}
         >
           The mod
         </motion.p>
@@ -443,10 +443,10 @@ function FinalCTA() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.65, delay: 0.05 }}
-          className="final-cta-heading font-bold"
+          className="final-cta-heading font-serif font-semibold"
           style={{ fontSize: 'clamp(2rem, 5vw, 3.5rem)', lineHeight: 1.15, marginBottom: 20 }}
         >
-          Everything you love, <span style={{ color: '#C77DFF' }}>now in-game.</span>
+          Everything you love, <span style={{ color: 'var(--color-accent)', fontStyle: 'italic' }}>now in-game.</span>
         </motion.h2>
 
         <motion.p
@@ -467,12 +467,12 @@ function FinalCTA() {
           transition={{ duration: 0.5, delay: 0.25 }}
           style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}
         >
-          <motion.div whileHover={{ y: -3, boxShadow: '0 0 36px rgba(199, 125, 255,0.3)' }} transition={{ duration: 0.2 }} style={{ borderRadius: 9999 }}>
+          <motion.div whileHover={{ y: -3, boxShadow: '0 14px 36px rgba(0, 0, 0, 0.4)' }} transition={{ duration: 0.2 }} style={{ borderRadius: 9999 }}>
             <a
               href="https://modrinth.com/mod/wynnextras"
               target="_blank"
               rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#C77DFF', color: '#1A0E24', fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--color-accent)', color: 'var(--color-on-accent)', fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -488,7 +488,7 @@ function FinalCTA() {
               href="https://discord.gg/jfe2c8S9z8"
               target="_blank"
               rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(199, 125, 255, 0.4)', color: 'var(--color-text-primary)', fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid var(--color-border-strong)', color: 'var(--color-text-primary)', fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
             >
               Join the Discord
             </a>
@@ -518,7 +518,7 @@ export function LandingPage() {
         ref={heroRef}
         className="-mt-16 min-h-screen relative overflow-hidden landing-hero-bg"
       >
-        {/* Aether atmosphere: drifting glow field with scroll parallax */}
+        {/* Hearth atmosphere: slow drifting light field with scroll parallax */}
         <motion.div className="absolute inset-0 z-0 pointer-events-none" style={{ y: videoY }}>
           <div className="hero-glow hero-glow-a" />
           <div className="hero-glow hero-glow-b" />
@@ -529,7 +529,7 @@ export function LandingPage() {
         {/* Fade into the page background */}
         <div
           className="absolute inset-x-0 bottom-0 h-48 z-[1] pointer-events-none"
-          style={{ background: 'linear-gradient(to bottom, transparent, #0D0A12)' }}
+          style={{ background: 'linear-gradient(to bottom, transparent, #131110)' }}
         />
 
         {/* Hero Content — left-aligned split over the video, fades out on scroll */}
@@ -543,11 +543,11 @@ export function LandingPage() {
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.1 }}
-                className="text-6xl md:text-7xl lg:text-8xl font-bold tracking-tight hero-headline leading-[1.05]"
+                className="text-6xl md:text-7xl lg:text-8xl font-serif font-semibold tracking-tight hero-headline leading-[1.02]"
               >
                 The key to
                 <br />
-                <span style={{ color: '#C77DFF' }}>Wynning.</span>
+                <span style={{ color: 'var(--color-accent)', fontStyle: 'italic' }}>Wynning.</span>
               </motion.h1>
 
               <motion.p
@@ -565,11 +565,11 @@ export function LandingPage() {
                 transition={{ duration: 0.5, delay: 0.3 }}
                 className="mt-10 flex items-center gap-3 flex-wrap"
               >
-                <motion.div whileHover={{ y: -3, boxShadow: '0 0 36px rgba(199, 125, 255,0.35)' }} transition={{ duration: 0.2 }} style={{ borderRadius: 9999 }}>
+                <motion.div whileHover={{ y: -3, boxShadow: '0 14px 36px rgba(0, 0, 0, 0.4)' }} transition={{ duration: 0.2 }} style={{ borderRadius: 9999 }}>
                   <Link
                     to="/builder"
                     className="inline-flex items-center gap-2 font-semibold text-base px-8 py-3.5 rounded-full no-underline select-none"
-                    style={{ background: '#C77DFF', color: '#1A0E24' }}
+                    style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
                   >
                     Open Builder
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -583,7 +583,7 @@ export function LandingPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 font-semibold text-base px-8 py-3.5 rounded-full no-underline select-none backdrop-blur-md"
-                    style={{ background: 'rgba(13, 10, 18, 0.45)', border: '1px solid rgba(255, 255, 255, 0.25)', color: '#fff' }}
+                    style={{ background: 'rgba(19, 17, 16, 0.5)', border: '1px solid rgba(255, 255, 255, 0.25)', color: '#fff' }}
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -596,7 +596,7 @@ export function LandingPage() {
               </motion.div>
             </div>
 
-            {/* Product visual: the real builder, angled in an aether frame */}
+            {/* Product visual: the real builder, angled in a framed panel */}
             <motion.div
               initial={{ opacity: 0, y: 48 }}
               animate={{ opacity: 1, y: 0 }}
@@ -612,10 +612,10 @@ export function LandingPage() {
                 <div
                   className="rounded-2xl overflow-hidden"
                   style={{
-                    border: '1px solid rgba(199, 125, 255, 0.22)',
-                    background: '#161020',
+                    border: '1px solid rgba(237, 230, 220, 0.14)',
+                    background: '#181512',
                     boxShadow:
-                      '0 30px 90px rgba(0, 0, 0, 0.55), 0 0 90px rgba(123, 47, 191, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
+                      '0 30px 90px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
                   }}
                 >
                   <img
@@ -638,7 +638,7 @@ export function LandingPage() {
 
         {FEATURE_SECTIONS.map((section, i) => (
           <div key={section.title} style={{ position: 'relative' }}>
-            {i === 0 && <GlowOrb x="80%" y="10%" size={700} color="rgba(123, 47, 191,0.12)" />}
+            {i === 0 && <GlowOrb x="80%" y="10%" size={700} color="rgba(5, 150, 105, 0.08)" />}
             <FeatureSection
               title={section.title}
               subtitle={section.subtitle}
@@ -652,7 +652,7 @@ export function LandingPage() {
         ))}
 
         <div style={{ position: 'relative' }}>
-          <GlowOrb x="-10%" y="30%" size={600} color="rgba(123, 47, 191,0.10)" />
+          <GlowOrb x="-10%" y="30%" size={600} color="rgba(5, 150, 105, 0.07)" />
           <BentoSection />
         </div>
 
