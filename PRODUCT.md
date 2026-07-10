@@ -21,16 +21,16 @@ Erfolg heißt: Der Builder wird das Standard-Tool, das in Wynncraft-Discords ver
 
 ## Brand Personality
 
-**Mystisch, präzise, immersiv.**
+**Handwerklich, präzise, warm.**
 
-Düster-mystischer Ton wie Wynncrafts Endgame-Content: tiefe Dunkelheit, violettes Leuchten, Gefühl von arkaner Macht — aber unter der Atmosphäre arbeitet ein präzises Werkzeug. Copy ist sachlich und kompetent, mit gelegentlichem Lore-Augenzwinkern; nie albern, nie Marketing-Pathos. Die Stimmung sagt „Endgame", die Zahlen sagen „exakt".
+Eine Werkstatt am Abend statt arkaner Nebel: warmes Charcoal, echte Kanten, ein einziger Smaragd-Akzent — Emeralds sind Wynncrafts Währung, jeder Spieler liest die Farbe sofort. Unter der ruhigen Oberfläche arbeitet ein präzises Werkzeug; große Headlines dürfen redaktionelle Serif-Qualität haben (Newsreader), die Zahlen bleiben Mono und exakt. Copy ist sachlich und kompetent, mit gelegentlichem Lore-Augenzwinkern; nie albern, nie Marketing-Pathos. Die Stimmung sagt „gebaut von Leuten, die das Spiel spielen", die Zahlen sagen „exakt".
 
 ## Anti-references
 
-- **Der eigene Ist-Zustand:** generisches AI-Dark-Glass (schwarzer Grund, graue Glass-Cards, Pill-Buttons, Inter, Side-Tab-Farbbalken, drei konkurrierende Akzentfarben). Alles davon fliegt raus.
+- **Der „AI-Dark-Glass"-Look (frühere eigene Zustände):** schwarz-violetter Grund, Glass-Cards, farbige Glow-Schatten, Pill-Buttons, drei konkurrierende Akzentfarben. Auch die „Aether"-Ära (violett-schwarz, `#C77DFF`) ist Anti-Referenz.
 - **WynnBuilder-Optik:** funktional, aber verwahrlost. Wir erben die Datendichte, nicht das Aussehen.
 - **SaaS-Landing-Klischees:** Hero-Metric-Template, Gradient-Text, Eyebrow-Kicker über jeder Section, identische Card-Grids.
-- **Pixel-Art-Kitsch:** Wynncraft-Identität heißt Stimmung und Farbsprache des Spiels, nicht Minecraft-Textur-Cosplay.
+- **Pixel-Art-Kitsch:** Wynncraft-Identität heißt Farbsprache des Spiels (Rarity, Emeralds), nicht Minecraft-Textur-Cosplay.
 
 ## Design Principles
 
