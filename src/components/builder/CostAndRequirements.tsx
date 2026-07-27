@@ -17,6 +17,9 @@ export function CostAndRequirements() {
   const { quests, materials, ingredientCounts } = useMemo(() => {
     const quests: string[] = []
     const materialMap = new Map<string, number>()
+    // Profession Speed halves the cost of each individual craft, rounded down —
+    // so it has to be applied per item before summing, not on the total.
+    const materialSpeedMap = new Map<string, number>()
     const ingredientMap = new Map<string, number>()
 
     for (const item of Object.values(equipment)) {
@@ -35,6 +38,10 @@ export function CostAndRequirements() {
         if (recipe) {
           for (const mat of recipe.materials) {
             materialMap.set(mat.item, (materialMap.get(mat.item) ?? 0) + mat.amount)
+            materialSpeedMap.set(
+              mat.item,
+              (materialSpeedMap.get(mat.item) ?? 0) + Math.floor(mat.amount / 2),
+            )
           }
         }
 
@@ -50,7 +57,9 @@ export function CostAndRequirements() {
 
     return {
       quests,
-      materials: [...materialMap.entries()],
+      materials: [...materialMap.entries()].map(
+        ([name, amount]) => [name, amount, materialSpeedMap.get(name) ?? 0] as const,
+      ),
       ingredientCounts: [...ingredientMap.entries()].sort((a, b) => b[1] - a[1]),
     }
   }, [equipment, recipesById, ingredientsById])
@@ -95,11 +104,11 @@ export function CostAndRequirements() {
           <div>
             <div className="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Materials</div>
             <div className="flex flex-col gap-0.5">
-              {materials.map(([name, amount]) => (
+              {materials.map(([name, amount, speedAmount]) => (
                 <div key={name} className="flex items-center justify-between text-xs">
                   <span className="text-text-secondary">{name}</span>
                   <span className="font-mono text-text-muted">
-                    ×{speedMode ? Math.ceil(amount / 2) : amount}
+                    ×{speedMode ? speedAmount : amount}
                   </span>
                 </div>
               ))}
