@@ -59,6 +59,38 @@
   --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --font-pixel: 'Minecraft', 'Pixelify Sans', monospace;
+}
+
+/* Minecraft pixel display face (test, à la sequoia-web) — headings/wordmark only,
+   never body copy or tool-screen labels. Self-hosted from public/fonts. */
+@font-face {
+  font-family: 'Minecraft';
+  src: url('/fonts/minecraft-regular.otf') format('opentype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Minecraft';
+  src: url('/fonts/minecraft-bold.otf') format('opentype');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Minecraft';
+  src: url('/fonts/minecraft-italic.otf') format('opentype');
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Minecraft';
+  src: url('/fonts/minecraft-bold-italic.otf') format('opentype');
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
 }
 
 /* Light mode overrides — paper + ink + emerald */
@@ -380,7 +412,7 @@ html[data-theme="light"] .hero-step-num {
 }
 
 /* Features section */
-.features-section-bg { background: #161311; position: relative; }
+.features-section-bg { background: #161311; position: relative; overflow-x: clip; }
 html[data-theme="light"] .features-section-bg { background: #FAF8F4; }
 
 /* AnimatedBackground */

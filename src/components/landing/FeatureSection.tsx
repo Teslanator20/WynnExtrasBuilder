@@ -47,8 +47,8 @@ export function FeatureSection({
         <div className={reverse ? 'lg:order-2' : 'lg:order-1'}>
           {label && (
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ y: 20 }}
+              whileInView={{ y: 0 }}
               viewport={{ once: true, margin: '-80px' }}
               transition={{ duration: 0.55 }}
               style={{
@@ -68,19 +68,19 @@ export function FeatureSection({
           )}
 
           <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={{ y: 20 }}
+            whileInView={{ y: 0 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.55, delay: 0.1 }}
-            className="feature-heading font-serif font-semibold leading-tight"
+            className="feature-heading font-pixel font-semibold leading-tight"
             style={{ fontSize: 'clamp(2rem, 3.5vw, 3rem)', marginBottom: 20 }}
           >
             {title}
           </motion.h2>
 
           <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={{ y: 20 }}
+            whileInView={{ y: 0 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.55, delay: 0.2 }}
             className="feature-body leading-relaxed"
@@ -90,8 +90,8 @@ export function FeatureSection({
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={{ y: 20 }}
+            whileInView={{ y: 0 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.55, delay: 0.3 }}
             style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}
@@ -99,7 +99,7 @@ export function FeatureSection({
             <motion.div
               whileHover={{ y: -3, boxShadow: '0 14px 36px rgba(0, 0, 0, 0.4)' }}
               transition={{ duration: 0.2 }}
-              style={{ display: 'inline-block', borderRadius: 9999 }}
+              style={{ display: 'inline-block', borderRadius: 8 }}
             >
               <Link
                 to={ctaLink}
@@ -111,7 +111,7 @@ export function FeatureSection({
                   color: 'var(--color-on-accent)',
                   fontWeight: 600,
                   fontSize: '0.9rem',
-                  borderRadius: 9999,
+                  borderRadius: 8,
                   padding: '12px 28px',
                   textDecoration: 'none',
                 }}
@@ -126,7 +126,7 @@ export function FeatureSection({
               <motion.div
                 whileHover={{ y: -3 }}
                 transition={{ duration: 0.2 }}
-                style={{ display: 'inline-block', borderRadius: 9999 }}
+                style={{ display: 'inline-block', borderRadius: 8 }}
               >
                 <a
                   href={secondCtaHref}
@@ -141,7 +141,7 @@ export function FeatureSection({
                     color: 'var(--color-text-primary)',
                     fontWeight: 600,
                     fontSize: '0.9rem',
-                    borderRadius: 9999,
+                    borderRadius: 8,
                     padding: '12px 28px',
                     textDecoration: 'none',
                   }}
@@ -156,8 +156,8 @@ export function FeatureSection({
         {/* Mockup column */}
         <div className={reverse ? 'lg:order-1' : 'lg:order-2'}>
           <motion.div
-            initial={{ opacity: 0, rotate: 2, y: 24 }}
-            whileInView={{ opacity: 1, rotate: 2, y: 0 }}
+            initial={{ rotate: 2, y: 24 }}
+            whileInView={{ rotate: 2, y: 0 }}
             whileHover={{ rotate: 0, y: -8, scale: 1.015 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.75, ease: [0.25, 0.1, 0.25, 1] }}

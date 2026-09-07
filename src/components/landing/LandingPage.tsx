@@ -251,8 +251,8 @@ function BentoCell({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ y: 24 }}
+      whileInView={{ y: 0 }}
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
       whileHover={{ y: -6 }}
@@ -290,18 +290,18 @@ function BentoSection() {
   return (
     <section className="relative z-[1] max-w-[1600px] mx-auto px-4 md:px-8 py-20 md:py-32">
       <motion.h2
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ y: 20 }}
+        whileInView={{ y: 0 }}
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.55 }}
-        className="feature-heading font-serif font-semibold leading-tight"
+        className="feature-heading font-pixel font-semibold leading-tight"
         style={{ fontSize: 'clamp(2rem, 3.5vw, 3rem)', marginBottom: 12 }}
       >
         More than a builder.
       </motion.h2>
       <motion.p
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ y: 20 }}
+        whileInView={{ y: 0 }}
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.55, delay: 0.1 }}
         className="feature-body leading-relaxed"
@@ -345,18 +345,18 @@ function ProfileSection() {
   return (
     <section className="relative z-[1] max-w-[1200px] mx-auto px-4 md:px-8 py-20 md:py-32">
       <motion.h2
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ y: 20 }}
+        whileInView={{ y: 0 }}
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.55 }}
-        className="feature-heading font-serif font-semibold leading-tight"
+        className="feature-heading font-pixel font-semibold leading-tight"
         style={{ fontSize: 'clamp(2rem, 3.5vw, 3rem)', marginBottom: 12 }}
       >
         Look up any player.
       </motion.h2>
       <motion.p
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ y: 20 }}
+        whileInView={{ y: 0 }}
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.55, delay: 0.1 }}
         className="feature-body leading-relaxed"
@@ -365,8 +365,8 @@ function ProfileSection() {
         Stats, raid completions, professions and aspects across 9 tabs. Same data as the in-game /pv command, accessible from anywhere.
       </motion.p>
       <motion.div
-        initial={{ opacity: 0, y: 32 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ y: 32 }}
+        whileInView={{ y: 0 }}
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         className="feature-mockup-card"
@@ -375,8 +375,8 @@ function ProfileSection() {
         <ProfileMockup />
       </motion.div>
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ y: 16 }}
+        whileInView={{ y: 0 }}
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.5, delay: 0.15 }}
         style={{ marginTop: 28 }}
@@ -391,7 +391,7 @@ function ProfileSection() {
             color: 'var(--color-on-accent)',
             fontWeight: 600,
             fontSize: '0.9rem',
-            borderRadius: 9999,
+            borderRadius: 8,
             padding: '12px 28px',
             textDecoration: 'none',
           }}
@@ -429,8 +429,8 @@ function FinalCTA() {
       />
       <div style={{ position: 'relative', zIndex: 1, maxWidth: 680, margin: '0 auto' }}>
         <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ y: 20 }}
+          whileInView={{ y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.5 }}
           style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-accent)', marginBottom: 16 }}
@@ -439,19 +439,19 @@ function FinalCTA() {
         </motion.p>
 
         <motion.h2
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ y: 30 }}
+          whileInView={{ y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.65, delay: 0.05 }}
-          className="final-cta-heading font-serif font-semibold"
+          className="final-cta-heading font-pixel font-semibold"
           style={{ fontSize: 'clamp(2rem, 5vw, 3.5rem)', lineHeight: 1.15, marginBottom: 20 }}
         >
           Everything you love, <span style={{ color: 'var(--color-accent)', fontStyle: 'italic' }}>now in-game.</span>
         </motion.h2>
 
         <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ y: 20 }}
+          whileInView={{ y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.55, delay: 0.15 }}
           className="final-cta-body"
@@ -461,18 +461,18 @@ function FinalCTA() {
         </motion.p>
 
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ y: 16 }}
+          whileInView={{ y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.5, delay: 0.25 }}
           style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}
         >
-          <motion.div whileHover={{ y: -3, boxShadow: '0 14px 36px rgba(0, 0, 0, 0.4)' }} transition={{ duration: 0.2 }} style={{ borderRadius: 9999 }}>
+          <motion.div whileHover={{ y: -3, boxShadow: '0 14px 36px rgba(0, 0, 0, 0.4)' }} transition={{ duration: 0.2 }} style={{ borderRadius: 8 }}>
             <a
               href="https://modrinth.com/mod/wynnextras"
               target="_blank"
               rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--color-accent)', color: 'var(--color-on-accent)', fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--color-accent)', color: 'var(--color-on-accent)', fontWeight: 600, fontSize: '0.9rem', borderRadius: 8, padding: '13px 28px', textDecoration: 'none' }}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -483,12 +483,12 @@ function FinalCTA() {
             </a>
           </motion.div>
 
-          <motion.div whileHover={{ y: -3 }} transition={{ duration: 0.2 }} style={{ borderRadius: 9999 }}>
+          <motion.div whileHover={{ y: -3 }} transition={{ duration: 0.2 }} style={{ borderRadius: 8 }}>
             <a
               href="https://discord.gg/jfe2c8S9z8"
               target="_blank"
               rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid var(--color-border-strong)', color: 'var(--color-text-primary)', fontWeight: 600, fontSize: '0.9rem', borderRadius: 9999, padding: '13px 28px', textDecoration: 'none' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid var(--color-border-strong)', color: 'var(--color-text-primary)', fontWeight: 600, fontSize: '0.9rem', borderRadius: 8, padding: '13px 28px', textDecoration: 'none' }}
             >
               Join the Discord
             </a>
@@ -540,10 +540,10 @@ export function LandingPage() {
           <div className="max-w-[1600px] w-full mx-auto px-6 md:px-12 grid grid-cols-1 lg:grid-cols-[1fr_1.15fr] gap-14 items-center pt-24 pb-16 lg:py-0">
             <div className="max-w-2xl">
               <motion.h1
-                initial={{ opacity: 0, y: 24 }}
+                initial={{ y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.1 }}
-                className="text-6xl md:text-7xl lg:text-8xl font-serif font-semibold tracking-tight hero-headline leading-[1.02]"
+                className="text-5xl md:text-6xl lg:text-7xl font-pixel font-bold hero-headline leading-[1.02]"
               >
                 The key to
                 <br />
@@ -551,7 +551,7 @@ export function LandingPage() {
               </motion.h1>
 
               <motion.p
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.2 }}
                 className="text-lg md:text-xl hero-subtitle max-w-xl mt-6 leading-relaxed"
@@ -560,15 +560,15 @@ export function LandingPage() {
               </motion.p>
 
               <motion.div
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.3 }}
                 className="mt-10 flex items-center gap-3 flex-wrap"
               >
-                <motion.div whileHover={{ y: -3, boxShadow: '0 14px 36px rgba(0, 0, 0, 0.4)' }} transition={{ duration: 0.2 }} style={{ borderRadius: 9999 }}>
+                <motion.div whileHover={{ y: -3, boxShadow: '0 14px 36px rgba(0, 0, 0, 0.4)' }} transition={{ duration: 0.2 }} style={{ borderRadius: 8 }}>
                   <Link
                     to="/builder"
-                    className="inline-flex items-center gap-2 font-semibold text-base px-8 py-3.5 rounded-full no-underline select-none"
+                    className="inline-flex items-center gap-2 font-semibold text-base px-8 py-3.5 rounded-lg no-underline select-none"
                     style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
                   >
                     Open Builder
@@ -577,12 +577,12 @@ export function LandingPage() {
                     </svg>
                   </Link>
                 </motion.div>
-                <motion.div whileHover={{ y: -3 }} transition={{ duration: 0.2 }} style={{ borderRadius: 9999 }}>
+                <motion.div whileHover={{ y: -3 }} transition={{ duration: 0.2 }} style={{ borderRadius: 8 }}>
                   <a
                     href="https://modrinth.com/mod/wynnextras"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 font-semibold text-base px-8 py-3.5 rounded-full no-underline select-none backdrop-blur-md"
+                    className="inline-flex items-center gap-2 font-semibold text-base px-8 py-3.5 rounded-lg no-underline select-none backdrop-blur-md"
                     style={{ background: 'rgba(19, 17, 16, 0.5)', border: '1px solid rgba(255, 255, 255, 0.25)', color: '#fff' }}
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -598,7 +598,7 @@ export function LandingPage() {
 
             {/* Product visual: the real builder, angled in a framed panel */}
             <motion.div
-              initial={{ opacity: 0, y: 48 }}
+              initial={{ y: 48 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.9, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
               style={{ perspective: 1400 }}

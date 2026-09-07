@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { MotionConfig } from 'framer-motion'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import { supabase } from './lib/supabase'
 import { useProfileStore } from './store/profileStore'
@@ -96,6 +97,7 @@ function App() {
   }, [saveError, clearSaveError])
 
   return (
+    <MotionConfig reducedMotion="user">
     <PageLayout>
       {saveError && (
         <div
@@ -132,6 +134,7 @@ function App() {
         </Suspense>
       </ErrorBoundary>
     </PageLayout>
+    </MotionConfig>
   )
 }
 
