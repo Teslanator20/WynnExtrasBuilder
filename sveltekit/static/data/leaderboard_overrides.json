@@ -1,0 +1,23 @@
+[
+  {
+    "username": "Lhz271",
+    "uuid": "959056ad-8e87-46b9-9d86-40047a723962",
+    "guild": "Sequoia",
+    "guild_prefix": "SEQ",
+    "comment": "Frozen in API - not listed in guild members but has 10k+ guild raids"
+  },
+  {
+    "username": "boblam2012",
+    "uuid": "10049d03-b9ca-40a1-b46d-47989e5f188d",
+    "guild": "Aequitas",
+    "guild_prefix": "Aeq",
+    "comment": "Renamed - guildRaids counter stuck at 0, use lifetime total from player endpoint"
+  },
+  {
+    "username": "ilyhug",
+    "uuid": "a0b9513f-95e4-49a7-ac19-79ec8641c275",
+    "guild": "Sequoia",
+    "guild_prefix": "SEQ",
+    "comment": "Renamed - guildRaids counter stuck at 0, use lifetime total from player endpoint"
+  }
+]
