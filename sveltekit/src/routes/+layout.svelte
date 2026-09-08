@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/stores';
 	import { browser } from '$app/environment';
+	import * as Sentry from '@sentry/sveltekit';
 	import type { Session } from '@supabase/supabase-js';
 	import './layout.css';
 	import PageLayout from '$lib/components/layout/PageLayout.svelte';
@@ -20,7 +21,7 @@
 	});
 
 	function handleError(error: unknown) {
-		// TODO(Phase 8): wire @sentry/sveltekit captureException here
+		Sentry.captureException(error);
 		console.error('[ErrorBoundary]', error);
 	}
 

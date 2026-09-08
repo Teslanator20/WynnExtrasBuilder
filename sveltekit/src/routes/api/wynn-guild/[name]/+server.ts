@@ -1,7 +1,3 @@
-export const config = {
-	runtime: 'edge'
-};
-
 export async function GET({ params }: { params: { name: string } }) {
 	const name = params.name;
 

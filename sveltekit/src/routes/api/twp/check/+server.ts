@@ -1,7 +1,3 @@
-export const config = {
-	runtime: 'edge'
-};
-
 const API_BASE = 'https://api.wynncraft.com/v3';
 
 interface PlayerEntry {
