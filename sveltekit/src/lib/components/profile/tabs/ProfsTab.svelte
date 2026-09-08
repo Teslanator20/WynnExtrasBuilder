@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { WynnPlayer, WynnCharacter, WynnProfession } from '$lib/api/wynnApi';
+	import { MC_COLORS, getProfessionLevelColor } from '$lib/utils/mcColors';
 
 	const MAX_LEVEL = 132;
 
@@ -8,14 +9,6 @@
 		'scribing', 'jeweling', 'alchemism', 'cooking',
 		'weaponsmithing', 'tailoring', 'woodworking', 'armouring'
 	] as const;
-
-	function getProfColor(level: number): string {
-		if (level >= MAX_LEVEL) return '#FF55FF';
-		if (level >= 110) return '#FFFF55';
-		if (level >= 50) return '#FFFFFF';
-		if (level > 0) return '#AAAAAA';
-		return '#555555';
-	}
 
 	function getBestChar(player: WynnPlayer): WynnCharacter | null {
 		const chars = Object.values(player.characters);
@@ -41,12 +34,12 @@
 	<div class="flex items-center gap-4 text-sm flex-wrap">
 		<div>
 			<span class="text-text-secondary">Total Prof Level: </span>
-			<span class="font-bold tabular-nums" style="color: #FFFF55;">{totalProfLevel}</span>
+			<span class="font-bold tabular-nums" style="color: {MC_COLORS.white};">{totalProfLevel}</span>
 		</div>
 		{#if maxedCount > 0}
 			<div>
 				<span class="text-text-secondary">Maxed: </span>
-				<span class="font-bold tabular-nums" style="color: #FF55FF;"
+				<span class="font-bold tabular-nums" style="color: {MC_COLORS.lightPurple};"
 					>{maxedCount}/{ALL_PROFS.length}</span
 				>
 			</div>
@@ -57,9 +50,9 @@
 	<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
 		{#each ALL_PROFS as name (name)}
 			{@const level = profs[name]?.level ?? 0}
-			{@const color = getProfColor(level)}
+			{@const color = getProfessionLevelColor(level, MAX_LEVEL)}
 			{@const isMaxed = level >= MAX_LEVEL}
-			<div class="panel rounded-lg px-2 py-3 flex flex-col items-center gap-0.5">
+			<div class="pv-panel rounded-lg px-2 py-3 flex flex-col items-center gap-0.5">
 				<span class="text-xl font-bold tabular-nums leading-none" style="color: {color};">
 					{level}
 				</span>
@@ -67,7 +60,7 @@
 					{name}
 				</span>
 				{#if isMaxed}
-					<span class="text-[9px] font-bold mt-0.5" style="color: #FF55FF;">MAX</span>
+					<span class="text-[9px] font-bold mt-0.5" style="color: {MC_COLORS.lightPurple};">MAX</span>
 				{/if}
 			</div>
 		{/each}

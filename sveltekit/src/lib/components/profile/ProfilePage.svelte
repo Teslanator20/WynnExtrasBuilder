@@ -4,6 +4,7 @@
 	import { fetchPlayer, type WynnPlayer } from '$lib/api/wynnApi';
 	import { linkedPlayerStore } from '$lib/data/linkedPlayer.svelte';
 	import { profileStore } from '$lib/stores/profileStore.svelte';
+	import { MC_COLORS, GUILD_STARS, getRankColor } from '$lib/utils/mcColors';
 	import GeneralTab from './tabs/GeneralTab.svelte';
 	import RaidsTab from './tabs/RaidsTab.svelte';
 	import RankingsTab from './tabs/RankingsTab.svelte';
@@ -23,28 +24,6 @@
 		{ id: 'aspects', label: 'Aspects' },
 		{ id: 'misc', label: 'Misc' }
 	];
-
-	const RANK_COLORS: Record<string, string> = {
-		administrator: '#FF5555',
-		moderator: '#FFAA00',
-		champion: '#FFFF55',
-		hero: '#FFAA00',
-		vipplus: '#55FFFF',
-		vip: '#55FF55'
-	};
-
-	const GUILD_STARS: Record<string, number> = {
-		owner: 5,
-		chief: 4,
-		strategist: 3,
-		captain: 2,
-		recruiter: 1,
-		recruit: 0
-	};
-
-	function getRankColor(rank?: string) {
-		return RANK_COLORS[rank?.toLowerCase() ?? ''] ?? '#AAAAAA';
-	}
 
 	function formatRank(rank?: string) {
 		if (!rank) return '';
@@ -158,7 +137,7 @@
 				<div class="mt-3 mb-2 flex items-center gap-2.5 px-1">
 					<span
 						class="h-4 w-4 shrink-0 rounded-full border-2 border-black/70"
-						style="background: {player?.online ? '#55FF55' : '#555555'};"
+						style="background: {player?.online ? MC_COLORS.green : MC_COLORS.darkGray};"
 					></span>
 					<span class="text-xl">
 						{player ? (player.online ? (player.server ?? 'Online') : 'Offline') : '—'}
@@ -191,20 +170,27 @@
 					{/if}
 				</div>
 
-				<div class="mt-3 space-y-0.5 text-center text-[17px] leading-6">
+				<div class="mt-3 text-center text-[17px] leading-6">
 					{#if player?.guild}
-						<div style="color: #55FFFF;">
-							{#if guildStars}<span>{guildStars} </span>{/if}
-							{(player.guild.rank ?? 'Member').toUpperCase()} of
-							{#if guildStars}<span> {guildStars}</span>{/if}
+						<div class="space-y-0.5" style="color: {MC_COLORS.aqua};">
+							<div>
+								{#if guildStars}<span>{guildStars} </span>{/if}
+								{(player.guild.rank ?? 'Member').toUpperCase()} of
+								{#if guildStars}<span> {guildStars}</span>{/if}
+							</div>
+							<div>[{player.guild.prefix}] {player.guild.name}</div>
 						</div>
-						<div style="color: #55FFFF;">[{player.guild.prefix}] {player.guild.name}</div>
 					{/if}
 					{#if player}
-						<div>First Joined: {formatJoinDate(player.firstJoin)}</div>
-						<div>Total Playtime: {Math.round(player.playtime)}h</div>
-						<div>
-							Total Level: <span style="color: #FFFF55;">{player.globalData.totalLevel}</span>
+						<div class="mt-2 space-y-0.5">
+							<div>First Joined: {formatJoinDate(player.firstJoin)}</div>
+							<div>Total Playtime: {Math.round(player.playtime)}h</div>
+							<div>
+								Total Level:
+								<span class="font-bold" style="color: {MC_COLORS.white};"
+									>{player.globalData.totalLevel}</span
+								>
+							</div>
 						</div>
 					{/if}
 				</div>
@@ -218,7 +204,7 @@
 				{/if}
 
 				{#if error && !loading}
-					<div class="py-20 text-center text-lg" style="color: #FF5555;">
+					<div class="py-20 text-center text-lg" style="color: {MC_COLORS.red};">
 						{error}
 					</div>
 				{/if}

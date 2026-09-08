@@ -35,7 +35,7 @@
 		: 'transparent'};"
 >
 	<div
-		class="mx-auto grid max-w-[1600px] grid-cols-1 items-center gap-12 px-4 py-20 md:px-8 md:py-36 lg:gap-24 {reverse
+		class="mx-auto grid max-w-[1600px] grid-cols-1 items-center gap-12 px-4 py-14 md:px-8 md:py-24 lg:gap-24 {reverse
 			? 'lg:grid-cols-[1.5fr_1fr]'
 			: 'lg:grid-cols-[1fr_1.5fr]'}"
 	>
@@ -64,21 +64,7 @@
 				use:revealOnView={{ y: 20, duration: 550, delay: 300 }}
 				style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;"
 			>
-				<Button as="a" href={ctaLink} size="lg" class="cta-lift">
-					{ctaText}
-					<svg
-						width="14"
-						height="14"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					>
-						<polyline points="9 18 15 12 9 6" />
-					</svg>
-				</Button>
+				<Button as="a" href={ctaLink} size="lg" class="cta-lift">{ctaText}</Button>
 				{#if secondCtaText && secondCtaHref}
 					<Button
 						as="a"

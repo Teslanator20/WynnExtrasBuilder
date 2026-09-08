@@ -840,10 +840,16 @@ html[data-theme='light'] .border-green-500\/20 {
 .pv-btn:hover:not(:disabled) {
 	background: rgba(62, 62, 62, 0.92);
 }
+/* Active tab reads via background + border (vanilla MC "selected slot" look), not text
+   color — #FFFF55 is reserved for the "character at level cap" highlight inside tab
+   content, so the two don't compete right next to each other. */
 .pv-tab-active {
-	color: #ffff55;
-	background: rgba(52, 52, 52, 0.92);
-	border-color: #b8b8b8;
+	color: #ffffff;
+	background: rgba(66, 66, 66, 0.95);
+	border-color: #e0e0e0;
+	box-shadow:
+		0 0 0 2px rgba(0, 0, 0, 0.5),
+		inset 0 0 0 1px rgba(255, 255, 255, 0.15);
 }
 .pv-tab:disabled,
 .pv-btn:disabled {

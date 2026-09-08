@@ -2,11 +2,13 @@
 	import type { Snippet } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
+	import { onMount } from 'svelte';
 	import FeatureSection from '$lib/components/landing/FeatureSection.svelte';
 	import ClassIcon from '$lib/components/ui/ClassIcon.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { revealOnView } from '$lib/actions/revealOnView';
 	import { fetchRaidPool, type RaidType, type RaidAspect } from '$lib/api/wynnExtrasApi';
+	import { fetchModrinthDownloads } from '$lib/api/modrinthApi';
 	import { dataStore } from '$lib/stores/dataStore.svelte';
 	import type { ClassType } from '$lib/data/items';
 
@@ -70,8 +72,15 @@
 		queueMicrotask(() => loadRaidPool(raid));
 	});
 
-	function fmt(n: number) {
-		return n > 0 ? n.toLocaleString('en-US') : '—';
+	// ── Mod section: live download count from Modrinth ──
+	let modDownloads = $state<number | null>(null);
+	onMount(() => {
+		fetchModrinthDownloads().then((n) => (modDownloads = n));
+	});
+
+	function fmtDownloads(n: number) {
+		if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K`;
+		return String(n);
 	}
 </script>
 
@@ -272,6 +281,39 @@
 	</svg>
 {/snippet}
 
+{#snippet bankIcon()}
+	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M3 21h18M4 10h16M4 10 12 3l8 7M6 10v9M10 10v9M14 10v9M18 10v9" />
+	</svg>
+{/snippet}
+
+{#snippet compassIcon()}
+	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<circle cx="12" cy="12" r="10" />
+		<polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+	</svg>
+{/snippet}
+
+{#snippet mapPinIcon()}
+	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+		<circle cx="12" cy="10" r="3" />
+	</svg>
+{/snippet}
+
+{#snippet swordsIcon()}
+	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<path d="m14.5 17.5 3-3M3 21l7.5-7.5M18.5 2.5 21 5l-3.5 3.5-2.5-.5-.5-2.5 3.5-3.5Z" />
+		<path d="m6 6 3 3M3 3l6 6M14.5 17.5 21 21M9 12.5l2.5 2.5" />
+	</svg>
+{/snippet}
+
+{#snippet chatIcon()}
+	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+	</svg>
+{/snippet}
+
 {#snippet featureCard(to: string, title: string, desc: string, media: Snippet, icon: Snippet)}
 	<a href={to} class="feature-card panel group no-underline" use:revealOnView={{ y: 20, duration: 550, margin: '-60px' }}>
 		<span class="feature-card-rule"></span>
@@ -282,12 +324,7 @@
 			<div class="feature-card-icon">{@render icon()}</div>
 			<div class="feature-card-title">{title}</div>
 			<p class="feature-card-desc">{desc}</p>
-			<span class="feature-card-cta">
-				View
-				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-					<polyline points="9 18 15 12 9 6" />
-				</svg>
-			</span>
+			<span class="feature-card-cta">View</span>
 		</div>
 	</a>
 {/snippet}
@@ -335,7 +372,7 @@
 				<div class="max-w-2xl">
 					<h1
 						in:fly={{ y: 24, duration: 600, delay: 100, easing: cubicOut }}
-						class="hero-headline font-pixel text-5xl leading-[1.02] font-bold md:text-6xl lg:text-7xl"
+						class="hero-headline font-pixel text-5xl leading-[1.08] font-semibold md:text-6xl lg:text-[4.25rem]"
 					>
 						The key to
 						<br />
@@ -354,21 +391,7 @@
 						in:fly={{ y: 16, duration: 500, delay: 300, easing: cubicOut }}
 						class="mt-10 flex flex-wrap items-center gap-3"
 					>
-						<Button as="a" href="/builder" size="lg" class="cta-lift">
-							Open Builder
-							<svg
-								width="15"
-								height="15"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2.5"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							>
-								<polyline points="9 18 15 12 9 6" />
-							</svg>
-						</Button>
+						<Button as="a" href="/builder" size="lg" class="cta-lift">Open Builder</Button>
 						<Button
 							as="a"
 							href="https://modrinth.com/mod/wynnextras"
@@ -420,7 +443,6 @@
 	<div class="features-section-bg">
 		<div style="position: relative;">
 			<FeatureSection
-				kicker="Build planner"
 				title="Plan builds in your browser."
 				subtitle="Fill the equipment slots to get real-time damage, EHP and spell cost calculations. Automatically evaluates skill point requirements and allows for quick Auto-assigns. Supports importing WynnBuilder builds with a single click."
 				ctaText="Open Builder"
@@ -430,32 +452,24 @@
 		</div>
 
 		<FeatureSection
-			kicker="Crafting simulator"
 			title="Simulate crafted items."
 			subtitle="Pick ingredients, set tiers, and see the result without needing to spend any materials. Copy the simulated item directly into the builder to see how it interacts with the rest of your build."
 			ctaText="Open Crafter"
 			ctaLink="/crafter"
 			reverse
-			dimBg
 			mockup={crafterMockup}
 		/>
 
-		<section class="relative z-[1] mx-auto max-w-[1160px] px-4 py-20 md:px-8 md:py-32">
-			<span use:revealOnView={{ y: 14, duration: 450 }} class="section-kicker">The rest of the toolkit</span>
-			<h2
-				use:revealOnView={{ y: 20, duration: 550, delay: 60 }}
-				class="feature-heading font-pixel leading-tight font-semibold text-balance"
-				style="font-size: clamp(2rem, 3.5vw, 3rem); margin-bottom: 12px;"
-			>
-				More than a builder.
-			</h2>
-			<p
-				use:revealOnView={{ y: 20, duration: 550, delay: 140 }}
-				class="feature-body leading-relaxed"
-				style="font-size: 1.05rem; margin-bottom: 32px; max-width: 58ch;"
-			>
-				Everything around your build lives here too.
-			</p>
+		<!-- ── The rest of the toolkit — a denser module, deliberately not another kicker+H2+mockup row ── -->
+		<section class="relative z-[1] mx-auto max-w-[1160px] px-4 py-16 md:px-8 md:py-24">
+			<div class="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-5">
+				<h2 use:revealOnView={{ y: 16, duration: 500 }} class="toolkit-heading font-pixel font-semibold" style="font-size: clamp(1.5rem, 2.2vw, 1.9rem);">
+					More than a builder
+				</h2>
+				<p use:revealOnView={{ y: 16, duration: 500, delay: 60 }} class="feature-body text-sm" style="max-width: 32ch;">
+					Everything around your build lives here too.
+				</p>
+			</div>
 			<div class="feature-card-grid">
 				{@render featureCard(
 					'/library',
@@ -467,7 +481,7 @@
 				{@render featureCard(
 					'/atlas',
 					'Item Database',
-					`${fmt(dataStore.items.length)}+ items, filterable by stat, rarity, class, and level.`,
+					'Every item in the game, filterable by stat, rarity, class, and level.',
 					atlasMockup,
 					databaseIcon
 				)}
@@ -488,107 +502,126 @@
 			</div>
 		</section>
 
-		<section class="relative z-[1] mx-auto max-w-[1200px] px-4 py-20 md:px-8 md:py-32">
-			<span use:revealOnView={{ y: 14, duration: 450 }} class="section-kicker">Player lookup</span>
-			<h2
-				use:revealOnView={{ y: 20, duration: 550, delay: 60 }}
-				class="feature-heading font-pixel leading-tight font-semibold text-balance"
-				style="font-size: clamp(2rem, 3.5vw, 3rem); margin-bottom: 12px;"
-			>
-				Look up any player.
-			</h2>
-			<p
-				use:revealOnView={{ y: 20, duration: 550, delay: 100 }}
-				class="feature-body leading-relaxed"
-				style="font-size: 1.05rem; margin-bottom: 36px; max-width: 58ch;"
-			>
-				Stats, raid completions, professions and aspects across 9 tabs. Same data as the in-game /pv
-				command, accessible from anywhere.
-			</p>
-			<div
-				use:revealOnView={{ y: 32, duration: 700 }}
-				class="feature-mockup-card"
-				style="border-radius: 16px; overflow: hidden;"
-			>
-				{@render profileMockup()}
-			</div>
-			<div use:revealOnView={{ y: 16, duration: 500, delay: 150 }} style="margin-top: 28px;">
-				<Button as="a" href="/profile" class="cta-lift">
-					View Profile
-					<svg
-						width="14"
-						height="14"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
+		<!-- ── Player lookup — text and mockup side by side, breaking from the full-width stack above ── -->
+		<section class="relative z-[1] mx-auto max-w-[1200px] px-4 py-16 md:px-8 md:py-24">
+			<div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+				<div>
+					<h2
+						use:revealOnView={{ y: 20, duration: 550 }}
+						class="feature-heading font-pixel leading-tight font-semibold text-balance"
+						style="font-size: clamp(1.8rem, 3vw, 2.4rem); margin-bottom: 14px;"
 					>
-						<polyline points="9 18 15 12 9 6" />
-					</svg>
-				</Button>
+						Look up any player.
+					</h2>
+					<p
+						use:revealOnView={{ y: 20, duration: 550, delay: 80 }}
+						class="feature-body leading-relaxed"
+						style="font-size: 1rem; margin-bottom: 28px; max-width: 42ch;"
+					>
+						Stats, raid completions, professions and aspects across 9 tabs. Same data as the
+						in-game /pv command, accessible from anywhere.
+					</p>
+					<div use:revealOnView={{ y: 16, duration: 500, delay: 150 }}>
+						<Button as="a" href="/profile" class="cta-lift">View a Profile</Button>
+					</div>
+				</div>
+				<div
+					use:revealOnView={{ y: 28, duration: 700, margin: '-60px' }}
+					class="feature-mockup-card"
+					style="border-radius: 16px; overflow: hidden;"
+				>
+					{@render profileMockup()}
+				</div>
 			</div>
 		</section>
 
-		<section style="position: relative; z-index: 1; padding: 140px 32px 200px; text-align: center;">
-			<div style="max-width: 680px; margin: 0 auto;">
+		<!-- ── The mod — same two-column rhythm as the sections above, just a divider
+		     to mark the shift from "the site" to "the mod", not a boxed-off card ── -->
+		<section class="relative z-[1] mx-auto max-w-[1160px] px-4 py-16 md:px-8 md:py-24">
+			<div class="divider-accent mb-14 md:mb-20"></div>
+			<div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+				<div>
+					<span class="mod-eyebrow">The WynnExtras mod</span>
+					<h2 class="font-pixel font-semibold text-balance" style="font-size: clamp(1.9rem, 3vw, 2.4rem); margin: 10px 0 14px;">
+						Everything you love, <span style="color: var(--color-accent); font-style: italic;">now in-game.</span>
+					</h2>
+					<p class="mod-body" style="max-width: 46ch;">
+						Same toolkit, built right into Minecraft: bank search, profile and guild lookups, a
+						crafting helper, waypoints, and raid tools. Built by people who still run these raids
+						themselves.
+					</p>
+					<div class="mt-8 flex flex-wrap items-center gap-4">
+						<Button
+							as="a"
+							href="https://modrinth.com/mod/wynnextras"
+							target="_blank"
+							rel="noopener noreferrer"
+							size="lg"
+							class="cta-lift"
+						>
+							<svg
+								width="14"
+								height="14"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+								<polyline points="7 10 12 15 17 10" />
+								<line x1="12" y1="15" x2="12" y2="3" />
+							</svg>
+							Download on Modrinth
+						</Button>
+						{#if modDownloads}
+							<span class="mod-download-count">{fmtDownloads(modDownloads)} downloads</span>
+						{/if}
+					</div>
+				</div>
+				<ul class="mod-feature-list">
+					<li>{@render bankIcon()}<span>Bank overlay with search and multi-character browsing</span></li>
+					<li>{@render usersIcon()}<span>Profile and guild lookups with <code>/pv</code> and <code>/gv</code></span></li>
+					<li>{@render chestIcon()}<span>Crafting helper that auto-loads recipe materials</span></li>
+					<li>{@render compassIcon()}<span>Skillpoint helper with auto-assign</span></li>
+					<li>{@render mapPinIcon()}<span>Custom waypoints with distance and visibility toggles</span></li>
+					<li>{@render swordsIcon()}<span>Raid list, sortable by completion time</span></li>
+					<li>{@render chatIcon()}<span>Chat channels, filters, and keyword alerts</span></li>
+				</ul>
+			</div>
+		</section>
+
+		<section style="position: relative; z-index: 1; padding: 72px 32px 120px; text-align: center;">
+			<div style="max-width: 640px; margin: 0 auto;">
 				<h2
-					use:revealOnView={{ y: 30, duration: 650, delay: 50 }}
+					use:revealOnView={{ y: 24, duration: 600 }}
 					class="final-cta-heading font-pixel font-semibold text-balance"
-					style="font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.15; margin-bottom: 20px;"
+					style="font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.2; margin-bottom: 16px;"
 				>
-					Everything you love, <span style="color: var(--color-accent); font-style: italic;"
-						>now in-game.</span
-					>
+					Come say hi on Discord.
 				</h2>
 
 				<p
-					use:revealOnView={{ y: 20, duration: 550, delay: 150 }}
+					use:revealOnView={{ y: 18, duration: 500, delay: 100 }}
 					class="final-cta-body"
-					style="font-size: 1rem; line-height: 1.75; margin-bottom: 48px; color: var(--color-text-secondary);"
+					style="font-size: 1rem; line-height: 1.75; margin-bottom: 36px; color: var(--color-text-secondary);"
 				>
-					The WynnExtras mod brings this entire site into the game, plus a bank overlay, raid tools,
-					waypoints, and plenty of quality-of-life features.
+					New data and fixes land there first, and it's the fastest way to reach us if something
+					breaks.
 				</p>
 
 				<div
-					use:revealOnView={{ y: 16, duration: 500, delay: 250 }}
+					use:revealOnView={{ y: 14, duration: 450, delay: 180 }}
 					style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;"
 				>
-					<Button
-						as="a"
-						href="https://modrinth.com/mod/wynnextras"
-						target="_blank"
-						rel="noopener noreferrer"
-						size="lg"
-						class="cta-lift"
-					>
-						<svg
-							width="14"
-							height="14"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-						>
-							<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-							<polyline points="7 10 12 15 17 10" />
-							<line x1="12" y1="15" x2="12" y2="3" />
-						</svg>
-						Download the mod
-					</Button>
-
 					<Button
 						as="a"
 						href="https://discord.gg/jfe2c8S9z8"
 						target="_blank"
 						rel="noopener noreferrer"
 						size="lg"
-						variant="secondary"
-						class="cta-lift-plain"
+						class="cta-lift"
 					>
 						Join the Discord
 					</Button>
@@ -679,17 +712,58 @@
 	.feature-card:hover .feature-card-cta {
 		color: var(--color-gold);
 	}
-	.feature-card-cta svg {
-		transition: translate var(--dur-base) var(--ease-out-soft);
-	}
-	.feature-card:hover .feature-card-cta svg {
-		translate: 3px 0;
-	}
 	@media (prefers-reduced-motion: reduce) {
 		.feature-card,
-		.feature-card-cta,
-		.feature-card-cta svg {
+		.feature-card-cta {
 			transition: none;
 		}
+	}
+
+	.toolkit-heading {
+		color: var(--color-text-primary);
+	}
+
+	.mod-eyebrow {
+		display: inline-block;
+		font-size: 0.7rem;
+		font-weight: 600;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--color-gold);
+	}
+	.mod-body {
+		color: var(--color-text-secondary);
+		line-height: 1.7;
+		font-size: 1rem;
+	}
+	.mod-download-count {
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		color: var(--color-text-muted);
+	}
+	.mod-feature-list {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.mod-feature-list li {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		font-size: 0.92rem;
+		color: var(--color-text-secondary);
+		line-height: 1.4;
+	}
+	.mod-feature-list li :global(svg) {
+		flex-shrink: 0;
+		color: var(--color-accent-soft);
+	}
+	.mod-feature-list code {
+		font-family: var(--font-mono);
+		font-size: 0.85em;
+		color: var(--color-text-primary);
 	}
 </style>

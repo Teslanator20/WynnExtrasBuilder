@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fly, slide } from 'svelte/transition';
 	import type { WynnPlayer, WynnCharacter } from '$lib/api/wynnApi';
+	import { MC_COLORS, CLASS_COLORS, getProfessionLevelColor } from '$lib/utils/mcColors';
 
 	const CLASS_IMAGES: Record<string, string> = {
 		WARRIOR: '/media/classes/class_warrior.png',
@@ -8,14 +9,6 @@
 		MAGE: '/media/classes/class_mage.png',
 		ASSASSIN: '/media/classes/class_assassin.png',
 		SHAMAN: '/media/classes/class_shaman.png'
-	};
-
-	const CLASS_COLORS: Record<string, string> = {
-		WARRIOR: '#FF5555',
-		ARCHER: '#55FF55',
-		MAGE: '#5599FF',
-		ASSASSIN: '#FFFF55',
-		SHAMAN: '#FF55FF'
 	};
 
 	const SP_LABELS: Record<string, string> = {
@@ -62,7 +55,7 @@
 	{#each columns as col, colIdx (colIdx)}
 		<div class="flex-1 flex flex-col gap-3 min-w-0">
 			{#each col as [char, i] (i)}
-				{@const color = CLASS_COLORS[char.type.toUpperCase()] ?? '#AAAAAA'}
+				{@const color = CLASS_COLORS[char.type.toUpperCase()] ?? MC_COLORS.gray}
 				{@const isMaxed = char.level >= 106}
 				{@const isExpanded = expandedIdx === i}
 				{@const className = char.type.charAt(0) + char.type.slice(1).toLowerCase()}
@@ -95,18 +88,22 @@
 							</div>
 						</div>
 
-						<div class="flex-1 min-w-0 text-[15px] leading-[1.4]">
+						<div class="flex-1 min-w-0">
 							<div
-								class="truncate {char.nickname ? 'italic' : ''}"
-								style="color: {char.nickname ? color : '#FFFFFF'}"
+								class="truncate text-[15px] font-bold {char.nickname ? 'italic' : ''}"
+								style="color: {char.nickname ? color : MC_COLORS.white};"
 							>
 								{char.nickname ? `*${char.nickname}` : className}
 							</div>
-							<div>
-								Level <span style={isMaxed ? 'color: #FFFF55' : undefined}>{char.level}</span>
+							<div
+								class="mt-1 inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded bg-white/5 px-1.5 py-1 text-[13px] leading-none text-[#C6C6C6] tabular-nums"
+							>
+								<span>Lvl <span style={isMaxed ? `color: ${MC_COLORS.yellow}` : undefined}>{char.level}</span></span>
+								<span aria-hidden="true" class="text-[#7E7E7E]">&middot;</span>
+								<span>Total {charTotalLevel(char)}</span>
+								<span aria-hidden="true" class="text-[#7E7E7E]">&middot;</span>
+								<span>XP {char.xpPercent}%</span>
 							</div>
-							<div>Total Level {charTotalLevel(char)}</div>
-							<div class="text-[#C6C6C6]">XP: {char.xpPercent}%</div>
 						</div>
 					</div>
 
@@ -126,7 +123,7 @@
 									<div class="flex flex-wrap gap-2">
 										{#each Object.entries(SP_LABELS) as [key, abbr] (key)}
 											{@const val = char.skillPoints[key as keyof typeof char.skillPoints] ?? 0}
-											<div class="panel rounded px-2 py-1 text-center min-w-[40px]">
+											<div class="pv-panel rounded px-2 py-1 text-center min-w-[40px]">
 												<div class="text-text-secondary">{abbr}</div>
 												<div class="text-white tabular-nums">{val}</div>
 											</div>
@@ -137,15 +134,9 @@
 								{#if profs(char).length > 0}
 									<div class="flex flex-wrap gap-1.5">
 										{#each profs(char) as [name, p] (name)}
-											<div class="panel rounded px-2 py-1">
+											<div class="pv-panel rounded px-2 py-1">
 												<span class="capitalize text-text-secondary">{name} </span>
-												<span
-													style="color: {p.level >= 132
-														? '#FF55FF'
-														: p.level >= 110
-															? '#FFFF55'
-															: '#FFFFFF'}"
-												>
+												<span style="color: {getProfessionLevelColor(p.level, 132)}">
 													{p.level}
 												</span>
 											</div>
