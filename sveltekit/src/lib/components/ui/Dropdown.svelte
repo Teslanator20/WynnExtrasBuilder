@@ -25,7 +25,7 @@
 
 {#if isOpen}
 	<div
-		class="panel-overlay rounded-xl overflow-hidden {className}"
+		class="panel-overlay overflow-hidden rounded-lg {className}"
 		style="max-height: {maxHeight}px;"
 		transition:dropdownSlide
 	>
@@ -33,19 +33,19 @@
 			{#each items as item (item.id)}
 				<button
 					type="button"
-					class="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-hover cursor-pointer transition-colors duration-150 text-left"
+					class="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left transition-colors duration-150 hover:bg-surface-hover"
 					onclick={() => onSelect(item.id)}
 				>
 					{#if item.color}
 						<span
-							class="w-[3px] self-stretch rounded-full shrink-0"
+							class="w-[3px] shrink-0 self-stretch rounded-full"
 							style="background-color: {item.color};"
 						></span>
 					{/if}
 					<div class="min-w-0 flex-1">
-						<div class="text-sm text-text-primary truncate">{item.label}</div>
+						<div class="truncate text-sm text-text-primary">{item.label}</div>
 						{#if item.sublabel}
-							<div class="text-xs text-text-muted truncate">{item.sublabel}</div>
+							<div class="truncate text-xs text-text-muted">{item.sublabel}</div>
 						{/if}
 					</div>
 				</button>

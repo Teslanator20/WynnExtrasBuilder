@@ -30,7 +30,8 @@
 			const user = session.user;
 			const meta = user.user_metadata ?? {};
 			const provider = (user.app_metadata?.provider as string) ?? 'unknown';
-			const username = meta.full_name || meta.name || meta.preferred_username || user.email || 'Anonymous';
+			const username =
+				meta.full_name || meta.name || meta.preferred_username || user.email || 'Anonymous';
 			fetch(`${PUBLIC_SUPABASE_URL}/functions/v1/notify-login`, {
 				method: 'POST',
 				headers: {
@@ -99,7 +100,7 @@
 	<PageLayout {isLegacy}>
 		{#if favoritesStore.saveError}
 			<div
-				class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 panel-overlay rounded-xl px-5 py-3 text-sm text-red-400 shadow-raised cursor-pointer"
+				class="panel-overlay fixed bottom-6 left-1/2 z-50 -translate-x-1/2 cursor-pointer rounded-lg px-5 py-3 text-sm text-red-400 shadow-raised"
 				onclick={() => favoritesStore.clearSaveError()}
 				role="button"
 				tabindex="0"

@@ -25,6 +25,8 @@
 		disabled = false,
 		as = 'button',
 		href,
+		target,
+		rel,
 		onclick
 	}: {
 		children: Snippet;
@@ -34,17 +36,21 @@
 		disabled?: boolean;
 		as?: 'button' | 'a';
 		href?: string;
+		target?: string;
+		rel?: string;
 		onclick?: (e: MouseEvent) => void;
 	} = $props();
 
 	const classes = $derived(
-		`inline-flex items-center justify-center rounded-lg transition-colors duration-200 ease-out cursor-pointer select-none ${sizeClasses[size]} ${variantClasses[variant]} ${disabled ? 'opacity-50 pointer-events-none' : ''} ${className}`
+		`btn-transition inline-flex items-center justify-center gap-2 rounded-lg cursor-pointer select-none no-underline ${sizeClasses[size]} ${variantClasses[variant]} ${disabled ? 'opacity-50 pointer-events-none' : ''} ${className}`
 	);
 </script>
 
 {#if as === 'a'}
 	<a
 		href={disabled ? undefined : href}
+		{target}
+		{rel}
 		class={classes}
 		onclick={disabled ? undefined : onclick}
 		role="button"
@@ -58,3 +64,12 @@
 		{@render children()}
 	</button>
 {/if}
+
+<style>
+	.btn-transition {
+		transition:
+			background-color var(--dur-base) var(--ease-out-soft),
+			border-color var(--dur-base) var(--ease-out-soft),
+			color var(--dur-base) var(--ease-out-soft);
+	}
+</style>

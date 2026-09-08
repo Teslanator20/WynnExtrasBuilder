@@ -22,20 +22,20 @@
 	});
 </script>
 
-<div class="max-w-2xl mx-auto px-4 py-10">
+<div class="mx-auto max-w-2xl px-4 py-10">
 	<!-- Page header -->
 	<div in:fly={{ y: 20, duration: 450 }} class="mb-8">
-		<h1 class="text-3xl font-bold text-text-primary mb-3">Daily Gambits</h1>
+		<h1 class="mb-3 text-3xl font-bold text-text-primary">Daily Gambits</h1>
 
 		<!-- Countdown card -->
 		<div
-			class="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl border border-white/10"
+			class="inline-flex items-center gap-3 rounded-lg border border-white/10 px-4 py-2.5"
 			style="background: rgba(52, 211, 153,0.08);"
 		>
-			<span class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse shrink-0"></span>
-			<span class="text-text-muted text-sm">Resets in</span>
-			<span class="text-text-primary font-bold tabular-nums">{formatCountdown(countdown)}</span>
-			<span class="text-text-dim text-xs">19:00 CET</span>
+			<span class="h-2 w-2 shrink-0 animate-pulse rounded-full bg-yellow-400"></span>
+			<span class="text-sm text-text-muted">Resets in</span>
+			<span class="font-bold text-text-primary tabular-nums">{formatCountdown(countdown)}</span>
+			<span class="text-xs text-text-dim">19:00 CET</span>
 		</div>
 	</div>
 
@@ -52,17 +52,19 @@
 						stroke="currentColor"
 						stroke-width="2"
 						stroke-linecap="round"
-						class="text-red-400 shrink-0 mt-0.5"
-						><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line
+						class="mt-0.5 shrink-0 text-red-400"
+						><path
+							d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+						/><line x1="12" y1="9" x2="12" y2="13" /><line
 							x1="12"
-							y1="9"
-							x2="12"
-							y2="13"
-						/><line x1="12" y1="17" x2="12.01" y2="17" /></svg
+							y1="17"
+							x2="12.01"
+							y2="17"
+						/></svg
 					>
 					<div>
-						<p class="text-red-400 text-sm font-medium">{error}</p>
-						<p class="text-text-muted text-xs mt-1">Failed to load gambit data. Try refreshing.</p>
+						<p class="text-sm font-medium text-red-400">{error}</p>
+						<p class="mt-1 text-xs text-text-muted">Failed to load gambit data. Try refreshing.</p>
 					</div>
 				</div>
 			</Panel>
@@ -73,13 +75,13 @@
 	{#if loading}
 		<div class="space-y-3">
 			{#each Array(5) as _, i (i)}
-				<div class="panel rounded-xl p-5 animate-pulse">
+				<div class="panel animate-pulse rounded-lg p-5">
 					<div class="flex items-start gap-4">
-						<div class="w-8 h-8 rounded-lg bg-white/8 shrink-0"></div>
+						<div class="h-8 w-8 shrink-0 rounded-lg bg-white/8"></div>
 						<div class="flex-1 space-y-2.5">
-							<div class="h-4 bg-white/10 rounded-md w-2/5"></div>
-							<div class="h-3 bg-white/6 rounded w-full"></div>
-							<div class="h-3 bg-white/6 rounded w-3/4"></div>
+							<div class="h-4 w-2/5 rounded-md bg-white/10"></div>
+							<div class="h-3 w-full rounded bg-white/6"></div>
+							<div class="h-3 w-3/4 rounded bg-white/6"></div>
 						</div>
 					</div>
 				</div>
@@ -90,7 +92,7 @@
 	<!-- Empty -->
 	{#if !loading && !error && gambits.length === 0}
 		<Panel>
-			<p class="text-text-muted text-sm text-center py-4">No gambits available right now.</p>
+			<p class="py-4 text-center text-sm text-text-muted">No gambits available right now.</p>
 		</Panel>
 	{/if}
 
@@ -103,15 +105,15 @@
 						<div class="flex items-start gap-4">
 							<!-- Number badge -->
 							<div
-								class="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold shrink-0"
+								class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold"
 								style="background: rgba(52, 211, 153,0.15); color: #34D399; border: 1px solid rgba(52, 211, 153,0.3);"
 							>
 								{i + 1}
 							</div>
 
-							<div class="flex-1 min-w-0">
-								<p class="text-text-primary font-semibold text-sm mb-1.5">{gambit.name}</p>
-								<p class="text-text-muted text-sm leading-relaxed">{gambit.description}</p>
+							<div class="min-w-0 flex-1">
+								<p class="mb-1.5 text-sm font-semibold text-text-primary">{gambit.name}</p>
+								<p class="text-sm leading-relaxed text-text-muted">{gambit.description}</p>
 							</div>
 						</div>
 					</Panel>

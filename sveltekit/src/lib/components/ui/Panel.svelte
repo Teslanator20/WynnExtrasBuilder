@@ -48,7 +48,7 @@
 
 	let hovered = $state(false);
 
-	const baseClasses = $derived(`panel rounded-xl ${paddingMap[padding]} ${className}`);
+	const baseClasses = $derived(`panel rounded-lg ${paddingMap[padding]} ${className}`);
 	const rgb = $derived(glowColor ? hexToRgb(glowColor) : undefined);
 
 	const restStyle = $derived(
@@ -67,7 +67,7 @@
 {#if hoverable}
 	<div
 		class={baseClasses}
-		style="transition: border-color 150ms ease-out, box-shadow 150ms ease-out, transform 150ms ease-out; {hovered
+		style="transition: border-color var(--dur-base) var(--ease-out-soft), box-shadow var(--dur-base) var(--ease-out-soft), transform var(--dur-base) var(--ease-out-soft); {hovered
 			? hoverStyle
 			: restStyle} {style}"
 		onmouseenter={() => (hovered = true)}

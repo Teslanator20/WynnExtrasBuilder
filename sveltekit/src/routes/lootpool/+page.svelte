@@ -66,29 +66,29 @@
 	const VIEWS: View[] = ['raids', 'lootruns'];
 </script>
 
-<div class="max-w-3xl mx-auto px-4 py-10">
+<div class="mx-auto max-w-3xl px-4 py-10">
 	<!-- Header -->
 	<div in:fly={{ y: 20, duration: 450 }} class="mb-8">
-		<h1 class="text-3xl font-bold text-text-primary mb-3">Loot Pool</h1>
+		<h1 class="mb-3 text-3xl font-bold text-text-primary">Loot Pool</h1>
 		<div
-			class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 rounded-xl border border-white/10 w-fit max-w-full"
+			class="flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-white/10 px-4 py-2.5"
 			style="background: rgba(52, 211, 153,0.08);"
 		>
-			<span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse shrink-0"></span>
-			<span class="text-text-muted text-sm">Weekly reset in</span>
-			<span class="text-text-primary font-bold tabular-nums">{formatCountdown(countdown)}</span>
-			<span class="text-text-dim text-xs hidden sm:inline">Friday 19:00 CET</span>
+			<span class="h-2 w-2 shrink-0 animate-pulse rounded-full bg-teal-400"></span>
+			<span class="text-sm text-text-muted">Weekly reset in</span>
+			<span class="font-bold text-text-primary tabular-nums">{formatCountdown(countdown)}</span>
+			<span class="hidden text-xs text-text-dim sm:inline">Friday 19:00 CET</span>
 		</div>
 	</div>
 
 	<!-- Linked player -->
 	<div in:fly={{ y: 16, duration: 400, delay: 100 }}>
 		<Panel class="mb-6">
-			<div class="flex items-center gap-4 flex-wrap">
+			<div class="flex flex-wrap items-center gap-4">
 				<!-- Label -->
-				<div class="flex items-center gap-2 shrink-0">
+				<div class="flex shrink-0 items-center gap-2">
 					<div
-						class="w-7 h-7 rounded-lg flex items-center justify-center text-sm"
+						class="flex h-7 w-7 items-center justify-center rounded-lg text-sm"
 						style="background: rgba(52, 211, 153,0.15); border: 1px solid rgba(52, 211, 153,0.3);"
 					>
 						<svg
@@ -99,23 +99,27 @@
 							stroke="currentColor"
 							stroke-width="2"
 							stroke-linecap="round"
-							><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg
+							><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle
+								cx="12"
+								cy="7"
+								r="4"
+							/></svg
 						>
 					</div>
-					<span class="text-text-secondary text-sm font-medium">Linked Player</span>
+					<span class="text-sm font-medium text-text-secondary">Linked Player</span>
 				</div>
 
 				{#if linkedPlayerStore.linked}
-					<span class="font-bold text-text-primary flex-1">{linkedPlayerStore.linked}</span>
+					<span class="flex-1 font-bold text-text-primary">{linkedPlayerStore.linked}</span>
 					<button
 						onclick={() => linkedPlayerStore.unlink()}
-						class="text-xs text-text-dim hover:text-red-400 transition-colors cursor-pointer"
+						class="cursor-pointer text-xs text-text-dim transition-colors hover:text-red-400"
 					>
 						Unlink
 					</button>
 				{:else}
-					<div class="flex items-center gap-2 flex-1 min-w-0">
-						<Input bind:value={inputName} placeholder="Enter username..." class="flex-1 min-w-0" />
+					<div class="flex min-w-0 flex-1 items-center gap-2">
+						<Input bind:value={inputName} placeholder="Enter username..." class="min-w-0 flex-1" />
 						<Button
 							variant="primary"
 							size="sm"
@@ -129,20 +133,20 @@
 			</div>
 
 			{#if linkError}
-				<p class="text-red-400 text-xs mt-3 ml-9">{linkError}</p>
+				<p class="mt-3 ml-9 text-xs text-red-400">{linkError}</p>
 			{/if}
 
 			{#if linkedPlayerStore.linked && playerAspects === null}
 				<div class="mt-2 ml-9 flex items-center gap-2">
-					<div class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></div>
-					<span class="text-text-dim text-xs">Loading aspect data…</span>
+					<div class="h-1.5 w-1.5 animate-pulse rounded-full bg-teal-400"></div>
+					<span class="text-xs text-text-dim">Loading aspect data…</span>
 				</div>
 			{/if}
 		</Panel>
 	</div>
 
 	<!-- View toggle -->
-	<div in:fly={{ y: 12, duration: 400, delay: 180 }} class="flex gap-2 mb-6">
+	<div in:fly={{ y: 12, duration: 400, delay: 180 }} class="mb-6 flex gap-2">
 		{#each VIEWS as v (v)}
 			<Button variant={view === v ? 'primary' : 'ghost'} size="md" onclick={() => (view = v)}>
 				{v === 'raids' ? 'Raids' : 'Lootruns'}

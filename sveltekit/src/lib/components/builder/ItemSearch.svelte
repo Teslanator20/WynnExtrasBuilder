@@ -538,7 +538,7 @@
 
 <div
 	bind:this={containerEl}
-	class="overflow-hidden rounded-xl border border-border bg-bg-deep shadow-2xl"
+	class="overflow-hidden rounded-lg border border-border bg-bg-deep shadow-2xl"
 	style="min-width: 280px;"
 >
 	<div class="p-2">

@@ -18,11 +18,15 @@ interface RevealParams {
 export const revealOnView: Action<HTMLElement, RevealParams | undefined> = (node, params) => {
 	const { y = 20, duration = 550, delay = 0, margin = '-80px' } = params ?? {};
 
+	if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		return {};
+	}
+
 	// Uses the standalone `translate` CSS property (not `transform`) so that any
 	// `:hover` rule on `transform` in the component's own stylesheet still applies —
 	// an inline `style.transform` would always win over a stylesheet `transform` rule.
 	node.style.translate = `0 ${y}px`;
-	node.style.transition = `translate ${duration}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms`;
+	node.style.transition = `translate ${duration}ms var(--ease-out-soft) ${delay}ms`;
 	node.style.willChange = 'translate';
 
 	const observer = new IntersectionObserver(

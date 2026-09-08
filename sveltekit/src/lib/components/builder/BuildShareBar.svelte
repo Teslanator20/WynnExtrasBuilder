@@ -771,7 +771,7 @@
 	{#if importWarnings.length > 0}
 		<div
 			use:portal
-			class="panel-overlay fixed top-16 left-1/2 max-w-md -translate-x-1/2 cursor-pointer rounded-xl px-5 py-3 text-sm text-warning shadow-raised"
+			class="panel-overlay fixed top-16 left-1/2 max-w-md -translate-x-1/2 cursor-pointer rounded-lg px-5 py-3 text-sm text-warning shadow-raised"
 			style="z-index: var(--z-toast);"
 			onclick={() => (importWarnings = [])}
 			role="alert"
@@ -835,7 +835,7 @@
 				role="presentation"
 			></div>
 			<div
-				class="panel-overlay w-52 rounded-xl border border-border p-3"
+				class="panel-overlay w-52 rounded-lg border border-border p-3"
 				style="position: fixed; top: {resetRect.bottom + 8}px; right: {window.innerWidth -
 					resetRect.right}px; z-index: calc(var(--z-modal) + 1);"
 			>
@@ -906,7 +906,7 @@
 				role="presentation"
 			></div>
 			<div
-				class="panel-overlay overflow-hidden rounded-xl border border-border"
+				class="panel-overlay overflow-hidden rounded-lg border border-border"
 				style="position: fixed; top: {shareRect.bottom + 8}px; right: {window.innerWidth -
 					shareRect.right}px; z-index: calc(var(--z-modal) + 1); min-width: {showPublishForm
 					? 260
@@ -1073,7 +1073,7 @@
 				role="presentation"
 			></div>
 			<div
-				class="panel-overlay w-80 rounded-xl border border-border p-3"
+				class="panel-overlay w-80 rounded-lg border border-border p-3"
 				style="position: fixed; top: {importRect.bottom + 8}px; right: {window.innerWidth -
 					importRect.right}px; z-index: calc(var(--z-modal) + 1);"
 			>

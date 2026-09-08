@@ -126,7 +126,7 @@
 						{@const current = effectiveSP?.[skill as keyof SkillPoints]}
 						<div class="flex justify-between">
 							<span class="text-text-muted">{info.label} Min</span>
-							<span style="color: {isMet ? info.color : '#FF5555'};"
+							<span style="color: {isMet ? info.color : 'var(--color-error)'};"
 								>{val}{#if !isMet && current !== undefined}<span class="ml-1 text-text-dim"
 										>({current})</span
 									>{/if}</span
@@ -188,7 +188,7 @@
 					/>
 				</svg>
 			</span>
-			<span style="color: {item.health > 0 ? '#55FF55' : '#FF5555'};"
+			<span style="color: {item.health > 0 ? 'var(--color-success)' : 'var(--color-error)'};"
 				>{item.health > 0 ? '+' : ''}{item.health}</span
 			>
 			<span class="text-text-muted"> Health</span>
@@ -205,7 +205,9 @@
 						<span style="color: {ELEMENT_COLORS_EXT[elem]};"
 							>{ELEMENT_SYMBOLS[elem]} {elem.charAt(0).toUpperCase() + elem.slice(1)} Def</span
 						>
-						<span style="color: {val > 0 ? '#55FF55' : '#FF5555'};">{val > 0 ? '+' : ''}{val}</span>
+						<span style="color: {val > 0 ? 'var(--color-success)' : 'var(--color-error)'};"
+							>{val > 0 ? '+' : ''}{val}</span
+						>
 					</div>
 				{/if}
 			{/each}
@@ -221,7 +223,8 @@
 				{#if info}
 					<div class="flex justify-between">
 						<span style="color: {info.color};">{info.label} Bonus</span>
-						<span style="color: {(val as number) > 0 ? '#55FF55' : '#FF5555'};"
+						<span
+							style="color: {(val as number) > 0 ? 'var(--color-success)' : 'var(--color-error)'};"
 							>{(val as number) > 0 ? '+' : ''}{val}</span
 						>
 					</div>
@@ -244,7 +247,7 @@
 					<span class="truncate text-text-secondary">{displayName}</span>
 					<span
 						class="flex shrink-0 items-center gap-0.5"
-						style="color: {isPositive ? '#55FF55' : '#FF5555'};"
+						style="color: {isPositive ? 'var(--color-success)' : 'var(--color-error)'};"
 					>
 						{#if hasRange}
 							<span class="text-text-dim">{id.min > 0 ? '+' : ''}{id.min}{suffix} ~ </span>
@@ -262,7 +265,9 @@
 		{#each item.majorIds as mid (mid)}
 			{@const info = dataStore.majIds[mid]}
 			<div class="mb-1">
-				<div style="color: #FF5555;" class="font-semibold">{info?.displayName ?? mid}</div>
+				<div style="color: var(--color-error);" class="font-semibold">
+					{info?.displayName ?? mid}
+				</div>
 				{#if info?.description}
 					<div class="mt-0.5 text-[10px] leading-snug text-text-dim italic">{info.description}</div>
 				{/if}
@@ -280,7 +285,7 @@
 	<!-- Set — with tier details -->
 	{#if item.set}
 		<div class="mt-1">
-			<div style="color: #55FF55;" class="font-semibold">Part of {item.set} set</div>
+			<div style="color: var(--color-success);" class="font-semibold">Part of {item.set} set</div>
 			{#if setDef}
 				{#each setDef.bonuses as bonus (bonus.requiredItems)}
 					<div class="ml-1 text-[10px] text-text-dim">
@@ -323,7 +328,9 @@
 							<span class="text-text-dim">EHP</span>
 							<span
 								class="shrink-0 font-medium"
-								style="color: {diff.bc.ehpDelta > 0 ? '#55FF55' : '#FF5555'};"
+								style="color: {diff.bc.ehpDelta > 0
+									? 'var(--color-success)'
+									: 'var(--color-error)'};"
 								>{diff.bc.ehpDelta > 0 ? '+' : ''}{diff.bc.ehpDelta.toLocaleString()}</span
 							>
 						</div>
@@ -335,9 +342,9 @@
 								{#if sp.costCand > 0}
 									<span
 										style="color: {sp.costDelta < 0
-											? '#55FF55'
+											? 'var(--color-success)'
 											: sp.costDelta > 0
-												? '#FF5555'
+												? 'var(--color-error)'
 												: 'var(--color-text-muted)'};"
 									>
 										{sp.costCand.toFixed(1)}{sp.costDelta !== 0
@@ -346,7 +353,10 @@
 									</span>
 								{/if}
 								{#if sp.avgDmgDelta !== 0}
-									<span style="color: {sp.avgDmgDelta > 0 ? '#55FF55' : '#FF5555'};"
+									<span
+										style="color: {sp.avgDmgDelta > 0
+											? 'var(--color-success)'
+											: 'var(--color-error)'};"
 										>{sp.avgDmgDelta > 0 ? '+' : ''}{sp.avgDmgDelta.toLocaleString()}{sp.isHeal
 											? 'hp'
 											: ''}</span
@@ -360,7 +370,9 @@
 							<span class="text-text-dim">Mana Regen</span>
 							<span
 								class="shrink-0 font-medium"
-								style="color: {diff.bc.manaRegenDelta > 0 ? '#55FF55' : '#FF5555'};"
+								style="color: {diff.bc.manaRegenDelta > 0
+									? 'var(--color-success)'
+									: 'var(--color-error)'};"
 								>{diff.bc.manaRegenDelta > 0 ? '+' : ''}{diff.bc.manaRegenDelta}</span
 							>
 						</div>
@@ -370,7 +382,9 @@
 							<span class="text-text-dim">Mana Steal</span>
 							<span
 								class="shrink-0 font-medium"
-								style="color: {diff.bc.manaStealDelta > 0 ? '#55FF55' : '#FF5555'};"
+								style="color: {diff.bc.manaStealDelta > 0
+									? 'var(--color-success)'
+									: 'var(--color-error)'};"
 								>{diff.bc.manaStealDelta > 0 ? '+' : ''}{diff.bc.manaStealDelta}</span
 							>
 						</div>
@@ -386,7 +400,9 @@
 					{#each diff.shown as { label, delta, isPercent } (label)}
 						<div class="flex justify-between gap-2">
 							<span class="truncate text-text-dim">{label}</span>
-							<span class="shrink-0 font-medium" style="color: {delta > 0 ? '#55FF55' : '#FF5555'};"
+							<span
+								class="shrink-0 font-medium"
+								style="color: {delta > 0 ? 'var(--color-success)' : 'var(--color-error)'};"
 								>{delta > 0 ? '+' : ''}{delta}{isPercent ? '%' : ''}</span
 							>
 						</div>

@@ -19,7 +19,6 @@
 	import BuffsPanel from './BuffsPanel.svelte';
 	import Panel from '$lib/components/ui/Panel.svelte';
 	import Skeleton from '$lib/components/ui/Skeleton.svelte';
-	import GlowOrb from '$lib/components/landing/GlowOrb.svelte';
 	import ClassIcon from '$lib/components/ui/ClassIcon.svelte';
 	import type { ClassType } from '$lib/data/items';
 	import type { AbilityNode } from '$lib/data/atree';
@@ -113,8 +112,6 @@
 	</div>
 {:else}
 	<div class="relative mx-auto max-w-[1400px] overflow-hidden px-3 py-4 sm:px-4 sm:py-6">
-		<GlowOrb x="75%" y="-5%" size={700} color="rgba(5, 150, 105,0.08)" />
-		<GlowOrb x="-8%" y="55%" size={600} color="rgba(5, 150, 105,0.05)" />
 		<!-- Header Bar — single flex-wrap row -->
 		<div class="mb-6">
 			<Panel padding="sm">

@@ -458,7 +458,7 @@
 			</div>
 			<Skeleton class="h-9 w-48 rounded-full" />
 		</div>
-		<Skeleton class="mb-6 h-24 w-full rounded-xl" />
+		<Skeleton class="mb-6 h-24 w-full rounded-lg" />
 		<div class="flex flex-col gap-2">
 			{#each Array(8) as _, i (i)}
 				<Skeleton class="h-10 w-full" />
@@ -495,7 +495,7 @@
 
 		<div
 			in:fly={{ y: 16, duration: 400, delay: 100 }}
-			class="panel-subtle mb-6 rounded-xl border border-white/[0.06] p-4"
+			class="panel-subtle mb-6 rounded-lg border border-white/[0.06] p-4"
 		>
 			<div class="flex flex-wrap items-end gap-3">
 				<div class="min-w-[180px] flex-1">
@@ -805,7 +805,7 @@
 
 		<div
 			in:fly={{ y: 0, duration: 400, delay: 200 }}
-			class="panel-subtle relative overflow-hidden rounded-xl border border-white/[0.06]"
+			class="panel-subtle relative overflow-hidden rounded-lg border border-white/[0.06]"
 			style="z-index: 0;"
 		>
 			<div class="overflow-x-auto">
@@ -1029,9 +1029,11 @@
 														: `${fmtVal(v.minimum)}/${fmtVal(v.maximum)}`}
 												<span
 													class="rounded-md px-1.5 py-0.5 text-[10px] whitespace-nowrap"
-													style="color: {pos ? '#55FF55' : '#FF5555'}; background: {pos
-														? 'rgba(85,255,85,0.08)'
-														: 'rgba(255,85,85,0.08)'};"
+													style="color: {pos
+														? 'var(--color-success)'
+														: 'var(--color-error)'}; background: {pos
+														? 'color-mix(in srgb, var(--color-success) 8%, transparent)'
+														: 'color-mix(in srgb, var(--color-error) 8%, transparent)'};"
 												>
 													{val}
 													{label}
@@ -1187,7 +1189,7 @@
 			>
 				<div
 					class="w-64 rounded-lg p-3 font-mono text-xs leading-relaxed"
-					style="background: rgba(16, 0, 32, 0.95); border: 1px solid {color}44; box-shadow: 0 0 20px {color}22;"
+					style="background: var(--tooltip-bg); border: 1px solid {color}44; box-shadow: 0 0 20px {color}22;"
 				>
 					<div class="mb-0.5 font-bold" style="color: {color};">
 						[{TIER_LABELS[ingredient.tier]}] {ingredient.displayName}
@@ -1218,7 +1220,9 @@
 							{#each itemMods as [label, val] (label)}
 								<div class="flex justify-between gap-6">
 									<span class="text-text-muted">{label}</span>
-									<span style="color: {val >= 0 ? '#55FF55' : '#FF5555'};">{fmtVal(val)}</span>
+									<span style="color: {val >= 0 ? 'var(--color-success)' : 'var(--color-error)'};"
+										>{fmtVal(val)}</span
+									>
 								</div>
 							{/each}
 						</div>
@@ -1230,7 +1234,9 @@
 							{#each posMods as [key, val] (key)}
 								<div class="flex justify-between gap-6">
 									<span class="text-text-muted">{POS_MOD_LABELS[key] ?? key}</span>
-									<span style="color: {val >= 0 ? '#55FF55' : '#FF5555'};">{fmtVal(val)}%</span>
+									<span style="color: {val >= 0 ? 'var(--color-success)' : 'var(--color-error)'};"
+										>{fmtVal(val)}%</span
+									>
 								</div>
 							{/each}
 						</div>

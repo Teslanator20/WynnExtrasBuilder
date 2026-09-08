@@ -65,7 +65,7 @@
 <div
 	use:clickOutside={onClose}
 	use:escapeKey={onClose}
-	class="absolute right-0 left-0 z-50 overflow-hidden rounded-xl border border-border bg-bg-deep shadow-2xl"
+	class="absolute right-0 left-0 z-50 overflow-hidden rounded-lg border border-border bg-bg-deep shadow-2xl"
 	style="top: 100%; margin-top: 4px;"
 >
 	<div class="p-1.5">

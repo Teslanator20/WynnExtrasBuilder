@@ -335,7 +335,7 @@
 			<input
 				bind:value={query}
 				placeholder="Search by name, weapon, author, or description…"
-				class="w-full rounded-xl border border-border bg-surface py-2 pr-4 pl-9 text-sm text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
+				class="w-full rounded-lg border border-border bg-surface py-2 pr-4 pl-9 text-sm text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 			/>
 		</div>
 	</div>

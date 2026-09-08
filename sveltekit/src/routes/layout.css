@@ -128,18 +128,6 @@ html[data-theme='light'] {
 	--shadow-focus: 0 0 0 2px rgba(4, 120, 87, 0.45);
 }
 
-@keyframes gradient-drift {
-	0% {
-		background-position: 0% 50%;
-	}
-	50% {
-		background-position: 100% 50%;
-	}
-	100% {
-		background-position: 0% 50%;
-	}
-}
-
 /* Force dark text colors on dark-themed containers (e.g. tooltips) */
 [data-theme='dark'] {
 	--color-text-primary: #edeae4;
@@ -197,6 +185,45 @@ body::before {
 }
 html[data-theme='light'] body::before {
 	display: none;
+}
+
+/* Hairline gradient divider — the standard section separator. Prefer this over
+   an extra border/panel when splitting two blocks of content. */
+.divider-accent {
+	height: 1px;
+	background: linear-gradient(
+		to right,
+		transparent,
+		rgba(52, 211, 153, 0.22) 30%,
+		rgba(52, 211, 153, 0.22) 70%,
+		transparent
+	);
+}
+html[data-theme='light'] .divider-accent {
+	background: linear-gradient(
+		to right,
+		transparent,
+		rgba(4, 120, 87, 0.22) 30%,
+		rgba(4, 120, 87, 0.22) 70%,
+		transparent
+	);
+}
+
+/* Shared hover-lift for CTAs / clickable rows — one easing curve, no per-file copies. */
+.cta-lift {
+	transition:
+		translate var(--dur-base) var(--ease-out-soft),
+		box-shadow var(--dur-base) var(--ease-out-soft);
+}
+.cta-lift:hover {
+	translate: 0 -2px;
+	box-shadow: var(--shadow-raised);
+}
+.cta-lift-plain {
+	transition: border-color var(--dur-base) var(--ease-out-soft);
+}
+.cta-lift-plain:hover {
+	border-color: var(--color-border-strong);
 }
 
 .item-icon-pixel {
@@ -283,20 +310,6 @@ html[data-theme='light'] .panel-overlay {
 	border: 1px solid rgba(28, 25, 23, 0.12);
 }
 
-@keyframes float {
-	0%,
-	100% {
-		transform: translateY(0px);
-	}
-	50% {
-		transform: translateY(-10px);
-	}
-}
-
-.animate-float {
-	animation: float 6s ease-in-out infinite;
-}
-
 /* ── Skeleton loading shimmer — see Skeleton.svelte ── */
 @keyframes skeleton-shimmer {
 	0% {
@@ -347,42 +360,26 @@ html[data-theme='light'] .panel-overlay {
 	background:
 		radial-gradient(ellipse 80% 60% at 70% 110%, rgba(5, 150, 105, 0.08), transparent 60%), #131110;
 }
+/* Landing may carry exactly one subtle emerald shimmer (see DESIGN.md) — this is it.
+   Kept deliberately faint and near-still so it reads as ambient light, not a hero graphic. */
 .hero-glow {
 	position: absolute;
 	border-radius: 9999px;
 	will-change: transform;
 	pointer-events: none;
-}
-.hero-glow-a {
-	width: 55vw;
-	height: 55vw;
-	left: -12vw;
-	top: -18vw;
-	background: radial-gradient(circle, rgba(237, 230, 220, 0.06), transparent 65%);
-	animation: hearth-drift 26s ease-in-out infinite alternate;
-}
-.hero-glow-b {
-	width: 42vw;
-	height: 42vw;
-	right: -10vw;
-	top: 15%;
-	background: radial-gradient(circle, rgba(52, 211, 153, 0.07), transparent 65%);
-	animation: hearth-drift 34s ease-in-out infinite alternate-reverse;
-}
-.hero-glow-c {
-	width: 48vw;
-	height: 32vw;
-	left: 22%;
-	bottom: -18%;
-	background: radial-gradient(circle, rgba(6, 43, 30, 0.4), transparent 70%);
-	animation: hearth-drift 40s ease-in-out infinite alternate;
+	width: 30vw;
+	height: 30vw;
+	right: -6vw;
+	top: 10%;
+	background: radial-gradient(circle, rgba(52, 211, 153, 0.045), transparent 70%);
+	animation: hearth-drift 48s ease-in-out infinite alternate-reverse;
 }
 @keyframes hearth-drift {
 	from {
-		transform: translate3d(0, 0, 0) scale(1);
+		transform: translate3d(0, 0, 0);
 	}
 	to {
-		transform: translate3d(4vw, -3vw, 0) scale(1.12);
+		transform: translate3d(1.5vw, -1vw, 0);
 	}
 }
 @media (prefers-reduced-motion: reduce) {
@@ -474,14 +471,6 @@ html[data-theme='light'] .features-section-bg {
 	background: #faf8f4;
 }
 
-/* AnimatedBackground */
-.animated-bg {
-	background-image: linear-gradient(135deg, #131110 0%, #1b1714 30%, #16130f 60%, #131110 100%);
-}
-html[data-theme='light'] .animated-bg {
-	background-image: linear-gradient(135deg, #faf8f4 0%, #f2eee7 30%, #f7f4ef 60%, #faf8f4 100%);
-}
-
 /* FeatureSection text */
 .feature-heading {
 	color: #ffffff;
@@ -502,15 +491,12 @@ html[data-theme='light'] .feature-dim-bg {
 	background: rgba(0, 0, 0, 0.025) !important;
 }
 
-/* FeatureSection mockup card — stays dark to look like the in-app UI */
+/* FeatureSection mockup card — frames a dark in-app screenshot, so the frame stays
+   dark-toned in both themes (same idea as the hero shot) instead of fighting the page. */
 .feature-mockup-card {
-	background: rgba(255, 255, 255, 0.03);
-	border: 1px solid rgba(255, 255, 255, 0.08);
-}
-html[data-theme='light'] .feature-mockup-card {
-	background: rgba(19, 17, 16, 0.97) !important;
-	border: 1px solid rgba(255, 255, 255, 0.09) !important;
-	box-shadow: 0 20px 70px rgba(0, 0, 0, 0.28) !important;
+	background: #181512;
+	border: 1px solid rgba(237, 230, 220, 0.14);
+	box-shadow: var(--shadow-raised-lg);
 }
 
 /* FinalCTA */
@@ -526,14 +512,6 @@ html[data-theme='light'] .final-cta-heading {
 }
 html[data-theme='light'] .final-cta-body {
 	color: rgba(28, 25, 23, 0.58);
-}
-
-html[data-theme='light'] .final-cta-glow {
-	background: radial-gradient(
-		ellipse 60% 50% at 50% 50%,
-		rgba(5, 150, 105, 0.08) 0%,
-		transparent 70%
-	) !important;
 }
 
 /* Navbar light mode */

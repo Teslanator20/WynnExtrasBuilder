@@ -62,7 +62,7 @@
 	></div>
 
 	<div
-		class="panel-overlay relative z-10 w-full max-w-sm rounded-2xl"
+		class="panel-overlay relative z-10 w-full max-w-sm rounded-lg"
 		style="box-shadow: var(--shadow-raised);"
 		in:fly={{ y: 24, duration: 450, easing: cubicOut }}
 	>

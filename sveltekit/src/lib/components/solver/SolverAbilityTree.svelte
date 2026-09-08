@@ -58,7 +58,7 @@
 		role="presentation"
 	>
 		<div
-			class="relative mx-4 w-full max-w-5xl rounded-2xl border border-white/10"
+			class="relative mx-4 w-full max-w-5xl rounded-xl border border-white/10"
 			style="background: var(--bg-primary, #0A0A0F);"
 		>
 			<!-- Header -->

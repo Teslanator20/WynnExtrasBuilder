@@ -8,7 +8,7 @@
 </script>
 
 <div class="flex min-h-[70vh] items-center justify-center p-8">
-	<div class="panel max-w-md rounded-xl p-8 text-center">
+	<div class="panel max-w-md rounded-lg p-8 text-center">
 		<div class="mb-2 font-mono text-xs text-text-muted">{status}</div>
 		<h1 class="mb-2 text-lg font-bold text-text-primary">{message}</h1>
 		<p class="mb-5 text-sm text-text-muted">
