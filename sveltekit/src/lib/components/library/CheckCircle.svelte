@@ -5,8 +5,8 @@
 </script>
 
 <div
-	class="w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all {checked
-		? 'bg-accent border-accent'
+	class="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full border-2 transition-colors {checked
+		? 'border-accent bg-accent'
 		: 'border-border bg-transparent hover:border-accent/60'}"
 >
 	{#if checked}

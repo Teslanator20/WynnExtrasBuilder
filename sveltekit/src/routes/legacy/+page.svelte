@@ -7,8 +7,10 @@
 
 <div class="relative">
 	<!-- Legacy banner -->
-	<div class="mx-auto max-w-[1400px] px-3 sm:px-4 pt-4">
-		<div class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-sm text-amber-300 flex items-center justify-center gap-3 flex-wrap">
+	<div class="mx-auto max-w-[1400px] px-3 pt-4 sm:px-4">
+		<div
+			class="flex flex-wrap items-center justify-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-sm text-amber-300"
+		>
 			<div>
 				<span class="font-semibold">PRE-FRUMA BUILD</span>
 				<span class="mx-2 text-amber-500/50">|</span>
@@ -16,7 +18,7 @@
 			</div>
 			<a
 				href="/builder{hash}"
-				class="px-3 py-1 rounded-full text-xs font-medium bg-accent/20 text-accent border border-accent/30 hover:bg-accent/30 transition-all cursor-pointer whitespace-nowrap no-underline"
+				class="cursor-pointer rounded-full border border-accent/30 bg-accent/20 px-3 py-1 text-xs font-medium whitespace-nowrap text-accent no-underline transition-colors hover:bg-accent/30"
 			>
 				Open with current data
 			</a>

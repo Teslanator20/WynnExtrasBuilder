@@ -65,11 +65,11 @@
 
 <div>
 	<!-- Region selector -->
-	<div class="flex gap-1.5 mb-5 flex-wrap">
+	<div class="mb-5 flex flex-wrap gap-1.5">
 		{#each LOOTRUNS as r (r.id)}
 			<button
 				onclick={() => handleRegionSelect(r.id)}
-				class="px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 cursor-pointer {activeRegion ===
+				class="cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition-colors duration-200 {activeRegion ===
 				r.id
 					? 'text-white'
 					: 'text-text-muted hover:text-text-secondary'}"
@@ -82,14 +82,14 @@
 		{/each}
 	</div>
 
-	<p class="text-text-primary font-semibold text-sm mb-4">{activeLabel}</p>
+	<p class="mb-4 text-sm font-semibold text-text-primary">{activeLabel}</p>
 
 	{#if loading && items.length === 0}
 		<div class="space-y-2">
 			{#each Array(6) as _, i (i)}
-				<div class="panel rounded-lg p-3.5 animate-pulse flex gap-3">
-					<div class="w-2 h-2 rounded-full bg-white/15 mt-1 shrink-0"></div>
-					<div class="flex-1 h-3 bg-white/10 rounded"></div>
+				<div class="panel flex animate-pulse gap-3 rounded-lg p-3.5">
+					<div class="mt-1 h-2 w-2 shrink-0 rounded-full bg-white/15"></div>
+					<div class="h-3 flex-1 rounded bg-white/10"></div>
 				</div>
 			{/each}
 		</div>
@@ -97,29 +97,35 @@
 
 	{#if error}
 		<Panel>
-			<p class="text-red-400 text-sm">{error}</p>
+			<p class="text-sm text-red-400">{error}</p>
 		</Panel>
 	{/if}
 
 	{#if items.length > 0 && !error}
 		<div class="space-y-2" style="opacity: {loading ? 0.5 : 1}; transition: opacity 150ms;">
 			{#if sorted.length === 0}
-				<p class="text-text-muted text-sm text-center py-6">No items in this pool.</p>
+				<p class="py-6 text-center text-sm text-text-muted">No items in this pool.</p>
 			{/if}
 			{#each sorted as item, i (activeRegion + '-' + item.name + '-' + i)}
 				{@const rarity = normalizeRarity(item.rarity)}
 				{@const rarityKey = rarity.toLowerCase() as
-					| 'mythic'
-					| 'fabled'
-					| 'legendary'
-					| 'rare'
-					| 'unique'
-					| 'set'
-					| 'normal'}
-				<div class="panel rounded-lg px-4 py-3 flex items-center gap-3">
-					<span class="text-text-primary text-sm flex-1">{item.name}</span>
+					'mythic' | 'fabled' | 'legendary' | 'rare' | 'unique' | 'set' | 'normal'}
+				<div class="panel flex items-center gap-3 rounded-lg px-4 py-3">
+					<span class="flex-1 text-sm text-text-primary">{item.name}</span>
 					{#if item.shiny}
-						<span class="text-sm" title="Shiny">✨</span>
+						<span class="text-gold" title="Shiny">
+							<svg
+								width="13"
+								height="13"
+								viewBox="0 0 13 13"
+								fill="currentColor"
+								aria-hidden="true"
+							>
+								<path
+									d="M6.5 0.5L7.7 5.3L12.5 6.5L7.7 7.7L6.5 12.5L5.3 7.7L0.5 6.5L5.3 5.3L6.5 0.5Z"
+								/>
+							</svg>
+						</span>
 					{/if}
 					<Badge variant={rarityKey} size="sm">{rarity}</Badge>
 				</div>

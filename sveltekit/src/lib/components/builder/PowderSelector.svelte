@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { buildStore, type EquipmentSlot, type PowderAssignment } from '$lib/stores/buildStore.svelte';
+	import {
+		buildStore,
+		type EquipmentSlot,
+		type PowderAssignment
+	} from '$lib/stores/buildStore.svelte';
 	import type { Element } from '$lib/data/items';
 	import { ELEMENT_COLORS } from '$lib/theme/elements';
 	import { getDataSource } from '$lib/stores/dataSourceContext.svelte';
@@ -41,20 +45,20 @@
 	{@const maxSlots = item.powderSlots}
 	{@const filledCount = powders.length}
 	<div class="panel-subtle rounded-lg p-2.5">
-		<div class="flex items-center justify-between mb-2">
+		<div class="mb-2 flex items-center justify-between">
 			<span class="text-xs font-medium text-text-secondary capitalize">{slot}</span>
 			<span class="text-[10px] text-text-muted">{filledCount}/{maxSlots}</span>
 		</div>
 
 		<!-- Filled powder slots -->
-		<div class="flex flex-wrap gap-1.5 mb-2">
+		<div class="mb-2 flex flex-wrap gap-1.5">
 			{#each Array(maxSlots) as _, i (i)}
 				{@const powder = powders[i]}
 				{#if powder}
 					{@const color = ELEMENT_COLORS[powder.element]}
 					<button
 						onclick={() => handleRemovePowder(i)}
-						class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold cursor-pointer transition-all hover:scale-110 hover:brightness-125"
+						class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[10px] font-bold transition-[transform,filter] hover:scale-110 hover:brightness-125"
 						style="background-color: {color}33; border: 2px solid {color}; color: {color};"
 						title={`${powder.element} T${powder.tier} - Click to remove`}
 					>
@@ -63,7 +67,7 @@
 					</button>
 				{:else}
 					<div
-						class="w-7 h-7 rounded-full flex items-center justify-center text-text-dim text-[10px] border-2 border-dashed border-border"
+						class="flex h-7 w-7 items-center justify-center rounded-full border-2 border-dashed border-border text-[10px] text-text-dim"
 					>
 						+
 					</div>
@@ -73,15 +77,15 @@
 
 		<!-- Tier selector -->
 		{#if filledCount < maxSlots}
-			<div class="flex gap-0.5 mb-1.5">
+			<div class="mb-1.5 flex gap-0.5">
 				{#each tierLabels as label, idx (idx)}
 					{@const tier = idx + 1}
 					<button
 						onclick={() => (selectedTier = tier)}
-						class="flex-1 h-6 rounded text-[10px] font-bold cursor-pointer transition-all {effectiveSelectedTier ===
+						class="h-6 flex-1 cursor-pointer rounded text-[10px] font-bold transition-colors {effectiveSelectedTier ===
 						tier
-							? 'bg-accent/35 border border-accent text-accent-soft'
-							: 'bg-surface border border-white/10 text-text-muted hover:bg-surface-hover'}"
+							? 'border border-accent bg-accent/35 text-accent-soft'
+							: 'border border-white/10 bg-surface text-text-muted hover:bg-surface-hover'}"
 						title={`Tier ${tier}`}
 					>
 						{label}
@@ -94,7 +98,7 @@
 				{#each ELEMENTS as { element, label, color } (element)}
 					<button
 						onclick={() => handleAddPowder(element)}
-						class="flex-1 h-6 rounded text-[10px] font-bold cursor-pointer transition-all hover:brightness-125 hover:scale-105"
+						class="h-6 flex-1 cursor-pointer rounded text-[10px] font-bold transition-[transform,filter] hover:scale-105 hover:brightness-125"
 						style="background-color: {color}22; border: 1px solid {color}66; color: {color};"
 						title={`Add ${element} T${effectiveSelectedTier} powder`}
 					>

@@ -2,12 +2,28 @@
 	import { LineChart, Tooltip } from 'layerchart';
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import { loadTwpHistory, loadTwpPresenceHistory, TWP_PRESENCE_MAX_GAP_MIN, type TwpHistoryRow, type TwpPresenceRow } from '$lib/supabase';
+	import {
+		loadTwpHistory,
+		loadTwpPresenceHistory,
+		TWP_PRESENCE_MAX_GAP_MIN,
+		type TwpHistoryRow,
+		type TwpPresenceRow
+	} from '$lib/supabase';
+	import { formatCompactNumber } from '$lib/utils/format';
+	import { toggleInSet } from '$lib/utils/set';
 
-	let { usernames: rawUsernames, currentRaids, onClose }: { usernames: string[]; currentRaids: Map<string, number>; onClose: () => void } = $props();
+	let {
+		usernames: rawUsernames,
+		currentRaids,
+		onClose
+	}: { usernames: string[]; currentRaids: Map<string, number>; onClose: () => void } = $props();
 
 	/** Drop usernames whose max raid count (current + history) is 0 — flat-zero lines clutter the graph. */
-	function filterNonZero(usernames: string[], rows: TwpHistoryRow[], currentRaids: Map<string, number>): string[] {
+	function filterNonZero(
+		usernames: string[],
+		rows: TwpHistoryRow[],
+		currentRaids: Map<string, number>
+	): string[] {
 		const maxByName = new Map<string, number>();
 		for (const name of usernames) maxByName.set(name, currentRaids.get(name) ?? 0);
 		for (const r of rows) {
@@ -17,7 +33,20 @@
 		return usernames.filter((n) => (maxByName.get(n) ?? 0) > 0);
 	}
 
-	const PALETTE = ['#34D399', '#FF5555', '#FFAA00', '#55FF55', '#55AAFF', '#FF55AA', '#AAFFEE', '#FFEE55', '#AA55FF', '#55FFAA', '#FF8844', '#88CCFF'];
+	const PALETTE = [
+		'#34D399',
+		'#FF5555',
+		'#FFAA00',
+		'#55FF55',
+		'#55AAFF',
+		'#FF55AA',
+		'#AAFFEE',
+		'#FFEE55',
+		'#AA55FF',
+		'#55FFAA',
+		'#FF8844',
+		'#88CCFF'
+	];
 
 	const TIME_RANGES = [
 		{ label: 'All', hours: 0 },
@@ -75,7 +104,9 @@
 		};
 	});
 
-	const usernames = $derived(chartMode === 'online' ? rawUsernames : filterNonZero(rawUsernames, rows, currentRaids));
+	const usernames = $derived(
+		chartMode === 'online' ? rawUsernames : filterNonZero(rawUsernames, rows, currentRaids)
+	);
 	const skippedCount = $derived(rawUsernames.length - usernames.length);
 
 	const colorByName = $derived.by(() => {
@@ -189,33 +220,36 @@
 		});
 	});
 
-	const displayData = $derived(chartMode === 'online' ? onlineData : chartMode === 'since' ? sinceData : filtered);
+	const displayData = $derived(
+		chartMode === 'online' ? onlineData : chartMode === 'since' ? sinceData : filtered
+	);
 
 	function toggleLine(name: string) {
-		const next = new Set(hiddenLines);
-		if (next.has(name)) next.delete(name);
-		else next.add(name);
-		hiddenLines = next;
+		hiddenLines = toggleInSet(hiddenLines, name);
 	}
 
 	const hasData = $derived(displayData.length >= 2);
-	const customActive = $derived(customVal !== '' && Number.isFinite(parseInt(customVal, 10)) && parseInt(customVal, 10) > 0);
+	const customActive = $derived(
+		customVal !== '' && Number.isFinite(parseInt(customVal, 10)) && parseInt(customVal, 10) > 0
+	);
 
 	function formatTimestamp(ts: number): string {
 		const d = new Date(ts);
 		return (
-			d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) + ' UTC'
+			d.toLocaleDateString('en-US', {
+				month: 'short',
+				day: 'numeric',
+				hour: '2-digit',
+				minute: '2-digit',
+				hour12: false,
+				timeZone: 'UTC'
+			}) + ' UTC'
 		);
 	}
 
 	function formatTickLabel(ts: number): string {
 		const d = new Date(ts);
 		return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-	}
-
-	function formatNumber(n: number): string {
-		if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1)}k`;
-		return String(n);
 	}
 
 	function formatMinutes(n: number): string {
@@ -234,15 +268,15 @@
 	);
 
 	const modalTitle = $derived(
-		`${chartMode === 'online' ? 'Online Time' : 'Raid History'} — ${usernames.length} ${usernames.length === 1 ? 'player' : 'players'}${
+		`${chartMode === 'online' ? 'Online Time' : 'Raid History'}: ${usernames.length} ${usernames.length === 1 ? 'player' : 'players'}${
 			chartMode !== 'online' && skippedCount > 0 ? ` (${skippedCount} skipped, 0 raids)` : ''
 		}`
 	);
 </script>
 
-<Modal isOpen onClose={onClose} title={modalTitle} size="xl">
+<Modal isOpen {onClose} title={modalTitle} size="xl">
 	<!-- Controls -->
-	<div class="flex flex-wrap items-center gap-3 mb-4">
+	<div class="mb-4 flex flex-wrap items-center gap-3">
 		<div class="flex items-center gap-1">
 			{#each TIME_RANGES as tr (tr.hours)}
 				{@const active = rangeHours === tr.hours && !customActive}
@@ -252,16 +286,20 @@
 						rangeHours = tr.hours;
 						customVal = '';
 					}}
-					class="px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer {active
-						? 'bg-accent/20 text-accent border border-accent/40'
-						: 'text-text-muted hover:text-text-secondary border border-white/8 hover:border-white/15'}"
+					class="cursor-pointer rounded-md px-2.5 py-1 text-xs transition-colors {active
+						? 'border border-accent/40 bg-accent/20 text-accent'
+						: 'border border-white/8 text-text-muted hover:border-white/15 hover:text-text-secondary'}"
 				>
 					{tr.label}
 				</button>
 			{/each}
 
 			<!-- Custom range: number input + unit select -->
-			<div class="flex items-center gap-1 ml-1 pl-2 border-l border-white/10 {customActive ? 'text-accent' : 'text-text-muted'}">
+			<div
+				class="ml-1 flex items-center gap-1 border-l border-white/10 pl-2 {customActive
+					? 'text-accent'
+					: 'text-text-muted'}"
+			>
 				<input
 					type="text"
 					inputmode="numeric"
@@ -274,7 +312,7 @@
 						if (Number.isFinite(n) && n > 0) rangeHours = n * (customUnit === 'd' ? 24 : 1);
 					}}
 					placeholder="5"
-					class="w-12 px-1.5 py-0.5 text-xs rounded-md bg-surface border tabular-nums focus:outline-none {customActive
+					class="w-12 rounded-md border bg-surface px-1.5 py-0.5 text-xs tabular-nums outline-none focus:shadow-[var(--shadow-focus)] {customActive
 						? 'border-accent/40 text-accent'
 						: 'border-white/10 text-text-secondary focus:border-accent/60'}"
 				/>
@@ -286,7 +324,7 @@
 						const n = parseInt(customVal, 10);
 						if (Number.isFinite(n) && n > 0) rangeHours = n * (unit === 'd' ? 24 : 1);
 					}}
-					class="px-1.5 py-0.5 text-xs rounded-md bg-surface border border-white/10 text-text-secondary focus:outline-none focus:border-accent/60 cursor-pointer"
+					class="cursor-pointer rounded-md border border-white/10 bg-surface px-1.5 py-0.5 text-xs text-text-secondary outline-none focus:border-accent/60 focus:shadow-[var(--shadow-focus)]"
 				>
 					<option value="h">hours</option>
 					<option value="d">days</option>
@@ -294,41 +332,57 @@
 			</div>
 		</div>
 
-		<div class="flex items-center gap-1 ml-auto">
-			<Button variant={chartMode === 'totals' ? 'primary' : 'ghost'} size="sm" onclick={() => (chartMode = 'totals')}>Totals</Button>
-			<Button variant={chartMode === 'since' ? 'primary' : 'ghost'} size="sm" onclick={() => (chartMode = 'since')}>Since</Button>
-			<Button variant={chartMode === 'online' ? 'primary' : 'ghost'} size="sm" onclick={() => (chartMode = 'online')}>Online</Button>
+		<div class="ml-auto flex items-center gap-1">
+			<Button
+				variant={chartMode === 'totals' ? 'primary' : 'ghost'}
+				size="sm"
+				onclick={() => (chartMode = 'totals')}>Totals</Button
+			>
+			<Button
+				variant={chartMode === 'since' ? 'primary' : 'ghost'}
+				size="sm"
+				onclick={() => (chartMode = 'since')}>Since</Button
+			>
+			<Button
+				variant={chartMode === 'online' ? 'primary' : 'ghost'}
+				size="sm"
+				onclick={() => (chartMode = 'online')}>Online</Button
+			>
 		</div>
 	</div>
 
 	<!-- Player line toggles -->
-	<div class="flex flex-wrap items-center gap-2 mb-4">
+	<div class="mb-4 flex flex-wrap items-center gap-2">
 		{#each usernames as name (name)}
 			{@const hidden = hiddenLines.has(name)}
 			{@const color = colorByName.get(name) ?? '#888'}
 			<button
 				type="button"
 				onclick={() => toggleLine(name)}
-				class="flex items-center gap-1.5 px-2 py-1 text-xs rounded-md border transition-colors cursor-pointer {hidden
+				class="flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors {hidden
 					? 'border-white/8 text-text-muted opacity-40'
 					: 'border-white/15 text-text-primary'}"
 			>
-				<span class="w-2.5 h-2.5 rounded-full" style="background-color: {hidden ? '#555' : color};"></span>
+				<span class="h-2.5 w-2.5 rounded-full" style="background-color: {hidden ? '#555' : color};"
+				></span>
 				{name}
 			</button>
 		{/each}
 	</div>
 
 	{#if loading}
-		<div class="flex items-center gap-2 text-sm text-text-muted py-8 justify-center">
-			<div class="w-4 h-4 rounded-full border-2 border-accent border-t-transparent animate-spin"></div>
+		<div class="flex items-center justify-center gap-2 py-8 text-sm text-text-muted">
+			<div
+				class="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent"
+			></div>
 			Loading history...
 		</div>
 	{/if}
 
 	{#if !loading && !hasData}
-		<p class="text-center py-12 text-sm text-text-muted">
-			Not enough data points yet. History is recorded each time you scan or refresh players — come back after a few refreshes.
+		<p class="py-12 text-center text-sm text-text-muted">
+			Not enough data points yet. History is recorded each time you scan or refresh players. Come
+			back after a few refreshes.
 		</p>
 	{/if}
 
@@ -340,7 +394,7 @@
 				{series}
 				props={{
 					xAxis: { format: formatTickLabel, ticks: 6 },
-					yAxis: { format: chartMode === 'online' ? formatMinutes : formatNumber }
+					yAxis: { format: chartMode === 'online' ? formatMinutes : formatCompactNumber }
 				}}
 			>
 				{#snippet tooltip({ context })}
@@ -349,14 +403,15 @@
 							<Tooltip.Header value={data.time} format={formatTimestamp} />
 							<Tooltip.List>
 								{#each [...context.series.visibleSeries]
-									.map((s: { key: string; color?: string }) => ({ ...s, value: (data as ChartPoint)[s.key] }))
+									.map( (s: { key: string; color?: string }) => ({ ...s, value: (data as ChartPoint)[s.key] }) )
 									.filter((s) => s.value != null)
 									.sort((a, b) => (b.value ?? 0) - (a.value ?? 0)) as s (s.key)}
 									<Tooltip.Item
 										label={s.key}
 										value={s.value}
 										color={s.color}
-										format={(v: number) => `${chartMode === 'since' && v > 0 ? '+' : ''}${v.toLocaleString()}${chartMode === 'online' ? 'm' : ''}`}
+										format={(v: number) =>
+											`${chartMode === 'since' && v > 0 ? '+' : ''}${v.toLocaleString()}${chartMode === 'online' ? 'm' : ''}`}
 									/>
 								{/each}
 							</Tooltip.List>

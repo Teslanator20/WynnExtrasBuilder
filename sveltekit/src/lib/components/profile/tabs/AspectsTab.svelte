@@ -95,29 +95,29 @@
 	{@const tierData = rarityLabel && totalTiers > 0 ? getTierInfo(rarityLabel, aspect.amount) : null}
 	<div
 		in:fly={{ y: 6, duration: 200, delay: index * 22 }}
-		class="relative rounded-xl px-3.5 py-3 flex flex-col gap-2 cursor-help h-full"
+		class="relative flex h-full cursor-help flex-col gap-2 rounded-xl px-3.5 py-3"
 		style="background: {isMaxed
-			? 'linear-gradient(135deg, rgba(74,222,128,0.06) 0%, var(--color-surface) 100%)'
+			? 'rgba(74,222,128,0.06)'
 			: 'var(--color-surface)'}; border: 1px solid {color}4D; box-shadow: {isMaxed
 			? '0 0 18px rgba(74,222,128,0.05)'
 			: '0 0 0px rgba(0,0,0,0)'};"
 	>
 		<div class="flex items-center justify-between gap-2">
-			<div class="flex items-center gap-2 min-w-0">
+			<div class="flex min-w-0 items-center gap-2">
 				{#if classKey}
 					<ClassIcon classType={classKey} size={20} />
 				{/if}
 				<span
-					class="text-sm font-medium leading-snug truncate"
+					class="truncate text-sm leading-snug font-medium"
 					style="color: var(--color-text-primary);"
 				>
 					{aspect.name}
 				</span>
 			</div>
-			<div class="flex items-center gap-1.5 shrink-0">
+			<div class="flex shrink-0 items-center gap-1.5">
 				{#if rarityLabel}
 					<span
-						class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded"
+						class="rounded px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase"
 						style="color: {color}; background: {color}18; border: 1px solid {color}30;"
 					>
 						{rarityLabel}
@@ -125,7 +125,7 @@
 				{/if}
 				{#if isMaxed}
 					<span
-						class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded"
+						class="rounded px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase"
 						style="color: #4ade80; background: rgba(74,222,128,0.15); border: 1px solid rgba(74,222,128,0.3);"
 					>
 						Maxed
@@ -136,12 +136,12 @@
 
 		{#if tierData && totalTiers > 0}
 			<div class="flex items-center gap-2">
-				<div class="flex items-center gap-1 shrink-0">
+				<div class="flex shrink-0 items-center gap-1">
 					{#each Array.from({ length: totalTiers }) as _, i (i)}
 						{@const filled = i < tierData.tier - 1}
 						{@const isCurrent = i === tierData.tier - 1 && !tierData.maxed}
 						<div
-							class="w-2 h-2 rounded-full"
+							class="h-2 w-2 rounded-full"
 							style="background: {filled
 								? color
 								: isCurrent
@@ -155,7 +155,7 @@
 
 				{#if !tierData.maxed && tierData.tierEnd != null}
 					<div
-						class="flex-1 h-1 rounded-full overflow-hidden"
+						class="h-1 flex-1 overflow-hidden rounded-full"
 						style="background: var(--color-surface-light);"
 					>
 						<div
@@ -170,7 +170,7 @@
 				{/if}
 
 				<span
-					class="text-[10px] tabular-nums shrink-0 {isMaxed ? '' : 'text-text-muted'}"
+					class="shrink-0 text-[10px] tabular-nums {isMaxed ? '' : 'text-text-muted'}"
 					style={isMaxed ? 'color: #4ade80;' : undefined}
 				>
 					{tierData.maxed ? aspect.amount : `${aspect.amount} / ${tierData.tierEnd}`}
@@ -188,17 +188,17 @@
 	{@const rarityLabel = rarity ? rarity.charAt(0).toUpperCase() + rarity.slice(1) : ''}
 	{#if info && info.tiers.length > 0}
 		<div class="max-w-xs space-y-2">
-			<div class="flex items-center gap-2 pb-1.5 border-b border-white/10">
+			<div class="flex items-center gap-2 border-b border-white/10 pb-1.5">
 				{#if classKey}
 					<ClassIcon classType={classKey} size={16} />
 				{/if}
-				<span class="font-bold text-white text-sm">{aspect.name}</span>
+				<span class="text-sm font-bold text-white">{aspect.name}</span>
 				<span class="text-xs font-bold" style="color: {color};">{rarityLabel}</span>
 			</div>
 			{#each info.tiers as tier, i (i)}
 				<div>
-					<div class="text-[10px] font-bold mb-0.5 text-text-secondary">Tier {i + 1}</div>
-					<div class="text-xs text-white leading-snug">
+					<div class="mb-0.5 text-[10px] font-bold text-text-secondary">Tier {i + 1}</div>
+					<div class="text-xs leading-snug text-white">
 						{@html sanitizeAspectHtml(tier.description)}
 					</div>
 				</div>
@@ -227,9 +227,9 @@
 {#if loading}
 	<div class="space-y-2">
 		{#each Array.from({ length: 6 }) as _, i (i)}
-			<div class="panel rounded-lg p-3.5 animate-pulse flex gap-3">
-				<div class="flex-1 h-3 bg-white/10 rounded"></div>
-				<div class="w-10 h-3 bg-white/6 rounded"></div>
+			<div class="panel flex animate-pulse gap-3 rounded-lg p-3.5">
+				<div class="h-3 flex-1 rounded bg-white/10"></div>
+				<div class="h-3 w-10 rounded bg-white/6"></div>
 			</div>
 		{/each}
 	</div>
@@ -244,25 +244,27 @@
 				stroke="currentColor"
 				stroke-width="2"
 				stroke-linecap="round"
-				class="text-red-400 shrink-0"
+				class="shrink-0 text-red-400"
 			>
-				<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+				<path
+					d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+				/>
 				<line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
 			</svg>
 			<div>
-				<p class="text-red-400 text-sm font-medium">{error}</p>
-				<p class="text-text-muted text-xs mt-1">Failed to load aspect data. Try refreshing.</p>
+				<p class="text-sm font-medium text-red-400">{error}</p>
+				<p class="mt-1 text-xs text-text-muted">Failed to load aspect data. Try refreshing.</p>
 			</div>
 		</div>
 	</Panel>
 {:else if aspects.length === 0}
-	<p class="text-center py-6 text-sm text-text-secondary">No aspect data for this player.</p>
+	<p class="py-6 text-center text-sm text-text-secondary">No aspect data for this player.</p>
 {:else}
 	<div class="space-y-5">
 		{#if maxed.length > 0}
 			<div>
 				<p
-					class="text-xs uppercase tracking-wider font-semibold mb-2.5 flex items-center gap-1.5"
+					class="mb-2.5 flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase"
 					style="color: #4ade80;"
 				>
 					<svg width="10" height="10" viewBox="0 0 10 10" fill="none">
@@ -276,7 +278,7 @@
 					</svg>
 					Maxed
 				</p>
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+				<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
 					{#each maxed as a, i (a.name)}
 						{@render aspectCard(a, i, true)}
 					{/each}
@@ -286,10 +288,10 @@
 
 		{#if inProgress.length > 0}
 			<div>
-				<p class="text-xs uppercase tracking-wider font-semibold mb-2.5 text-text-secondary">
+				<p class="mb-2.5 text-xs font-semibold tracking-wider text-text-secondary uppercase">
 					In Progress
 				</p>
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+				<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
 					{#each inProgress as a, i (a.name)}
 						{@render aspectCard(a, maxed.length + i, false)}
 					{/each}

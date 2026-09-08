@@ -2,6 +2,8 @@
 	import { LineChart, Tooltip } from 'layerchart';
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import { formatCompactNumber } from '$lib/utils/format';
+	import { toggleInSet } from '$lib/utils/set';
 
 	interface SnapshotData {
 		[username: string]: {
@@ -79,18 +81,20 @@
 	function formatTimestamp(ts: number): string {
 		const d = new Date(ts);
 		return (
-			d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) + ' UTC'
+			d.toLocaleDateString('en-US', {
+				month: 'short',
+				day: 'numeric',
+				hour: '2-digit',
+				minute: '2-digit',
+				hour12: false,
+				timeZone: 'UTC'
+			}) + ' UTC'
 		);
 	}
 
 	function formatTickLabel(ts: number): string {
 		const d = new Date(ts);
 		return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-	}
-
-	function formatNumber(n: number): string {
-		if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1)}k`;
-		return String(n);
 	}
 
 	let rangeHours = $state(0); // 0 = all
@@ -101,7 +105,9 @@
 	let loading = $state(true);
 
 	// Filter snapshots by time range (relative to latest snapshot, not wall clock)
-	const latestSnapshotTime = $derived(snapshots.reduce((max, s) => Math.max(max, parseSnapshotDate(s).getTime()), 0));
+	const latestSnapshotTime = $derived(
+		snapshots.reduce((max, s) => Math.max(max, parseSnapshotDate(s).getTime()), 0)
+	);
 
 	const filteredSnapshots = $derived.by(() => {
 		if (rangeHours === 0) return snapshots;
@@ -229,32 +235,34 @@
 		});
 	});
 
-	const displayData = $derived(chartMode === 'gains' ? gainsData : chartMode === 'since' ? sinceData : chartData);
+	const displayData = $derived(
+		chartMode === 'gains' ? gainsData : chartMode === 'since' ? sinceData : chartData
+	);
 
 	function toggleLine(key: RaidKey) {
-		const next = new Set(hiddenLines);
-		if (next.has(key)) next.delete(key);
-		else next.add(key);
-		hiddenLines = next;
+		hiddenLines = toggleInSet(hiddenLines, key);
 	}
 
 	const hasData = $derived(displayData.length >= 2);
 
-	const series = $derived(RAID_LINES.filter(({ key }) => !hiddenLines.has(key)).map(({ key, color }) => ({ key, color })));
+	const series = $derived(
+		RAID_LINES.filter(({ key }) => !hiddenLines.has(key)).map(({ key, color }) => ({ key, color }))
+	);
 </script>
 
-<Modal isOpen onClose={onClose} title={`${username} — Raid History`} size="xl">
+<Modal isOpen {onClose} title={`${username}: Raid History`} size="xl">
 	<!-- Controls -->
-	<div class="flex flex-wrap items-center gap-3 mb-4">
+	<div class="mb-4 flex flex-wrap items-center gap-3">
 		<!-- Time range -->
 		<div class="flex items-center gap-1">
 			{#each TIME_RANGES as tr (tr.hours)}
 				<button
 					type="button"
 					onclick={() => (rangeHours = tr.hours)}
-					class="px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer {rangeHours === tr.hours
-						? 'bg-accent/20 text-accent border border-accent/40'
-						: 'text-text-muted hover:text-text-secondary border border-white/8 hover:border-white/15'}"
+					class="cursor-pointer rounded-md px-2.5 py-1 text-xs transition-colors {rangeHours ===
+					tr.hours
+						? 'border border-accent/40 bg-accent/20 text-accent'
+						: 'border border-white/8 text-text-muted hover:border-white/15 hover:text-text-secondary'}"
 				>
 					{tr.label}
 				</button>
@@ -262,24 +270,41 @@
 		</div>
 
 		<!-- Mode toggle -->
-		<div class="flex items-center gap-1 ml-auto">
-			<Button variant={chartMode === 'totals' ? 'primary' : 'ghost'} size="sm" onclick={() => (chartMode = 'totals')}>Totals</Button>
-			<Button variant={chartMode === 'since' ? 'primary' : 'ghost'} size="sm" onclick={() => (chartMode = 'since')}>Since</Button>
-			<Button variant={chartMode === 'gains' ? 'primary' : 'ghost'} size="sm" onclick={() => (chartMode = 'gains')}>Gains</Button>
+		<div class="ml-auto flex items-center gap-1">
+			<Button
+				variant={chartMode === 'totals' ? 'primary' : 'ghost'}
+				size="sm"
+				onclick={() => (chartMode = 'totals')}>Totals</Button
+			>
+			<Button
+				variant={chartMode === 'since' ? 'primary' : 'ghost'}
+				size="sm"
+				onclick={() => (chartMode = 'since')}>Since</Button
+			>
+			<Button
+				variant={chartMode === 'gains' ? 'primary' : 'ghost'}
+				size="sm"
+				onclick={() => (chartMode = 'gains')}>Gains</Button
+			>
 		</div>
 	</div>
 
 	<!-- Raid line toggles -->
-	<div class="flex flex-wrap items-center gap-2 mb-4">
+	<div class="mb-4 flex flex-wrap items-center gap-2">
 		{#each RAID_LINES as { key, color } (key)}
 			<button
 				type="button"
 				onclick={() => toggleLine(key)}
-				class="flex items-center gap-1.5 px-2 py-1 text-xs rounded-md border transition-colors cursor-pointer {hiddenLines.has(key)
+				class="flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors {hiddenLines.has(
+					key
+				)
 					? 'border-white/8 text-text-muted opacity-40'
 					: 'border-white/15 text-text-primary'}"
 			>
-				<span class="w-2.5 h-2.5 rounded-full" style="background-color: {hiddenLines.has(key) ? '#555' : color};"></span>
+				<span
+					class="h-2.5 w-2.5 rounded-full"
+					style="background-color: {hiddenLines.has(key) ? '#555' : color};"
+				></span>
 				{key}
 			</button>
 		{/each}
@@ -288,12 +313,16 @@
 	<!-- Loading -->
 	{#if loading}
 		<div class="mb-4">
-			<div class="flex items-center gap-2 text-sm text-text-muted mb-1">
-				<div class="w-4 h-4 rounded-full border-2 border-accent border-t-transparent animate-spin"></div>
+			<div class="mb-1 flex items-center gap-2 text-sm text-text-muted">
+				<div
+					class="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent"
+				></div>
 				Loading snapshots... {loadProgress.done}/{loadProgress.total}
 			</div>
-			<div class="w-full bg-white/5 rounded-full h-1.5">
-				<div class="bg-accent h-1.5 rounded-full transition-all" style="width: {loadProgress.total ? (loadProgress.done / loadProgress.total) * 100 : 0}%;"
+			<div class="h-1.5 w-full rounded-full bg-white/5">
+				<div
+					class="h-1.5 rounded-full bg-accent transition-colors"
+					style="width: {loadProgress.total ? (loadProgress.done / loadProgress.total) * 100 : 0}%;"
 				></div>
 			</div>
 		</div>
@@ -301,27 +330,38 @@
 
 	<!-- Chart -->
 	{#if !loading && !hasData}
-		<p class="text-center py-12 text-sm text-text-muted">
-			Not enough data points to display a chart. {chartMode === 'gains' ? 'Need at least 3 snapshots for gains view.' : 'Need at least 2 snapshots.'}
+		<p class="py-12 text-center text-sm text-text-muted">
+			Not enough data points to display a chart. {chartMode === 'gains'
+				? 'Need at least 3 snapshots for gains view.'
+				: 'Need at least 2 snapshots.'}
 		</p>
 	{/if}
 
 	{#if !loading && hasData}
 		<div class="h-[350px] sm:h-[400px]">
-			<LineChart data={displayData} x="time" {series} props={{ xAxis: { format: formatTickLabel, ticks: 6 }, yAxis: { format: formatNumber } }}>
+			<LineChart
+				data={displayData}
+				x="time"
+				{series}
+				props={{
+					xAxis: { format: formatTickLabel, ticks: 6 },
+					yAxis: { format: formatCompactNumber }
+				}}
+			>
 				{#snippet tooltip({ context })}
 					<Tooltip.Root {context}>
 						{#snippet children({ data })}
 							<Tooltip.Header value={data.time} format={formatTimestamp} />
 							<Tooltip.List>
 								{#each [...context.series.visibleSeries]
-									.map((s: { key: string; color?: string }) => ({ ...s, value: (data as ChartPoint)[s.key as RaidKey] }))
+									.map( (s: { key: string; color?: string }) => ({ ...s, value: (data as ChartPoint)[s.key as RaidKey] }) )
 									.filter((s) => s.value != null) as s (s.key)}
 									<Tooltip.Item
 										label={s.key}
 										value={s.value}
 										color={s.color}
-										format={(v: number) => `${chartMode !== 'totals' && v > 0 ? '+' : ''}${v.toLocaleString()}`}
+										format={(v: number) =>
+											`${chartMode !== 'totals' && v > 0 ? '+' : ''}${v.toLocaleString()}`}
 									/>
 								{/each}
 							</Tooltip.List>

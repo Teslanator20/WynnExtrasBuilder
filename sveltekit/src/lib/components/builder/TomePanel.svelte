@@ -19,11 +19,11 @@
 </script>
 
 <Panel padding="sm">
-	<h3 class="text-xs text-text-muted uppercase tracking-wider mb-2.5">Tomes</h3>
+	<h3 class="mb-2.5 text-xs tracking-wider text-text-muted uppercase">Tomes</h3>
 
 	<!-- Weapon Tome -->
 	<div class="mb-2">
-		<span class="text-[10px] text-text-muted uppercase tracking-wider block mb-1">Weapon Tome</span>
+		<span class="mb-1 block text-[10px] tracking-wider text-text-muted uppercase">Weapon Tome</span>
 		{#each WEAPON_TOME_SLOTS as slot (slot)}
 			<TomeSlotCard {slot} />
 		{/each}
@@ -31,7 +31,7 @@
 
 	<!-- Armor Tome -->
 	<div class="mb-3">
-		<span class="text-[10px] text-text-muted uppercase tracking-wider block mb-1">Armor Tome</span>
+		<span class="mb-1 block text-[10px] tracking-wider text-text-muted uppercase">Armor Tome</span>
 		{#each ARMOR_TOME_SLOTS as slot (slot)}
 			<TomeSlotCard {slot} />
 		{/each}
@@ -39,21 +39,26 @@
 
 	<!-- Guild Tome Skill Points -->
 	<div>
-		<span class="text-[10px] text-text-muted uppercase tracking-wider block mb-2">Guild Tome SP Bonus</span>
+		<span class="mb-2 block text-[10px] tracking-wider text-text-muted uppercase"
+			>Guild Tome SP Bonus</span
+		>
 		<div class="space-y-1.5">
 			{#each GUILD_SKILLS as { key, label, color } (key)}
 				{@const current = buildStore.guildTomeSkillPoints[key]}
 				<div class="flex items-center gap-2">
-					<span class="text-[10px] font-bold w-7 shrink-0" style="color: {color};">{label}</span>
+					<span class="w-7 shrink-0 text-[10px] font-bold" style="color: {color};">{label}</span>
 					<div class="flex gap-1">
 						{#each [0, 1, 2, 3, 4] as val (val)}
 							<button
 								type="button"
 								onclick={() => buildStore.setGuildTomeSkillPoint(key, val)}
-								class="w-6 h-6 rounded text-[11px] font-mono transition-all cursor-pointer border {current === val
-									? 'border-transparent text-bg-base font-bold'
+								class="h-6 w-6 cursor-pointer rounded border font-mono text-[11px] transition-colors {current ===
+								val
+									? 'border-transparent font-bold text-bg-base'
 									: 'border-border text-text-muted hover:border-accent/40 hover:text-text-secondary'}"
-								style={current === val ? `background-color: ${color}; box-shadow: 0 0 4px ${color}33;` : ''}
+								style={current === val
+									? `background-color: ${color}; box-shadow: 0 0 4px ${color}33;`
+									: ''}
 							>
 								{val}
 							</button>

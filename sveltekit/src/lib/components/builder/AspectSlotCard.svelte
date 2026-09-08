@@ -59,7 +59,11 @@
 		if (!searching) return;
 		function handleClick(e: MouseEvent) {
 			const target = e.target as Node;
-			if (!inputEl?.contains(target) && !dropdownEl?.contains(target) && !buttonEl?.contains(target)) {
+			if (
+				!inputEl?.contains(target) &&
+				!dropdownEl?.contains(target) &&
+				!buttonEl?.contains(target)
+			) {
 				searching = false;
 				query = '';
 			}
@@ -76,24 +80,31 @@
 			if (currentAspect) onSelect(index, null);
 			else openSearch();
 		}}
-		class="w-full text-left rounded-md p-2 transition-all duration-100 cursor-pointer {currentAspect
+		class="w-full cursor-pointer rounded-md p-2 text-left transition-colors duration-100 {currentAspect
 			? 'panel-subtle hover:bg-surface-hover'
 			: 'border border-solid border-white/[0.08] hover:border-white/[0.14] hover:bg-white/[0.03]'}"
-		title={currentAspect ? `${currentAspect.name} - Click to remove` : `Aspect ${index + 1} - Click to select`}
+		title={currentAspect
+			? `${currentAspect.name} - Click to remove`
+			: `Aspect ${index + 1} - Click to select`}
 	>
-		<span class="text-[10px] text-text-muted block mb-0.5">Aspect {index + 1}</span>
+		<span class="mb-0.5 block text-[10px] text-text-muted">Aspect {index + 1}</span>
 		{#if currentAspect}
 			<div>
-				<div class="flex items-center gap-1.5 min-w-0">
+				<div class="flex min-w-0 items-center gap-1.5">
 					{#if currentAspect.class}
 						<ClassIcon classType={currentAspect.class.toLowerCase() as ClassType} size={16} />
 					{/if}
-					<span class="text-xs font-medium block truncate" style="color: {RARITY_COLORS[currentAspect.rarity] || '#AAAAAA'};">
+					<span
+						class="block truncate text-xs font-medium"
+						style="color: {RARITY_COLORS[currentAspect.rarity] || '#AAAAAA'};"
+					>
 						{currentAspect.name}
 					</span>
 				</div>
 				{#if currentAspect.tiers.length > 0}
-					<span class="text-[10px] text-text-muted block mt-0.5 truncate">{currentAspect.tiers[0].description}</span>
+					<span class="mt-0.5 block truncate text-[10px] text-text-muted"
+						>{currentAspect.tiers[0].description}</span
+					>
 				{/if}
 			</div>
 		{:else}
@@ -105,7 +116,7 @@
 		<div
 			use:portal
 			bind:this={dropdownEl}
-			class="fixed rounded-lg overflow-hidden border border-border bg-bg-deep shadow-xl"
+			class="fixed overflow-hidden rounded-lg border border-border bg-bg-deep shadow-xl"
 			style="top: {dropdownPos.top}px; left: {dropdownPos.left}px; width: {dropdownPos.width}px; min-width: 200px; z-index: var(--z-dropdown);"
 		>
 			<input
@@ -119,7 +130,7 @@
 					}
 				}}
 				placeholder="Search aspects..."
-				class="w-full text-xs text-text-primary bg-transparent border-b border-border placeholder-text-muted outline-none focus:border-accent/50 px-2 py-1.5"
+				class="w-full border-b border-border bg-transparent px-2 py-1.5 text-xs text-text-primary placeholder-text-muted outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 			/>
 			{#if results.length > 0}
 				<div class="max-h-[220px] overflow-y-auto">
@@ -128,9 +139,9 @@
 						<button
 							type="button"
 							disabled={isMythicBlocked}
-							class="w-full text-left px-2 py-1.5 transition-colors text-xs {isMythicBlocked
-								? 'opacity-30 cursor-not-allowed'
-								: 'hover:bg-surface-hover cursor-pointer'}"
+							class="w-full px-2 py-1.5 text-left text-xs transition-colors {isMythicBlocked
+								? 'cursor-not-allowed opacity-30'
+								: 'cursor-pointer hover:bg-surface-hover'}"
 							onclick={() => {
 								if (!isMythicBlocked) {
 									onSelect(index, aspect);
@@ -140,19 +151,26 @@
 							}}
 						>
 							<div class="flex items-center gap-1.5">
-								<span class="w-[2px] self-stretch rounded-full shrink-0" style="background-color: {RARITY_COLORS[aspect.rarity] || '#AAAAAA'};"
+								<span
+									class="w-[2px] shrink-0 self-stretch rounded-full"
+									style="background-color: {RARITY_COLORS[aspect.rarity] || '#AAAAAA'};"
 								></span>
 								{#if aspect.class}
 									<ClassIcon classType={aspect.class.toLowerCase() as ClassType} size={16} />
 								{/if}
 								<div class="min-w-0">
-									<span style="color: {RARITY_COLORS[aspect.rarity] || '#AAAAAA'};" class="block truncate">{aspect.name}</span>
+									<span
+										style="color: {RARITY_COLORS[aspect.rarity] || '#AAAAAA'};"
+										class="block truncate">{aspect.name}</span
+									>
 									{#if aspect.tiers.length > 0}
-										<span class="text-[10px] text-text-muted truncate block">{aspect.tiers[0].description}</span>
+										<span class="block truncate text-[10px] text-text-muted"
+											>{aspect.tiers[0].description}</span
+										>
 									{/if}
 								</div>
 								{#if isMythicBlocked}
-									<span class="ml-auto text-[9px] text-text-muted shrink-0">max 1</span>
+									<span class="ml-auto shrink-0 text-[9px] text-text-muted">max 1</span>
 								{/if}
 							</div>
 						</button>

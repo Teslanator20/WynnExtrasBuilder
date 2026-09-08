@@ -34,6 +34,7 @@ import {
 } from './comboDamage';
 import type { HealthConfig } from './manaSimulation';
 import { computeRecastPenalties, DEFAULT_HEALTH_CONFIG } from './manaSimulation';
+import { zeroSP } from './skillpoints';
 
 // ─── Human-readable → WB raw name mapping ─────────────────────────────────
 // Inverse of RAW_ID_TO_NAME from parser.ts. Used to build SolverStatMaps.
@@ -395,10 +396,6 @@ const SKILLS: (keyof SkillPoints)[] = [
 	'defense',
 	'agility'
 ];
-
-function zeroSP(): SkillPoints {
-	return { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 };
-}
 
 // ─── Item Filtering ──────────────────────────────────────────────────────────
 

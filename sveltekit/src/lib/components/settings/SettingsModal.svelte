@@ -63,12 +63,12 @@
 <Modal {isOpen} {onClose} title="Settings" size="md">
 	<div class="flex flex-col gap-6">
 		<!-- Tab bar -->
-		<div class="flex gap-1 bg-surface/50 rounded-lg p-0.5">
+		<div class="flex gap-1 rounded-lg bg-surface/50 p-0.5">
 			{#each tabs as tab (tab.key)}
 				<button
 					type="button"
 					onclick={() => (activeTab = tab.key)}
-					class="flex-1 text-xs font-medium py-1.5 rounded-md transition-all cursor-pointer {activeTab ===
+					class="flex-1 cursor-pointer rounded-md py-1.5 text-xs font-medium transition-colors {activeTab ===
 					tab.key
 						? 'bg-surface text-text-primary shadow-sm'
 						: 'text-text-muted hover:text-text-secondary'}"
@@ -82,8 +82,8 @@
 		{#if activeTab === 'account'}
 			{#if !profileStore.isLoggedIn}
 				<section>
-					<h3 class="text-[10px] text-text-muted uppercase tracking-wider mb-3">Account</h3>
-					<p class="text-xs text-text-secondary mb-3">
+					<h3 class="mb-3 text-[10px] tracking-wider text-text-muted uppercase">Account</h3>
+					<p class="mb-3 text-xs text-text-secondary">
 						Sign in to sync builds, save favorites, and link your Minecraft account.
 					</p>
 					<button
@@ -92,43 +92,47 @@
 							onClose();
 							goto('/login');
 						}}
-						class="px-4 py-1.5 rounded-lg text-xs font-medium bg-accent border-0 text-white hover:bg-accent/80 transition-colors cursor-pointer"
+						class="cursor-pointer rounded-lg border-0 bg-accent px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent/80"
 					>
 						Sign in
 					</button>
 				</section>
 			{:else}
 				<section>
-					<h3 class="text-[10px] text-text-muted uppercase tracking-wider mb-3">Account</h3>
+					<h3 class="mb-3 text-[10px] tracking-wider text-text-muted uppercase">Account</h3>
 					<div class="flex items-center justify-between gap-3">
-						<div class="flex items-center gap-3 min-w-0">
+						<div class="flex min-w-0 items-center gap-3">
 							{#if profileStore.minecraftUsername}
 								<img
 									src={`https://crafthead.net/helm/${profileStore.minecraftUsername}/36`}
 									alt={profileStore.minecraftUsername}
-									class="w-9 h-9 rounded object-cover shrink-0 border border-border"
+									width="36"
+									height="36"
+									class="h-9 w-9 shrink-0 rounded border border-border object-cover"
 								/>
 							{:else if profileStore.avatarUrl}
 								<img
 									src={profileStore.avatarUrl}
 									alt={profileStore.username ?? 'avatar'}
-									class="w-9 h-9 rounded-full object-cover shrink-0 border border-border"
+									width="36"
+									height="36"
+									class="h-9 w-9 shrink-0 rounded-full border border-border object-cover"
 								/>
 							{:else}
 								<div
-									class="w-9 h-9 rounded-full bg-surface border border-border flex items-center justify-center shrink-0 text-text-muted text-sm font-bold"
+									class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-sm font-bold text-text-muted"
 								>
 									{profileStore.username?.[0]?.toUpperCase() ?? '?'}
 								</div>
 							{/if}
 							<div class="min-w-0">
-								<div class="text-sm font-semibold text-text-primary truncate">
+								<div class="truncate text-sm font-semibold text-text-primary">
 									{profileStore.username}
 								</div>
-								<div class="flex items-center gap-1.5 mt-1">
+								<div class="mt-1 flex items-center gap-1.5">
 									{#each profileStore.providers as p (p)}
 										<span
-											class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-accent/15 text-accent border border-accent/20"
+											class="rounded border border-accent/20 bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium text-accent"
 										>
 											{PROVIDER_LABELS[p] ?? p}
 										</span>
@@ -139,7 +143,7 @@
 						<button
 							type="button"
 							onclick={handleLogout}
-							class="text-xs text-text-muted hover:text-red-400 bg-surface border border-border hover:border-red-400/30 rounded-full px-3 py-1.5 transition-all cursor-pointer shrink-0"
+							class="shrink-0 cursor-pointer rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-text-muted transition-colors hover:border-red-400/30 hover:text-red-400"
 						>
 							Log out
 						</button>
@@ -148,14 +152,14 @@
 
 				{#if unlinkedProviders.length > 0}
 					<section>
-						<h3 class="text-[10px] text-text-muted uppercase tracking-wider mb-3">Link Accounts</h3>
+						<h3 class="mb-3 text-[10px] tracking-wider text-text-muted uppercase">Link Accounts</h3>
 						<div class="flex gap-2">
 							{#each unlinkedProviders as p (p)}
 								<button
 									type="button"
 									onclick={() => handleLinkProvider(p)}
 									disabled={linkingProvider === p}
-									class="text-xs font-medium px-3 py-1.5 rounded-lg bg-surface border border-border hover:border-accent/40 text-text-secondary hover:text-text-primary transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+									class="cursor-pointer rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:border-accent/40 hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
 								>
 									{linkingProvider === p ? 'Linking...' : `Link ${PROVIDER_LABELS[p]}`}
 								</button>
@@ -167,7 +171,7 @@
 
 			{#if profileStore.isLoggedIn}
 				<section>
-					<h3 class="text-[10px] text-text-muted uppercase tracking-wider mb-3">
+					<h3 class="mb-3 text-[10px] tracking-wider text-text-muted uppercase">
 						Minecraft Account
 					</h3>
 					{#if profileStore.minecraftUsername}
@@ -176,26 +180,28 @@
 								<img
 									src={`https://crafthead.net/helm/${profileStore.minecraftUsername}/32`}
 									alt={profileStore.minecraftUsername}
-									class="w-8 h-8 rounded object-cover border border-border shrink-0"
+									width="32"
+									height="32"
+									class="h-8 w-8 shrink-0 rounded border border-border object-cover"
 								/>
 								<div>
 									<div class="text-sm font-semibold text-text-primary">
 										{profileStore.minecraftUsername}
 									</div>
-									<div class="text-xs text-text-muted mt-0.5">Linked Minecraft account</div>
+									<div class="mt-0.5 text-xs text-text-muted">Linked Minecraft account</div>
 								</div>
 							</div>
 							<button
 								type="button"
 								onclick={() => profileStore.syncMinecraftUsername(null)}
-								class="text-xs text-text-muted hover:text-red-400 transition-colors cursor-pointer"
+								class="cursor-pointer text-xs text-text-muted transition-colors hover:text-red-400"
 							>
 								Unlink
 							</button>
 						</div>
 					{:else}
 						<div>
-							<p class="text-xs text-text-muted mb-3">
+							<p class="mb-3 text-xs text-text-muted">
 								Link your Minecraft account to enable loot pool tracking and aspect progression.
 							</p>
 							<div class="flex gap-2">
@@ -206,13 +212,13 @@
 										if (e.key === 'Enter') handleLinkMinecraft();
 									}}
 									placeholder="Minecraft username..."
-									class="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)] transition-all placeholder-text-muted"
+									class="flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 								/>
 								<button
 									type="button"
 									onclick={handleLinkMinecraft}
 									disabled={!mcInput.trim()}
-									class="px-4 py-1.5 rounded-lg text-xs font-medium bg-accent border-0 text-white hover:bg-accent/80 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
+									class="shrink-0 cursor-pointer rounded-lg border-0 bg-accent px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent/80 disabled:cursor-not-allowed disabled:opacity-40"
 								>
 									Link
 								</button>
@@ -227,8 +233,8 @@
 		{#if activeTab === 'credits'}
 			<div class="flex flex-col gap-5">
 				<section>
-					<h3 class="text-[10px] text-text-muted uppercase tracking-wider mb-2">Calculations</h3>
-					<p class="text-xs text-text-secondary leading-relaxed">
+					<h3 class="mb-2 text-[10px] tracking-wider text-text-muted uppercase">Calculations</h3>
+					<p class="text-xs leading-relaxed text-text-secondary">
 						All damage, EHP, and stat calculations are based on <a
 							href="https://wynnbuilder.github.io"
 							target="_blank"
@@ -239,7 +245,7 @@
 				</section>
 
 				<section>
-					<h3 class="text-[10px] text-text-muted uppercase tracking-wider mb-2">Contributors</h3>
+					<h3 class="mb-2 text-[10px] tracking-wider text-text-muted uppercase">Contributors</h3>
 					<div class="flex flex-col gap-3">
 						<div>
 							<a
@@ -250,7 +256,7 @@
 							>
 								Teslanator20
 							</a>
-							<p class="text-xs text-text-secondary mt-0.5 leading-relaxed">Core development.</p>
+							<p class="mt-0.5 text-xs leading-relaxed text-text-secondary">Core development.</p>
 						</div>
 						<div>
 							<a
@@ -261,7 +267,7 @@
 							>
 								OneNoted
 							</a>
-							<p class="text-xs text-text-secondary mt-0.5 leading-relaxed">
+							<p class="mt-0.5 text-xs leading-relaxed text-text-secondary">
 								Visual improvements and bug fixes.
 							</p>
 						</div>
@@ -272,17 +278,17 @@
 
 		<!-- Changelog tab -->
 		{#if activeTab === 'changelog'}
-			<div class="flex flex-col gap-4 max-h-[50vh] overflow-y-auto pr-1">
+			<div class="flex max-h-[50vh] flex-col gap-4 overflow-y-auto pr-1">
 				{#each CHANGELOG as entry (entry.version)}
-					<div class="border border-border rounded-lg p-3">
-						<div class="flex items-baseline justify-between mb-2">
+					<div class="rounded-lg border border-border p-3">
+						<div class="mb-2 flex items-baseline justify-between">
 							<span class="text-xs font-semibold text-text-primary">v{entry.version}</span>
 							<span class="text-[10px] text-text-muted">{entry.date}</span>
 						</div>
 						<ul class="flex flex-col gap-1">
 							{#each entry.changes as change, i (i)}
-								<li class="text-xs text-text-secondary flex gap-1.5">
-									<span class="text-text-muted shrink-0">-</span>
+								<li class="flex gap-1.5 text-xs text-text-secondary">
+									<span class="shrink-0 text-text-muted">-</span>
 									<span>{change}</span>
 								</li>
 							{/each}

@@ -2,8 +2,18 @@
 	import { buildStore, getTotalSkillReqs } from '$lib/stores/buildStore.svelte';
 	import { dataStore } from '$lib/stores/dataStore.svelte';
 	import { getDataSource } from '$lib/stores/dataSourceContext.svelte';
-	import { getTotalAssignedPoints, getMaxSkillPoints, mergeEquipmentStats, getTomeSkillBonuses } from '$lib/calc/stats';
-	import { optimizeSkillPoints, validateSkillPoints, solveSkillPoints, MAX_SUPPORTED_MANUAL_SP } from '$lib/calc/skillpoints';
+	import {
+		getTotalAssignedPoints,
+		getMaxSkillPoints,
+		mergeEquipmentStats,
+		getTomeSkillBonuses
+	} from '$lib/calc/stats';
+	import {
+		optimizeSkillPoints,
+		validateSkillPoints,
+		solveSkillPoints,
+		MAX_SUPPORTED_MANUAL_SP
+	} from '$lib/calc/skillpoints';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { ELEMENT_COLORS } from '$lib/theme/elements';
 	import type { SkillPoints } from '$lib/data/items';
@@ -57,8 +67,12 @@
 	});
 	const effectiveSP = $derived<SkillPoints>({
 		strength: buildStore.skillPoints.strength + stats.skillBonuses.strength + totalTomeSP.strength,
-		dexterity: buildStore.skillPoints.dexterity + stats.skillBonuses.dexterity + totalTomeSP.dexterity,
-		intelligence: buildStore.skillPoints.intelligence + stats.skillBonuses.intelligence + totalTomeSP.intelligence,
+		dexterity:
+			buildStore.skillPoints.dexterity + stats.skillBonuses.dexterity + totalTomeSP.dexterity,
+		intelligence:
+			buildStore.skillPoints.intelligence +
+			stats.skillBonuses.intelligence +
+			totalTomeSP.intelligence,
 		defense: buildStore.skillPoints.defense + stats.skillBonuses.defense + totalTomeSP.defense,
 		agility: buildStore.skillPoints.agility + stats.skillBonuses.agility + totalTomeSP.agility
 	});
@@ -88,14 +102,21 @@
 		return warnings;
 	});
 	const showGuildTomeWarning = $derived(
-		solveWarnings.length === 1 && solveResult.overBudgetBy > 0 && solveResult.overBudgetBy <= 4 && solveResult.withinManualCap
+		solveWarnings.length === 1 &&
+			solveResult.overBudgetBy > 0 &&
+			solveResult.overBudgetBy <= 4 &&
+			solveResult.withinManualCap
 	);
 
 	// Equip-order-aware validity check: simulate the greedy equip order and find
 	// per-skill shortfalls. Items equipped earlier contribute bonuses to later items,
 	// and once equipped, later negative bonuses don't retroactively un-equip them.
 	const skillUnmetGap = $derived.by((): SkillPoints => {
-		const { unmet } = validateSkillPoints(buildStore.equipment, buildStore.skillPoints, totalTomeSP);
+		const { unmet } = validateSkillPoints(
+			buildStore.equipment,
+			buildStore.skillPoints,
+			totalTomeSP
+		);
 		const gap = { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 };
 		for (const u of unmet) {
 			const sk = u.skill as keyof SkillPoints;
@@ -160,9 +181,9 @@
 </script>
 
 <div>
-	<div class="flex items-center justify-between mb-3">
-		<h2 class="text-xs text-text-muted uppercase tracking-wider">Skill Points</h2>
-		<span class="text-xs font-mono {isOverBudget ? 'text-red-400' : 'text-text-primary'}">
+	<div class="mb-3 flex items-center justify-between">
+		<h2 class="text-xs tracking-wider text-text-muted uppercase">Skill Points</h2>
+		<span class="font-mono text-xs {isOverBudget ? 'text-red-400' : 'text-text-primary'}">
 			{totalUsed}<span class="text-text-muted">/{maxSP}</span>
 			{#if isOverBudget}<span class="ml-1 text-[10px]">!</span>{/if}
 		</span>
@@ -170,7 +191,7 @@
 
 	{#if solveWarnings.length > 0}
 		<div
-			class="text-[10px] mb-2 px-2 py-1.5 rounded flex flex-col gap-1 {showGuildTomeWarning
+			class="mb-2 flex flex-col gap-1 rounded px-2 py-1.5 text-[10px] {showGuildTomeWarning
 				? 'bg-yellow-500/10 text-yellow-400'
 				: 'bg-red-500/10 text-red-400'}"
 		>
@@ -191,16 +212,24 @@
 			{@const barColor = isMet ? skill.color : '#FF5555'}
 			{@const needMore = !isMet ? Math.ceil(skillUnmetGap[skill.key]) : 0}
 			{@const hasBonus = stats.skillBonuses[skill.key] !== 0 || totalTomeSP[skill.key] !== 0}
-			<div class="panel-subtle rounded-lg p-3 transition-all duration-200 {!isMet ? 'ring-1 ring-red-500/30' : ''}">
-				<div class="flex items-center justify-between mb-1.5">
+			<div
+				class="panel-subtle rounded-lg p-3 transition-colors duration-200 {!isMet
+					? 'ring-1 ring-red-500/30'
+					: ''}"
+			>
+				<div class="mb-1.5 flex items-center justify-between">
 					<div class="flex items-center gap-2">
 						<span
-							class="text-[10px] font-bold px-1.5 py-0.5 rounded"
-							style="color: {isMet ? skill.color : '#FF5555'}; background-color: {isMet ? skill.color : '#FF5555'}20;"
+							class="rounded px-1.5 py-0.5 text-[10px] font-bold"
+							style="color: {isMet ? skill.color : '#FF5555'}; background-color: {isMet
+								? skill.color
+								: '#FF5555'}20;"
 						>
 							{skill.short}
 						</span>
-						<span class="text-xs {!isMet ? 'text-red-400' : 'text-text-secondary'}">{skill.label}</span>
+						<span class="text-xs {!isMet ? 'text-red-400' : 'text-text-secondary'}"
+							>{skill.label}</span
+						>
 						{#if req > 0}
 							<span class="text-[10px] font-medium {!isMet ? 'text-red-400' : 'text-text-muted'}">
 								{!isMet ? `need ${needMore} more` : `(req: ${req})`}
@@ -212,7 +241,7 @@
 							type="button"
 							onclick={() => buildStore.setSkillPoint(skill.key, Math.max(0, value - 1))}
 							disabled={value <= 0}
-							class="w-6 h-6 rounded flex items-center justify-center text-[10px] font-bold bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+							class="flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-border bg-surface text-[10px] font-bold text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-30"
 						>
 							-
 						</button>
@@ -225,7 +254,10 @@
 							onblur={() => {
 								if (editingSkill?.key === skill.key) {
 									const v = parseInt(editingSkill.raw);
-									buildStore.setSkillPoint(skill.key, isNaN(v) ? 0 : Math.max(0, Math.min(MAX_SUPPORTED_MANUAL_SP, v)));
+									buildStore.setSkillPoint(
+										skill.key,
+										isNaN(v) ? 0 : Math.max(0, Math.min(MAX_SUPPORTED_MANUAL_SP, v))
+									);
 								}
 								editingSkill = null;
 							}}
@@ -234,16 +266,20 @@
 								editingSkill = { key: skill.key, raw };
 								const v = parseInt(raw);
 								if (!isNaN(v)) {
-									buildStore.setSkillPoint(skill.key, Math.max(0, Math.min(MAX_SUPPORTED_MANUAL_SP, v)));
+									buildStore.setSkillPoint(
+										skill.key,
+										Math.max(0, Math.min(MAX_SUPPORTED_MANUAL_SP, v))
+									);
 								}
 							}}
-							class="w-12 text-center text-xs font-mono text-text-primary bg-surface border border-border rounded px-1 py-0.5 outline-none focus:border-accent/50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+							class="w-12 [appearance:textfield] rounded border border-border bg-surface px-1 py-0.5 text-center font-mono text-xs text-text-primary transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 						/>
 						<button
 							type="button"
-							onclick={() => buildStore.setSkillPoint(skill.key, Math.min(MAX_SUPPORTED_MANUAL_SP, value + 1))}
+							onclick={() =>
+								buildStore.setSkillPoint(skill.key, Math.min(MAX_SUPPORTED_MANUAL_SP, value + 1))}
 							disabled={value >= MAX_SUPPORTED_MANUAL_SP}
-							class="w-6 h-6 rounded flex items-center justify-center text-[10px] font-bold bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+							class="flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-border bg-surface text-[10px] font-bold text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-30"
 						>
 							+
 						</button>
@@ -252,37 +288,48 @@
 
 				<!-- Draggable slider bar with req threshold marker -->
 				<div
-					class="w-full h-2 bg-surface rounded-full cursor-pointer relative select-none"
+					class="relative h-2 w-full cursor-pointer rounded-full bg-surface select-none"
 					onmousedown={(e) => handleSliderDown(skill.key, e)}
 					role="presentation"
 				>
 					<!-- Faint "effective" ghost bar — where SP will land after item/tome bonuses -->
 					{#if effective > value}
 						<div
-							class="absolute top-0 left-0 h-full rounded-full pointer-events-none"
-							style="width: {Math.max(0, Math.min(100, (effective / MAX_SUPPORTED_MANUAL_SP) * 100))}%; background-color: {barColor}66;"
+							class="pointer-events-none absolute top-0 left-0 h-full rounded-full"
+							style="width: {Math.max(
+								0,
+								Math.min(100, (effective / MAX_SUPPORTED_MANUAL_SP) * 100)
+							)}%; background-color: {barColor}66;"
 						></div>
 					{/if}
 					<!-- Solid manual-assigned fill -->
 					<div
-						class="h-full rounded-full transition-colors duration-150 relative"
-						style="width: {Math.max(0, Math.min(100, (value / MAX_SUPPORTED_MANUAL_SP) * 100))}%; background-color: {barColor}; box-shadow: 0 0 8px {barColor}66;"
+						class="relative h-full rounded-full transition-colors duration-150"
+						style="width: {Math.max(
+							0,
+							Math.min(100, (value / MAX_SUPPORTED_MANUAL_SP) * 100)
+						)}%; background-color: {barColor}; box-shadow: 0 0 8px {barColor}66;"
 					></div>
 					<!-- Requirement threshold marker — at the manual SP you need to assign -->
 					{#if req > 0 && needed > 0}
 						<div
-							class="absolute top-0 bottom-0 w-0.5 rounded-full pointer-events-none"
-							style="left: {neededMarker}%; background-color: {isMet ? `${skill.color}90` : '#FF555590'};"
+							class="pointer-events-none absolute top-0 bottom-0 w-0.5 rounded-full"
+							style="left: {neededMarker}%; background-color: {isMet
+								? `${skill.color}90`
+								: '#FF555590'};"
 						></div>
 					{/if}
 				</div>
 
 				<!-- Bonus indicator — shown when items or guild tome provide bonus to this skill -->
 				{#if hasBonus}
-					<div class="text-[9px] mt-1 text-text-dim">
+					<div class="mt-1 text-[9px] text-text-dim">
 						{value} manual
 						{#if stats.skillBonuses[skill.key] !== 0}
-							<span class="ml-1" style="color: {stats.skillBonuses[skill.key] > 0 ? '#55FF55' : '#FF5555'};">
+							<span
+								class="ml-1"
+								style="color: {stats.skillBonuses[skill.key] > 0 ? '#55FF55' : '#FF5555'};"
+							>
 								{stats.skillBonuses[skill.key] > 0 ? '+' : ''}{stats.skillBonuses[skill.key]} items
 							</span>
 						{/if}
@@ -296,7 +343,7 @@
 		{/each}
 	</div>
 
-	<div class="flex items-center gap-2 mt-4">
+	<div class="mt-4 flex items-center gap-2">
 		<Button size="sm" variant="secondary" onclick={handleAutoAssign}>Auto-assign</Button>
 		<Button size="sm" variant="ghost" onclick={() => buildStore.resetSkillPoints()}>Reset</Button>
 	</div>

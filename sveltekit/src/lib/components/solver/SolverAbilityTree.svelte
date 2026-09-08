@@ -32,10 +32,16 @@
 </script>
 
 <Panel padding="sm">
-	<button type="button" onclick={() => (expanded = !expanded)} class="w-full flex items-center justify-between cursor-pointer">
-		<h3 class="text-xs text-text-muted uppercase tracking-wider">
+	<button
+		type="button"
+		onclick={() => (expanded = !expanded)}
+		class="flex w-full cursor-pointer items-center justify-between"
+	>
+		<h3 class="text-xs tracking-wider text-text-muted uppercase">
 			Ability Tree
-			<span class="text-[9px] text-text-dim ml-1 normal-case">({buildStore.activeAbilityNodes.length} nodes)</span>
+			<span class="ml-1 text-[9px] text-text-dim normal-case"
+				>({buildStore.activeAbilityNodes.length} nodes)</span
+			>
 		</h3>
 		<span class="text-[10px] text-accent/70">{expanded ? 'Close' : 'Edit Tree'}</span>
 	</button>
@@ -44,21 +50,31 @@
 <!-- Full-width overlay for the ability tree -->
 {#if expanded}
 	<div
-		class="fixed inset-0 z-50 flex items-start justify-center pt-8 pb-8 overflow-y-auto"
+		class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto pt-8 pb-8"
 		style="background: rgba(0,0,0,0.8); backdrop-filter: blur(4px);"
 		onclick={(e) => {
 			if (e.target === e.currentTarget) expanded = false;
 		}}
 		role="presentation"
 	>
-		<div class="relative w-full max-w-5xl mx-4 rounded-2xl border border-white/10" style="background: var(--bg-primary, #0A0A0F);">
+		<div
+			class="relative mx-4 w-full max-w-5xl rounded-2xl border border-white/10"
+			style="background: var(--bg-primary, #0A0A0F);"
+		>
 			<!-- Header -->
-			<div class="flex items-center justify-between px-4 py-3 border-b border-white/10">
+			<div class="flex items-center justify-between border-b border-white/10 px-4 py-3">
 				<h2 class="text-sm font-bold text-text-primary">
-					Ability Tree — {solverStore.classType.charAt(0).toUpperCase() + solverStore.classType.slice(1)}
-					<span class="text-[10px] text-text-dim ml-2 font-normal">{buildStore.activeAbilityNodes.length} nodes active</span>
+					Ability Tree: {solverStore.classType.charAt(0).toUpperCase() +
+						solverStore.classType.slice(1)}
+					<span class="ml-2 text-[10px] font-normal text-text-dim"
+						>{buildStore.activeAbilityNodes.length} nodes active</span
+					>
 				</h2>
-				<button type="button" onclick={() => (expanded = false)} class="text-text-dim hover:text-text-primary text-lg px-2 cursor-pointer">×</button>
+				<button
+					type="button"
+					onclick={() => (expanded = false)}
+					class="cursor-pointer px-2 text-lg text-text-dim hover:text-text-primary">×</button
+				>
 			</div>
 
 			<!-- Tree content — full width -->

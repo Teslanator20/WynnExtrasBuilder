@@ -24,7 +24,8 @@
 	} from './atreeCanvas';
 	import type { AbilityNode } from '$lib/data/atree';
 
-	let { classType }: { classType: 'warrior' | 'archer' | 'mage' | 'assassin' | 'shaman' } = $props();
+	let { classType }: { classType: 'warrior' | 'archer' | 'mage' | 'assassin' | 'shaman' } =
+		$props();
 
 	const source = getDataSource();
 	const maxAP = $derived(getGameConstants(source).maxAP);
@@ -68,10 +69,13 @@
 	function getNodeStatus(node: AbilityNode): NodeStatus {
 		if (activeIds.has(node.id)) return 'active';
 		if (totalPointsUsed + node.cost > maxAP) return 'locked';
-		const hasActiveParent = node.parents.length === 0 || node.parents.some((pid) => activeIds.has(pid));
+		const hasActiveParent =
+			node.parents.length === 0 || node.parents.some((pid) => activeIds.has(pid));
 		if (!hasActiveParent) return 'locked';
-		if (node.dependencies.length > 0 && !node.dependencies.every((did) => activeIds.has(did))) return 'locked';
-		if (node.blockers.length > 0 && node.blockers.some((bid) => activeIds.has(bid))) return 'locked';
+		if (node.dependencies.length > 0 && !node.dependencies.every((did) => activeIds.has(did)))
+			return 'locked';
+		if (node.blockers.length > 0 && node.blockers.some((bid) => activeIds.has(bid)))
+			return 'locked';
 		if (node.archetype_req && node.archetype_req > 0 && node.archetype) {
 			if ((archetypeCounts[node.archetype] || 0) < node.archetype_req) return 'locked';
 		}
@@ -87,14 +91,18 @@
 				changed = false;
 				for (const n of nodes) {
 					if (toRemove.has(n.id) || !activeIds.has(n.id)) continue;
-					const hasRemainingParent = n.parents.length === 0 || n.parents.some((pid) => activeIds.has(pid) && !toRemove.has(pid));
+					const hasRemainingParent =
+						n.parents.length === 0 ||
+						n.parents.some((pid) => activeIds.has(pid) && !toRemove.has(pid));
 					if (!hasRemainingParent) {
 						toRemove.add(n.id);
 						changed = true;
 					}
 				}
 			}
-			buildStore.setActiveAbilityNodes(buildStore.activeAbilityNodes.filter((id) => !toRemove.has(id)));
+			buildStore.setActiveAbilityNodes(
+				buildStore.activeAbilityNodes.filter((id) => !toRemove.has(id))
+			);
 		} else if (status === 'available') {
 			buildStore.setActiveAbilityNodes([...buildStore.activeAbilityNodes, node.id]);
 		}
@@ -150,7 +158,9 @@
 		});
 	});
 
-	const filteredAbilities = $derived(archFilter ? activeAbilities.filter((n) => n.archetype === archFilter) : activeAbilities);
+	const filteredAbilities = $derived(
+		archFilter ? activeAbilities.filter((n) => n.archetype === archFilter) : activeAbilities
+	);
 
 	// Tooltip requirement checks
 	const tooltipReqs = $derived.by(() => {
@@ -245,41 +255,41 @@
 
 {#if nodes.length === 0}
 	<Panel padding="sm">
-		<p class="text-text-muted text-sm">No ability tree data available.</p>
+		<p class="text-sm text-text-muted">No ability tree data available.</p>
 	</Panel>
 {:else}
-	<div class="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-3">
+	<div class="grid grid-cols-1 gap-3 xl:grid-cols-[1fr_320px]">
 		<!-- Left panel: Tree -->
 		<Panel padding="sm" glow="subtle">
-			<div class="flex items-center justify-between mb-3">
+			<div class="mb-3 flex items-center justify-between">
 				<h3 class="text-sm font-medium text-text-secondary">Ability Tree</h3>
 				<div class="flex items-center gap-3">
 					<button
 						type="button"
-						class="text-[11px] px-2.5 py-1 rounded border border-white/10 bg-white/[0.04] text-text-muted hover:text-text-secondary hover:border-white/20 transition-colors cursor-pointer"
+						class="cursor-pointer rounded border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-text-muted transition-colors hover:border-white/20 hover:text-text-secondary"
 						onclick={handleCopy}
 					>
 						{copyFlash ? 'Copied!' : 'Copy Tree'}
 					</button>
 					<button
 						type="button"
-						class="text-[11px] px-2.5 py-1 rounded border border-white/10 bg-white/[0.04] text-text-muted hover:text-text-secondary hover:border-white/20 transition-colors cursor-pointer"
+						class="cursor-pointer rounded border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-text-muted transition-colors hover:border-white/20 hover:text-text-secondary"
 						onclick={handlePaste}
 					>
 						{pasteFlash ?? 'Paste Tree'}
 					</button>
 					<span class="text-[11px] text-text-muted"
-						>AP: <span class="text-text-primary font-medium">{totalPointsUsed}</span>/{maxAP}</span
+						>AP: <span class="font-medium text-text-primary">{totalPointsUsed}</span>/{maxAP}</span
 					>
 					<span class="text-[11px] text-text-muted capitalize">{classType}</span>
 				</div>
 			</div>
 
 			{#if classArchetypes.length > 0}
-				<div class="flex flex-wrap gap-2 mb-3">
+				<div class="mb-3 flex flex-wrap gap-2">
 					{#each classArchetypes as arch (arch)}
 						<span
-							class="text-[10px] px-2 py-0.5 rounded-full border border-white/10 bg-white/[0.03]"
+							class="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px]"
 							style="color: {ARCHETYPE_COLORS[arch] || '#AAAAAA'};"
 						>
 							{arch}: {archetypeCounts[arch] || 0}
@@ -294,7 +304,9 @@
 				style="max-height: 90vh; scrollbar-width: none;"
 			>
 				<!-- CSS grid: 9 columns, auto rows sized by aspect-ratio cells -->
-				<div style="display: grid; grid-template-columns: repeat({COLS}, 1fr); width: min(100%, 450px); margin: 0 auto; padding-top: 2rem;">
+				<div
+					style="display: grid; grid-template-columns: repeat({COLS}, 1fr); width: min(100%, 450px); margin: 0 auto; padding-top: 2rem;"
+				>
 					{#each Array((maxRow + 1) * COLS) as _, idx (idx)}
 						{@const row = Math.floor(idx / COLS)}
 						{@const col = idx % COLS}
@@ -302,7 +314,10 @@
 						{@const nodeId = nodePositions.get(key)}
 						{@const node = nodeId !== undefined ? nodeById.get(nodeId) : undefined}
 						{@const connInfo = connectors.get(key)}
-						<div style="position: relative; aspect-ratio: 1/1; grid-row: {row + 1}; grid-column: {col + 1};">
+						<div
+							style="position: relative; aspect-ratio: 1/1; grid-row: {row + 1}; grid-column: {col +
+								1};"
+						>
 							<!-- Connector tile -->
 							{#if connInfo && !node}
 								<ConnectorTile type={connInfo.type} highlight={getHighlightString(connInfo)} />
@@ -318,7 +333,8 @@
 									role="button"
 									tabindex={status === 'locked' ? -1 : 0}
 									aria-label={String(node.id)}
-									style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; cursor: {status === 'locked'
+									style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; cursor: {status ===
+									'locked'
 										? 'not-allowed'
 										: 'pointer'}; z-index: 2; opacity: {status === 'locked' ? 0.45 : 1};"
 									onclick={() => toggleNode(node)}
@@ -348,25 +364,30 @@
 
 		<!-- Right panel: Active abilities -->
 		<Panel padding="sm" glow="subtle">
-			<div class="flex items-center justify-between mb-3">
+			<div class="mb-3 flex items-center justify-between">
 				<h3 class="text-sm font-medium text-text-secondary">Active Abilities</h3>
 				<span class="text-[11px] text-text-muted">{activeAbilities.length} selected</span>
 			</div>
 
 			{#if classArchetypes.length > 0}
-				<div class="flex flex-wrap gap-1.5 mb-3 pb-2 border-b border-white/[0.06]">
+				<div class="mb-3 flex flex-wrap gap-1.5 border-b border-white/[0.06] pb-2">
 					{#each classArchetypes as arch (arch)}
 						{@const count = archetypeCounts[arch] || 0}
 						{@const isSelected = archFilter === arch}
 						<button
 							type="button"
 							onclick={() => (archFilter = isSelected ? null : arch)}
-							class="flex items-center gap-1.5 text-[10px] px-2 py-1 rounded cursor-pointer transition-all"
-							style="background: {isSelected ? `${ARCHETYPE_COLORS[arch] || '#AAA'}20` : 'var(--color-surface)'}; border: {isSelected
+							class="flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-[10px] transition-colors"
+							style="background: {isSelected
+								? `${ARCHETYPE_COLORS[arch] || '#AAA'}20`
+								: 'var(--color-surface)'}; border: {isSelected
 								? `1px solid ${ARCHETYPE_COLORS[arch] || '#AAA'}60`
 								: '1px solid transparent'};"
 						>
-							<span class="w-1.5 h-1.5 rounded-full" style="background-color: {ARCHETYPE_COLORS[arch] || '#AAA'};"></span>
+							<span
+								class="h-1.5 w-1.5 rounded-full"
+								style="background-color: {ARCHETYPE_COLORS[arch] || '#AAA'};"
+							></span>
 							<span style="color: {ARCHETYPE_COLORS[arch] || '#AAA'};">{arch}</span>
 							<span class="text-text-muted">{count}</span>
 						</button>
@@ -374,24 +395,26 @@
 				</div>
 			{/if}
 
-			<div class="flex flex-col gap-1 max-h-[80vh] overflow-y-auto" style="scrollbar-width: thin;">
+			<div class="flex max-h-[80vh] flex-col gap-1 overflow-y-auto" style="scrollbar-width: thin;">
 				{#if filteredAbilities.length === 0}
-					<p class="text-xs text-text-dim py-4 text-center">
-						{activeAbilities.length === 0 ? 'Click nodes in the tree to activate abilities' : 'No abilities match this filter'}
+					<p class="py-4 text-center text-xs text-text-dim">
+						{activeAbilities.length === 0
+							? 'Click nodes in the tree to activate abilities'
+							: 'No abilities match this filter'}
 					</p>
 				{:else}
 					{#each filteredAbilities as node (node.id)}
 						{@const icon = node.display.icon || 'node_0'}
 						{@const tierColor = NODE_TIER_COLORS[icon] || '#FFFFFF'}
 						<div
-							class="flex items-start gap-2 px-2 py-1.5 rounded hover:bg-white/[0.04] cursor-pointer transition-colors"
+							class="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 transition-colors hover:bg-white/[0.04]"
 							onclick={() => toggleNode(node)}
 							onmouseenter={(e) => handleNodeMouseEnter(node, e)}
 							onmousemove={handleNodeMouseMove}
 							onmouseleave={handleMouseLeave}
 							role="presentation"
 						>
-							<div class="shrink-0 mt-0.5">
+							<div class="mt-0.5 shrink-0">
 								<canvas
 									use:drawIconAction={icon}
 									width={NODE_TILE}
@@ -401,11 +424,17 @@
 							</div>
 							<div class="min-w-0 flex-1">
 								<div class="flex items-center gap-1.5">
-									<span class="text-xs font-medium truncate" style="color: {tierColor};">{node.display_name}</span>
-									<span class="text-[9px] text-text-dim shrink-0">{node.cost} AP</span>
+									<span class="truncate text-xs font-medium" style="color: {tierColor};"
+										>{node.display_name}</span
+									>
+									<span class="shrink-0 text-[9px] text-text-dim">{node.cost} AP</span>
 								</div>
 								{#if node.archetype}
-									<span class="text-[9px]" style="color: {ARCHETYPE_COLORS[node.archetype] || '#AAA'};">{node.archetype}</span>
+									<span
+										class="text-[9px]"
+										style="color: {ARCHETYPE_COLORS[node.archetype] || '#AAA'};"
+										>{node.archetype}</span
+									>
 								{/if}
 							</div>
 						</div>

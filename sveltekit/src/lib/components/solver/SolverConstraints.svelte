@@ -4,7 +4,13 @@
 	import Panel from '$lib/components/ui/Panel.svelte';
 	import DarkSelect from '$lib/components/ui/DarkSelect.svelte';
 	import Input from '$lib/components/ui/Input.svelte';
-	import { CONSTRAINABLE_STATS, ROLL_GROUP_DEFAULTS, type RollGroup, type BuildDirections } from '$lib/calc/solverEngine';
+	import SectionLabel from '$lib/components/ui/SectionLabel.svelte';
+	import {
+		CONSTRAINABLE_STATS,
+		ROLL_GROUP_DEFAULTS,
+		type RollGroup,
+		type BuildDirections
+	} from '$lib/calc/solverEngine';
 	import { getDataSource } from '$lib/stores/dataSourceContext.svelte';
 	import { getGameConstants } from '$lib/data/powders';
 
@@ -55,7 +61,9 @@
 	const blacklistResults = $derived.by(() => {
 		if (!blacklistQuery.trim()) return [];
 		const q = blacklistQuery.toLowerCase();
-		return dataStore.items.filter((i) => i.name.toLowerCase().includes(q) && !solverStore.blacklist.includes(i.name)).slice(0, 10);
+		return dataStore.items
+			.filter((i) => i.name.toLowerCase().includes(q) && !solverStore.blacklist.includes(i.name))
+			.slice(0, 10);
 	});
 
 	const rollGroupsChanged = $derived(
@@ -67,33 +75,36 @@
 </script>
 
 <Panel padding="sm">
-	<h3 class="text-xs text-text-muted uppercase tracking-wider mb-3">Constraints</h3>
+	<h3 class="mb-3 text-xs tracking-wider text-text-muted uppercase">Constraints</h3>
 
 	<!-- Optimization target -->
 	<div class="mb-3">
-		<div class="text-[10px] uppercase tracking-wider text-text-dim mb-1">Optimize For</div>
-		<DarkSelect value={solverStore.target} onChange={(v) => solverStore.setTarget(v as OptimizationTarget)} options={TARGET_OPTIONS} />
+		<SectionLabel>Optimize For</SectionLabel>
+		<DarkSelect
+			value={solverStore.target}
+			onChange={(v) => solverStore.setTarget(v as OptimizationTarget)}
+			options={TARGET_OPTIONS}
+		/>
 	</div>
 
 	<!-- Roll Modes -->
 	<div class="mb-3">
-		<div
-			class="text-[10px] uppercase tracking-wider text-text-dim mb-1"
+		<SectionLabel
 			title="How good item ID rolls are assumed to be. 100% = perfect max rolls, 85% = typical good rolls. Same as WynnBuilder's Roll Mode setting."
 		>
 			Roll Modes (%) <span class="text-text-dim/50 normal-case">- assumed ID roll quality</span>
-		</div>
+		</SectionLabel>
 		<div class="grid grid-cols-2 gap-1">
 			{#each ROLL_GROUPS as group (group)}
 				<div class="flex items-center gap-1">
-					<span class="text-[10px] text-text-muted w-12 capitalize">{group}</span>
+					<span class="w-12 text-[10px] text-text-muted capitalize">{group}</span>
 					<input
 						type="number"
 						value={solverStore.rollGroups[group]}
 						oninput={(e) => solverStore.setRollGroup(group, Number(e.currentTarget.value) || 0)}
 						min="0"
 						max="100"
-						class="w-14 bg-surface border border-border rounded-lg px-1.5 py-0.5 text-[10px] text-text-primary outline-none focus:border-accent/60 text-center"
+						class="w-14 rounded-lg border border-border bg-surface px-1.5 py-0.5 text-center text-[10px] text-text-primary outline-none focus:border-accent/60 focus:shadow-[var(--shadow-focus)]"
 					/>
 				</div>
 			{/each}
@@ -107,7 +118,7 @@
 					solverStore.setRollGroup('healing', ROLL_GROUP_DEFAULTS.healing);
 					solverStore.setRollGroup('misc', ROLL_GROUP_DEFAULTS.misc);
 				}}
-				class="text-[10px] text-accent/70 hover:text-accent cursor-pointer mt-1"
+				class="mt-1 cursor-pointer text-[10px] text-accent/70 hover:text-accent"
 			>
 				Reset to defaults
 			</button>
@@ -116,23 +127,24 @@
 
 	<!-- Build Directions -->
 	<div class="mb-3">
-		<div class="text-[10px] uppercase tracking-wider text-text-dim mb-1" title="Which skill point types to include. Disabled types exclude items requiring those skill points.">
+		<SectionLabel
+			title="Which skill point types to include. Disabled types exclude items requiring those skill points."
+		>
 			Build Directions
-		</div>
+		</SectionLabel>
 		<div class="flex gap-1">
 			{#each SP_DIRS as d (d.key)}
 				<button
 					type="button"
 					onclick={() => solverStore.toggleBuildDirection(d.key)}
-					class="flex-1 rounded-lg py-1 text-[10px] font-bold border transition-all cursor-pointer"
-					style="background: {solverStore.buildDirections[d.key] ? `${d.color}20` : 'transparent'}; border-color: {solverStore.buildDirections[
-						d.key
-					]
+					class="flex-1 cursor-pointer rounded-lg border py-1 text-[10px] font-bold transition-colors"
+					style="background: {solverStore.buildDirections[d.key]
+						? `${d.color}20`
+						: 'transparent'}; border-color: {solverStore.buildDirections[d.key]
 						? `${d.color}60`
-						: 'var(--border)'}; color: {solverStore.buildDirections[d.key] ? d.color : 'var(--text-dim)'}; opacity: {solverStore
-						.buildDirections[d.key]
-						? 1
-						: 0.5};"
+						: 'var(--border)'}; color: {solverStore.buildDirections[d.key]
+						? d.color
+						: 'var(--text-dim)'}; opacity: {solverStore.buildDirections[d.key] ? 1 : 0.5};"
 				>
 					{d.label}
 				</button>
@@ -142,15 +154,15 @@
 
 	<!-- Level Range -->
 	<div class="mb-3">
-		<div class="text-[10px] uppercase tracking-wider text-text-dim mb-1">Item Level Range</div>
-		<div class="flex gap-2 items-center">
+		<SectionLabel>Item Level Range</SectionLabel>
+		<div class="flex items-center gap-2">
 			<input
 				type="number"
 				value={solverStore.levelMin}
 				oninput={(e) => solverStore.setLevelMin(Number(e.currentTarget.value) || 1)}
 				min="1"
 				max={maxLevel}
-				class="w-16 bg-surface border border-border rounded-lg px-1.5 py-1 text-[10px] text-text-primary outline-none focus:border-accent/60 text-center"
+				class="w-16 rounded-lg border border-border bg-surface px-1.5 py-1 text-center text-[10px] text-text-primary outline-none focus:border-accent/60 focus:shadow-[var(--shadow-focus)]"
 			/>
 			<span class="text-[10px] text-text-dim">to</span>
 			<input
@@ -159,23 +171,33 @@
 				oninput={(e) => solverStore.setLevelMax(Number(e.currentTarget.value) || maxLevel)}
 				min="1"
 				max={maxLevel}
-				class="w-16 bg-surface border border-border rounded-lg px-1.5 py-1 text-[10px] text-text-primary outline-none focus:border-accent/60 text-center"
+				class="w-16 rounded-lg border border-border bg-surface px-1.5 py-1 text-center text-[10px] text-text-primary outline-none focus:border-accent/60 focus:shadow-[var(--shadow-focus)]"
 			/>
 		</div>
 	</div>
 
 	<!-- Toggles: No Major IDs, Mana Constraint, Allow Downtime -->
 	<div class="mb-3 space-y-1.5">
-		<label class="flex items-center gap-2 cursor-pointer">
-			<input type="checkbox" checked={solverStore.noMajorIds} onchange={(e) => solverStore.setNoMajorIds(e.currentTarget.checked)} class="accent-accent" />
+		<label class="flex cursor-pointer items-center gap-2">
+			<input
+				type="checkbox"
+				checked={solverStore.noMajorIds}
+				onchange={(e) => solverStore.setNoMajorIds(e.currentTarget.checked)}
+				class="accent-accent"
+			/>
 			<span class="text-[10px] text-text-muted">No Major IDs</span>
 		</label>
-		<label class="flex items-center gap-2 cursor-pointer">
-			<input type="checkbox" checked={solverStore.manaEnabled} onchange={(e) => solverStore.setManaEnabled(e.currentTarget.checked)} class="accent-accent" />
+		<label class="flex cursor-pointer items-center gap-2">
+			<input
+				type="checkbox"
+				checked={solverStore.manaEnabled}
+				onchange={(e) => solverStore.setManaEnabled(e.currentTarget.checked)}
+				class="accent-accent"
+			/>
 			<span class="text-[10px] text-text-muted">Mana Constraint</span>
 		</label>
 		{#if solverStore.manaEnabled}
-			<label class="flex items-center gap-2 cursor-pointer ml-4">
+			<label class="ml-4 flex cursor-pointer items-center gap-2">
 				<input
 					type="checkbox"
 					checked={solverStore.allowDowntime}
@@ -189,7 +211,7 @@
 
 	<!-- Min EHP -->
 	<div class="mb-3">
-		<div class="text-[10px] uppercase tracking-wider text-text-dim mb-1">Min EHP</div>
+		<SectionLabel>Min EHP</SectionLabel>
 		<input
 			type="text"
 			value={solverStore.minEHP || ''}
@@ -206,13 +228,13 @@
 				}
 			}}
 			placeholder="No minimum (supports k/m)"
-			class="w-full bg-surface border border-border rounded-lg px-2 py-1.5 text-xs text-text-primary outline-none focus:border-accent/60 transition-colors placeholder:text-text-dim"
+			class="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-text-primary transition-colors outline-none placeholder:text-text-dim focus:border-accent/60 focus:shadow-[var(--shadow-focus)]"
 		/>
 	</div>
 
 	<!-- Min Walk Speed -->
 	<div class="mb-3">
-		<div class="text-[10px] uppercase tracking-wider text-text-dim mb-1">Min Walk Speed %</div>
+		<SectionLabel>Min Walk Speed %</SectionLabel>
 		<input
 			type="text"
 			value={solverStore.minWalkSpeed || ''}
@@ -229,24 +251,35 @@
 				}
 			}}
 			placeholder="No minimum"
-			class="w-full bg-surface border border-border rounded-lg px-2 py-1.5 text-xs text-text-primary outline-none focus:border-accent/60 transition-colors placeholder:text-text-dim"
+			class="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-text-primary transition-colors outline-none placeholder:text-text-dim focus:border-accent/60 focus:shadow-[var(--shadow-focus)]"
 		/>
 	</div>
 
 	<!-- Stat Thresholds -->
 	<div class="mb-3">
-		<div class="text-[10px] uppercase tracking-wider text-text-dim mb-1">Stat Thresholds</div>
+		<SectionLabel>Stat Thresholds</SectionLabel>
 		{#each solverStore.thresholds as t, i (i)}
-			<div class="flex gap-1 mb-1 items-center">
-				<DarkSelect value={t.stat} onChange={(v) => solverStore.updateThreshold(i, { ...t, stat: v })} options={STAT_OPTIONS} class="flex-1 min-w-0" />
-				<DarkSelect value={t.op} onChange={(v) => solverStore.updateThreshold(i, { ...t, op: v as 'ge' | 'le' })} options={OP_OPTIONS} class="w-16 shrink-0" />
+			<div class="mb-1 flex items-center gap-1">
+				<DarkSelect
+					value={t.stat}
+					onChange={(v) => solverStore.updateThreshold(i, { ...t, stat: v })}
+					options={STAT_OPTIONS}
+					class="min-w-0 flex-1"
+				/>
+				<DarkSelect
+					value={t.op}
+					onChange={(v) => solverStore.updateThreshold(i, { ...t, op: v as 'ge' | 'le' })}
+					options={OP_OPTIONS}
+					class="w-16 shrink-0"
+				/>
 				<input
 					type="text"
 					value={t.value || ''}
 					oninput={(e) => {
 						const v = parseSuffixedNumber(e.currentTarget.value);
 						if (!isNaN(v)) solverStore.updateThreshold(i, { ...t, value: v });
-						else if (e.currentTarget.value === '') solverStore.updateThreshold(i, { ...t, value: 0 });
+						else if (e.currentTarget.value === '')
+							solverStore.updateThreshold(i, { ...t, value: 0 });
 					}}
 					onblur={(e) => {
 						const v = parseSuffixedNumber(e.currentTarget.value);
@@ -255,16 +288,20 @@
 							e.currentTarget.value = String(v);
 						}
 					}}
-					class="w-20 bg-surface border border-border rounded-lg px-1.5 py-1 text-[10px] text-text-primary outline-none focus:border-accent/60"
+					class="w-20 rounded-lg border border-border bg-surface px-1.5 py-1 text-[10px] text-text-primary outline-none focus:border-accent/60 focus:shadow-[var(--shadow-focus)]"
 				/>
-				<button type="button" onclick={() => solverStore.removeThreshold(i)} class="text-red-400/60 hover:text-red-400 text-xs px-1 cursor-pointer">×</button>
+				<button
+					type="button"
+					onclick={() => solverStore.removeThreshold(i)}
+					class="cursor-pointer px-1 text-xs text-red-400/60 hover:text-red-400">×</button
+				>
 			</div>
 		{/each}
 		{#if solverStore.thresholds.length < 15}
 			<button
 				type="button"
 				onclick={() => solverStore.addThreshold({ stat: 'ehp', op: 'ge', value: 0 })}
-				class="text-[10px] text-accent/70 hover:text-accent cursor-pointer"
+				class="cursor-pointer text-[10px] text-accent/70 hover:text-accent"
 			>
 				+ Add threshold
 			</button>
@@ -273,11 +310,18 @@
 
 	<!-- Blacklist -->
 	<div>
-		<div class="text-[10px] uppercase tracking-wider text-text-dim mb-1">Blacklisted Items</div>
+		<SectionLabel>Blacklisted Items</SectionLabel>
 		<div class="relative mb-2">
-			<Input bind:value={blacklistQuery} placeholder="Search items to exclude..." onClear={() => (blacklistQuery = '')} />
+			<Input
+				bind:value={blacklistQuery}
+				placeholder="Search items to exclude..."
+				onClear={() => (blacklistQuery = '')}
+			/>
 			{#if blacklistResults.length > 0}
-				<div class="absolute z-50 left-0 right-0 top-full mt-1 rounded-lg border border-border overflow-hidden max-h-36 overflow-y-auto" style="background: var(--dropdown-bg);">
+				<div
+					class="absolute top-full right-0 left-0 z-50 mt-1 max-h-36 overflow-hidden overflow-y-auto rounded-lg border border-border"
+					style="background: var(--dropdown-bg);"
+				>
 					{#each blacklistResults as item (item.name)}
 						<button
 							type="button"
@@ -285,7 +329,7 @@
 								solverStore.addBlacklistItem(item.name);
 								blacklistQuery = '';
 							}}
-							class="w-full text-left px-3 py-1.5 text-xs hover:bg-white/5 cursor-pointer text-text-secondary"
+							class="w-full cursor-pointer px-3 py-1.5 text-left text-xs text-text-secondary hover:bg-white/5"
 						>
 							{item.name}
 						</button>
@@ -297,9 +341,15 @@
 		{#if solverStore.blacklist.length > 0}
 			<div class="flex flex-wrap gap-1">
 				{#each solverStore.blacklist as name (name)}
-					<span class="inline-flex items-center gap-1 bg-surface border border-border rounded-full px-2 py-0.5 text-[10px] text-text-muted">
+					<span
+						class="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] text-text-muted"
+					>
 						{name}
-						<button type="button" onclick={() => solverStore.removeBlacklistItem(name)} class="text-red-400/60 hover:text-red-400 cursor-pointer">×</button>
+						<button
+							type="button"
+							onclick={() => solverStore.removeBlacklistItem(name)}
+							class="cursor-pointer text-red-400/60 hover:text-red-400">×</button
+						>
 					</span>
 				{/each}
 			</div>

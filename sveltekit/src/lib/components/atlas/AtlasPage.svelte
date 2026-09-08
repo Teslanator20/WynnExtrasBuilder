@@ -7,6 +7,8 @@
 	import ItemTooltip from '$lib/components/builder/ItemTooltip.svelte';
 	import DarkSelect from '$lib/components/ui/DarkSelect.svelte';
 	import ItemIcon from '$lib/components/ui/ItemIcon.svelte';
+	import Skeleton from '$lib/components/ui/Skeleton.svelte';
+	import LibIcon from '$lib/components/library/LibIcon.svelte';
 	import type { Item, ItemType, Rarity, ClassType } from '$lib/data/items';
 	import type { CraftingIngredient, CraftingSkill } from '$lib/data/crafting';
 	import { INGRED_STAT_LABELS, SKILL_LABELS } from '$lib/data/crafting';
@@ -18,10 +20,10 @@
 	const TIER_NAMES = ['Common', 'Refined', 'Pristine', 'Flawless'];
 
 	const ALL_TIERS: { value: string; label: string }[] = [
-		{ value: '0', label: 'T0 — Common' },
-		{ value: '1', label: 'T1 — Refined' },
-		{ value: '2', label: 'T2 — Pristine' },
-		{ value: '3', label: 'T3 — Flawless' }
+		{ value: '0', label: 'T0 · Common' },
+		{ value: '1', label: 'T1 · Refined' },
+		{ value: '2', label: 'T2 · Pristine' },
+		{ value: '3', label: 'T3 · Flawless' }
 	];
 
 	const ALL_SKILLS = [
@@ -76,7 +78,14 @@
 	];
 
 	const RARITY_ORDER: Record<string, number> = {
-		mythic: 0, fabled: 1, legendary: 2, rare: 3, unique: 4, set: 5, normal: 6, crafted: 7
+		mythic: 0,
+		fabled: 1,
+		legendary: 2,
+		rare: 3,
+		unique: 4,
+		set: 5,
+		normal: 6,
+		crafted: 7
 	};
 
 	const ALL_CLASSES: { value: ClassType | ''; label: string }[] = [
@@ -202,7 +211,9 @@
 	const equipStatKeys = $derived(new Set(equipStatFilters.map((f) => f.key)));
 
 	const statSuggestions = $derived.by(() => {
-		const available = STAT_FILTER_OPTIONS.filter((s) => s.value !== '' && !equipStatKeys.has(s.value));
+		const available = STAT_FILTER_OPTIONS.filter(
+			(s) => s.value !== '' && !equipStatKeys.has(s.value)
+		);
 		if (!statQuery) return available;
 		const q = statQuery.toLowerCase();
 		return available.filter((s) => s.label.toLowerCase().includes(q));
@@ -423,12 +434,12 @@
 
 {#snippet sortArrow(k: SortKey)}
 	{#if sortKey !== k}
-		<svg class="inline-block ml-1 opacity-30" width="8" height="12" viewBox="0 0 8 12" fill="none">
+		<svg class="ml-1 inline-block opacity-30" width="8" height="12" viewBox="0 0 8 12" fill="none">
 			<path d="M4 1L7 4.5H1L4 1Z" fill="currentColor" />
 			<path d="M4 11L1 7.5H7L4 11Z" fill="currentColor" />
 		</svg>
 	{:else}
-		<svg class="inline-block ml-1 text-accent" width="8" height="12" viewBox="0 0 8 12" fill="none">
+		<svg class="ml-1 inline-block text-accent" width="8" height="12" viewBox="0 0 8 12" fill="none">
 			{#if sortAsc}
 				<path d="M4 1L7 5H1L4 1Z" fill="currentColor" />
 			{:else}
@@ -439,31 +450,39 @@
 {/snippet}
 
 {#if isLoading}
-	<div class="flex items-center justify-center min-h-[60vh]">
-		<div class="text-center">
-			<div
-				class="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4"
-			></div>
-			<p class="text-text-muted text-sm">Loading item database...</p>
+	<div class="mx-auto max-w-7xl px-4 py-8" aria-busy="true" aria-label="Loading item database">
+		<div class="mb-6 flex items-end justify-between gap-4">
+			<div>
+				<Skeleton class="mb-2 h-7 w-40" />
+				<Skeleton class="h-4 w-24" />
+			</div>
+			<Skeleton class="h-9 w-48 rounded-full" />
+		</div>
+		<Skeleton class="mb-6 h-24 w-full rounded-xl" />
+		<div class="flex flex-col gap-2">
+			{#each Array(8) as _, i (i)}
+				<Skeleton class="h-10 w-full" />
+			{/each}
 		</div>
 	</div>
 {:else}
-	<div class="max-w-7xl mx-auto px-4 py-8">
+	<div class="mx-auto max-w-7xl px-4 py-8">
 		<div in:fly={{ y: 20, duration: 450 }} class="mb-6 flex items-end justify-between gap-4">
 			<div>
-				<h1 class="text-2xl font-bold text-white mb-1">Item Database</h1>
+				<h1 class="mb-1 text-2xl font-bold text-text-primary">Item Database</h1>
 				<p class="text-sm text-text-muted">
-					{activeList.length.toLocaleString()} {viewMode === 'equipment' ? 'items' : 'ingredients'}
+					{activeList.length.toLocaleString()}
+					{viewMode === 'equipment' ? 'items' : 'ingredients'}
 				</p>
 			</div>
-			<div class="flex gap-1 bg-surface border border-border rounded-full p-1">
+			<div class="flex gap-1 rounded-full border border-border bg-surface p-1">
 				{#each [['equipment', 'Equipment'], ['ingredient', 'Ingredients']] as const as [key, label] (key)}
 					<button
 						onclick={() => {
 							viewMode = key;
 							page = 0;
 						}}
-						class="px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer {viewMode ===
+						class="cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors {viewMode ===
 						key
 							? 'bg-accent/20 text-accent'
 							: 'text-text-muted hover:text-text-primary'}"
@@ -476,23 +495,29 @@
 
 		<div
 			in:fly={{ y: 16, duration: 400, delay: 100 }}
-			class="panel-subtle rounded-xl p-4 mb-6 border border-white/[0.06]"
+			class="panel-subtle mb-6 rounded-xl border border-white/[0.06] p-4"
 		>
-			<div class="flex flex-wrap gap-3 items-end">
-				<div class="flex-1 min-w-[180px]">
-					<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Search</label>
+			<div class="flex flex-wrap items-end gap-3">
+				<div class="min-w-[180px] flex-1">
+					<label
+						class="mb-1 block text-[11px] font-medium tracking-wider text-text-secondary uppercase"
+						>Search</label
+					>
 					<input
 						type="text"
 						bind:value={query}
 						oninput={() => (page = 0)}
 						placeholder="Item name..."
-						class="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary placeholder-text-muted outline-none focus:border-accent/50 transition-colors"
+						class="w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 					/>
 				</div>
 
 				{#if viewMode === 'equipment'}
 					<div>
-						<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Type</label>
+						<label
+							class="mb-1 block text-[11px] font-medium tracking-wider text-text-secondary uppercase"
+							>Type</label
+						>
 						<DarkSelect
 							value={typeFilter}
 							onChange={(v) => {
@@ -505,7 +530,10 @@
 					</div>
 
 					<div>
-						<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Rarity</label>
+						<label
+							class="mb-1 block text-[11px] font-medium tracking-wider text-text-secondary uppercase"
+							>Rarity</label
+						>
 						<DarkSelect
 							value={rarityFilter}
 							onChange={(v) => {
@@ -518,7 +546,10 @@
 					</div>
 
 					<div>
-						<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Class</label>
+						<label
+							class="mb-1 block text-[11px] font-medium tracking-wider text-text-secondary uppercase"
+							>Class</label
+						>
 						<DarkSelect
 							value={classFilter}
 							onChange={(v) => {
@@ -533,7 +564,10 @@
 
 				{#if viewMode === 'ingredient'}
 					<div>
-						<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Tier</label>
+						<label
+							class="mb-1 block text-[11px] font-medium tracking-wider text-text-secondary uppercase"
+							>Tier</label
+						>
 						<DarkSelect
 							value={tierFilter}
 							onChange={(v) => {
@@ -546,7 +580,10 @@
 					</div>
 
 					<div>
-						<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Skill</label>
+						<label
+							class="mb-1 block text-[11px] font-medium tracking-wider text-text-secondary uppercase"
+							>Skill</label
+						>
 						<DarkSelect
 							value={skillFilter}
 							onChange={(v) => {
@@ -559,7 +596,9 @@
 					</div>
 
 					<div class="relative">
-						<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">
+						<label
+							class="mb-1 block text-[11px] font-medium tracking-wider text-text-secondary uppercase"
+						>
 							Identifications
 						</label>
 						<input
@@ -575,13 +614,16 @@
 								updateIngStatDropdownPos();
 							}}
 							placeholder={ingStatFilters.length ? 'Add more...' : 'Search stats...'}
-							class="w-44 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary placeholder-text-muted outline-none focus:border-accent/50 transition-colors"
+							class="w-44 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 						/>
 					</div>
 				{/if}
 
 				<div>
-					<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Level</label>
+					<label
+						class="mb-1 block text-[11px] font-medium tracking-wider text-text-secondary uppercase"
+						>Level</label
+					>
 					<div class="flex items-center gap-1">
 						<input
 							type="number"
@@ -590,9 +632,9 @@
 							placeholder="0"
 							min={0}
 							max={106}
-							class="w-14 bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 text-center"
+							class="w-14 rounded-lg border border-border bg-surface px-2 py-1.5 text-center text-sm text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 						/>
-						<span class="text-text-muted text-xs">–</span>
+						<span class="text-xs text-text-muted">–</span>
 						<input
 							type="number"
 							bind:value={maxLevel}
@@ -600,41 +642,51 @@
 							placeholder="106"
 							min={0}
 							max={106}
-							class="w-14 bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 text-center"
+							class="w-14 rounded-lg border border-border bg-surface px-2 py-1.5 text-center text-sm text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 						/>
 					</div>
 				</div>
 
 				<button
 					onclick={resetFilters}
-					class="px-3 py-1.5 rounded-lg text-xs text-text-muted border border-border hover:text-text-primary hover:border-white/25 transition-colors cursor-pointer"
+					class="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs text-text-muted transition-colors hover:border-white/25 hover:text-text-primary"
 				>
 					Reset
 				</button>
 			</div>
 
 			{#if viewMode === 'ingredient' && ingStatFilters.length > 0}
-				<div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-white/[0.06]">
-					<span class="text-[10px] text-text-dim uppercase tracking-wider self-center mr-1">Has:</span>
+				<div class="mt-3 flex flex-wrap gap-2 border-t border-white/[0.06] pt-3">
+					<span class="mr-1 self-center text-[10px] tracking-wider text-text-dim uppercase"
+						>Has:</span
+					>
 					{#each ingStatFilters as sf (sf.key)}
 						<span
-							class="inline-flex items-center gap-1.5 text-[11px] pl-2 pr-1 py-0.5 rounded-md bg-accent/15 text-accent border border-accent/20"
+							class="inline-flex items-center gap-1.5 rounded-md border border-accent/20 bg-accent/15 py-0.5 pr-1 pl-2 text-[11px] text-accent"
 						>
 							{INGRED_STAT_LABELS[sf.key] || sf.key}
 							<span class="text-text-muted">&gt;</span>
 							<input
 								type="number"
 								value={sf.min}
-								oninput={(e) => handleIngStatMinChange(sf.key, (e.target as HTMLInputElement).value)}
+								oninput={(e) =>
+									handleIngStatMinChange(sf.key, (e.target as HTMLInputElement).value)}
 								placeholder="any"
-								class="w-12 bg-transparent border-b border-accent/30 text-accent text-[11px] text-center outline-none focus:border-accent"
+								class="w-12 border-b border-accent/30 bg-transparent text-center text-[11px] text-accent outline-none focus:border-accent focus:shadow-[var(--shadow-focus)]"
 							/>
 							<button
 								type="button"
 								onclick={() => handleIngStatRemove(sf.key)}
-								class="hover:text-white cursor-pointer ml-0.5"
+								class="ml-0.5 cursor-pointer hover:text-white"
 							>
-								<svg width="10" height="10" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+								<svg
+									width="10"
+									height="10"
+									viewBox="0 0 18 18"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
 									><line x1="5" y1="5" x2="13" y2="13" /><line x1="13" y1="5" x2="5" y2="13" /></svg
 								>
 							</button>
@@ -644,9 +696,11 @@
 			{/if}
 
 			{#if viewMode === 'equipment'}
-				<div class="flex flex-wrap gap-3 items-end mt-3 pt-3 border-t border-white/[0.06]">
+				<div class="mt-3 flex flex-wrap items-end gap-3 border-t border-white/[0.06] pt-3">
 					<div class="relative">
-						<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">
+						<label
+							class="mb-1 block text-[11px] font-medium tracking-wider text-text-secondary uppercase"
+						>
 							Identifications
 						</label>
 						<input
@@ -662,12 +716,14 @@
 								updateStatDropdownPos();
 							}}
 							placeholder={equipStatFilters.length ? 'Add more...' : 'Search stats...'}
-							class="w-44 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary placeholder-text-muted outline-none focus:border-accent/50 transition-colors"
+							class="w-44 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 						/>
 					</div>
 
 					<div>
-						<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">
+						<label
+							class="mb-1 block text-[11px] font-medium tracking-wider text-text-secondary uppercase"
+						>
 							Min Powder Slots
 						</label>
 						<DarkSelect
@@ -683,10 +739,10 @@
 
 					<button
 						onclick={() => handleSort('powderSlots')}
-						class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer {sortKey ===
+						class="cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors {sortKey ===
 						'powderSlots'
-							? 'bg-accent/20 text-accent border-accent/30'
-							: 'text-text-muted border-border hover:text-text-primary hover:border-white/25'}"
+							? 'border-accent/30 bg-accent/20 text-accent'
+							: 'border-border text-text-muted hover:border-white/25 hover:text-text-primary'}"
 					>
 						<span class="inline-flex items-center gap-1">
 							Sort by Slots{#if sortKey === 'powderSlots'}{@render sortArrow('powderSlots')}{/if}
@@ -695,10 +751,10 @@
 
 					<button
 						onclick={() => handleSort('health')}
-						class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer {sortKey ===
+						class="cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors {sortKey ===
 						'health'
-							? 'bg-accent/20 text-accent border-accent/30'
-							: 'text-text-muted border-border hover:text-text-primary hover:border-white/25'}"
+							? 'border-accent/30 bg-accent/20 text-accent'
+							: 'border-border text-text-muted hover:border-white/25 hover:text-text-primary'}"
 					>
 						<span class="inline-flex items-center gap-1">
 							Sort by HP{#if sortKey === 'health'}{@render sortArrow('health')}{/if}
@@ -708,11 +764,13 @@
 			{/if}
 
 			{#if viewMode === 'equipment' && equipStatFilters.length > 0}
-				<div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-white/[0.06]">
-					<span class="text-[10px] text-text-dim uppercase tracking-wider self-center mr-1">Has:</span>
+				<div class="mt-3 flex flex-wrap gap-2 border-t border-white/[0.06] pt-3">
+					<span class="mr-1 self-center text-[10px] tracking-wider text-text-dim uppercase"
+						>Has:</span
+					>
 					{#each equipStatFilters as sf (sf.key)}
 						<span
-							class="inline-flex items-center gap-1.5 text-[11px] pl-2 pr-1 py-0.5 rounded-md bg-accent/15 text-accent border border-accent/20"
+							class="inline-flex items-center gap-1.5 rounded-md border border-accent/20 bg-accent/15 py-0.5 pr-1 pl-2 text-[11px] text-accent"
 						>
 							{STAT_FILTER_OPTIONS.find((s) => s.value === sf.key)?.label || sf.key}
 							<span class="text-text-muted">&gt;</span>
@@ -721,14 +779,21 @@
 								value={sf.min}
 								oninput={(e) => handleStatMinChange(sf.key, (e.target as HTMLInputElement).value)}
 								placeholder="any"
-								class="w-12 bg-transparent border-b border-accent/30 text-accent text-[11px] text-center outline-none focus:border-accent"
+								class="w-12 border-b border-accent/30 bg-transparent text-center text-[11px] text-accent outline-none focus:border-accent focus:shadow-[var(--shadow-focus)]"
 							/>
 							<button
 								type="button"
 								onclick={() => handleStatRemove(sf.key)}
-								class="hover:text-white cursor-pointer ml-0.5"
+								class="ml-0.5 cursor-pointer hover:text-white"
 							>
-								<svg width="10" height="10" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+								<svg
+									width="10"
+									height="10"
+									viewBox="0 0 18 18"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
 									><line x1="5" y1="5" x2="13" y2="13" /><line x1="13" y1="5" x2="5" y2="13" /></svg
 								>
 							</button>
@@ -740,12 +805,12 @@
 
 		<div
 			in:fly={{ y: 0, duration: 400, delay: 200 }}
-			class="panel-subtle rounded-xl border border-white/[0.06] overflow-hidden relative"
+			class="panel-subtle relative overflow-hidden rounded-xl border border-white/[0.06]"
 			style="z-index: 0;"
 		>
 			<div class="overflow-x-auto">
 				{#if viewMode === 'equipment'}
-					<table class="w-full text-sm table-fixed">
+					<table class="w-full table-fixed text-sm">
 						<colgroup>
 							<col style="width: 40%;" />
 							<col style="width: 15%;" />
@@ -756,31 +821,39 @@
 						<thead>
 							<tr class="border-b border-white/[0.06] bg-white/[0.02]">
 								<th
-									class="px-4 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
+									class="cursor-pointer px-4 py-2.5 text-left text-[11px] tracking-wider text-text-muted uppercase select-none hover:text-text-primary"
 									onclick={() => handleSort('name')}
 								>
-									<span class="inline-flex items-center gap-1">Name {@render sortArrow('name')}</span>
+									<span class="inline-flex items-center gap-1"
+										>Name {@render sortArrow('name')}</span
+									>
 								</th>
 								<th
-									class="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
+									class="cursor-pointer px-3 py-2.5 text-left text-[11px] tracking-wider text-text-muted uppercase select-none hover:text-text-primary"
 									onclick={() => handleSort('type')}
 								>
-									<span class="inline-flex items-center gap-1">Type {@render sortArrow('type')}</span>
+									<span class="inline-flex items-center gap-1"
+										>Type {@render sortArrow('type')}</span
+									>
 								</th>
 								<th
-									class="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
+									class="cursor-pointer px-3 py-2.5 text-left text-[11px] tracking-wider text-text-muted uppercase select-none hover:text-text-primary"
 									onclick={() => handleSort('level')}
 								>
-									<span class="inline-flex items-center gap-1">Lv. {@render sortArrow('level')}</span>
+									<span class="inline-flex items-center gap-1"
+										>Lv. {@render sortArrow('level')}</span
+									>
 								</th>
 								<th
-									class="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
+									class="cursor-pointer px-3 py-2.5 text-left text-[11px] tracking-wider text-text-muted uppercase select-none hover:text-text-primary"
 									onclick={() => handleSort('rarity')}
 								>
-									<span class="inline-flex items-center gap-1">Rarity {@render sortArrow('rarity')}</span>
+									<span class="inline-flex items-center gap-1"
+										>Rarity {@render sortArrow('rarity')}</span
+									>
 								</th>
 								<th
-									class="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider hidden md:table-cell cursor-pointer hover:text-text-primary select-none"
+									class="hidden cursor-pointer px-3 py-2.5 text-left text-[11px] tracking-wider text-text-muted uppercase select-none hover:text-text-primary md:table-cell"
 									onclick={() => handleSort('powderSlots')}
 								>
 									<span class="inline-flex items-center gap-1">
@@ -792,7 +865,7 @@
 						<tbody>
 							{#each pagedItems as item (`${item.id}-${item.name}`)}
 								<tr
-									class="border-b border-white/[0.03] hover:bg-white/[0.03] transition-colors relative cursor-default"
+									class="relative cursor-default border-b border-white/[0.03] transition-colors hover:bg-white/[0.03]"
 									onmouseenter={(e) => {
 										hoveredItem = item;
 										tooltipPos = { x: e.clientX + 16, y: e.clientY - 10 };
@@ -801,16 +874,19 @@
 									onmouseleave={() => (hoveredItem = null)}
 								>
 									<td class="px-4 py-2">
-										<div class="flex items-center gap-2 min-w-0">
-											<ItemIcon {item} class="w-4 h-4 rounded-sm shrink-0" alt="" />
+										<div class="flex min-w-0 items-center gap-2">
+											<ItemIcon {item} class="h-4 w-4 shrink-0 rounded-sm" alt="" />
 											<span
-												class="font-medium truncate"
-												style="color: {RARITY_TEXT_COLORS[item.rarity] || 'var(--color-text-primary)'};"
+												class="truncate font-medium"
+												style="color: {RARITY_TEXT_COLORS[item.rarity] ||
+													'var(--color-text-primary)'};"
 											>
 												{item.name}
 											</span>
 											{#if item.classReq}
-												<span class="text-[10px] text-text-muted capitalize shrink-0">{item.classReq}</span>
+												<span class="shrink-0 text-[10px] text-text-muted capitalize"
+													>{item.classReq}</span
+												>
 											{/if}
 										</div>
 									</td>
@@ -822,7 +898,7 @@
 									</td>
 									<td class="px-3 py-2">
 										<span
-											class="text-[11px] px-1.5 py-0.5 rounded capitalize"
+											class="rounded px-1.5 py-0.5 text-[11px] capitalize"
 											style="color: {RARITY_TEXT_COLORS[item.rarity] ||
 												'var(--color-text-primary)'}; background: {RARITY_COLORS[item.rarity]
 												? `${RARITY_COLORS[item.rarity]}18`
@@ -831,7 +907,7 @@
 											{item.rarity}
 										</span>
 									</td>
-									<td class="px-3 py-2 hidden md:table-cell">
+									<td class="hidden px-3 py-2 md:table-cell">
 										<span class="text-xs text-text-muted">
 											{item.powderSlots > 0 ? `[${item.powderSlots}]` : '—'}
 										</span>
@@ -840,15 +916,25 @@
 							{/each}
 							{#if pagedItems.length === 0}
 								<tr>
-									<td colspan="5" class="px-4 py-8 text-center text-text-muted text-sm">
-										No items match your filters.
+									<td colspan="5" class="px-4 py-12 text-center">
+										<div class="mb-3 flex justify-center">
+											<LibIcon name="emptyFolder" size={40} />
+										</div>
+										<p class="mb-4 text-sm text-text-muted">No items match your filters.</p>
+										<button
+											type="button"
+											onclick={resetFilters}
+											class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/15 px-3.5 py-2 text-xs font-medium text-accent transition-colors outline-none hover:bg-accent/25 focus-visible:ring-2 focus-visible:ring-accent/60"
+										>
+											Reset filters
+										</button>
 									</td>
 								</tr>
 							{/if}
 						</tbody>
 					</table>
 				{:else}
-					<table class="w-full text-sm table-fixed">
+					<table class="w-full table-fixed text-sm">
 						<colgroup>
 							<col style="width: 30%;" />
 							<col style="width: 8%;" />
@@ -859,28 +945,36 @@
 						<thead>
 							<tr class="border-b border-white/[0.06] bg-white/[0.02]">
 								<th
-									class="px-4 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
+									class="cursor-pointer px-4 py-2.5 text-left text-[11px] tracking-wider text-text-muted uppercase select-none hover:text-text-primary"
 									onclick={() => handleSort('name')}
 								>
-									<span class="inline-flex items-center gap-1">Name {@render sortArrow('name')}</span>
+									<span class="inline-flex items-center gap-1"
+										>Name {@render sortArrow('name')}</span
+									>
 								</th>
 								<th
-									class="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
+									class="cursor-pointer px-3 py-2.5 text-left text-[11px] tracking-wider text-text-muted uppercase select-none hover:text-text-primary"
 									onclick={() => handleSort('level')}
 								>
-									<span class="inline-flex items-center gap-1">Lv. {@render sortArrow('level')}</span>
+									<span class="inline-flex items-center gap-1"
+										>Lv. {@render sortArrow('level')}</span
+									>
 								</th>
 								<th
-									class="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider cursor-pointer hover:text-text-primary select-none"
+									class="cursor-pointer px-3 py-2.5 text-left text-[11px] tracking-wider text-text-muted uppercase select-none hover:text-text-primary"
 									onclick={() => handleSort('rarity')}
 								>
-									<span class="inline-flex items-center gap-1">Tier {@render sortArrow('rarity')}</span>
+									<span class="inline-flex items-center gap-1"
+										>Tier {@render sortArrow('rarity')}</span
+									>
 								</th>
-								<th class="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider">
+								<th
+									class="px-3 py-2.5 text-left text-[11px] tracking-wider text-text-muted uppercase"
+								>
 									Skills
 								</th>
 								<th
-									class="px-3 py-2.5 text-left text-[11px] text-text-muted uppercase tracking-wider hidden lg:table-cell"
+									class="hidden px-3 py-2.5 text-left text-[11px] tracking-wider text-text-muted uppercase lg:table-cell"
 								>
 									Identifications
 								</th>
@@ -889,7 +983,7 @@
 						<tbody>
 							{#each pagedIngredients as ing (ing.id)}
 								<tr
-									class="border-b border-white/[0.03] hover:bg-white/[0.03] transition-colors cursor-default"
+									class="cursor-default border-b border-white/[0.03] transition-colors hover:bg-white/[0.03]"
 									onmouseenter={(e) => {
 										hoveredIngredient = ing;
 										tooltipPos = { x: e.clientX + 16, y: e.clientY - 10 };
@@ -898,7 +992,10 @@
 									onmouseleave={() => (hoveredIngredient = null)}
 								>
 									<td class="px-4 py-2">
-										<span class="font-medium truncate block" style="color: {TIER_COLORS[ing.tier]};">
+										<span
+											class="block truncate font-medium"
+											style="color: {TIER_COLORS[ing.tier]};"
+										>
 											{ing.displayName || ing.name}
 										</span>
 									</td>
@@ -907,7 +1004,7 @@
 									</td>
 									<td class="px-3 py-2">
 										<span
-											class="text-[11px] px-1.5 py-0.5 rounded font-medium"
+											class="rounded px-1.5 py-0.5 text-[11px] font-medium"
 											style="color: {TIER_COLORS[ing.tier]}; background: {TIER_COLORS[ing.tier]}18;"
 										>
 											T{TIER_LABELS[ing.tier]}
@@ -918,22 +1015,21 @@
 											{ing.skills.map((s) => SKILL_LABELS[s] || s).join(', ')}
 										</span>
 									</td>
-									<td class="px-3 py-2 hidden lg:table-cell">
+									<td class="hidden px-3 py-2 lg:table-cell">
 										<div class="flex flex-wrap gap-1">
 											{#each Object.entries(ing.ids)
 												.filter(([, v]) => v.maximum !== 0)
 												.slice(0, 3) as [k, v] (k)}
-												{@const label = INGRED_STAT_LABELS[k] || k.replace(/([A-Z])/g, ' $1').trim()}
+												{@const label =
+													INGRED_STAT_LABELS[k] || k.replace(/([A-Z])/g, ' $1').trim()}
 												{@const pos = v.maximum > 0}
 												{@const val =
 													v.minimum === v.maximum
 														? fmtVal(v.maximum)
 														: `${fmtVal(v.minimum)}/${fmtVal(v.maximum)}`}
 												<span
-													class="text-[10px] px-1.5 py-0.5 rounded-md whitespace-nowrap"
-													style="color: {pos
-														? '#55FF55'
-														: '#FF5555'}; background: {pos
+													class="rounded-md px-1.5 py-0.5 text-[10px] whitespace-nowrap"
+													style="color: {pos ? '#55FF55' : '#FF5555'}; background: {pos
 														? 'rgba(85,255,85,0.08)'
 														: 'rgba(255,85,85,0.08)'};"
 												>
@@ -947,8 +1043,18 @@
 							{/each}
 							{#if pagedIngredients.length === 0}
 								<tr>
-									<td colspan="5" class="px-4 py-8 text-center text-text-muted text-sm">
-										No ingredients match your filters.
+									<td colspan="5" class="px-4 py-12 text-center">
+										<div class="mb-3 flex justify-center">
+											<LibIcon name="emptyFolder" size={40} />
+										</div>
+										<p class="mb-4 text-sm text-text-muted">No ingredients match your filters.</p>
+										<button
+											type="button"
+											onclick={resetFilters}
+											class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/15 px-3.5 py-2 text-xs font-medium text-accent transition-colors outline-none hover:bg-accent/25 focus-visible:ring-2 focus-visible:ring-accent/60"
+										>
+											Reset filters
+										</button>
 									</td>
 								</tr>
 							{/if}
@@ -959,7 +1065,7 @@
 		</div>
 
 		{#if totalPages > 1}
-			<div class="flex items-center justify-between mt-4">
+			<div class="mt-4 flex items-center justify-between">
 				<span class="text-xs text-text-dim tabular-nums">
 					{page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, activeList.length)} of {activeList.length}
 				</span>
@@ -967,10 +1073,16 @@
 					<button
 						onclick={() => (page = 0)}
 						disabled={page === 0}
-						class="w-7 h-7 flex items-center justify-center rounded-md bg-white/[0.04] text-text-muted hover:bg-white/[0.08] hover:text-text-primary disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer transition-all"
+						class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md bg-white/[0.04] text-text-muted transition-colors hover:bg-white/[0.08] hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-25"
 					>
 						<svg width="12" height="12" viewBox="0 0 12 12" fill="none"
-							><path d="M7 2L3 6l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /><path
+							><path
+								d="M7 2L3 6l4 4"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							/><path
 								d="M11 2L7 6l4 4"
 								stroke="currentColor"
 								stroke-width="1.5"
@@ -982,16 +1094,22 @@
 					<button
 						onclick={() => (page = page - 1)}
 						disabled={page === 0}
-						class="w-7 h-7 flex items-center justify-center rounded-md bg-white/[0.04] text-text-muted hover:bg-white/[0.08] hover:text-text-primary disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer transition-all"
+						class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md bg-white/[0.04] text-text-muted transition-colors hover:bg-white/[0.08] hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-25"
 					>
 						<svg width="12" height="12" viewBox="0 0 12 12" fill="none"
-							><path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg
+							><path
+								d="M8 2L4 6l4 4"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							/></svg
 						>
 					</button>
 					{#each Array.from({ length: Math.min(7, totalPages) }, (_, i) => Math.max(0, Math.min(totalPages - 7, page - 3)) + i) as p (p)}
 						<button
 							onclick={() => (page = p)}
-							class="w-7 h-7 flex items-center justify-center rounded-md text-xs font-medium tabular-nums transition-all cursor-pointer {p ===
+							class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-xs font-medium tabular-nums transition-colors {p ===
 							page
 								? 'bg-accent/20 text-accent'
 								: 'bg-white/[0.04] text-text-muted hover:bg-white/[0.08] hover:text-text-primary'}"
@@ -1002,19 +1120,31 @@
 					<button
 						onclick={() => (page = page + 1)}
 						disabled={page >= totalPages - 1}
-						class="w-7 h-7 flex items-center justify-center rounded-md bg-white/[0.04] text-text-muted hover:bg-white/[0.08] hover:text-text-primary disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer transition-all"
+						class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md bg-white/[0.04] text-text-muted transition-colors hover:bg-white/[0.08] hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-25"
 					>
 						<svg width="12" height="12" viewBox="0 0 12 12" fill="none"
-							><path d="M4 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg
+							><path
+								d="M4 2l4 4-4 4"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							/></svg
 						>
 					</button>
 					<button
 						onclick={() => (page = totalPages - 1)}
 						disabled={page >= totalPages - 1}
-						class="w-7 h-7 flex items-center justify-center rounded-md bg-white/[0.04] text-text-muted hover:bg-white/[0.08] hover:text-text-primary disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer transition-all"
+						class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md bg-white/[0.04] text-text-muted transition-colors hover:bg-white/[0.08] hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-25"
 					>
 						<svg width="12" height="12" viewBox="0 0 12 12" fill="none"
-							><path d="M1 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /><path
+							><path
+								d="M1 2l4 4-4 4"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							/><path
 								d="M5 2l4 4-4 4"
 								stroke="currentColor"
 								stroke-width="1.5"
@@ -1041,31 +1171,31 @@
 			{@const color = TIER_COLORS[ingredient.tier]}
 			{@const statsEntries = Object.entries(ingredient.ids)}
 			{@const posMods = Object.entries(ingredient.posMods).filter(([, v]) => v !== 0)}
-			{@const itemMods = (
-				[
-					ingredient.itemIDs.dura !== 0 && ['Durability', ingredient.itemIDs.dura],
-					ingredient.itemIDs.strReq !== 0 && ['Str Req', ingredient.itemIDs.strReq],
-					ingredient.itemIDs.dexReq !== 0 && ['Dex Req', ingredient.itemIDs.dexReq],
-					ingredient.itemIDs.intReq !== 0 && ['Int Req', ingredient.itemIDs.intReq],
-					ingredient.itemIDs.defReq !== 0 && ['Def Req', ingredient.itemIDs.defReq],
-					ingredient.itemIDs.agiReq !== 0 && ['Agi Req', ingredient.itemIDs.agiReq],
-					ingredient.consumableIDs.dura !== 0 && ['Durability', ingredient.consumableIDs.dura],
-					ingredient.consumableIDs.charges !== 0 && ['Charges', ingredient.consumableIDs.charges]
-				].filter(Boolean) as [string, number][]
-			)}
+			{@const itemMods = [
+				ingredient.itemIDs.dura !== 0 && ['Durability', ingredient.itemIDs.dura],
+				ingredient.itemIDs.strReq !== 0 && ['Str Req', ingredient.itemIDs.strReq],
+				ingredient.itemIDs.dexReq !== 0 && ['Dex Req', ingredient.itemIDs.dexReq],
+				ingredient.itemIDs.intReq !== 0 && ['Int Req', ingredient.itemIDs.intReq],
+				ingredient.itemIDs.defReq !== 0 && ['Def Req', ingredient.itemIDs.defReq],
+				ingredient.itemIDs.agiReq !== 0 && ['Agi Req', ingredient.itemIDs.agiReq],
+				ingredient.consumableIDs.dura !== 0 && ['Durability', ingredient.consumableIDs.dura],
+				ingredient.consumableIDs.charges !== 0 && ['Charges', ingredient.consumableIDs.charges]
+			].filter(Boolean) as [string, number][]}
 			<div
 				use:portal
 				style="position: fixed; left: {tooltipPos.x}px; top: {tooltipPos.y}px; z-index: var(--z-tooltip); pointer-events: none; max-width: 320px;"
 			>
 				<div
-					class="w-64 rounded-lg p-3 text-xs font-mono leading-relaxed"
+					class="w-64 rounded-lg p-3 font-mono text-xs leading-relaxed"
 					style="background: rgba(16, 0, 32, 0.95); border: 1px solid {color}44; box-shadow: 0 0 20px {color}22;"
 				>
-					<div class="font-bold mb-0.5" style="color: {color};">
+					<div class="mb-0.5 font-bold" style="color: {color};">
 						[{TIER_LABELS[ingredient.tier]}] {ingredient.displayName}
 					</div>
-					<div class="text-text-muted mb-2">{TIER_NAMES[ingredient.tier]} &middot; Lv. {ingredient.level}</div>
-					<div class="text-text-muted mb-2 text-[10px]">{ingredient.skills.join(', ')}</div>
+					<div class="mb-2 text-text-muted">
+						{TIER_NAMES[ingredient.tier]} &middot; Lv. {ingredient.level}
+					</div>
+					<div class="mb-2 text-[10px] text-text-muted">{ingredient.skills.join(', ')}</div>
 
 					{#if statsEntries.length > 0}
 						<div class="mb-2 space-y-0.5">
@@ -1096,7 +1226,7 @@
 
 					{#if posMods.length > 0}
 						<div class="space-y-0.5">
-							<div class="text-[10px] text-text-dim uppercase tracking-wide mb-1">Position</div>
+							<div class="mb-1 text-[10px] tracking-wide text-text-dim uppercase">Position</div>
 							{#each posMods as [key, val] (key)}
 								<div class="flex justify-between gap-6">
 									<span class="text-text-muted">{POS_MOD_LABELS[key] ?? key}</span>
@@ -1115,13 +1245,13 @@
 				bind:this={statDropdownEl}
 				use:clickOutside={() => (statFocused = false)}
 				style="position: fixed; top: {statDropdownPos.top}px; left: {statDropdownPos.left}px; z-index: var(--z-dropdown); width: 224px;"
-				class="max-h-52 overflow-y-auto bg-bg-deep border border-border rounded-lg shadow-xl"
+				class="max-h-52 overflow-y-auto rounded-lg border border-border bg-bg-deep shadow-xl"
 			>
 				{#each statSuggestions as s (s.value)}
 					<button
 						type="button"
 						onmousedown={() => handleStatAdd(s.value)}
-						class="w-full text-left px-3 py-1.5 text-xs hover:bg-white/[0.06] cursor-pointer transition-colors text-text-secondary"
+						class="w-full cursor-pointer px-3 py-1.5 text-left text-xs text-text-secondary transition-colors hover:bg-white/[0.06]"
 					>
 						{s.label}
 					</button>
@@ -1134,13 +1264,13 @@
 				bind:this={ingStatDropdownEl}
 				use:clickOutside={() => (ingStatFocused = false)}
 				style="position: fixed; top: {ingStatDropdownPos.top}px; left: {ingStatDropdownPos.left}px; z-index: var(--z-dropdown); width: 224px;"
-				class="max-h-52 overflow-y-auto bg-bg-deep border border-border rounded-lg shadow-xl"
+				class="max-h-52 overflow-y-auto rounded-lg border border-border bg-bg-deep shadow-xl"
 			>
 				{#each ingStatSuggestions as s (s.value)}
 					<button
 						type="button"
 						onmousedown={() => handleIngStatAdd(s.value)}
-						class="w-full text-left px-3 py-1.5 text-xs hover:bg-white/[0.06] cursor-pointer transition-colors text-text-secondary"
+						class="w-full cursor-pointer px-3 py-1.5 text-left text-xs text-text-secondary transition-colors hover:bg-white/[0.06]"
 					>
 						{s.label}
 					</button>

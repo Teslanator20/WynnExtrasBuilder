@@ -89,26 +89,30 @@
 				}
 			}}
 			placeholder={`Search ${label}...`}
-			class="w-full rounded-md text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-accent/50 px-2 py-1.5"
+			class="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-xs text-text-primary placeholder-text-muted outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 		/>
 		{#if results.length > 0}
 			<div
-				class="absolute top-full left-0 right-0 mt-1 rounded-lg overflow-hidden max-h-[200px] overflow-y-auto border border-border bg-bg-deep"
+				class="absolute top-full right-0 left-0 mt-1 max-h-[200px] overflow-hidden overflow-y-auto rounded-lg border border-border bg-bg-deep"
 				style="z-index: var(--z-dropdown);"
 			>
 				{#each results as tome (tome.id)}
 					<button
 						type="button"
-						class="w-full text-left px-2 py-1.5 hover:bg-surface-hover cursor-pointer transition-colors text-xs flex items-center gap-1.5"
+						class="flex w-full cursor-pointer items-center gap-1.5 px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-hover"
 						onclick={() => {
 							buildStore.setTome(slot, tome.name);
 							searching = false;
 							query = '';
 						}}
 					>
-						<span class="w-[2px] self-stretch rounded-full shrink-0" style="background-color: {RARITY_COLORS[tome.rarity] || '#AAAAAA'};"
+						<span
+							class="w-[2px] shrink-0 self-stretch rounded-full"
+							style="background-color: {RARITY_COLORS[tome.rarity] || '#AAAAAA'};"
 						></span>
-						<span style="color: {RARITY_TEXT_COLORS[tome.rarity] || '#AAAAAA'};" class="truncate">{tome.displayName}</span>
+						<span style="color: {RARITY_TEXT_COLORS[tome.rarity] || '#AAAAAA'};" class="truncate"
+							>{tome.displayName}</span
+						>
 					</button>
 				{/each}
 			</div>
@@ -120,17 +124,20 @@
 			if (isFilled) buildStore.setTome(slot, null);
 			else searching = true;
 		}}
-		class="w-full text-left rounded-md p-1.5 transition-all duration-100 cursor-pointer {isFilled
+		class="w-full cursor-pointer rounded-md p-1.5 text-left transition-colors duration-100 {isFilled
 			? 'panel-subtle hover:bg-surface-hover'
 			: 'border border-dashed border-border hover:border-accent/40 hover:bg-white/[0.03]'}"
 		title={isFilled ? `${label}: ${tomeName} - Click to remove` : `${label} - Click to select`}
 	>
 		{#if isFilled}
-			<span class="text-xs truncate block" style="color: {selectedTome ? RARITY_TEXT_COLORS[selectedTome.rarity] || '#AAAAAA' : '#AAAAAA'};"
-				>{tomeName}</span
+			<span
+				class="block truncate text-xs"
+				style="color: {selectedTome
+					? RARITY_TEXT_COLORS[selectedTome.rarity] || '#AAAAAA'
+					: '#AAAAAA'};">{tomeName}</span
 			>
 		{:else}
-			<div class="flex items-center justify-center gap-1 h-5 text-text-muted">
+			<div class="flex h-5 items-center justify-center gap-1 text-text-muted">
 				<span class="text-sm leading-none">+</span>
 				<span class="text-xs">Add tome</span>
 			</div>

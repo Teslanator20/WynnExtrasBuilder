@@ -1,7 +1,12 @@
 <script lang="ts">
 	import ItemTooltip, { type ItemCompareData } from './ItemTooltip.svelte';
 	import { portal } from '$lib/actions/portal';
-	import { buildStore, slotToItemType, classToWeaponType, type EquipmentSlot } from '$lib/stores/buildStore.svelte';
+	import {
+		buildStore,
+		slotToItemType,
+		classToWeaponType,
+		type EquipmentSlot
+	} from '$lib/stores/buildStore.svelte';
 	import { dataStore } from '$lib/stores/dataStore.svelte';
 	import { getDataSource } from '$lib/stores/dataSourceContext.svelte';
 	import type { Item, ItemType, ClassType, SkillPoints } from '$lib/data/items';
@@ -9,7 +14,12 @@
 	import { decodeCraftedId, reconstructCraftedItem } from '$lib/calc/crafting';
 	import { decodeCraftedWBHash } from '$lib/calc/encoding';
 	import { isWynntilsEncoded, decodeWynntilsToItem } from '$lib/calc/wynntilsEncoding';
-	import { mergeEquipmentStats, applyRadianceBoost, getTomeSkillBonuses, getTomeIdentifications } from '$lib/calc/stats';
+	import {
+		mergeEquipmentStats,
+		applyRadianceBoost,
+		getTomeSkillBonuses,
+		getTomeIdentifications
+	} from '$lib/calc/stats';
 	import {
 		calculateMeleeDamage,
 		calculateSpellDamage,
@@ -179,7 +189,9 @@
 		const classKey = classType.charAt(0).toUpperCase() + classType.slice(1);
 		const nodes = (ds.atreeData[classKey] || []) as AbilityNode[];
 		const nodeById = new Map(nodes.map((n) => [n.id, n]));
-		const activeNodes = s.activeAbilityNodes.map((id) => nodeById.get(id)).filter(Boolean) as AbilityNode[];
+		const activeNodes = s.activeAbilityNodes
+			.map((id) => nodeById.get(id))
+			.filter(Boolean) as AbilityNode[];
 
 		const classAspects = ds.aspectsByClass?.get(classType.toLowerCase()) || [];
 		const aspectByName = new Map(classAspects.map((a: { name: string }) => [a.name, a]));
@@ -187,10 +199,22 @@
 		s.aspects.forEach((name, slotIdx) => {
 			if (!name) return;
 			const aspect = aspectByName.get(name) as
-				| { tiers: { description: string; abilities: { base_abil: number; properties: Record<string, unknown>; effects: unknown[] }[] }[] }
+				| {
+						tiers: {
+							description: string;
+							abilities: {
+								base_abil: number;
+								properties: Record<string, unknown>;
+								effects: unknown[];
+							}[];
+						}[];
+				  }
 				| undefined;
 			if (!aspect) return;
-			const tierIdx = s.aspectTiers[slotIdx] > 0 ? Math.min(aspect.tiers.length - 1, s.aspectTiers[slotIdx] - 1) : 0;
+			const tierIdx =
+				s.aspectTiers[slotIdx] > 0
+					? Math.min(aspect.tiers.length - 1, s.aspectTiers[slotIdx] - 1)
+					: 0;
 			const tier = aspect.tiers[tierIdx];
 			if (!tier) return;
 			tier.abilities.forEach((ab, abilIdx) => {
@@ -236,8 +260,10 @@
 			source
 		);
 		const preScaleForAtree: Record<string, number> = { ...baseForAtree.identifications };
-		for (const [k, v] of Object.entries(tomeIds)) preScaleForAtree[k] = (preScaleForAtree[k] ?? 0) + v;
-		for (const [k, v] of Object.entries(rawStatBonuses)) preScaleForAtree[k] = (preScaleForAtree[k] ?? 0) + v;
+		for (const [k, v] of Object.entries(tomeIds))
+			preScaleForAtree[k] = (preScaleForAtree[k] ?? 0) + v;
+		for (const [k, v] of Object.entries(rawStatBonuses))
+			preScaleForAtree[k] = (preScaleForAtree[k] ?? 0) + v;
 		applyRadianceBoost(preScaleForAtree, s.radianceEnabled, s.divineHonorEnabled);
 
 		const {
@@ -252,9 +278,14 @@
 		const damMult: Record<string, number> = { ...atreeDamMult };
 		if (s.emboldCryEnabled) damMult['Strength'] = (damMult['Strength'] ?? 0) + 8;
 		if (s.vengefulSpiritEnabled || s.fortitudeEnabled) {
-			damMult['Potion'] = Math.max(damMult['Potion'] ?? 0, s.vengefulSpiritEnabled ? 20 : 0, s.fortitudeEnabled ? 40 : 0);
+			damMult['Potion'] = Math.max(
+				damMult['Potion'] ?? 0,
+				s.vengefulSpiritEnabled ? 20 : 0,
+				s.fortitudeEnabled ? 40 : 0
+			);
 		}
-		if (s.eldritchCallEnabled) damMult['Vulnerability'] = Math.max(damMult['Vulnerability'] ?? 0, 15);
+		if (s.eldritchCallEnabled)
+			damMult['Vulnerability'] = Math.max(damMult['Vulnerability'] ?? 0, 15);
 		const WEAPON_ELEM_IDX: Record<string, number> = { Courage: 3, Curse: 2, 'Wind Prison': 4 };
 		const ELEMS = ['earth', 'thunder', 'water', 'fire', 'air'] as const;
 		for (const [name, enabled] of Object.entries(s.powderSpecialToggles || {})) {
@@ -297,7 +328,8 @@
 			const effSP: SkillPoints = {
 				strength: s.skillPoints.strength + baseS.skillBonuses.strength + totalTomeSP.strength,
 				dexterity: s.skillPoints.dexterity + baseS.skillBonuses.dexterity + totalTomeSP.dexterity,
-				intelligence: s.skillPoints.intelligence + baseS.skillBonuses.intelligence + totalTomeSP.intelligence,
+				intelligence:
+					s.skillPoints.intelligence + baseS.skillBonuses.intelligence + totalTomeSP.intelligence,
 				defense: s.skillPoints.defense + baseS.skillBonuses.defense + totalTomeSP.defense,
 				agility: s.skillPoints.agility + baseS.skillBonuses.agility + totalTomeSP.agility
 			};
@@ -307,7 +339,8 @@
 			for (const [k, v] of Object.entries(rawStatBonuses)) preScale[k] = (preScale[k] ?? 0) + v;
 			applyRadianceBoost(preScale, s.radianceEnabled, s.divineHonorEnabled);
 			const mergedIds: Record<string, number> = { ...preScale };
-			for (const [k, v] of Object.entries(extraIdentifications)) mergedIds[k] = (mergedIds[k] || 0) + v;
+			for (const [k, v] of Object.entries(extraIdentifications))
+				mergedIds[k] = (mergedIds[k] || 0) + v;
 			const ELEM_DAM: Record<string, string> = {
 				earth: 'earthDamage',
 				thunder: 'thunderDamage',
@@ -339,15 +372,44 @@
 				source
 			);
 
-			if (!w) return { fullStats, meleeDmg: null, spellDmgs: null as null, spellCosts: null as null, mergedIds };
+			if (!w)
+				return {
+					fullStats,
+					meleeDmg: null,
+					spellDmgs: null as null,
+					spellCosts: null as null,
+					mergedIds
+				};
 
 			const wpPowders = s.powders.weapon || [];
 			const ingredPowders = getCraftedIngredientPowderPids(w);
-			const meleeDmg = calculateMeleeDamage(w, effSP, mergedIds, wpPowders, damMult, ingredPowders, meleeSpell ?? undefined, source);
-			const spellDmgs = spells.map((sp) =>
-				calculateSpellDamage(sp, w, effSP, mergedIds, wpPowders, damMult, fullStats.health, healMult, ingredPowders, source)
+			const meleeDmg = calculateMeleeDamage(
+				w,
+				effSP,
+				mergedIds,
+				wpPowders,
+				damMult,
+				ingredPowders,
+				meleeSpell ?? undefined,
+				source
 			);
-			const spellCosts = spells.map((sp) => calculateSpellCost(sp.base_spell, classType, effSP, mergedIds, sp.manaCost || undefined));
+			const spellDmgs = spells.map((sp) =>
+				calculateSpellDamage(
+					sp,
+					w,
+					effSP,
+					mergedIds,
+					wpPowders,
+					damMult,
+					fullStats.health,
+					healMult,
+					ingredPowders,
+					source
+				)
+			);
+			const spellCosts = spells.map((sp) =>
+				calculateSpellCost(sp.base_spell, classType, effSP, mergedIds, sp.manaCost || undefined)
+			);
 			return { fullStats, meleeDmg, spellDmgs, spellCosts, mergedIds };
 		}
 
@@ -365,8 +427,16 @@
 		const spellEntries = spells.map((sp, i) => {
 			const candDmg = cand.spellDmgs?.[i];
 			const currDmg = curr.spellDmgs?.[i];
-			const candVal = candDmg ? (candDmg.type === 'heal' ? candDmg.healAmount : candDmg.averageDamage) : 0;
-			const currVal = currDmg ? (currDmg.type === 'heal' ? currDmg.healAmount : currDmg.averageDamage) : 0;
+			const candVal = candDmg
+				? candDmg.type === 'heal'
+					? candDmg.healAmount
+					: candDmg.averageDamage
+				: 0;
+			const currVal = currDmg
+				? currDmg.type === 'heal'
+					? currDmg.healAmount
+					: currDmg.averageDamage
+				: 0;
 			const delta = Math.round(candVal - currVal);
 			const isHeal = candDmg?.type === 'heal' || sp.parts.some((p) => p.type === 'heal');
 			const costCand = cand.spellCosts?.[i] ?? 0;
@@ -466,7 +536,11 @@
 	});
 </script>
 
-<div bind:this={containerEl} class="rounded-xl overflow-hidden border border-border bg-bg-deep shadow-2xl" style="min-width: 280px;">
+<div
+	bind:this={containerEl}
+	class="overflow-hidden rounded-xl border border-border bg-bg-deep shadow-2xl"
+	style="min-width: 280px;"
+>
 	<div class="p-2">
 		<input
 			bind:this={inputEl}
@@ -474,7 +548,7 @@
 			value={query}
 			oninput={(e) => handleQueryInput(e.currentTarget.value)}
 			placeholder="Search items, paste crafted ID or CR-hash..."
-			class="w-full rounded-lg text-sm text-text-primary bg-surface border border-border placeholder-text-muted transition-all outline-none focus:border-accent/50 px-4 py-2.5"
+			class="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-sm text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 			onkeydown={(e) => {
 				if (e.key === 'Enter') {
 					const first = matchedCraftedItems[0] ?? results[0];
@@ -484,9 +558,11 @@
 		/>
 	</div>
 
-	<div class="overflow-y-auto max-h-[400px] border-t border-border">
+	<div class="max-h-[400px] overflow-y-auto border-t border-border">
 		{#if matchedCraftedItems.length > 0}
-			<div class="px-3 py-1 text-[10px] text-text-muted uppercase tracking-wider bg-accent/5 border-b border-border">
+			<div
+				class="border-b border-border bg-accent/5 px-3 py-1 text-[10px] tracking-wider text-text-muted uppercase"
+			>
 				Saved Crafted
 			</div>
 			{#each matchedCraftedItems as item (item.name)}
@@ -494,19 +570,26 @@
 				{@const equippable = canEquip(item)}
 				{@const isFav = buildStore.favoritedCraftedItemNames.includes(item.name)}
 				<div
-					class="flex items-center rarity-hover-row {!equippable ? 'opacity-55' : ''}"
+					class="rarity-hover-row flex items-center {!equippable ? 'opacity-55' : ''}"
 					style="--rarity-rgb: {hexToRgb(RARITY_COLORS[item.rarity])};"
 				>
 					<button
 						type="button"
-						class="flex items-center gap-2.5 px-3 py-2 cursor-pointer text-left flex-1 min-w-0"
+						class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-3 py-2 text-left"
 						onclick={() => handleSelect(item)}
 					>
-						<span class="w-[3px] self-stretch rounded-full shrink-0" style="background-color: {RARITY_COLORS[item.rarity]};"
+						<span
+							class="w-[3px] shrink-0 self-stretch rounded-full"
+							style="background-color: {RARITY_COLORS[item.rarity]};"
 						></span>
-						<ItemIcon {item} class="w-4 h-4 shrink-0 rounded-sm" alt="" />
+						<ItemIcon {item} class="h-4 w-4 shrink-0 rounded-sm" alt="" />
 						<div class="min-w-0 flex-1">
-							<div class="text-sm font-medium truncate" style="color: {RARITY_COLORS[item.rarity]};">{item.name}</div>
+							<div
+								class="truncate text-sm font-medium"
+								style="color: {RARITY_COLORS[item.rarity]};"
+							>
+								{item.name}
+							</div>
 							<div class="flex items-center gap-2 text-xs">
 								<span class="text-text-muted">Lv. {item.level}</span>
 								<span class="text-text-dim opacity-50">|</span>
@@ -526,13 +609,15 @@
 								stroke="currentColor"
 								stroke-width="2"
 								stroke-linecap="round"
-								class="text-red-400 shrink-0"
-								><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line
+								class="shrink-0 text-red-400"
+								><path
+									d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+								/><line x1="12" y1="9" x2="12" y2="13" /><line
 									x1="12"
-									y1="9"
-									x2="12"
-									y2="13"
-								/><line x1="12" y1="17" x2="12.01" y2="17" /></svg
+									y1="17"
+									x2="12.01"
+									y2="17"
+								/></svg
 							>
 						{/if}
 					</button>
@@ -542,12 +627,21 @@
 							e.stopPropagation();
 							buildStore.toggleFavoriteCraftedItem(item.name);
 						}}
-						class="px-2 py-2 text-sm cursor-pointer transition-colors shrink-0"
+						class="shrink-0 cursor-pointer px-2 py-2 text-sm transition-colors"
 						title={isFav ? 'Unfavorite' : 'Favorite'}
 						style="color: {isFav ? '#FFAA00' : 'var(--color-text-dim)'};"
 					>
-						<svg width="13" height="13" viewBox="0 0 24 24" fill={isFav ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.5">
-							<polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+						<svg
+							width="13"
+							height="13"
+							viewBox="0 0 24 24"
+							fill={isFav ? 'currentColor' : 'none'}
+							stroke="currentColor"
+							stroke-width="1.5"
+						>
+							<polygon
+								points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"
+							/>
 						</svg>
 					</button>
 				</div>
@@ -557,14 +651,16 @@
 			{/if}
 		{/if}
 		{#if results.length === 0 && matchedCraftedItems.length === 0}
-			<div class="px-4 py-6 text-center text-sm text-text-muted">No items found</div>
+			<div class="px-4 py-6 text-center text-sm text-text-muted">
+				{query ? `No items match "${query}"` : 'No items found'}
+			</div>
 		{:else}
 			{#each results as item (item.name)}
 				{@const reqText = getSkillReqText(item)}
 				{@const equippable = canEquip(item)}
 				<button
 					type="button"
-					class="w-full flex items-center gap-2.5 px-3 py-2 rarity-hover-row cursor-pointer text-left {!equippable
+					class="rarity-hover-row flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left {!equippable
 						? 'opacity-55'
 						: ''}"
 					style="--rarity-rgb: {hexToRgb(RARITY_COLORS[item.rarity])};"
@@ -572,11 +668,13 @@
 					onmouseenter={() => showTooltip(item)}
 					onmouseleave={scheduleHide}
 				>
-					<span class="w-[3px] self-stretch rounded-full shrink-0" style="background-color: {RARITY_COLORS[item.rarity]};"
+					<span
+						class="w-[3px] shrink-0 self-stretch rounded-full"
+						style="background-color: {RARITY_COLORS[item.rarity]};"
 					></span>
-					<ItemIcon {item} class="w-4 h-4 shrink-0 rounded-sm" alt="" />
+					<ItemIcon {item} class="h-4 w-4 shrink-0 rounded-sm" alt="" />
 					<div class="min-w-0 flex-1">
-						<div class="text-sm font-medium truncate" style="color: {RARITY_COLORS[item.rarity]};">
+						<div class="truncate text-sm font-medium" style="color: {RARITY_COLORS[item.rarity]};">
 							{item.displayName || item.name}
 						</div>
 						<div class="flex items-center gap-2 text-xs">
@@ -598,13 +696,15 @@
 							stroke="currentColor"
 							stroke-width="2"
 							stroke-linecap="round"
-							class="text-red-400 shrink-0"
-							><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line
+							class="shrink-0 text-red-400"
+							><path
+								d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+							/><line x1="12" y1="9" x2="12" y2="13" /><line
 								x1="12"
-								y1="9"
-								x2="12"
-								y2="13"
-							/><line x1="12" y1="17" x2="12.01" y2="17" /></svg
+								y1="17"
+								x2="12.01"
+								y2="17"
+							/></svg
 						>
 					{/if}
 				</button>
@@ -614,7 +714,17 @@
 </div>
 
 {#if hoveredItem}
-	<div use:portal style={tooltipStyle} onmouseenter={cancelHide} onmouseleave={() => (hoveredItem = null)} role="presentation">
-		<ItemTooltip item={hoveredItem} compareWith={currentItem ?? undefined} buildCompare={hoveredBuildCompare ?? undefined} />
+	<div
+		use:portal
+		style={tooltipStyle}
+		onmouseenter={cancelHide}
+		onmouseleave={() => (hoveredItem = null)}
+		role="presentation"
+	>
+		<ItemTooltip
+			item={hoveredItem}
+			compareWith={currentItem ?? undefined}
+			buildCompare={hoveredBuildCompare ?? undefined}
+		/>
 	</div>
 {/if}

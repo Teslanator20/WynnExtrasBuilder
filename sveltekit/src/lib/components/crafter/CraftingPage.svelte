@@ -6,9 +6,7 @@
 	import { favoritesStore } from '$lib/stores/favoritesStore.svelte';
 	import { profileStore } from '$lib/stores/profileStore.svelte';
 	import Panel from '$lib/components/ui/Panel.svelte';
-	import {
-		craftedItemName
-	} from '$lib/calc/crafting';
+	import { craftedItemName } from '$lib/calc/crafting';
 	import type { AttackSpeedCraft } from '$lib/calc/crafting';
 	import { encodeCraftedWBHash, decodeCraftedWBHash } from '$lib/calc/encoding';
 	import type { CraftingSlot } from '$lib/calc/crafting';
@@ -89,7 +87,11 @@
 		}
 		if (initialImportDone) return;
 		const fragment = window.location.hash.slice(1);
-		const fromFragment = fragment.startsWith('CR-') ? fragment : fragment.length >= 17 ? fragment : null;
+		const fromFragment = fragment.startsWith('CR-')
+			? fragment
+			: fragment.length >= 17
+				? fragment
+				: null;
 		const fromStorage = fromFragment ? null : localStorage.getItem(CRAFTER_LAST_KEY);
 		const hash = fromFragment ?? fromStorage;
 		if (!hash) {
@@ -113,7 +115,10 @@
 
 	function handleIngredientSelect(slotIdx: number, ing: CraftingIngredient) {
 		slots = slots.map((s, i) => (i === slotIdx ? { ingredient: ing } : s));
-		recentIngredientIds = [ing.id, ...recentIngredientIds.filter((id) => id !== ing.id)].slice(0, 20);
+		recentIngredientIds = [ing.id, ...recentIngredientIds.filter((id) => id !== ing.id)].slice(
+			0,
+			20
+		);
 	}
 
 	function handleIngredientClear(slotIdx: number) {
@@ -161,14 +166,18 @@
 			if (touching !== 0) {
 				for (let k = 0; k < 3; k++)
 					for (let l = 0; l < 2; l++) {
-						if ((Math.abs(k - i) === 1 && Math.abs(l - j) === 0) || (Math.abs(k - i) === 0 && Math.abs(l - j) === 1))
+						if (
+							(Math.abs(k - i) === 1 && Math.abs(l - j) === 0) ||
+							(Math.abs(k - i) === 0 && Math.abs(l - j) === 1)
+						)
 							eff[k][l] += touching;
 					}
 			}
 			if (notTouching !== 0) {
 				for (let k = 0; k < 3; k++)
 					for (let l = 0; l < 2; l++) {
-						if (Math.abs(k - i) > 1 || (Math.abs(k - i) === 1 && Math.abs(l - j) === 1)) eff[k][l] += notTouching;
+						if (Math.abs(k - i) > 1 || (Math.abs(k - i) === 1 && Math.abs(l - j) === 1))
+							eff[k][l] += notTouching;
 					}
 			}
 		}
@@ -305,22 +314,28 @@
 </script>
 
 {#if isLoading}
-	<div class="flex items-center justify-center min-h-[60vh]">
+	<div class="flex min-h-[60vh] items-center justify-center">
 		<div class="text-center">
-			<div class="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-			<p class="text-text-muted text-sm">Loading crafting data...</p>
+			<div
+				class="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent"
+			></div>
+			<p class="text-sm text-text-muted">Loading crafting data...</p>
 		</div>
 	</div>
 {:else}
-	<div class="max-w-7xl mx-auto px-4 py-8 pb-[50vh]">
-		<div in:fly={{ y: 20, duration: 450 }} class="mb-6 flex items-start justify-between gap-4 flex-wrap">
+	<div class="mx-auto max-w-7xl px-4 py-8 pb-[50vh]">
+		<div
+			in:fly={{ y: 20, duration: 450 }}
+			class="mb-6 flex flex-wrap items-start justify-between gap-4"
+		>
 			<div>
-				<h1 class="text-2xl font-bold text-white mb-1">Crafting Simulator</h1>
+				<h1 class="mb-1 text-2xl font-bold text-white">Crafting Simulator</h1>
 				<p class="text-sm text-text-muted">
-					Select a recipe, material tiers, and up to 6 ingredients to preview the crafted item's stats.
+					Select a recipe, material tiers, and up to 6 ingredients to preview the crafted item's
+					stats.
 				</p>
 			</div>
-			<div class="flex items-center gap-2 shrink-0">
+			<div class="flex shrink-0 items-center gap-2">
 				{#if importCROpen}
 					<input
 						type="text"
@@ -334,12 +349,12 @@
 							}
 						}}
 						placeholder="Paste CR- hash or WynnBuilder URL..."
-						class="w-72 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary outline-none focus:border-accent/50 placeholder-text-muted"
+						class="w-72 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder-text-muted outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 					/>
 					<button
 						onclick={handleImportCR}
 						disabled={!importCRInput.trim()}
-						class="px-3 py-1.5 rounded-lg text-xs font-medium bg-accent/20 border border-accent/30 text-accent hover:bg-accent/30 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+						class="cursor-pointer rounded-lg border border-accent/30 bg-accent/20 px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/30 disabled:cursor-not-allowed disabled:opacity-40"
 					>
 						Import
 					</button>
@@ -348,19 +363,27 @@
 							importCROpen = false;
 							importCRError = null;
 						}}
-						class="text-text-muted hover:text-text-primary transition-colors cursor-pointer px-1"
+						class="cursor-pointer px-1 text-text-muted transition-colors hover:text-text-primary"
 					>
-						<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+						<svg
+							width="14"
+							height="14"
+							viewBox="0 0 14 14"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linecap="round"
+						>
 							<line x1="3" y1="3" x2="11" y2="11" /><line x1="11" y1="3" x2="3" y2="11" />
 						</svg>
 					</button>
 					{#if importCRError}
-						<span class="text-red-400 text-xs">{importCRError}</span>
+						<span class="text-xs text-red-400">{importCRError}</span>
 					{/if}
 				{:else}
 					<button
 						onclick={() => (importCROpen = true)}
-						class="px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-accent/30 transition-colors cursor-pointer"
+						class="cursor-pointer rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:border-accent/30 hover:text-text-primary"
 					>
 						Import CR
 					</button>
@@ -368,7 +391,10 @@
 			</div>
 		</div>
 
-		<div in:fly={{ y: 16, duration: 400, delay: 120 }} class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+		<div
+			in:fly={{ y: 16, duration: 400, delay: 120 }}
+			class="grid grid-cols-1 gap-6 lg:grid-cols-12"
+		>
 			<div class="lg:col-span-4">
 				<RecipePicker
 					{recipes}
@@ -379,17 +405,17 @@
 				/>
 			</div>
 
-			<div class="lg:col-span-4 flex flex-col gap-4">
+			<div class="flex flex-col gap-4 lg:col-span-4">
 				<Panel padding="sm">
-					<div class="flex items-center justify-between mb-2.5">
+					<div class="mb-2.5 flex items-center justify-between">
 						<h3 class="text-sm font-medium text-text-secondary">Ingredients</h3>
 						{#if selectedRecipe}
 							<span class="text-[10px] text-text-muted">{SKILL_LABELS[selectedRecipe.skill]}</span>
 						{/if}
 					</div>
 					{#if !selectedRecipe}
-						<div class="text-center py-4">
-							<p class="text-xs text-text-muted mb-2">Select a recipe first.</p>
+						<div class="py-4 text-center">
+							<p class="mb-2 text-xs text-text-muted">Select a recipe first.</p>
 							<p class="text-xs text-text-dim">
 								Click <a href="/atlas" class="text-accent hover:underline">here</a> to search for ingredients
 							</p>
@@ -408,11 +434,13 @@
 								/>
 							{/each}
 						</div>
-						<div class="mt-2.5 pt-2 border-t border-white/[0.06]">
-							<div class="text-[10px] text-text-muted flex flex-wrap gap-x-3 gap-y-0.5">
+						<div class="mt-2.5 border-t border-white/[0.06] pt-2">
+							<div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-text-muted">
 								{#each TIER_NAMES as name, i (name)}
 									<span class="flex items-center gap-1">
-										<span class="font-bold" style="color: {TIER_COLORS[i]};">[{TIER_LABELS[i]}]</span>
+										<span class="font-bold" style="color: {TIER_COLORS[i]};"
+											>[{TIER_LABELS[i]}]</span
+										>
 										{name}
 									</span>
 								{/each}
@@ -423,18 +451,23 @@
 
 				{#if selectedRecipe}
 					<Panel padding="sm">
-						<div class="flex items-center justify-between mb-2.5">
+						<div class="mb-2.5 flex items-center justify-between">
 							<h3 class="text-sm font-medium text-text-secondary">Material Tiers</h3>
-							<label class="flex items-center gap-1.5 cursor-pointer select-none">
-								<input type="checkbox" bind:checked={speedMode} class="w-3 h-3 accent-teal-400 cursor-pointer" />
+							<label class="flex cursor-pointer items-center gap-1.5 select-none">
+								<input
+									type="checkbox"
+									bind:checked={speedMode}
+									class="h-3 w-3 cursor-pointer accent-teal-400"
+								/>
 								<span class="text-[10px] text-text-muted">Speed</span>
 							</label>
 						</div>
 						<div class="flex flex-col gap-2">
 							{#each selectedRecipe.materials as mat, idx (idx)}
 								<div class="flex items-center gap-2">
-									<span class="text-[10px] text-text-muted flex-1 truncate" title={mat.item}>
-										&times;{speedMode ? Math.ceil(mat.amount / 2) : mat.amount} {mat.item}
+									<span class="flex-1 truncate text-[10px] text-text-muted" title={mat.item}>
+										&times;{speedMode ? Math.ceil(mat.amount / 2) : mat.amount}
+										{mat.item}
 									</span>
 									<div class="flex gap-1">
 										{#each [1, 2, 3] as tier (tier)}
@@ -444,7 +477,7 @@
 													next[idx] = tier;
 													materialTiers = next;
 												}}
-												class="w-7 h-6 rounded text-[10px] font-bold transition-all cursor-pointer border {materialTiers[
+												class="h-6 w-7 cursor-pointer rounded border text-[10px] font-bold transition-colors {materialTiers[
 													idx
 												] === tier
 													? 'border-current opacity-100'
@@ -465,14 +498,14 @@
 
 				{#if isWeaponRecipe}
 					<Panel padding="sm">
-						<h3 class="text-sm font-medium text-text-secondary mb-2.5">Attack Speed</h3>
+						<h3 class="mb-2.5 text-sm font-medium text-text-secondary">Attack Speed</h3>
 						<div class="flex gap-2">
 							{#each ATK_SPD_OPTIONS as spd (spd)}
 								<button
 									onclick={() => (attackSpeed = spd)}
-									class="flex-1 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer border {attackSpeed ===
+									class="flex-1 cursor-pointer rounded-lg border py-1.5 text-xs font-medium transition-colors {attackSpeed ===
 									spd
-										? 'bg-accent/20 border-accent/40 text-accent'
+										? 'border-accent/40 bg-accent/20 text-accent'
 										: 'border-white/10 text-text-muted hover:bg-white/5'}"
 								>
 									{spd}

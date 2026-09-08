@@ -9,10 +9,17 @@
 		unpublishBuild,
 		type PublishedBuild
 	} from '$lib/supabase';
-	import { PREDEFINED_TAGS, TAG_COLORS, CLASS_ARCHETYPES, ARCHETYPE_COLORS } from '$lib/data/libraryConstants';
+	import {
+		PREDEFINED_TAGS,
+		TAG_COLORS,
+		CLASS_ARCHETYPES,
+		ARCHETYPE_COLORS
+	} from '$lib/data/libraryConstants';
 	import { favoritesStore } from '$lib/stores/favoritesStore.svelte';
 	import { profileStore } from '$lib/stores/profileStore.svelte';
 	import { detectHashDataSource } from '$lib/calc/encoding';
+	import { toggleInSet } from '$lib/utils/set';
+	import { timeAgo } from '$lib/utils/format';
 	import type { ClassType } from '$lib/data/items';
 
 	const CLASS_COLORS: Record<ClassType, string> = {
@@ -22,14 +29,6 @@
 		assassin: '#FFFF55',
 		shaman: '#FF55FF'
 	};
-
-	function timeAgo(ts: number): string {
-		const d = Date.now() - ts;
-		if (d < 60_000) return 'just now';
-		if (d < 3_600_000) return `${Math.floor(d / 60_000)}m ago`;
-		if (d < 86_400_000) return `${Math.floor(d / 3_600_000)}h ago`;
-		return `${Math.floor(d / 86_400_000)}d ago`;
-	}
 
 	let builds = $state<PublishedBuild[]>([]);
 	let loading = $state(true);
@@ -44,10 +43,7 @@
 	let expandedBuilds = $state<Set<string>>(new Set());
 
 	function toggleExpand(id: string) {
-		const next = new Set(expandedBuilds);
-		if (next.has(id)) next.delete(id);
-		else next.add(id);
-		expandedBuilds = next;
+		expandedBuilds = toggleInSet(expandedBuilds, id);
 	}
 
 	async function load() {
@@ -68,17 +64,11 @@
 	load();
 
 	function toggleFilterTag(tag: string) {
-		const next = new Set(filterTags);
-		if (next.has(tag)) next.delete(tag);
-		else next.add(tag);
-		filterTags = next;
+		filterTags = toggleInSet(filterTags, tag);
 	}
 
 	function toggleFilterArchetype(arch: string) {
-		const next = new Set(filterArchetypes);
-		if (next.has(arch)) next.delete(arch);
-		else next.add(arch);
-		filterArchetypes = next;
+		filterArchetypes = toggleInSet(filterArchetypes, arch);
 	}
 
 	function resetFilters() {
@@ -181,19 +171,28 @@
 	}
 </script>
 
-<div class="max-w-5xl mx-auto px-4 py-8">
-	<div class="mb-6 flex items-start justify-between gap-4 flex-wrap">
+<div class="mx-auto max-w-5xl px-4 py-8">
+	<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
 		<div>
-			<h1 class="text-2xl font-bold text-text-primary mb-1">Browse Builds</h1>
+			<h1 class="mb-1 text-2xl font-bold text-text-primary">Browse Builds</h1>
 			<p class="text-sm text-text-muted">Community builds shared by WynnExtras users</p>
 		</div>
 		<div class="flex items-center gap-2">
 			<button
 				onclick={load}
 				disabled={loading}
-				class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer disabled:opacity-50"
+				class="flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
 			>
-				<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+				<svg
+					width="13"
+					height="13"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					viewBox="0 0 24 24"
+				>
 					<polyline points="23 4 23 10 17 10" />
 					<path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
 				</svg>
@@ -201,9 +200,18 @@
 			</button>
 			<button
 				onclick={() => goto('/library')}
-				class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer"
+				class="flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
 			>
-				<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+				<svg
+					width="14"
+					height="14"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					viewBox="0 0 24 24"
+				>
 					<line x1="19" y1="12" x2="5" y2="12" />
 					<polyline points="12 19 5 12 12 5" />
 				</svg>
@@ -214,11 +222,12 @@
 
 	<div class="mb-4 space-y-2">
 		<div class="flex items-center gap-3">
-			<div class="flex gap-1 bg-surface border border-border rounded-full p-1">
+			<div class="flex gap-1 rounded-full border border-border bg-surface p-1">
 				{#each ['newest', 'popular'] as const as s (s)}
 					<button
 						onclick={() => (sort = s)}
-						class="px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer {sort === s
+						class="cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors {sort ===
+						s
 							? 'bg-accent/20 text-accent'
 							: 'text-text-muted hover:text-text-primary'}"
 					>
@@ -229,17 +238,17 @@
 			<span class="text-xs text-text-dim">{filtered.length} builds</span>
 		</div>
 
-		<div class="flex flex-wrap gap-1.5 items-center">
+		<div class="flex flex-wrap items-center gap-1.5">
 			{#each ['all', 'warrior', 'archer', 'mage', 'assassin', 'shaman'] as const as c (c)}
 				<button
 					onclick={() => {
 						filterClass = filterClass === c ? 'all' : c;
 						filterArchetypes = new Set();
 					}}
-					class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer {filterClass ===
+					class="flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors {filterClass ===
 					c
-						? 'bg-accent/20 border-accent/40 text-accent'
-						: 'bg-surface border-border text-text-muted hover:text-text-secondary'}"
+						? 'border-accent/40 bg-accent/20 text-accent'
+						: 'border-border bg-surface text-text-muted hover:text-text-secondary'}"
 				>
 					{#if c !== 'all'}
 						<ClassIcon classType={c} size={13} />
@@ -248,12 +257,12 @@
 				</button>
 			{/each}
 
-			<div class="w-px h-4 bg-border/60 mx-0.5"></div>
+			<div class="mx-0.5 h-4 w-px bg-border/60"></div>
 
 			{#each PREDEFINED_TAGS as tag (tag)}
 				<button
 					onclick={() => toggleFilterTag(tag)}
-					class="px-2 py-0.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer"
+					class="cursor-pointer rounded-full border px-2 py-0.5 text-[11px] font-bold transition-colors"
 					style={filterTags.has(tag)
 						? `background-color: ${TAG_COLORS[tag]}; border-color: ${TAG_COLORS[tag]}; color: white; box-shadow: 0 0 8px ${TAG_COLORS[tag]}55;`
 						: `border-color: ${TAG_COLORS[tag]}55; color: ${TAG_COLORS[tag]}; background: ${TAG_COLORS[tag]}12;`}
@@ -263,14 +272,23 @@
 			{/each}
 
 			{#if profileStore.userId}
-				<div class="w-px h-4 bg-border/60 mx-0.5"></div>
+				<div class="mx-0.5 h-4 w-px bg-border/60"></div>
 				<button
 					onclick={() => (filterSaved = !filterSaved)}
-					class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer {filterSaved
-						? 'bg-green-500/15 border-green-500/30 text-green-400'
-						: 'bg-surface border-border text-text-muted hover:text-text-secondary'}"
+					class="flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors {filterSaved
+						? 'border-green-500/30 bg-green-500/15 text-green-400'
+						: 'border-border bg-surface text-text-muted hover:text-text-secondary'}"
 				>
-					<svg width="13" height="13" fill={filterSaved ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+					<svg
+						width="13"
+						height="13"
+						fill={filterSaved ? 'currentColor' : 'none'}
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						viewBox="0 0 24 24"
+					>
 						<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
 					</svg>
 					Saved
@@ -278,13 +296,13 @@
 			{/if}
 
 			{#if filterClass !== 'all' && CLASS_ARCHETYPES[filterClass]}
-				<div class="w-px h-4 bg-border/60 mx-0.5"></div>
+				<div class="mx-0.5 h-4 w-px bg-border/60"></div>
 				{#each CLASS_ARCHETYPES[filterClass] as arch (arch)}
 					{@const color = ARCHETYPE_COLORS[arch]}
 					{@const active = filterArchetypes.has(arch)}
 					<button
 						onclick={() => toggleFilterArchetype(arch)}
-						class="px-2.5 py-0.5 rounded-full text-xs border transition-all cursor-pointer"
+						class="cursor-pointer rounded-full border px-2.5 py-0.5 text-xs transition-colors"
 						style={active
 							? `background-color: ${color}33; border-color: ${color}77; color: ${color};`
 							: `border-color: ${color}33; color: ${color}99; background: transparent;`}
@@ -297,7 +315,7 @@
 			{#if hasActiveFilters}
 				<button
 					onclick={resetFilters}
-					class="px-2 py-0.5 rounded-full text-[11px] text-text-dim border border-border/50 hover:border-border hover:text-text-muted cursor-pointer transition-all"
+					class="cursor-pointer rounded-full border border-border/50 px-2 py-0.5 text-[11px] text-text-dim transition-colors hover:border-border hover:text-text-muted"
 				>
 					&times; Clear
 				</button>
@@ -306,7 +324,7 @@
 
 		<div class="relative">
 			<svg
-				class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none"
+				class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-muted"
 				fill="none"
 				stroke="currentColor"
 				stroke-width="2"
@@ -317,14 +335,20 @@
 			<input
 				bind:value={query}
 				placeholder="Search by name, weapon, author, or description…"
-				class="w-full bg-surface border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-accent/50 transition-colors"
+				class="w-full rounded-xl border border-border bg-surface py-2 pr-4 pl-9 text-sm text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 			/>
 		</div>
 	</div>
 
 	{#if loading}
-		<div class="flex items-center justify-center py-20 text-text-muted text-sm gap-2">
-			<svg class="animate-spin w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+		<div class="flex items-center justify-center gap-2 py-20 text-sm text-text-muted">
+			<svg
+				class="h-4 w-4 animate-spin"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				viewBox="0 0 24 24"
+			>
 				<path d="M21 12a9 9 0 1 1-6.219-8.56" />
 			</svg>
 			Loading builds…
@@ -333,16 +357,18 @@
 
 	{#if error}
 		<div class="py-12 text-center">
-			<p class="text-red-400 text-sm mb-2">{error}</p>
-			<p class="text-text-dim text-xs">
+			<p class="mb-2 text-sm text-red-400">{error}</p>
+			<p class="text-xs text-text-dim">
 				Make sure the <code class="text-accent">published_builds</code> Supabase table has been created.
 			</p>
 		</div>
 	{/if}
 
 	{#if !loading && !error && filtered.length === 0}
-		<div class="text-center py-16 text-text-muted text-sm">
-			{builds.length === 0 ? 'No builds published yet. Be the first!' : 'No builds match your filters.'}
+		<div class="py-16 text-center text-sm text-text-muted">
+			{builds.length === 0
+				? 'No builds published yet. Be the first!'
+				: 'No builds match your filters.'}
 		</div>
 	{/if}
 
@@ -353,19 +379,29 @@
 				{@const copied = copiedId === build.id}
 				<div>
 					<Panel padding="sm" hoverable>
-						<div class="flex items-start gap-3 cursor-pointer" onclick={() => toggleExpand(build.id)} role="button" tabindex="0" onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleExpand(build.id); }}>
+						<div
+							class="flex cursor-pointer items-start gap-3"
+							onclick={() => toggleExpand(build.id)}
+							role="button"
+							tabindex="0"
+							onkeydown={(e) => {
+								if (e.key === 'Enter' || e.key === ' ') toggleExpand(build.id);
+							}}
+						>
 							<div
-								class="w-11 h-11 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+								class="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
 								style="background: {cc}18; color: {cc}; border: 1px solid {cc}33;"
 							>
 								<ClassIcon classType={build.classType} size={38} />
 							</div>
 
-							<div class="flex-1 min-w-0">
-								<div class="flex items-start justify-between gap-2 flex-wrap">
+							<div class="min-w-0 flex-1">
+								<div class="flex flex-wrap items-start justify-between gap-2">
 									<div class="min-w-0">
 										<div class="flex items-center gap-1.5">
-											<span class="text-sm font-semibold text-text-primary truncate">{build.name}</span>
+											<span class="truncate text-sm font-semibold text-text-primary"
+												>{build.name}</span
+											>
 											{#if build.description}
 												<svg
 													width="12"
@@ -386,7 +422,7 @@
 												</svg>
 											{/if}
 										</div>
-										<div class="text-xs text-text-muted mt-0.5">
+										<div class="mt-0.5 text-xs text-text-muted">
 											Lv.&nbsp;{build.level}
 											{' · '}{build.classType[0].toUpperCase() + build.classType.slice(1)}
 											{#if build.weaponName}
@@ -395,7 +431,7 @@
 											{#each build.archetypes ?? [] as arch (arch)}
 												{@const color = ARCHETYPE_COLORS[arch] ?? cc}
 												<span
-													class="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium border"
+													class="ml-1.5 rounded-full border px-1.5 py-0.5 text-[10px] font-medium"
 													style="color: {color}; border-color: {color}44; background: {color}12;"
 												>
 													{arch}
@@ -404,28 +440,46 @@
 										</div>
 									</div>
 
-									<div class="flex items-center gap-1.5 shrink-0" onclick={(e) => e.stopPropagation()} role="presentation">
+									<div
+										class="flex shrink-0 items-center gap-1.5"
+										onclick={(e) => e.stopPropagation()}
+										role="presentation"
+									>
 										{#if profileStore.userId && build.authorId === profileStore.userId}
 											<button
 												onclick={() => handleDelist(build)}
-												class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border border-red-500/25 text-red-400/70 hover:bg-red-500/10 hover:border-red-500/40 hover:text-red-400 transition-all cursor-pointer"
+												class="flex cursor-pointer items-center gap-1 rounded-full border border-red-500/25 px-2.5 py-1.5 text-xs font-medium text-red-400/70 transition-colors hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
 											>
 												Delist
 											</button>
 										{/if}
 										<button
 											onclick={() => handleShare(build)}
-											class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer {copied
-												? 'bg-green-500/15 text-green-400 border-green-500/25'
-												: 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}"
+											class="flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-medium transition-colors {copied
+												? 'border-green-500/25 bg-green-500/15 text-green-400'
+												: 'border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'}"
 										>
 											{#if copied}
-												<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+												<svg
+													width="12"
+													height="12"
+													fill="none"
+													stroke="currentColor"
+													stroke-width="2.5"
+													viewBox="0 0 24 24"
+												>
 													<polyline points="20 6 9 17 4 12" />
 												</svg>
 												Copied
 											{:else}
-												<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+												<svg
+													width="13"
+													height="13"
+													fill="none"
+													stroke="currentColor"
+													stroke-width="2"
+													viewBox="0 0 24 24"
+												>
 													<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
 													<polyline points="16 6 12 2 8 6" />
 													<line x1="12" y1="2" x2="12" y2="15" />
@@ -437,14 +491,34 @@
 											{#if favoritesStore.hasBuild(build.hash)}
 												<button
 													onclick={() => handleUnsave(build.hash)}
-													class="group flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer bg-green-500/10 border-green-500/20 text-green-400 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400"
+													class="group flex cursor-pointer items-center gap-1 rounded-full border border-green-500/20 bg-green-500/10 px-2.5 py-1.5 text-xs font-medium text-green-400 transition-colors hover:border-red-500/20 hover:bg-red-500/10 hover:text-red-400"
 												>
-													<span class="group-hover:hidden flex items-center gap-1">
-														<svg width="13" height="13" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
+													<span class="flex items-center gap-1 group-hover:hidden">
+														<svg
+															width="13"
+															height="13"
+															fill="currentColor"
+															stroke="currentColor"
+															stroke-width="2"
+															stroke-linecap="round"
+															stroke-linejoin="round"
+															viewBox="0 0 24 24"
+															><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg
+														>
 														Saved
 													</span>
-													<span class="hidden group-hover:flex items-center gap-1">
-														<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
+													<span class="hidden items-center gap-1 group-hover:flex">
+														<svg
+															width="13"
+															height="13"
+															fill="none"
+															stroke="currentColor"
+															stroke-width="2"
+															stroke-linecap="round"
+															stroke-linejoin="round"
+															viewBox="0 0 24 24"
+															><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg
+														>
 														Unsave
 													</span>
 												</button>
@@ -453,11 +527,21 @@
 													onclick={() => handleSave(build)}
 													disabled={atLimit}
 													title={atLimit ? 'Build limit reached (200/200)' : 'Save to library'}
-													class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-all {atLimit
-														? 'bg-surface/50 border-border/50 text-text-muted/50 cursor-not-allowed'
-														: 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover cursor-pointer'}"
+													class="flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-medium transition-colors {atLimit
+														? 'cursor-not-allowed border-border/50 bg-surface/50 text-text-muted/50'
+														: 'cursor-pointer border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'}"
 												>
-													<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
+													<svg
+														width="13"
+														height="13"
+														fill="none"
+														stroke="currentColor"
+														stroke-width="2"
+														stroke-linecap="round"
+														stroke-linejoin="round"
+														viewBox="0 0 24 24"
+														><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg
+													>
 													{atLimit ? 'Limit' : 'Save'}
 												</button>
 											{/if}
@@ -467,7 +551,7 @@
 												goto(
 													`/${detectHashDataSource(build.hash) === 'legacy' ? 'legacy' : 'builder'}#${build.hash}`
 												)}
-											class="px-3 py-1.5 rounded-full text-xs font-medium bg-accent/15 border border-accent/30 text-accent hover:bg-accent/25 transition-all cursor-pointer"
+											class="cursor-pointer rounded-full border border-accent/30 bg-accent/15 px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/25"
 										>
 											Open
 										</button>
@@ -475,12 +559,13 @@
 								</div>
 
 								{#if build.tags.length > 0}
-									<div class="flex flex-wrap gap-1 mt-1.5">
+									<div class="mt-1.5 flex flex-wrap gap-1">
 										{#each build.tags as tag (tag)}
 											<span
-												class="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
-												style="background-color: {TAG_COLORS[tag] ?? '#666'}22; color: {TAG_COLORS[tag] ??
-													'#AAA'}; border: 1px solid {TAG_COLORS[tag] ?? '#666'}44;"
+												class="rounded-full px-1.5 py-0.5 text-[10px] font-bold"
+												style="background-color: {TAG_COLORS[tag] ?? '#666'}22; color: {TAG_COLORS[
+													tag
+												] ?? '#AAA'}; border: 1px solid {TAG_COLORS[tag] ?? '#666'}44;"
 											>
 												{tag}
 											</span>
@@ -489,15 +574,28 @@
 								{/if}
 
 								{#if build.description && expandedBuilds.has(build.id)}
-									<p class="text-xs text-text-secondary mt-1.5 leading-relaxed">{build.description}</p>
+									<p class="mt-1.5 text-xs leading-relaxed text-text-secondary">
+										{build.description}
+									</p>
 								{/if}
 
-								<div class="flex items-center gap-3 mt-2 text-[11px] text-text-dim">
+								<div class="mt-2 flex items-center gap-3 text-[11px] text-text-dim">
 									<span>by <span class="text-text-muted">{build.authorName}</span></span>
 									<span>{timeAgo(build.publishedAt)}</span>
 									<span class="flex items-center gap-1 text-text-dim">
-										<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
-										{build.saves} {build.saves === 1 ? 'save' : 'saves'}
+										<svg
+											width="13"
+											height="13"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											viewBox="0 0 24 24"
+											><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg
+										>
+										{build.saves}
+										{build.saves === 1 ? 'save' : 'saves'}
 									</span>
 								</div>
 							</div>

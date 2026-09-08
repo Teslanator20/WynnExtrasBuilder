@@ -18,6 +18,7 @@
 	import AbilityTree from './AbilityTree.svelte';
 	import BuffsPanel from './BuffsPanel.svelte';
 	import Panel from '$lib/components/ui/Panel.svelte';
+	import Skeleton from '$lib/components/ui/Skeleton.svelte';
 	import GlowOrb from '$lib/components/landing/GlowOrb.svelte';
 	import ClassIcon from '$lib/components/ui/ClassIcon.svelte';
 	import type { ClassType } from '$lib/data/items';
@@ -41,7 +42,8 @@
 		const weaponItem = buildStore.equipment['weapon'];
 		const weaponName = weaponItem ? (weaponItem.displayName ?? weaponItem.name) : null;
 		const classKey = buildStore.classType.charAt(0).toUpperCase() + buildStore.classType.slice(1);
-		const nodes: AbilityNode[] = (dataStore.atreeData as Record<string, AbilityNode[]>)[classKey] ?? [];
+		const nodes: AbilityNode[] =
+			(dataStore.atreeData as Record<string, AbilityNode[]>)[classKey] ?? [];
 		const nodeById = new Map(nodes.map((n) => [n.id, n]));
 		const counts: Record<string, number> = {};
 		for (const id of buildStore.activeAbilityNodes) {
@@ -77,21 +79,40 @@
 </script>
 
 {#if !dataStore.isLoaded}
-	<div class="flex items-center justify-center min-h-[60vh]">
-		<div class="text-center">
-			<div class="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-			<p class="text-text-muted text-sm">Loading item database...</p>
+	<div
+		class="relative mx-auto max-w-[1400px] px-3 py-4 sm:px-4 sm:py-6"
+		aria-busy="true"
+		aria-label="Loading build data"
+	>
+		<Skeleton class="mb-6 h-12 w-full" />
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-5">
+			<div class="flex flex-col gap-3 md:col-span-7">
+				<Panel padding="sm">
+					<Skeleton class="mb-3 h-4 w-24" />
+					<div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
+						{#each Array(9) as _, i (i)}
+							<Skeleton class="aspect-square w-full" />
+						{/each}
+					</div>
+				</Panel>
+				<Skeleton class="h-32 w-full" />
+				<Skeleton class="h-20 w-full" />
+			</div>
+			<div class="flex flex-col gap-3 md:col-span-5">
+				<Skeleton class="h-40 w-full" />
+				<Skeleton class="h-56 w-full" />
+			</div>
 		</div>
 	</div>
 {:else if dataStore.error}
-	<div class="flex items-center justify-center min-h-[60vh]">
+	<div class="flex min-h-[60vh] items-center justify-center">
 		<Panel padding="lg" class="max-w-md text-center">
-			<p class="text-error text-lg font-semibold mb-2">Failed to load data</p>
-			<p class="text-text-muted text-sm">{dataStore.error}</p>
+			<p class="mb-2 text-lg font-semibold text-error">Failed to load data</p>
+			<p class="text-sm text-text-muted">{dataStore.error}</p>
 		</Panel>
 	</div>
 {:else}
-	<div class="relative overflow-hidden max-w-[1400px] mx-auto px-3 sm:px-4 py-4 sm:py-6">
+	<div class="relative mx-auto max-w-[1400px] overflow-hidden px-3 py-4 sm:px-4 sm:py-6">
 		<GlowOrb x="75%" y="-5%" size={700} color="rgba(5, 150, 105,0.08)" />
 		<GlowOrb x="-8%" y="55%" size={600} color="rgba(5, 150, 105,0.05)" />
 		<!-- Header Bar — single flex-wrap row -->
@@ -99,14 +120,16 @@
 			<Panel padding="sm">
 				<div class="flex flex-wrap items-center gap-3">
 					<!-- Class selector -->
-					<div class="flex items-center gap-0.5 rounded-full border border-border bg-surface p-0.5 shrink-0">
+					<div
+						class="flex shrink-0 items-center gap-0.5 rounded-full border border-border bg-surface p-0.5"
+					>
 						{#each CLASSES as cls (cls.type)}
 							<button
 								onclick={() => buildStore.setClass(cls.type)}
-								class="px-3 py-1.5 text-sm rounded-full transition-all duration-150 cursor-pointer flex items-center gap-1.5 {buildStore.classType ===
+								class="flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors duration-150 {buildStore.classType ===
 								cls.type
-									? 'bg-accent/20 text-text-primary font-medium border border-accent/30'
-									: 'text-text-muted hover:text-text-primary hover:bg-surface-hover'}"
+									? 'border border-accent/30 bg-accent/20 font-medium text-text-primary'
+									: 'text-text-muted hover:bg-surface-hover hover:text-text-primary'}"
 							>
 								<ClassIcon classType={cls.type} size={24} />
 								<span class="hidden sm:inline">{cls.label}</span>
@@ -115,14 +138,16 @@
 					</div>
 
 					<!-- Level -->
-					<div class="flex items-center gap-1.5 shrink-0">
+					<div class="flex shrink-0 items-center gap-1.5">
 						<span class="text-xs text-text-muted">Lv</span>
-						<div class="flex items-center rounded-lg border border-border bg-surface overflow-hidden">
+						<div
+							class="flex items-center overflow-hidden rounded-lg border border-border bg-surface"
+						>
 							<button
 								type="button"
 								onclick={() => buildStore.setLevel(Math.max(1, buildStore.level - 1))}
 								disabled={buildStore.level <= 1}
-								class="px-2 py-1.5 text-text-muted hover:text-text-primary hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm leading-none"
+								class="cursor-pointer px-2 py-1.5 text-sm leading-none text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-30"
 							>
 								−
 							</button>
@@ -132,13 +157,13 @@
 								max={maxLevel}
 								value={buildStore.level}
 								oninput={(e) => buildStore.setLevel(parseInt(e.currentTarget.value) || 1, maxLevel)}
-								class="w-10 bg-transparent text-sm text-text-primary text-center outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+								class="w-10 [appearance:textfield] rounded bg-transparent text-center text-sm text-text-primary outline-none focus:shadow-[var(--shadow-focus)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 							/>
 							<button
 								type="button"
 								onclick={() => buildStore.setLevel(Math.min(maxLevel, buildStore.level + 1))}
 								disabled={buildStore.level >= maxLevel}
-								class="px-2 py-1.5 text-text-muted hover:text-text-primary hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer text-sm leading-none"
+								class="cursor-pointer px-2 py-1.5 text-sm leading-none text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-30"
 							>
 								+
 							</button>
@@ -158,7 +183,7 @@
 							if (!e.currentTarget.value) buildStore.setCustomBuildName(null);
 						}}
 						placeholder="Build name..."
-						class="flex-1 min-w-0 bg-surface border border-border rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)] transition-all placeholder-text-muted"
+						class="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 					/>
 
 					<!-- Share / import -->
@@ -168,21 +193,23 @@
 		</div>
 
 		<!-- Main two-column layout — stacks on mobile, 7/5 split from md (768px) -->
-		<div class="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5">
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-5">
 			<!-- Left Column: Equipment → Cost → Sets → Stats -->
-			<div class="md:col-span-7 flex flex-col gap-3">
-				<Panel padding="sm">
-					<div class="flex items-center justify-between mb-3 border-b border-white/[0.06] pb-3">
-						<h2 class="text-xs text-text-muted uppercase tracking-wider">Equipment</h2>
+			<div class="flex flex-col gap-3 md:col-span-7">
+				<Panel padding="sm" glow="subtle">
+					<div class="mb-3 flex items-center justify-between border-b border-white/[0.06] pb-3">
+						<h2 class="text-xs tracking-wider text-text-muted uppercase">Equipment</h2>
 						{#if slotsWithPowders.length > 0}
 							<button
 								type="button"
 								onclick={() => {
 									activeTab = 'powders';
-									document.getElementById('builder-secondary-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+									document
+										.getElementById('builder-secondary-tabs')
+										?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 								}}
 								title="Edit powders on equipped items"
-								class="text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-surface border-border text-text-muted transition-all cursor-pointer hover:text-accent hover:border-accent/40 hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+								class="cursor-pointer rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-text-muted transition-colors hover:border-accent/40 hover:bg-accent/10 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
 							>
 								Edit Powders
 							</button>
@@ -196,31 +223,38 @@
 			</div>
 
 			<!-- Right Column: Skills → Damage → Tabs -->
-			<div class="md:col-span-5 flex flex-col gap-3">
+			<div class="flex flex-col gap-3 md:col-span-5">
 				<Panel padding="sm">
 					<SkillPointPanel />
 				</Panel>
 
-				<Panel padding="sm">
-					<h2 class="text-xs text-text-muted uppercase tracking-wider mb-3">Damage</h2>
+				<Panel padding="sm" glow="subtle">
+					<h2 class="mb-3 text-xs tracking-wider text-text-muted uppercase">Damage</h2>
 					<SpellDisplay />
 				</Panel>
 
 				<!-- Tab buttons -->
-				<div id="builder-secondary-tabs" role="tablist" aria-label="Build extras" class="flex items-center gap-1">
+				<div
+					id="builder-secondary-tabs"
+					role="tablist"
+					aria-label="Build extras"
+					class="flex items-center gap-1"
+				>
 					{#each TABS as tab (tab.id)}
 						<button
 							role="tab"
 							aria-selected={activeTab === tab.id}
 							onclick={() => (activeTab = tab.id)}
-							class="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-all duration-150 cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {activeTab ===
+							class="flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none {activeTab ===
 							tab.id
-								? 'bg-accent/15 text-text-primary font-medium border-accent/30'
-								: 'text-text-muted border-transparent hover:text-text-secondary hover:bg-surface-hover'}"
+								? 'border-accent/30 bg-accent/15 font-medium text-text-primary'
+								: 'border-transparent text-text-muted hover:bg-surface-hover hover:text-text-secondary'}"
 						>
 							{tab.label}
 							{#if tab.badge !== undefined}
-								<span class="w-4 h-4 rounded-full bg-accent/20 text-accent text-[10px] flex items-center justify-center font-mono leading-none">
+								<span
+									class="flex h-4 w-4 items-center justify-center rounded-full bg-accent/20 font-mono text-[10px] leading-none text-accent"
+								>
 									{tab.badge}
 								</span>
 							{/if}
@@ -249,7 +283,9 @@
 								</Panel>
 							{:else}
 								<Panel padding="sm">
-									<p class="text-sm text-text-muted text-center py-6">Equip items with powder slots to add powders</p>
+									<p class="py-6 text-center text-sm text-text-muted">
+										Equip items with powder slots to add powders
+									</p>
 								</Panel>
 							{/if}
 						{/if}

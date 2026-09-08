@@ -29,6 +29,21 @@
 	} = $props();
 </script>
 
+{#snippet closeIcon()}
+	<svg
+		width="18"
+		height="18"
+		viewBox="0 0 18 18"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+	>
+		<line x1="4" y1="4" x2="14" y2="14" />
+		<line x1="14" y1="4" x2="4" y2="14" />
+	</svg>
+{/snippet}
+
 {#if isOpen}
 	<!-- Portalled to document.body so the modal escapes any transform-based stacking
 	     context created by parent Panels / transitioned wrappers. -->
@@ -49,7 +64,9 @@
 
 		<!-- Modal -->
 		<div
-			class="relative panel-overlay rounded-xl w-full {sizeClasses[size]} max-h-[85vh] overflow-y-auto"
+			class="panel-overlay relative w-full rounded-xl {sizeClasses[
+				size
+			]} max-h-[85vh] overflow-y-auto"
 			transition:modalPanel
 			onclick={(e) => e.stopPropagation()}
 			role="dialog"
@@ -57,47 +74,25 @@
 			tabindex="-1"
 		>
 			{#if title}
-				<div class="flex items-center justify-between px-6 py-4 border-b border-border">
+				<div class="flex items-center justify-between border-b border-border px-6 py-4">
 					<h2 class="text-lg font-semibold text-text-primary">{title}</h2>
 					<button
 						type="button"
 						onclick={onClose}
-						class="text-text-muted hover:text-text-primary transition-colors duration-150 cursor-pointer p-1 -mr-1"
+						class="-mr-1 cursor-pointer p-1 text-text-muted transition-colors duration-150 hover:text-text-primary"
 						aria-label="Close"
 					>
-						<svg
-							width="18"
-							height="18"
-							viewBox="0 0 18 18"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-						>
-							<line x1="4" y1="4" x2="14" y2="14" />
-							<line x1="14" y1="4" x2="4" y2="14" />
-						</svg>
+						{@render closeIcon()}
 					</button>
 				</div>
 			{:else}
 				<button
 					type="button"
 					onclick={onClose}
-					class="absolute top-4 right-4 text-text-muted hover:text-text-primary transition-colors duration-150 cursor-pointer p-1 z-10"
+					class="absolute top-4 right-4 z-10 cursor-pointer p-1 text-text-muted transition-colors duration-150 hover:text-text-primary"
 					aria-label="Close"
 				>
-					<svg
-						width="18"
-						height="18"
-						viewBox="0 0 18 18"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-					>
-						<line x1="4" y1="4" x2="14" y2="14" />
-						<line x1="14" y1="4" x2="4" y2="14" />
-					</svg>
+					{@render closeIcon()}
 				</button>
 			{/if}
 

@@ -100,6 +100,8 @@
 	<img
 		src="/screenshot-builder.png"
 		alt="WynnExtras Builder"
+		width="1600"
+		height="936"
 		style="width: 100%; display: block; object-fit: cover; object-position: top left;"
 	/>
 {/snippet}
@@ -108,6 +110,8 @@
 	<img
 		src="/screenshot-crafter.png"
 		alt="WynnExtras Crafter"
+		width="1600"
+		height="936"
 		style="width: 100%; display: block; object-fit: cover; object-position: top left;"
 	/>
 {/snippet}
@@ -162,7 +166,9 @@
 						? 'rgba(52, 211, 153, 0.18)'
 						: 'rgba(0,0,0,0.5)'}; border: 1px solid {profileView === v
 						? 'rgba(52, 211, 153, 0.45)'
-						: 'var(--color-border)'}; color: {profileView === v ? '#6EE7B7' : 'var(--color-text-muted)'};"
+						: 'var(--color-border)'}; color: {profileView === v
+						? '#6EE7B7'
+						: 'var(--color-text-muted)'};"
 				>
 					{v === 'ingame' ? 'In-Game' : 'Web'}
 				</button>
@@ -172,6 +178,8 @@
 			<img
 				src="/profileviewer.png"
 				alt="WynnExtras Profile Viewer"
+				width="1922"
+				height="910"
 				style="width: 100%; display: block; object-fit: cover; object-position: top left;"
 			/>
 		{:else}
@@ -179,6 +187,8 @@
 				<img
 					src="/profileviewerweb.png"
 					alt="WynnExtras Profile Viewer Web"
+					width="3200"
+					height="1872"
 					style="width: 200%; display: block; zoom: 0.5;"
 				/>
 			</div>
@@ -193,7 +203,7 @@
 			{#each RAID_TABS as r (r.id)}
 				<button
 					onclick={() => (activeRaid = r.id)}
-					style="padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; {activeRaid ===
+					style="padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; border: none; transition: background 0.15s, color 0.15s, outline-color 0.15s; {activeRaid ===
 					r.id
 						? 'background: rgba(52, 211, 153, 0.18); color: var(--color-text-primary); outline: 1px solid rgba(52, 211, 153, 0.5);'
 						: 'background: var(--color-surface); color: var(--color-text-muted);'}"
@@ -204,7 +214,9 @@
 		</div>
 
 		<!-- Aspect list -->
-		<div style="display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto;">
+		<div
+			style="display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto;"
+		>
 			{#if raidLoading}
 				{#each Array(6) as _, i (i)}
 					<div
@@ -214,7 +226,9 @@
 			{/if}
 
 			{#if raidError}
-				<div style="color: var(--color-text-muted); font-size: 12px; text-align: center; padding: 24px 0;">
+				<div
+					style="color: var(--color-text-muted); font-size: 12px; text-align: center; padding: 24px 0;"
+				>
 					Could not load pool data
 				</div>
 			{/if}
@@ -256,14 +270,14 @@
 	>
 		<a
 			href={to}
-			class="group flex flex-col h-full no-underline overflow-hidden"
+			class="group flex h-full flex-col overflow-hidden no-underline"
 			style="border-radius: 16px; background: var(--color-surface); border: 1px solid var(--color-border);"
 		>
 			<div style="height: 280px; overflow: hidden;">{@render media()}</div>
 			<div class="flex items-center justify-between gap-4 px-5 py-4">
 				<div>
-					<div class="text-text-primary font-semibold text-base">{title}</div>
-					<div class="text-text-secondary text-sm mt-0.5">{desc}</div>
+					<div class="text-base font-semibold text-text-primary">{title}</div>
+					<div class="mt-0.5 text-sm text-text-secondary">{desc}</div>
 				</div>
 				<svg
 					class="shrink-0 text-text-muted transition-transform duration-200 group-hover:translate-x-1"
@@ -287,6 +301,8 @@
 	<img
 		src="/library.png"
 		alt="WynnExtras Library"
+		width="2036"
+		height="1390"
 		style="width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block;"
 	/>
 {/snippet}
@@ -295,24 +311,26 @@
 	<img
 		src="/browser.png"
 		alt="WynnExtras Browse"
+		width="1600"
+		height="936"
 		style="width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block;"
 	/>
 {/snippet}
 
 <div class="landing-bg">
 	<!-- ── Hero Section ── -->
-	<section bind:this={heroEl} class="-mt-16 min-h-screen relative overflow-hidden landing-hero-bg">
+	<section bind:this={heroEl} class="landing-hero-bg relative -mt-16 min-h-screen overflow-hidden">
 		<!-- Hearth atmosphere: slow drifting light field with scroll parallax -->
-		<div class="absolute inset-0 z-0 pointer-events-none" style="translate: 0 {videoY};">
+		<div class="pointer-events-none absolute inset-0 z-0" style="translate: 0 {videoY};">
 			<div class="hero-glow hero-glow-a"></div>
 			<div class="hero-glow hero-glow-b"></div>
 			<div class="hero-glow hero-glow-c"></div>
 		</div>
 		<!-- Fine grain against gradient banding -->
-		<div class="hero-noise absolute inset-0 z-[1] pointer-events-none"></div>
+		<div class="hero-noise pointer-events-none absolute inset-0 z-[1]"></div>
 		<!-- Fade into the page background -->
 		<div
-			class="absolute inset-x-0 bottom-0 h-48 z-[1] pointer-events-none"
+			class="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-48"
 			style="background: linear-gradient(to bottom, transparent, #131110);"
 		></div>
 
@@ -322,12 +340,12 @@
 			style="translate: 0 {heroContentY}; opacity: {heroOpacity};"
 		>
 			<div
-				class="max-w-[1600px] w-full mx-auto px-6 md:px-12 grid grid-cols-1 lg:grid-cols-[1fr_1.15fr] gap-14 items-center pt-24 pb-16 lg:py-0"
+				class="mx-auto grid w-full max-w-[1600px] grid-cols-1 items-center gap-14 px-6 pt-24 pb-16 md:px-12 lg:grid-cols-[1fr_1.15fr] lg:py-0"
 			>
 				<div class="max-w-2xl">
 					<h1
 						in:fly={{ y: 24, duration: 600, delay: 100, easing: cubicOut }}
-						class="text-5xl md:text-6xl lg:text-7xl font-pixel font-bold hero-headline leading-[1.02]"
+						class="hero-headline font-pixel text-5xl leading-[1.02] font-bold md:text-6xl lg:text-7xl"
 					>
 						The key to
 						<br />
@@ -336,7 +354,7 @@
 
 					<p
 						in:fly={{ y: 20, duration: 550, delay: 200, easing: cubicOut }}
-						class="text-lg md:text-xl hero-subtitle max-w-xl mt-6 leading-relaxed"
+						class="hero-subtitle mt-6 max-w-xl text-lg leading-relaxed md:text-xl"
 					>
 						Build planner, damage calculator, crafting simulator and weekly loot pools for
 						Wynncraft. Free, in your browser.
@@ -344,12 +362,12 @@
 
 					<div
 						in:fly={{ y: 16, duration: 500, delay: 300, easing: cubicOut }}
-						class="mt-10 flex items-center gap-3 flex-wrap"
+						class="mt-10 flex flex-wrap items-center gap-3"
 					>
 						<div class="cta-lift" style="border-radius: 8px;">
 							<a
 								href="/builder"
-								class="inline-flex items-center gap-2 font-semibold text-base px-8 py-3.5 rounded-lg no-underline select-none"
+								class="inline-flex items-center gap-2 rounded-lg px-8 py-3.5 text-base font-semibold no-underline select-none"
 								style="background: var(--color-accent); color: var(--color-on-accent);"
 							>
 								Open Builder
@@ -372,7 +390,7 @@
 								href="https://modrinth.com/mod/wynnextras"
 								target="_blank"
 								rel="noopener noreferrer"
-								class="inline-flex items-center gap-2 font-semibold text-base px-8 py-3.5 rounded-lg no-underline select-none backdrop-blur-md"
+								class="inline-flex items-center gap-2 rounded-lg px-8 py-3.5 text-base font-semibold no-underline backdrop-blur-md select-none"
 								style="background: rgba(19, 17, 16, 0.5); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff;"
 							>
 								<svg
@@ -396,15 +414,20 @@
 				</div>
 
 				<!-- Product visual: the real builder, angled in a framed panel -->
-				<div in:fly={{ y: 48, duration: 900, delay: 350, easing: cubicOut }} style="perspective: 1400px;">
+				<div
+					in:fly={{ y: 48, duration: 900, delay: 350, easing: cubicOut }}
+					style="perspective: 1400px;"
+				>
 					<div class="hero-tilt rounded-2xl">
 						<div
-							class="rounded-2xl overflow-hidden"
+							class="overflow-hidden rounded-2xl"
 							style="border: 1px solid rgba(237, 230, 220, 0.14); background: #181512; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);"
 						>
 							<img
 								src="/screenshot-builder.png"
 								alt="The WynnExtras build planner"
+								width="1600"
+								height="936"
 								style="width: 100%; display: block;"
 								loading="eager"
 							/>
@@ -440,11 +463,11 @@
 			mockup={crafterMockup}
 		/>
 
-		<section class="relative z-[1] max-w-[1600px] mx-auto px-4 md:px-8 py-20 md:py-32">
+		<section class="relative z-[1] mx-auto max-w-[1600px] px-4 py-20 md:px-8 md:py-32">
 			<GlowOrb x="-10%" y="30%" size={600} color="rgba(5, 150, 105, 0.07)" />
 			<h2
 				use:revealOnView={{ y: 20, duration: 550 }}
-				class="feature-heading font-pixel font-semibold leading-tight"
+				class="feature-heading font-pixel leading-tight font-semibold text-balance"
 				style="font-size: clamp(2rem, 3.5vw, 3rem); margin-bottom: 12px; position: relative;"
 			>
 				More than a builder.
@@ -456,7 +479,7 @@
 			>
 				Everything around your build lives here too.
 			</p>
-			<div class="grid grid-cols-1 lg:grid-cols-3 gap-5" style="position: relative;">
+			<div class="grid grid-cols-1 gap-5 lg:grid-cols-3" style="position: relative;">
 				{@render bentoCell(
 					'/library',
 					'Library',
@@ -488,10 +511,10 @@
 			</div>
 		</section>
 
-		<section class="relative z-[1] max-w-[1200px] mx-auto px-4 md:px-8 py-20 md:py-32">
+		<section class="relative z-[1] mx-auto max-w-[1200px] px-4 py-20 md:px-8 md:py-32">
 			<h2
 				use:revealOnView={{ y: 20, duration: 550 }}
-				class="feature-heading font-pixel font-semibold leading-tight"
+				class="feature-heading font-pixel leading-tight font-semibold text-balance"
 				style="font-size: clamp(2rem, 3.5vw, 3rem); margin-bottom: 12px;"
 			>
 				Look up any player.
@@ -501,8 +524,8 @@
 				class="feature-body leading-relaxed"
 				style="font-size: 1.05rem; margin-bottom: 36px; max-width: 58ch;"
 			>
-				Stats, raid completions, professions and aspects across 9 tabs. Same data as the in-game
-				/pv command, accessible from anywhere.
+				Stats, raid completions, professions and aspects across 9 tabs. Same data as the in-game /pv
+				command, accessible from anywhere.
 			</p>
 			<div
 				use:revealOnView={{ y: 32, duration: 700 }}
@@ -533,7 +556,9 @@
 			</div>
 		</section>
 
-		<section style="position: relative; z-index: 1; padding: 160px 32px; text-align: center; overflow: hidden;">
+		<section
+			style="position: relative; z-index: 1; padding: 160px 32px; text-align: center; overflow: hidden;"
+		>
 			<!-- Radial glow -->
 			<div
 				class="final-cta-glow"
@@ -549,7 +574,7 @@
 
 				<h2
 					use:revealOnView={{ y: 30, duration: 650, delay: 50 }}
-					class="final-cta-heading font-pixel font-semibold"
+					class="final-cta-heading font-pixel font-semibold text-balance"
 					style="font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.15; margin-bottom: 20px;"
 				>
 					Everything you love, <span style="color: var(--color-accent); font-style: italic;"
@@ -562,8 +587,8 @@
 					class="final-cta-body"
 					style="font-size: 1rem; line-height: 1.75; margin-bottom: 48px; color: var(--color-text-secondary);"
 				>
-					The WynnExtras mod brings this entire site into the game, plus a bank overlay, raid
-					tools, waypoints, and plenty of quality-of-life features.
+					The WynnExtras mod brings this entire site into the game, plus a bank overlay, raid tools,
+					waypoints, and plenty of quality-of-life features.
 				</p>
 
 				<div

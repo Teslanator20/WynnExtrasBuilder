@@ -38,7 +38,7 @@
 	} = $props();
 
 	const classes = $derived(
-		`inline-flex items-center justify-center rounded-lg transition-all duration-200 ease-out cursor-pointer select-none ${sizeClasses[size]} ${variantClasses[variant]} ${disabled ? 'opacity-50 pointer-events-none' : ''} ${className}`
+		`inline-flex items-center justify-center rounded-lg transition-colors duration-200 ease-out cursor-pointer select-none ${sizeClasses[size]} ${variantClasses[variant]} ${disabled ? 'opacity-50 pointer-events-none' : ''} ${className}`
 	);
 </script>
 

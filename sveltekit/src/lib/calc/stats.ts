@@ -52,22 +52,10 @@ export interface MergedStats {
 	setBonuses: Record<string, number>;
 }
 
-// --- Utility: rawToPct variants ---
-
-// Uncapped version: negative raw CAN become positive with enough %
-// e.g. raw=-100, pct=1.2 => -100 - (-100 * 1.2) = -100 + 120 = +20
-export function rawToPctUncapped(raw: number, pct: number): number {
-	if (raw < 0) return raw - raw * pct;
-	if (raw > 0) return raw + raw * pct;
-	return 0;
-}
-
-// Capped version: negative raw stays <= 0 (for HPR etc)
-export function rawToPct(raw: number, pct: number): number {
-	if (raw < 0) return Math.min(0, raw - raw * pct);
-	if (raw > 0) return raw + raw * pct;
-	return 0;
-}
+// rawToPct / rawToPctUncapped live in gameRules.ts — re-exported here since
+// this file's call sites were already importing them locally before the move.
+import { rawToPct, rawToPctUncapped } from './gameRules';
+export { rawToPct, rawToPctUncapped };
 
 // Base health per level -- matches WynnBuilder's levelToHPBase: 5*level + 5
 export function getBaseHealth(level: number, maxLevel = 121): number {

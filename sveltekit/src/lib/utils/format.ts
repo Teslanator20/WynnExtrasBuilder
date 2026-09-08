@@ -20,12 +20,29 @@ export function formatPercent(value: number): string {
 	return formatStat(value, '%');
 }
 
+// Relative time from a millisecond timestamp, e.g. "5m ago", "2d ago".
+export function timeAgo(ts: number): string {
+	const d = Date.now() - ts;
+	if (d < 60_000) return 'just now';
+	if (d < 3_600_000) return `${Math.floor(d / 60_000)}m ago`;
+	if (d < 86_400_000) return `${Math.floor(d / 3_600_000)}h ago`;
+	return `${Math.floor(d / 86_400_000)}d ago`;
+}
+
 export function formatRange(min: number, max: number): string {
 	return `${min}-${max}`;
 }
 
 export function formatDamage(min: number, max: number): string {
 	return `${formatNumber(min)}-${formatNumber(max)}`;
+}
+
+// Compact chart-axis formatter: single k-suffix threshold, no M tier.
+// Distinct on purpose from formatNumber (which has an M tier and uses
+// uppercase K) — this is what the history-chart y-axes render.
+export function formatCompactNumber(n: number): string {
+	if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1)}k`;
+	return String(n);
 }
 
 // ID reroll cost by rarity — exact WynnBuilder formulas

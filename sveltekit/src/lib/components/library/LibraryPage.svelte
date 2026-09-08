@@ -1,13 +1,19 @@
 <script lang="ts">
 	import { fly, slide } from 'svelte/transition';
 	import { goto } from '$app/navigation';
-	import { favoritesStore, type FavoritedBuild, type FavoritedRecipe } from '$lib/stores/favoritesStore.svelte';
+	import {
+		favoritesStore,
+		type FavoritedBuild,
+		type FavoritedRecipe
+	} from '$lib/stores/favoritesStore.svelte';
 	import { profileStore } from '$lib/stores/profileStore.svelte';
 	import { dataStore } from '$lib/stores/dataStore.svelte';
 	import Panel from '$lib/components/ui/Panel.svelte';
 	import ClassIcon from '$lib/components/ui/ClassIcon.svelte';
 	import ItemIcon from '$lib/components/ui/ItemIcon.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
+	import { toggleInSet } from '$lib/utils/set';
+	import { timeAgo } from '$lib/utils/format';
 	import { RARITY_COLORS } from '$lib/theme/colors';
 	import type { ClassType, ItemType } from '$lib/data/items';
 	import type { AbilityTree } from '$lib/data/atree';
@@ -22,7 +28,12 @@
 	import { calculateCraft } from '$lib/calc/crafting';
 	import type { CraftingSlot } from '$lib/calc/crafting';
 	import { publishBuild, unpublishBuild, incrementBuildSaves } from '$lib/supabase';
-	import { PREDEFINED_TAGS, TAG_COLORS, CLASS_ARCHETYPES, ARCHETYPE_COLORS } from '$lib/data/libraryConstants';
+	import {
+		PREDEFINED_TAGS,
+		TAG_COLORS,
+		CLASS_ARCHETYPES,
+		ARCHETYPE_COLORS
+	} from '$lib/data/libraryConstants';
 	import { clickOutside } from '$lib/actions/clickOutside';
 	import LibIcon from './LibIcon.svelte';
 	import RenameInput from './RenameInput.svelte';
@@ -39,49 +50,109 @@
 	};
 
 	const SKILL_LABELS: Record<string, string> = {
-		ARMOURING: 'Armouring', TAILORING: 'Tailoring', WEAPONSMITHING: 'Weaponsmithing',
-		WOODWORKING: 'Woodworking', JEWELING: 'Jeweling', COOKING: 'Cooking',
-		ALCHEMISM: 'Alchemism', SCRIBING: 'Scribing'
+		ARMOURING: 'Armouring',
+		TAILORING: 'Tailoring',
+		WEAPONSMITHING: 'Weaponsmithing',
+		WOODWORKING: 'Woodworking',
+		JEWELING: 'Jeweling',
+		COOKING: 'Cooking',
+		ALCHEMISM: 'Alchemism',
+		SCRIBING: 'Scribing'
 	};
 
 	const ID_SHORT: Record<string, string> = {
-		rawSpellDamage: 'RawSpell', spellDamage: 'SDmg',
-		manaRegen: 'MR', manaSteal: 'MS',
+		rawSpellDamage: 'RawSpell',
+		spellDamage: 'SDmg',
+		manaRegen: 'MR',
+		manaSteal: 'MS',
 		walkSpeed: 'Speed',
-		thunderDamage: 'TDmg', fireDamage: 'FDmg', waterDamage: 'WDmg', airDamage: 'ADmg', earthDamage: 'EDmg',
-		rawMainAttackDamage: 'RawAtk', mainAttackDamage: 'AtkDmg',
-		healthBonus: 'HP', rawHealthRegen: 'RawHR', healthRegen: 'HR',
-		lifeSteal: 'LS', xpBonus: 'XP', lootBonus: 'Loot',
-		rawStrength: 'STR', rawDexterity: 'DEX', rawIntelligence: 'INT', rawDefence: 'DEF', rawAgility: 'AGI',
-		soulPointRegen: 'SPR', reflection: 'Reflect', thorns: 'Thorns',
-		exploding: 'Explo', poison: 'Poison', criticalDamageBonus: 'CritDmg',
-		knockback: 'KB', sprint: 'Sprint', jumpHeight: 'JH',
-		eMdPct: 'EAtk%', eMdRaw: 'EAtk', eSdPct: 'ESpell%', eSdRaw: 'ESpell', eDamRaw: 'EDmgR',
-		tMdPct: 'TAtk%', tMdRaw: 'TAtk', tSdPct: 'TSpell%', tSdRaw: 'TSpell', tDamRaw: 'TDmgR',
-		wMdPct: 'WAtk%', wMdRaw: 'WAtk', wSdPct: 'WSpell%', wSdRaw: 'WSpell', wDamRaw: 'WDmgR',
-		fMdPct: 'FAtk%', fMdRaw: 'FAtk', fSdPct: 'FSpell%', fSdRaw: 'FSpell', fDamRaw: 'FDmgR',
-		aMdPct: 'AAtk%', aMdRaw: 'AAtk', aSdPct: 'ASpell%', aSdRaw: 'ASpell', aDamRaw: 'ADmgR',
-		nMdPct: 'NAtk%', nMdRaw: 'NAtk', nSdPct: 'NSpell%', nSdRaw: 'NSpell', nDamPct: 'NDmg%', nDamRaw: 'NDmgR',
-		rainbowDamage: 'ElDmg', rainbowRawDamage: 'ElDmgR',
-		rainbowSpellDamage: 'ElSpell', rainbowRawSpellDamage: 'ElSpellR',
-		rainbowMainAttackDamage: 'ElAtk', rainbowRawMainAttackDamage: 'ElAtkR',
-		rawAttackSpeed: 'AtkSpd', maxMana: 'Mana', damageBonus: 'Dmg%', rawDamage: 'DmgR'
+		thunderDamage: 'TDmg',
+		fireDamage: 'FDmg',
+		waterDamage: 'WDmg',
+		airDamage: 'ADmg',
+		earthDamage: 'EDmg',
+		rawMainAttackDamage: 'RawAtk',
+		mainAttackDamage: 'AtkDmg',
+		healthBonus: 'HP',
+		rawHealthRegen: 'RawHR',
+		healthRegen: 'HR',
+		lifeSteal: 'LS',
+		xpBonus: 'XP',
+		lootBonus: 'Loot',
+		rawStrength: 'STR',
+		rawDexterity: 'DEX',
+		rawIntelligence: 'INT',
+		rawDefence: 'DEF',
+		rawAgility: 'AGI',
+		soulPointRegen: 'SPR',
+		reflection: 'Reflect',
+		thorns: 'Thorns',
+		exploding: 'Explo',
+		poison: 'Poison',
+		criticalDamageBonus: 'CritDmg',
+		knockback: 'KB',
+		sprint: 'Sprint',
+		jumpHeight: 'JH',
+		eMdPct: 'EAtk%',
+		eMdRaw: 'EAtk',
+		eSdPct: 'ESpell%',
+		eSdRaw: 'ESpell',
+		eDamRaw: 'EDmgR',
+		tMdPct: 'TAtk%',
+		tMdRaw: 'TAtk',
+		tSdPct: 'TSpell%',
+		tSdRaw: 'TSpell',
+		tDamRaw: 'TDmgR',
+		wMdPct: 'WAtk%',
+		wMdRaw: 'WAtk',
+		wSdPct: 'WSpell%',
+		wSdRaw: 'WSpell',
+		wDamRaw: 'WDmgR',
+		fMdPct: 'FAtk%',
+		fMdRaw: 'FAtk',
+		fSdPct: 'FSpell%',
+		fSdRaw: 'FSpell',
+		fDamRaw: 'FDmgR',
+		aMdPct: 'AAtk%',
+		aMdRaw: 'AAtk',
+		aSdPct: 'ASpell%',
+		aSdRaw: 'ASpell',
+		aDamRaw: 'ADmgR',
+		nMdPct: 'NAtk%',
+		nMdRaw: 'NAtk',
+		nSdPct: 'NSpell%',
+		nSdRaw: 'NSpell',
+		nDamPct: 'NDmg%',
+		nDamRaw: 'NDmgR',
+		rainbowDamage: 'ElDmg',
+		rainbowRawDamage: 'ElDmgR',
+		rainbowSpellDamage: 'ElSpell',
+		rainbowRawSpellDamage: 'ElSpellR',
+		rainbowMainAttackDamage: 'ElAtk',
+		rainbowRawMainAttackDamage: 'ElAtkR',
+		rawAttackSpeed: 'AtkSpd',
+		maxMana: 'Mana',
+		damageBonus: 'Dmg%',
+		rawDamage: 'DmgR'
 	};
 
 	const RECIPE_TYPE_DISPLAY: Record<string, string> = {
-		FOOD: 'Food', POTION: 'Potion', SCROLL: 'Scroll',
-		HELMET: 'Helmet', CHESTPLATE: 'Chest', LEGGINGS: 'Legs', BOOTS: 'Boots',
-		RING: 'Ring', BRACELET: 'Bracelet', NECKLACE: 'Necklace',
-		SPEAR: 'Spear', BOW: 'Bow', WAND: 'Wand', DAGGER: 'Dagger', RELIK: 'Relik'
+		FOOD: 'Food',
+		POTION: 'Potion',
+		SCROLL: 'Scroll',
+		HELMET: 'Helmet',
+		CHESTPLATE: 'Chest',
+		LEGGINGS: 'Legs',
+		BOOTS: 'Boots',
+		RING: 'Ring',
+		BRACELET: 'Bracelet',
+		NECKLACE: 'Necklace',
+		SPEAR: 'Spear',
+		BOW: 'Bow',
+		WAND: 'Wand',
+		DAGGER: 'Dagger',
+		RELIK: 'Relik'
 	};
-
-	function timeAgo(ts: number): string {
-		const d = Date.now() - ts;
-		if (d < 60_000) return 'just now';
-		if (d < 3_600_000) return `${Math.floor(d / 60_000)}m ago`;
-		if (d < 86_400_000) return `${Math.floor(d / 3_600_000)}h ago`;
-		return `${Math.floor(d / 86_400_000)}d ago`;
-	}
 
 	function computeArchetypesFromNodeIds(
 		nodeIds: number[],
@@ -99,7 +170,9 @@
 			const arch = nodeMap.get(id)?.archetype;
 			if (arch) counts[arch] = (counts[arch] ?? 0) + 1;
 		}
-		return Object.entries(counts).filter(([, c]) => c > threshold).map(([a]) => a);
+		return Object.entries(counts)
+			.filter(([, c]) => c > threshold)
+			.map(([a]) => a);
 	}
 
 	function detectClassFromAtreeBits(atreeBits: number[], atreeData: AbilityTree): ClassType | null {
@@ -162,7 +235,11 @@
 
 	let showBulkImport = $state(false);
 	let bulkImportText = $state('');
-	let bulkImportResult = $state<{ buildsAdded: number; recipesAdded: number; errors: string[] } | null>(null);
+	let bulkImportResult = $state<{
+		buildsAdded: number;
+		recipesAdded: number;
+		errors: string[];
+	} | null>(null);
 
 	let copiedFolderId = $state<string | null>(null);
 	let copiedRecipeFolderId = $state<string | null>(null);
@@ -249,17 +326,11 @@
 	});
 
 	function toggleFilterTag(tag: string) {
-		const next = new Set(filterTags);
-		if (next.has(tag)) next.delete(tag);
-		else next.add(tag);
-		filterTags = next;
+		filterTags = toggleInSet(filterTags, tag);
 	}
 
 	function toggleFilterArchetype(arch: string) {
-		const next = new Set(filterArchetypes);
-		if (next.has(arch)) next.delete(arch);
-		else next.add(arch);
-		filterArchetypes = next;
+		filterArchetypes = toggleInSet(filterArchetypes, arch);
 	}
 
 	function resetFilters() {
@@ -299,9 +370,14 @@
 						if (!b.hash || !b.classType) continue;
 						const existing = favoritesStore.builds.find((e) => e.hash === b.hash);
 						if (existing) {
-							const existingIds = existing.folderIds ?? (existing.folderId ? [existing.folderId] : []);
+							const existingIds =
+								existing.folderIds ?? (existing.folderId ? [existing.folderId] : []);
 							if (!existingIds.includes(newFolderId))
-								favoritesStore.updateBuildMeta(existing.id, { folderIds: [...existingIds, newFolderId] }, profileStore.userId);
+								favoritesStore.updateBuildMeta(
+									existing.id,
+									{ folderIds: [...existingIds, newFolderId] },
+									profileStore.userId
+								);
 						} else {
 							favoritesStore.addBuild(
 								{
@@ -324,14 +400,28 @@
 					return;
 				}
 				if (data.wprf && data.name && Array.isArray(data.recipes)) {
-					const newFolderId = favoritesStore.createRecipeFolder(data.name as string, profileStore.userId);
-					for (const r of data.recipes as { crHash: string; name: string; skill: string; type: string }[]) {
+					const newFolderId = favoritesStore.createRecipeFolder(
+						data.name as string,
+						profileStore.userId
+					);
+					for (const r of data.recipes as {
+						crHash: string;
+						name: string;
+						skill: string;
+						type: string;
+					}[]) {
 						if (!r.crHash) continue;
 						const existing = favoritesStore.recipes.find((e) => e.crHash === r.crHash);
 						if (!existing) {
 							const decoded = decodeCraftedWBHash(r.crHash);
 							favoritesStore.toggleRecipe(
-								{ recipeId: decoded?.recipeId ?? 0, name: r.name || 'Crafted', skill: r.skill || '', type: r.type || 'HELMET', crHash: r.crHash },
+								{
+									recipeId: decoded?.recipeId ?? 0,
+									name: r.name || 'Crafted',
+									skill: r.skill || '',
+									type: r.type || 'HELMET',
+									crHash: r.crHash
+								},
 								profileStore.userId
 							);
 						}
@@ -357,7 +447,8 @@
 					if (recipe) {
 						try {
 							const slots: CraftingSlot[] = src.ingredientIds.map((id) => ({
-								ingredient: id === 4000 ? null : (dataStore.ingredients.find((i) => i.id === id) ?? null)
+								ingredient:
+									id === 4000 ? null : (dataStore.ingredients.find((i) => i.id === id) ?? null)
 							}));
 							const craftResult = calculateCraft(recipe, slots, src.materialTiers);
 							const top3 = [...craftResult.identifications]
@@ -372,7 +463,13 @@
 					}
 					if (!favoritesStore.hasRecipe(crafterHash)) {
 						favoritesStore.toggleRecipe(
-							{ recipeId: src.recipeId, name, skill: recipe?.skill ?? '', type: recipe?.type ?? 'HELMET', crHash: crafterHash },
+							{
+								recipeId: src.recipeId,
+								name,
+								skill: recipe?.skill ?? '',
+								type: recipe?.type ?? 'HELMET',
+								crHash: crafterHash
+							},
 							profileStore.userId
 						);
 					}
@@ -388,7 +485,16 @@
 		if (wpbHash.startsWith('WPB1:')) {
 			const r = decodeWPBHash(wpbHash);
 			if (r) {
-				favoritesStore.addBuild({ hash: wpbHash, name: r.buildName, classType: r.classType, level: r.level, dataSource: r.dataSource }, profileStore.userId);
+				favoritesStore.addBuild(
+					{
+						hash: wpbHash,
+						name: r.buildName,
+						classType: r.classType,
+						level: r.level,
+						dataSource: r.dataSource
+					},
+					profileStore.userId
+				);
 				finishImportPopover();
 				return;
 			}
@@ -415,7 +521,16 @@
 					if (detected) detectedClass = detected;
 				}
 				if (!buildName) buildName = detectedClass.charAt(0).toUpperCase() + detectedClass.slice(1);
-				favoritesStore.addBuild({ hash: extracted.hash, name: buildName, classType: detectedClass, level: r.level, dataSource: r.dataSource }, profileStore.userId);
+				favoritesStore.addBuild(
+					{
+						hash: extracted.hash,
+						name: buildName,
+						classType: detectedClass,
+						level: r.level,
+						dataSource: r.dataSource
+					},
+					profileStore.userId
+				);
 				finishImportPopover();
 				return;
 			}
@@ -454,11 +569,19 @@
 		setTimeout(() => (copiedFolderId = null), 2000);
 	}
 
-	async function shareRecipeFolder(folder: { id: string; name: string }, folderRecipes: FavoritedRecipe[]) {
+	async function shareRecipeFolder(
+		folder: { id: string; name: string },
+		folderRecipes: FavoritedRecipe[]
+	) {
 		const payload = JSON.stringify({
 			wprf: 1,
 			name: folder.name,
-			recipes: folderRecipes.map((r) => ({ crHash: r.crHash, name: r.name, skill: r.skill, type: r.type }))
+			recipes: folderRecipes.map((r) => ({
+				crHash: r.crHash,
+				name: r.name,
+				skill: r.skill,
+				type: r.type
+			}))
 		});
 		try {
 			await navigator.clipboard.writeText(payload);
@@ -479,10 +602,15 @@
 		const dbRecipes = dataStore.recipes;
 		const ingredients = dataStore.ingredients;
 		if (!dataStore.isLoaded || dbRecipes.length === 0) {
-			bulkImportResult = { buildsAdded: 0, recipesAdded: 0, errors: ['Game data is still loading — please wait a moment and try again.'] };
+			bulkImportResult = {
+				buildsAdded: 0,
+				recipesAdded: 0,
+				errors: ['Game data is still loading. Please wait a moment and try again.']
+			};
 			return;
 		}
-		const urlRegex = /https?:\/\/wynnbuilder(?:-beta)?\.github\.io\/(?:(builder|crafter)\/)?#([A-Za-z0-9+-]+)/g;
+		const urlRegex =
+			/https?:\/\/wynnbuilder(?:-beta)?\.github\.io\/(?:(builder|crafter)\/)?#([A-Za-z0-9+-]+)/g;
 		let match: RegExpExecArray | null;
 		while ((match = urlRegex.exec(bulkImportText)) !== null) {
 			const mode = match[1];
@@ -511,7 +639,10 @@
 					const idPart = top3.map((id) => ID_SHORT[id.name] ?? id.name).join('/');
 					const typePart = RECIPE_TYPE_DISPLAY[recipe.type] ?? recipe.type;
 					const name = idPart ? `${idPart} ${typePart}` : typePart;
-					favoritesStore.toggleRecipe({ recipeId: src.recipeId, name, skill: recipe.skill, type: recipe.type, crHash: hash }, profileStore.userId);
+					favoritesStore.toggleRecipe(
+						{ recipeId: src.recipeId, name, skill: recipe.skill, type: recipe.type, crHash: hash },
+						profileStore.userId
+					);
 					result.recipesAdded++;
 				} catch {
 					result.errors.push(`Failed to import crafter URL`);
@@ -541,14 +672,28 @@
 					if (r.atreeBits && r.atreeBits.length > 0) {
 						try {
 							const nodeIds = decodeWBAtreeBits(r.atreeBits, detectedClass, dataStore.atreeData);
-							archetypes = computeArchetypesFromNodeIds(nodeIds, detectedClass, dataStore.atreeData);
+							archetypes = computeArchetypesFromNodeIds(
+								nodeIds,
+								detectedClass,
+								dataStore.atreeData
+							);
 						} catch {
 							// Ignore malformed atree bit payloads and keep empty archetypes.
 						}
 					}
 					const className = detectedClass.charAt(0).toUpperCase() + detectedClass.slice(1);
 					const name = archetypes.length > 0 ? `${className} - ${archetypes[0]}` : className;
-					favoritesStore.addBuild({ hash, name, classType: detectedClass, level: r.level, archetypes, dataSource: r.dataSource }, profileStore.userId);
+					favoritesStore.addBuild(
+						{
+							hash,
+							name,
+							classType: detectedClass,
+							level: r.level,
+							archetypes,
+							dataSource: r.dataSource
+						},
+						profileStore.userId
+					);
 					result.buildsAdded++;
 				} catch {
 					result.errors.push(`Failed to import builder URL`);
@@ -558,7 +703,13 @@
 		bulkImportResult = result;
 	}
 
-	function openPublish(build: { id: string; name: string; tags?: string[]; archetypes?: string[]; description?: string }) {
+	function openPublish(build: {
+		id: string;
+		name: string;
+		tags?: string[];
+		archetypes?: string[];
+		description?: string;
+	}) {
 		const effectiveArchs = build.archetypes ?? buildAutoArchetypes.get(build.id) ?? [];
 		publishBuildId = build.id;
 		publishName = build.name;
@@ -578,7 +729,9 @@
 		if (!publishBuildId) return;
 		const build = favoritesStore.builds.find((b) => b.id === publishBuildId);
 		if (!build) return;
-		const dupBuild = favoritesStore.builds.find((b) => b.hash === build.hash && b.publishedId && b.id !== publishBuildId);
+		const dupBuild = favoritesStore.builds.find(
+			(b) => b.hash === build.hash && b.publishedId && b.id !== publishBuildId
+		);
 		if (dupBuild) {
 			publishError = `This build is already published as "${dupBuild.name}". Delist it first to re-publish.`;
 			return;
@@ -598,7 +751,11 @@
 				weaponName: buildWeaponNames.get(build.id)
 			});
 			await incrementBuildSaves(result.id);
-			favoritesStore.updateBuildMeta(publishBuildId, { publishedId: result.id }, profileStore.userId);
+			favoritesStore.updateBuildMeta(
+				publishBuildId,
+				{ publishedId: result.id },
+				profileStore.userId
+			);
 			publishDone = true;
 			setTimeout(() => {
 				publishBuildId = null;
@@ -606,7 +763,10 @@
 				publishing = false;
 			}, 2000);
 		} catch (err) {
-			publishError = err instanceof Error ? err.message : 'Failed to publish. Check the browser console for details.';
+			publishError =
+				err instanceof Error
+					? err.message
+					: 'Failed to publish. Check the browser console for details.';
 			publishing = false;
 		}
 	}
@@ -618,10 +778,7 @@
 	}
 
 	function toggleFolderCollapse(id: string) {
-		const next = new Set(expandedFolders);
-		if (next.has(id)) next.delete(id);
-		else next.add(id);
-		expandedFolders = next;
+		expandedFolders = toggleInSet(expandedFolders, id);
 	}
 
 	function startRenameFolder(id: string, name: string) {
@@ -631,7 +788,8 @@
 
 	function commitFolderRename() {
 		const trimmed = renameFolderValue.trim();
-		if (trimmed && renamingFolderId) favoritesStore.renameFolder(renamingFolderId, trimmed, profileStore.userId);
+		if (trimmed && renamingFolderId)
+			favoritesStore.renameFolder(renamingFolderId, trimmed, profileStore.userId);
 		renamingFolderId = null;
 	}
 
@@ -653,15 +811,18 @@
 		const build = favoritesStore.builds.find((b) => b.id === buildId);
 		if (!build) return;
 		const current = getBuildFolderIds(build);
-		const next = current.includes(folderId) ? current.filter((id) => id !== folderId) : [...current, folderId];
-		favoritesStore.updateBuildMeta(buildId, { folderIds: next, folderId: undefined }, profileStore.userId);
+		const next = current.includes(folderId)
+			? current.filter((id) => id !== folderId)
+			: [...current, folderId];
+		favoritesStore.updateBuildMeta(
+			buildId,
+			{ folderIds: next, folderId: undefined },
+			profileStore.userId
+		);
 	}
 
 	function toggleRecipeFolderCollapse(id: string) {
-		const next = new Set(recipeExpandedFolders);
-		if (next.has(id)) next.delete(id);
-		else next.add(id);
-		recipeExpandedFolders = next;
+		recipeExpandedFolders = toggleInSet(recipeExpandedFolders, id);
 	}
 
 	function handleCreateRecipeFolder() {
@@ -674,12 +835,15 @@
 
 	function commitRecipeFolderRename() {
 		const trimmed = renamingRecipeFolderValue.trim();
-		if (trimmed && renamingRecipeFolderId) favoritesStore.renameRecipeFolder(renamingRecipeFolderId, trimmed, profileStore.userId);
+		if (trimmed && renamingRecipeFolderId)
+			favoritesStore.renameRecipeFolder(renamingRecipeFolderId, trimmed, profileStore.userId);
 		renamingRecipeFolderId = null;
 	}
 
 	async function exportToClipboard(ids?: Set<string>) {
-		const toExport = ids ? favoritesStore.builds.filter((b) => ids.has(b.id)) : favoritesStore.builds;
+		const toExport = ids
+			? favoritesStore.builds.filter((b) => ids.has(b.id))
+			: favoritesStore.builds;
 		const payload: Record<string, unknown> = { version: 1, builds: toExport };
 		if (!ids) payload.folders = favoritesStore.folders;
 		const json = JSON.stringify(payload, null, 2);
@@ -710,12 +874,20 @@
 				importError = 'Clipboard does not contain a valid library export.';
 				return;
 			}
-			if (data.folders && Array.isArray(data.folders)) favoritesStore.mergeFolders(data.folders, profileStore.userId);
+			if (data.folders && Array.isArray(data.folders))
+				favoritesStore.mergeFolders(data.folders, profileStore.userId);
 			let imported = 0;
 			for (const b of data.builds) {
 				if (b.hash && b.name && b.classType) {
 					favoritesStore.addBuild(
-						{ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 121, folderIds: b.folderIds, dataSource: b.dataSource ?? detectHashDataSource(b.hash) },
+						{
+							hash: b.hash,
+							name: b.name,
+							classType: b.classType,
+							level: b.level ?? 121,
+							folderIds: b.folderIds,
+							dataSource: b.dataSource ?? detectHashDataSource(b.hash)
+						},
 						profileStore.userId
 					);
 					imported++;
@@ -739,10 +911,7 @@
 	}
 
 	function toggleSelect(id: string) {
-		const next = new Set(selectedIds);
-		if (next.has(id)) next.delete(id);
-		else next.add(id);
-		selectedIds = next;
+		selectedIds = toggleInSet(selectedIds, id);
 	}
 
 	function clearSelection() {
@@ -790,7 +959,9 @@
 	}
 
 	function exportBuilds(ids?: Set<string>) {
-		const toExport = ids ? favoritesStore.builds.filter((b) => ids.has(b.id)) : favoritesStore.builds;
+		const toExport = ids
+			? favoritesStore.builds.filter((b) => ids.has(b.id))
+			: favoritesStore.builds;
 		const payload: Record<string, unknown> = { version: 1, builds: toExport };
 		if (!ids) payload.folders = favoritesStore.folders;
 		const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -820,12 +991,20 @@
 					importError = 'Invalid file format.';
 					return;
 				}
-				if (data.folders && Array.isArray(data.folders)) favoritesStore.mergeFolders(data.folders, profileStore.userId);
+				if (data.folders && Array.isArray(data.folders))
+					favoritesStore.mergeFolders(data.folders, profileStore.userId);
 				let imported = 0;
 				for (const b of data.builds) {
 					if (b.hash && b.name && b.classType) {
 						favoritesStore.addBuild(
-							{ hash: b.hash, name: b.name, classType: b.classType, level: b.level ?? 121, folderIds: b.folderIds, dataSource: b.dataSource ?? detectHashDataSource(b.hash) },
+							{
+								hash: b.hash,
+								name: b.name,
+								classType: b.classType,
+								level: b.level ?? 121,
+								folderIds: b.folderIds,
+								dataSource: b.dataSource ?? detectHashDataSource(b.hash)
+							},
 							profileStore.userId
 						);
 						imported++;
@@ -846,7 +1025,9 @@
 		} else if (tab === 'items') {
 			selectedIds.forEach((name) => favoritesStore.removeItem(name, profileStore.userId));
 		} else if (tab === 'recipes') {
-			const toDelete = favoritesStore.recipes.filter((r) => selectedIds.has(r.crHash ?? String(r.recipeId)));
+			const toDelete = favoritesStore.recipes.filter((r) =>
+				selectedIds.has(r.crHash ?? String(r.recipeId))
+			);
 			toDelete.forEach((r) => favoritesStore.toggleRecipe(r, profileStore.userId));
 		}
 		clearSelection();
@@ -875,7 +1056,8 @@
 	const filteredBuilds = $derived.by(() => {
 		let result = favoritesStore.builds;
 		if (filterClass !== 'all') result = result.filter((b) => b.classType === filterClass);
-		if (filterTags.size > 0) result = result.filter((b) => (b.tags ?? []).some((t) => filterTags.has(t)));
+		if (filterTags.size > 0)
+			result = result.filter((b) => (b.tags ?? []).some((t) => filterTags.has(t)));
 		if (filterArchetypes.size > 0)
 			result = result.filter((b) => {
 				const effectiveArchs = b.archetypes ?? buildAutoArchetypes.get(b.id) ?? [];
@@ -889,9 +1071,15 @@
 		return result.slice().sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0));
 	});
 
-	const filteredItems = $derived(favoritesStore.items.filter((i) => (i.displayName ?? i.name).toLowerCase().includes(q)));
+	const filteredItems = $derived(
+		favoritesStore.items.filter((i) => (i.displayName ?? i.name).toLowerCase().includes(q))
+	);
 	const filteredRecipes = $derived(
-		favoritesStore.recipes.filter((r) => r.name.toLowerCase().includes(q) || (SKILL_LABELS[r.skill] ?? r.skill).toLowerCase().includes(q))
+		favoritesStore.recipes.filter(
+			(r) =>
+				r.name.toLowerCase().includes(q) ||
+				(SKILL_LABELS[r.skill] ?? r.skill).toLowerCase().includes(q)
+		)
 	);
 
 	const tabs = $derived<{ key: Tab; label: string; count: number }[]>([
@@ -906,11 +1094,21 @@
 			return ids.length === 0 || !ids.some((id) => favoritesStore.folders.find((f) => f.id === id));
 		})
 	);
-	const unfiledRecipes = $derived(filteredRecipes.filter((r) => !r.folderId || !favoritesStore.recipeFolders.find((f) => f.id === r.folderId)));
+	const unfiledRecipes = $derived(
+		filteredRecipes.filter(
+			(r) => !r.folderId || !favoritesStore.recipeFolders.find((f) => f.id === r.folderId)
+		)
+	);
 
 	const selCount = $derived(selectedIds.size);
-	const hasActiveFilters = $derived(filterClass !== 'all' || filterTags.size > 0 || filterArchetypes.size > 0);
-	const isLibraryEmpty = $derived(favoritesStore.builds.length === 0 && favoritesStore.items.length === 0 && favoritesStore.recipes.length === 0);
+	const hasActiveFilters = $derived(
+		filterClass !== 'all' || filterTags.size > 0 || filterArchetypes.size > 0
+	);
+	const isLibraryEmpty = $derived(
+		favoritesStore.builds.length === 0 &&
+			favoritesStore.items.length === 0 &&
+			favoritesStore.recipes.length === 0
+	);
 </script>
 
 {#snippet buildCard(build: FavoritedBuild, i: number)}
@@ -932,9 +1130,15 @@
 				dragOverFolderId = null;
 			}}
 		>
-			<Panel padding="sm" hoverable style={isSelected ? 'border-color: color-mix(in srgb, var(--color-accent-deep) 70%, transparent);' : undefined}>
+			<Panel
+				padding="sm"
+				hoverable
+				style={isSelected
+					? 'border-color: color-mix(in srgb, var(--color-accent-deep) 70%, transparent);'
+					: undefined}
+			>
 				<div
-					class="flex items-center gap-3 cursor-pointer rounded-lg transition-colors select-none"
+					class="flex cursor-pointer items-center gap-3 rounded-lg transition-colors select-none"
 					onmousedown={(e) => {
 						if (selectMode && e.button === 0) {
 							e.preventDefault();
@@ -943,7 +1147,8 @@
 					}}
 					onmouseenter={() => continueDragSelect(build.id)}
 					onclick={() => {
-						if (!selectMode && !isRenaming) goto(`/${build.dataSource === 'legacy' ? 'legacy' : 'builder'}#${build.hash}`);
+						if (!selectMode && !isRenaming)
+							goto(`/${build.dataSource === 'legacy' ? 'legacy' : 'builder'}#${build.hash}`);
 					}}
 					role="button"
 					tabindex="0"
@@ -955,46 +1160,77 @@
 								e.stopPropagation();
 								toggleSelect(build.id);
 							}}
-							class="cursor-pointer shrink-0"
+							class="shrink-0 cursor-pointer"
 							title="Select"
 						>
 							<CheckCircle checked={isSelected} />
 						</button>
 					{/if}
-					<div class="w-11 h-11 rounded-lg flex items-center justify-center shrink-0" style="background: {cc}18; color: {cc}; border: 1px solid {cc}33;">
+					<div
+						class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
+						style="background: {cc}18; color: {cc}; border: 1px solid {cc}33;"
+					>
 						<ClassIcon classType={build.classType} size={38} />
 					</div>
-					<div class="flex-1 min-w-0">
+					<div class="min-w-0 flex-1">
 						{#if isRenaming}
-							<RenameInput bind:value={renameValue} onCommit={() => commitRename((name) => favoritesStore.renameBuild(build.id, name, profileStore.userId))} onCancel={() => (renamingId = null)} />
+							<RenameInput
+								bind:value={renameValue}
+								onCommit={() =>
+									commitRename((name) =>
+										favoritesStore.renameBuild(build.id, name, profileStore.userId)
+									)}
+								onCancel={() => (renamingId = null)}
+							/>
 						{:else}
-							<div class="text-sm font-semibold text-text-primary truncate flex items-center gap-1.5">
+							<div
+								class="flex items-center gap-1.5 truncate text-sm font-semibold text-text-primary"
+							>
 								{build.name}
 								{#if build.dataSource === 'legacy'}
-									<span class="text-[10px] px-1.5 py-0.5 rounded bg-warning/15 text-warning border border-warning/20 shrink-0">Legacy</span>
+									<span
+										class="shrink-0 rounded border border-warning/20 bg-warning/15 px-1.5 py-0.5 text-[10px] text-warning"
+										>Legacy</span
+									>
 								{/if}
 							</div>
 						{/if}
-						<div class="text-xs text-text-muted mt-0.5 truncate">
-							Lv.&nbsp;{build.level} &middot; {build.classType[0].toUpperCase() + build.classType.slice(1)}
+						<div class="mt-0.5 truncate text-xs text-text-muted">
+							Lv.&nbsp;{build.level} &middot; {build.classType[0].toUpperCase() +
+								build.classType.slice(1)}
 							{#if weaponName}
 								&middot; <span class="text-text-secondary">{weaponName}</span>
 							{/if}
 							&middot; {timeAgo(build.savedAt)}
 						</div>
-						<TagChips tags={build.tags} archetypes={build.archetypes ?? buildAutoArchetypes.get(build.id) ?? []} classType={build.classType} />
+						<TagChips
+							tags={build.tags}
+							archetypes={build.archetypes ?? buildAutoArchetypes.get(build.id) ?? []}
+							classType={build.classType}
+						/>
 					</div>
-					<div class="flex items-center gap-1 shrink-0" onclick={(e) => e.stopPropagation()} role="presentation">
+					<div
+						class="flex shrink-0 items-center gap-1"
+						onclick={(e) => e.stopPropagation()}
+						role="presentation"
+					>
 						<button
 							onclick={() => handleShare(build.hash, build.id)}
-							class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {copied
-								? 'bg-success/15 text-success border-success/25'
-								: 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}"
+							class="flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {copied
+								? 'border-success/25 bg-success/15 text-success'
+								: 'border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'}"
 							title="Copy share link"
 							aria-label="Copy share link"
 						>
 							{#if copied}
-								<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg>
+								<svg
+									width="13"
+									height="13"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg
+								>
 								<span class="hidden sm:inline">Copied</span>
 							{:else}
 								<LibIcon name="share" />
@@ -1003,9 +1239,9 @@
 						</button>
 						<button
 							onclick={() => (editingTagsBuildId = isEditingTags ? null : build.id)}
-							class="p-1.5 transition-colors cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {isEditingTags
-								? 'text-accent bg-accent/10'
-								: 'text-text-muted hover:text-accent hover:bg-accent/10'}"
+							class="cursor-pointer rounded-lg p-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {isEditingTags
+								? 'bg-accent/10 text-accent'
+								: 'text-text-muted hover:bg-accent/10 hover:text-accent'}"
 							title="Edit tags, archetype & folder"
 							aria-label="Edit tags, archetype and folder"
 						>
@@ -1013,7 +1249,7 @@
 						</button>
 						<button
 							onclick={() => startRename(build.id, build.name)}
-							class="p-1.5 text-text-muted hover:text-accent transition-colors cursor-pointer rounded-lg hover:bg-accent/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+							class="cursor-pointer rounded-lg p-1.5 text-text-muted transition-colors outline-none hover:bg-accent/10 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/60"
 							title="Rename"
 							aria-label="Rename build"
 						>
@@ -1027,19 +1263,32 @@
 											handleDelist({ id: build.id, publishedId: build.publishedId! });
 											confirmDelistId = null;
 										}}
-										class="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer"
+										class="cursor-pointer rounded-lg border border-error/40 bg-error/20 px-2 py-1 text-xs font-medium text-error transition-colors hover:bg-error/30"
 									>
 										Confirm
 									</button>
-									<button onclick={() => (confirmDelistId = null)} class="px-2 py-1 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
+									<button
+										onclick={() => (confirmDelistId = null)}
+										class="cursor-pointer rounded-lg px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-primary"
+										>Cancel</button
+									>
 								</span>
 							{:else}
-								<button onclick={() => (confirmDelistId = build.id)} class="px-2 py-1 text-xs font-medium text-error hover:text-error/80 hover:bg-error/10 transition-colors cursor-pointer rounded-lg" title="Delist from community">
+								<button
+									onclick={() => (confirmDelistId = build.id)}
+									class="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-error transition-colors hover:bg-error/10 hover:text-error/80"
+									title="Delist from community"
+								>
 									Delist
 								</button>
 							{/if}
 						{:else}
-							<button onclick={() => openPublish(build)} class="p-1.5 text-text-muted hover:text-accent transition-colors cursor-pointer rounded-lg hover:bg-accent/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60" title="Publish build" aria-label="Publish build">
+							<button
+								onclick={() => openPublish(build)}
+								class="cursor-pointer rounded-lg p-1.5 text-text-muted transition-colors outline-none hover:bg-accent/10 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/60"
+								title="Publish build"
+								aria-label="Publish build"
+							>
 								<LibIcon name="globe" />
 							</button>
 						{/if}
@@ -1051,14 +1300,23 @@
 										deselect(build.id);
 										confirmDeleteKey = null;
 									}}
-									class="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer"
+									class="cursor-pointer rounded-lg border border-error/40 bg-error/20 px-2 py-1 text-xs font-medium text-error transition-colors hover:bg-error/30"
 								>
 									Confirm
 								</button>
-								<button onclick={() => (confirmDeleteKey = null)} class="px-2 py-1 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
+								<button
+									onclick={() => (confirmDeleteKey = null)}
+									class="cursor-pointer rounded-lg px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-primary"
+									>Cancel</button
+								>
 							</span>
 						{:else}
-							<button onclick={() => (confirmDeleteKey = `build:${build.id}`)} class="p-1.5 text-text-muted hover:text-error transition-colors cursor-pointer rounded-lg hover:bg-error/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60" title="Delete build" aria-label="Delete build">
+							<button
+								onclick={() => (confirmDeleteKey = `build:${build.id}`)}
+								class="cursor-pointer rounded-lg p-1.5 text-text-muted transition-colors outline-none hover:bg-error/10 hover:text-error focus-visible:ring-2 focus-visible:ring-accent/60"
+								title="Delete build"
+								aria-label="Delete build"
+							>
 								<LibIcon name="trash" />
 							</button>
 						{/if}
@@ -1066,19 +1324,29 @@
 				</div>
 
 				{#if isEditingTags}
-					<div class="mt-2 pt-2 border-t border-border/50 space-y-2.5" onclick={(e) => e.stopPropagation()} role="presentation">
+					<div
+						class="mt-2 space-y-2.5 border-t border-border/50 pt-2"
+						onclick={(e) => e.stopPropagation()}
+						role="presentation"
+					>
 						<div class="space-y-2.5">
 							<div>
-								<span class="text-[10px] text-text-muted uppercase tracking-wider block mb-1.5">Tags</span>
+								<span class="mb-1.5 block text-[10px] tracking-wider text-text-muted uppercase"
+									>Tags</span
+								>
 								<div class="flex flex-wrap gap-1.5">
 									{#each PREDEFINED_TAGS as tag (tag)}
 										{@const active = build.tags?.includes(tag)}
 										<button
 											onclick={() => {
 												const curr = build.tags ?? [];
-												favoritesStore.updateBuildMeta(build.id, { tags: active ? curr.filter((t) => t !== tag) : [...curr, tag] }, profileStore.userId);
+												favoritesStore.updateBuildMeta(
+													build.id,
+													{ tags: active ? curr.filter((t) => t !== tag) : [...curr, tag] },
+													profileStore.userId
+												);
 											}}
-											class="px-2 py-0.5 rounded-md text-[11px] font-bold border cursor-pointer transition-all"
+											class="cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-bold transition-colors"
 											style={active
 												? `background-color: ${TAG_COLORS[tag]}; border-color: ${TAG_COLORS[tag]}; color: white;`
 												: `border-color: ${TAG_COLORS[tag]}55; color: ${TAG_COLORS[tag]}; background: ${TAG_COLORS[tag]}12;`}
@@ -1093,9 +1361,11 @@
 								{@const hasExplicit = (build.archetypes?.length ?? 0) > 0}
 								{@const effectiveArchs = hasExplicit ? (build.archetypes ?? []) : autoArchs}
 								<div>
-									<span class="text-[10px] text-text-muted uppercase tracking-wider block mb-1.5">
+									<span class="mb-1.5 block text-[10px] tracking-wider text-text-muted uppercase">
 										Archetypes
-										{#if autoArchs.length > 0 && !hasExplicit}<span class="ml-1 text-accent/50 normal-case font-normal">(auto-detected)</span>{/if}
+										{#if autoArchs.length > 0 && !hasExplicit}<span
+												class="ml-1 font-normal text-accent/50 normal-case">(auto-detected)</span
+											>{/if}
 									</span>
 									<div class="flex flex-wrap gap-1.5">
 										{#each CLASS_ARCHETYPES[build.classType] as arch (arch)}
@@ -1105,9 +1375,17 @@
 											<button
 												onclick={() => {
 													const base = hasExplicit ? (build.archetypes ?? []) : [...autoArchs];
-													favoritesStore.updateBuildMeta(build.id, { archetypes: isActive ? base.filter((a) => a !== arch) : [...base, arch] }, profileStore.userId);
+													favoritesStore.updateBuildMeta(
+														build.id,
+														{
+															archetypes: isActive
+																? base.filter((a) => a !== arch)
+																: [...base, arch]
+														},
+														profileStore.userId
+													);
 												}}
-												class="px-2.5 py-0.5 rounded-md text-xs border cursor-pointer transition-all"
+												class="cursor-pointer rounded-md border px-2.5 py-0.5 text-xs transition-colors"
 												style={isActive
 													? `background-color: ${color}22; border-color: ${color}55; color: ${color}; border-style: ${isAutoOnly ? 'dashed' : 'solid'};`
 													: `border-color: color-mix(in srgb, var(--color-text-muted) 40%, transparent); color: var(--color-text-muted); background: transparent; border-style: solid;`}
@@ -1120,15 +1398,17 @@
 							{/if}
 							{#if favoritesStore.folders.length > 0}
 								<div>
-									<span class="text-[10px] text-text-muted uppercase tracking-wider block mb-1.5">
-										Folders <span class="normal-case font-normal text-text-muted/70">(click to toggle)</span>
+									<span class="mb-1.5 block text-[10px] tracking-wider text-text-muted uppercase">
+										Folders <span class="font-normal text-text-muted/70 normal-case"
+											>(click to toggle)</span
+										>
 									</span>
 									<div class="flex flex-wrap gap-1.5">
 										{#each favoritesStore.folders as f (f.id)}
 											{@const inFolder = getBuildFolderIds(build).includes(f.id)}
 											<button
 												onclick={() => toggleBuildFolder(build.id, f.id)}
-												class="flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs border cursor-pointer transition-all"
+												class="flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-0.5 text-xs transition-colors"
 												style={inFolder
 													? `background-color: color-mix(in srgb, var(--color-accent) 15%, transparent); border-color: color-mix(in srgb, var(--color-accent) 40%, transparent); color: var(--color-accent);`
 													: `border-color: color-mix(in srgb, var(--color-text-muted) 40%, transparent); color: var(--color-text-muted); background: transparent;`}
@@ -1149,7 +1429,7 @@
 {/snippet}
 
 {#snippet newFolderRow()}
-	<div class="flex items-center gap-2 mb-3">
+	<div class="mb-3 flex items-center gap-2">
 		{#if showNewFolder}
 			<div class="flex items-center gap-1.5">
 				<input
@@ -1163,21 +1443,28 @@
 						}
 					}}
 					placeholder="Folder name…"
-					class="text-xs rounded-md border border-accent/40 bg-surface px-2.5 py-1.5 text-text-primary outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/50 w-36"
+					class="w-36 rounded-md border border-accent/40 bg-surface px-2.5 py-1.5 text-xs text-text-primary outline-none focus:border-accent/70 focus:shadow-[var(--shadow-focus)] focus:ring-2 focus:ring-accent/50"
 				/>
-				<button onclick={handleCreateFolder} class="text-xs px-2.5 py-1.5 rounded-lg bg-accent/20 border border-accent/30 text-accent hover:bg-accent/30 transition-all cursor-pointer">Create</button>
+				<button
+					onclick={handleCreateFolder}
+					class="cursor-pointer rounded-lg border border-accent/30 bg-accent/20 px-2.5 py-1.5 text-xs text-accent transition-colors hover:bg-accent/30"
+					>Create</button
+				>
 				<button
 					onclick={() => {
 						showNewFolder = false;
 						newFolderName = '';
 					}}
-					class="text-xs text-text-muted hover:text-text-primary cursor-pointer transition-colors"
+					class="cursor-pointer text-xs text-text-muted transition-colors hover:text-text-primary"
 				>
 					Cancel
 				</button>
 			</div>
 		{:else}
-			<button onclick={() => (showNewFolder = true)} class="flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">
+			<button
+				onclick={() => (showNewFolder = true)}
+				class="flex cursor-pointer items-center gap-1.5 text-xs text-text-muted transition-colors hover:text-text-primary"
+			>
 				<LibIcon name="folderPlus" /> New Folder
 			</button>
 		{/if}
@@ -1185,7 +1472,7 @@
 {/snippet}
 
 {#snippet newRecipeFolderRow()}
-	<div class="flex items-center gap-2 mb-3">
+	<div class="mb-3 flex items-center gap-2">
 		{#if showNewRecipeFolder}
 			<div class="flex items-center gap-1.5">
 				<input
@@ -1199,21 +1486,28 @@
 						}
 					}}
 					placeholder="Folder name…"
-					class="text-xs rounded-md border border-accent/40 bg-surface px-2.5 py-1.5 text-text-primary outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/50 w-36"
+					class="w-36 rounded-md border border-accent/40 bg-surface px-2.5 py-1.5 text-xs text-text-primary outline-none focus:border-accent/70 focus:shadow-[var(--shadow-focus)] focus:ring-2 focus:ring-accent/50"
 				/>
-				<button onclick={handleCreateRecipeFolder} class="text-xs px-2.5 py-1.5 rounded-lg bg-accent/20 border border-accent/30 text-accent hover:bg-accent/30 transition-all cursor-pointer">Create</button>
+				<button
+					onclick={handleCreateRecipeFolder}
+					class="cursor-pointer rounded-lg border border-accent/30 bg-accent/20 px-2.5 py-1.5 text-xs text-accent transition-colors hover:bg-accent/30"
+					>Create</button
+				>
 				<button
 					onclick={() => {
 						showNewRecipeFolder = false;
 						newRecipeFolderName = '';
 					}}
-					class="text-xs text-text-muted hover:text-text-primary cursor-pointer transition-colors"
+					class="cursor-pointer text-xs text-text-muted transition-colors hover:text-text-primary"
 				>
 					Cancel
 				</button>
 			</div>
 		{:else}
-			<button onclick={() => (showNewRecipeFolder = true)} class="flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">
+			<button
+				onclick={() => (showNewRecipeFolder = true)}
+				class="flex cursor-pointer items-center gap-1.5 text-xs text-text-muted transition-colors hover:text-text-primary"
+			>
 				<LibIcon name="folderPlus" /> New Folder
 			</button>
 		{/if}
@@ -1225,7 +1519,10 @@
 	{@const isRenaming = renamingId === key}
 	{@const isSelected = selectedIds.has(key)}
 	{@const isMenuOpen = recipeFolderMenuCrHash === key}
-	<div in:fly={{ y: 10, duration: 350, delay: Math.min(i, 8) * 30 }} style={dragRecipeCrHash === key ? 'opacity: 0.45;' : undefined}>
+	<div
+		in:fly={{ y: 10, duration: 350, delay: Math.min(i, 8) * 30 }}
+		style={dragRecipeCrHash === key ? 'opacity: 0.45;' : undefined}
+	>
 		<div
 			draggable="true"
 			ondragstart={() => (dragRecipeCrHash = key)}
@@ -1234,9 +1531,15 @@
 				dragOverRecipeFolderId = null;
 			}}
 		>
-			<Panel padding="sm" hoverable style={isSelected ? 'border-color: color-mix(in srgb, var(--color-accent-deep) 70%, transparent);' : undefined}>
+			<Panel
+				padding="sm"
+				hoverable
+				style={isSelected
+					? 'border-color: color-mix(in srgb, var(--color-accent-deep) 70%, transparent);'
+					: undefined}
+			>
 				<div
-					class="flex items-center gap-4 cursor-pointer rounded-lg transition-colors select-none"
+					class="flex cursor-pointer items-center gap-4 rounded-lg transition-colors select-none"
 					onmousedown={(e) => {
 						if (selectMode && e.button === 0) {
 							e.preventDefault();
@@ -1245,7 +1548,8 @@
 					}}
 					onmouseenter={() => continueDragSelect(key)}
 					onclick={() => {
-						if (!selectMode && !isRenaming && recipe.crHash) goto(`/crafter?import=${encodeURIComponent(recipe.crHash)}`);
+						if (!selectMode && !isRenaming && recipe.crHash)
+							goto(`/crafter?import=${encodeURIComponent(recipe.crHash)}`);
 					}}
 					role="button"
 					tabindex="0"
@@ -1257,64 +1561,95 @@
 								e.stopPropagation();
 								toggleSelect(key);
 							}}
-							class="cursor-pointer shrink-0"
+							class="shrink-0 cursor-pointer"
 							title="Select"
 						>
 							<CheckCircle checked={isSelected} />
 						</button>
 					{/if}
-					<div class="w-9 h-9 rounded-lg flex items-center justify-center bg-surface-hover text-text-secondary shrink-0">
+					<div
+						class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-hover text-text-secondary"
+					>
 						<LibIcon name="crafting" size={16} />
 					</div>
-					<div class="flex-1 min-w-0">
+					<div class="min-w-0 flex-1">
 						{#if isRenaming}
-							<RenameInput bind:value={renameValue} onCommit={() => commitRename((name) => favoritesStore.renameRecipe(recipe.crHash, name, profileStore.userId))} onCancel={() => (renamingId = null)} />
+							<RenameInput
+								bind:value={renameValue}
+								onCommit={() =>
+									commitRename((name) =>
+										favoritesStore.renameRecipe(recipe.crHash, name, profileStore.userId)
+									)}
+								onCancel={() => (renamingId = null)}
+							/>
 						{:else}
-							<div class="text-sm font-semibold text-text-primary truncate">
+							<div class="truncate text-sm font-semibold text-text-primary">
 								{recipe.name}
 								{#if recipe.skill}
-									<span class="ml-2 text-xs px-1.5 py-0.5 rounded-md bg-surface-hover text-text-muted font-normal">{SKILL_LABELS[recipe.skill] ?? recipe.skill}</span>
+									<span
+										class="ml-2 rounded-md bg-surface-hover px-1.5 py-0.5 text-xs font-normal text-text-muted"
+										>{SKILL_LABELS[recipe.skill] ?? recipe.skill}</span
+									>
 								{/if}
 							</div>
 						{/if}
-						<div class="text-xs text-text-muted mt-0.5">{timeAgo(recipe.savedAt)}</div>
+						<div class="mt-0.5 text-xs text-text-muted">{timeAgo(recipe.savedAt)}</div>
 					</div>
-					<div class="flex items-center gap-1.5 shrink-0" onclick={(e) => e.stopPropagation()} role="presentation">
+					<div
+						class="flex shrink-0 items-center gap-1.5"
+						onclick={(e) => e.stopPropagation()}
+						role="presentation"
+					>
 						{#if favoritesStore.recipeFolders.length > 0}
 							<div class="relative" style="z-index: var(--z-dropdown);">
 								<button
 									onclick={() => (recipeFolderMenuCrHash = isMenuOpen ? null : key)}
-									class="p-1.5 transition-colors cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {recipe.folderId
-										? 'text-accent bg-accent/10'
-										: 'text-text-muted hover:text-accent hover:bg-accent/10'}"
+									class="cursor-pointer rounded-lg p-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {recipe.folderId
+										? 'bg-accent/10 text-accent'
+										: 'text-text-muted hover:bg-accent/10 hover:text-accent'}"
 									title="Move to folder"
 									aria-label="Move recipe to folder"
 								>
 									<LibIcon name="folderClosed" />
 								</button>
 								{#if isMenuOpen}
-									<div class="absolute right-0 top-full mt-1 bg-bg-deep border border-border rounded-lg overflow-hidden shadow-lg min-w-[140px]" style="z-index: var(--z-dropdown);">
+									<div
+										class="absolute top-full right-0 mt-1 min-w-[140px] overflow-hidden rounded-lg border border-border bg-bg-deep shadow-lg"
+										style="z-index: var(--z-dropdown);"
+									>
 										{#each favoritesStore.recipeFolders as f (f.id)}
 											<button
 												onclick={() => {
-													favoritesStore.setRecipeFolder(recipe.crHash, recipe.folderId === f.id ? undefined : f.id, profileStore.userId);
+													favoritesStore.setRecipeFolder(
+														recipe.crHash,
+														recipe.folderId === f.id ? undefined : f.id,
+														profileStore.userId
+													);
 													recipeFolderMenuCrHash = null;
 												}}
-												class="w-full flex items-center gap-2 px-3 py-2 text-xs text-left transition-colors cursor-pointer {recipe.folderId === f.id
-													? 'text-accent bg-accent/10'
-													: 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}"
+												class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs transition-colors {recipe.folderId ===
+												f.id
+													? 'bg-accent/10 text-accent'
+													: 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}"
 											>
-												<LibIcon name={recipe.folderId === f.id ? 'folderOpen' : 'folderClosed'} size={11} />
+												<LibIcon
+													name={recipe.folderId === f.id ? 'folderOpen' : 'folderClosed'}
+													size={11}
+												/>
 												{f.name}
 											</button>
 										{/each}
 										{#if recipe.folderId}
 											<button
 												onclick={() => {
-													favoritesStore.setRecipeFolder(recipe.crHash, undefined, profileStore.userId);
+													favoritesStore.setRecipeFolder(
+														recipe.crHash,
+														undefined,
+														profileStore.userId
+													);
 													recipeFolderMenuCrHash = null;
 												}}
-												class="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-muted hover:text-error hover:bg-error/10 transition-colors cursor-pointer border-t border-border"
+												class="flex w-full cursor-pointer items-center gap-2 border-t border-border px-3 py-2 text-xs text-text-muted transition-colors hover:bg-error/10 hover:text-error"
 											>
 												Remove from folder
 											</button>
@@ -1325,7 +1660,7 @@
 						{/if}
 						<button
 							onclick={() => startRename(key, recipe.name)}
-							class="p-1.5 text-text-muted hover:text-accent transition-colors cursor-pointer rounded-lg hover:bg-accent/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+							class="cursor-pointer rounded-lg p-1.5 text-text-muted transition-colors outline-none hover:bg-accent/10 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/60"
 							title="Rename"
 							aria-label="Rename recipe"
 						>
@@ -1339,14 +1674,23 @@
 										deselect(key);
 										confirmDeleteKey = null;
 									}}
-									class="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer"
+									class="cursor-pointer rounded-lg border border-error/40 bg-error/20 px-2 py-1 text-xs font-medium text-error transition-colors hover:bg-error/30"
 								>
 									Confirm
 								</button>
-								<button onclick={() => (confirmDeleteKey = null)} class="px-2 py-1 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
+								<button
+									onclick={() => (confirmDeleteKey = null)}
+									class="cursor-pointer rounded-lg px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-primary"
+									>Cancel</button
+								>
 							</span>
 						{:else}
-							<button onclick={() => (confirmDeleteKey = `recipe:${key}`)} class="p-1.5 text-text-muted hover:text-error transition-colors cursor-pointer rounded-lg hover:bg-error/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60" title="Delete recipe" aria-label="Delete recipe">
+							<button
+								onclick={() => (confirmDeleteKey = `recipe:${key}`)}
+								class="cursor-pointer rounded-lg p-1.5 text-text-muted transition-colors outline-none hover:bg-error/10 hover:text-error focus-visible:ring-2 focus-visible:ring-accent/60"
+								title="Delete recipe"
+								aria-label="Delete recipe"
+							>
 								<LibIcon name="trash" />
 							</button>
 						{/if}
@@ -1357,23 +1701,34 @@
 	</div>
 {/snippet}
 
-<div class="max-w-5xl mx-auto px-4 py-8">
-	<div in:fly={{ y: 20, duration: 450 }} class="mb-6 flex items-start justify-between gap-4 flex-wrap">
+<div class="mx-auto max-w-5xl px-4 py-8">
+	<div
+		in:fly={{ y: 20, duration: 450 }}
+		class="mb-6 flex flex-wrap items-start justify-between gap-4"
+	>
 		<div>
-			<h1 class="text-2xl font-bold text-text-primary mb-1">Library</h1>
+			<h1 class="mb-1 text-2xl font-bold text-text-primary">Library</h1>
 			<p class="text-sm text-text-muted">
 				Your saved builds, items, and crafting recipes
-				<span class="ml-2 {favoritesStore.builds.length >= 200 ? 'text-error' : 'text-text-muted/60'}">
+				<span
+					class="ml-2 {favoritesStore.builds.length >= 200 ? 'text-error' : 'text-text-muted/60'}"
+				>
 					({favoritesStore.builds.length}/200 builds)
 				</span>
 			</p>
 		</div>
-		<div class="flex items-center gap-2 flex-wrap shrink-0">
-			<input bind:this={fileInputEl} type="file" accept=".json" class="hidden" onchange={handleImportFile} />
+		<div class="flex shrink-0 flex-wrap items-center gap-2">
+			<input
+				bind:this={fileInputEl}
+				type="file"
+				accept=".json"
+				class="hidden"
+				onchange={handleImportFile}
+			/>
 
 			<button
 				onclick={() => goto('/browse')}
-				class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent/15 border border-accent/30 text-accent hover:bg-accent/25 transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+				class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/15 px-3 py-1.5 text-xs font-medium text-accent transition-colors outline-none hover:bg-accent/25 focus-visible:ring-2 focus-visible:ring-accent/60"
 			>
 				<LibIcon name="globe" size={12} /> Browse Builds
 			</button>
@@ -1388,15 +1743,29 @@
 					}}
 					aria-haspopup="menu"
 					aria-expanded={showImportDropdown}
-					class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+					class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors outline-none hover:bg-surface-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent/60"
 				>
 					<LibIcon name="download" /> Import
-					<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="transition-transform {showImportDropdown ? 'rotate-180' : ''}">
+					<svg
+						width="10"
+						height="10"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						class="transition-transform {showImportDropdown ? 'rotate-180' : ''}"
+					>
 						<polyline points="6 9 12 15 18 9" />
 					</svg>
 				</button>
 				{#if showImportDropdown}
-					<div role="menu" class="absolute right-0 top-full mt-1 bg-bg-deep border border-border rounded-lg overflow-hidden shadow-lg w-[min(300px,calc(100vw-2rem))]" style="z-index: var(--z-dropdown);">
+					<div
+						role="menu"
+						class="absolute top-full right-0 mt-1 w-[min(300px,calc(100vw-2rem))] overflow-hidden rounded-lg border border-border bg-bg-deep shadow-lg"
+						style="z-index: var(--z-dropdown);"
+					>
 						<button
 							role="menuitem"
 							onclick={() => {
@@ -1405,12 +1774,14 @@
 								bulkImportText = '';
 								bulkImportResult = null;
 							}}
-							class="w-full flex items-start gap-2.5 px-3 py-2.5 text-left text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+							class="flex w-full cursor-pointer items-start gap-2.5 px-3 py-2.5 text-left text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
 						>
 							<span class="mt-0.5 shrink-0"><LibIcon name="download" /></span>
 							<span class="min-w-0">
 								<span class="block text-xs font-medium">Import build(s) from links…</span>
-								<span class="block text-[11px] text-text-muted">Paste one or many WynnBuilder / crafter URLs</span>
+								<span class="block text-[11px] text-text-muted"
+									>Paste one or many WynnBuilder / crafter URLs</span
+								>
 							</span>
 						</button>
 						<button
@@ -1420,12 +1791,14 @@
 								showImportBuild = true;
 								importBuildStatus = 'idle';
 							}}
-							class="w-full flex items-start gap-2.5 px-3 py-2.5 text-left text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+							class="flex w-full cursor-pointer items-start gap-2.5 px-3 py-2.5 text-left text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
 						>
 							<span class="mt-0.5 shrink-0"><LibIcon name="wrench" /></span>
 							<span class="min-w-0">
 								<span class="block text-xs font-medium">Import single build…</span>
-								<span class="block text-[11px] text-text-muted">Add one build, crafter link, or shared folder</span>
+								<span class="block text-[11px] text-text-muted"
+									>Add one build, crafter link, or shared folder</span
+								>
 							</span>
 						</button>
 						<div class="h-px bg-border"></div>
@@ -1436,31 +1809,41 @@
 								showImportDropdown = false;
 								fileInputEl?.click();
 							}}
-							class="w-full flex items-start gap-2.5 px-3 py-2.5 text-left text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+							class="flex w-full cursor-pointer items-start gap-2.5 px-3 py-2.5 text-left text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
 						>
 							<span class="mt-0.5 shrink-0"><LibIcon name="upload" /></span>
 							<span class="min-w-0">
 								<span class="block text-xs font-medium">Import library file…</span>
-								<span class="block text-[11px] text-text-muted">Restore an exported .json library</span>
+								<span class="block text-[11px] text-text-muted"
+									>Restore an exported .json library</span
+								>
 							</span>
 						</button>
 						<button
 							role="menuitem"
 							onclick={handleImportClipboard}
-							class="w-full flex items-start gap-2.5 px-3 py-2.5 text-left text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+							class="flex w-full cursor-pointer items-start gap-2.5 px-3 py-2.5 text-left text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
 						>
 							<span class="mt-0.5 shrink-0"><LibIcon name="clipboard" /></span>
 							<span class="min-w-0">
 								<span class="block text-xs font-medium">Paste library from clipboard…</span>
-								<span class="block text-[11px] text-text-muted">Restore a library copied to your clipboard</span>
+								<span class="block text-[11px] text-text-muted"
+									>Restore a library copied to your clipboard</span
+								>
 							</span>
 						</button>
 					</div>
 				{/if}
 
 				{#if showImportBuild}
-					<div use:clickOutside={() => (showImportBuild = false)} class="absolute right-0 top-full mt-1 bg-bg-deep border border-border rounded-lg shadow-lg p-2.5 w-[min(272px,calc(100vw-2rem))]" style="z-index: var(--z-dropdown);">
-						<p class="text-xs text-text-muted mb-1.5 px-0.5">Paste a WynnBuilder URL, crafter URL, or shared folder</p>
+					<div
+						use:clickOutside={() => (showImportBuild = false)}
+						class="absolute top-full right-0 mt-1 w-[min(272px,calc(100vw-2rem))] rounded-lg border border-border bg-bg-deep p-2.5 shadow-lg"
+						style="z-index: var(--z-dropdown);"
+					>
+						<p class="mb-1.5 px-0.5 text-xs text-text-muted">
+							Paste a WynnBuilder URL, crafter URL, or shared folder
+						</p>
 						<div class="flex gap-1.5">
 							<input
 								value={importBuildUrl}
@@ -1473,15 +1856,21 @@
 									if (e.key === 'Escape') showImportBuild = false;
 								}}
 								placeholder="https://wynnbuilder.github.io/..."
-								class="flex-1 rounded-lg text-xs text-text-primary bg-bg-base border border-border placeholder-text-muted outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50 px-2 py-1.5"
+								class="flex-1 rounded-lg border border-border bg-bg-base px-2 py-1.5 text-xs text-text-primary placeholder-text-muted outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)] focus:ring-2 focus:ring-accent/50"
 							/>
-							<button onclick={handleImportBuild} class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-accent/20 border border-accent/30 text-accent hover:bg-accent/30 transition-all cursor-pointer">Save</button>
+							<button
+								onclick={handleImportBuild}
+								class="cursor-pointer rounded-lg border border-accent/30 bg-accent/20 px-2.5 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/30"
+								>Save</button
+							>
 						</div>
 						{#if importBuildStatus === 'success'}
-							<p class="text-xs text-success mt-1.5 px-0.5">Saved!</p>
+							<p class="mt-1.5 px-0.5 text-xs text-success">Saved</p>
 						{/if}
 						{#if importBuildStatus === 'error'}
-							<p class="text-xs text-error mt-1.5 px-0.5">Invalid URL. Try a WynnBuilder or crafter link.</p>
+							<p class="mt-1.5 px-0.5 text-xs text-error">
+								Invalid URL. Try a WynnBuilder or crafter link.
+							</p>
 						{/if}
 					</div>
 				{/if}
@@ -1495,31 +1884,38 @@
 						showImportDropdown = false;
 					}}
 					disabled={isLibraryEmpty}
-					title={isLibraryEmpty ? 'Your library is empty — nothing to export yet.' : undefined}
+					title={isLibraryEmpty ? 'Your library is empty. Nothing to export yet.' : undefined}
 					aria-haspopup="menu"
 					aria-expanded={showExportMenu}
-					class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-text-secondary disabled:hover:bg-surface"
+					class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors outline-none hover:bg-surface-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface disabled:hover:text-text-secondary"
 				>
 					<LibIcon name="upload" /> Export Library
 				</button>
 				{#if showExportMenu && !isLibraryEmpty}
-					<div role="menu" class="absolute right-0 top-full mt-1 bg-bg-deep border border-border rounded-lg overflow-hidden shadow-lg min-w-[170px]" style="z-index: var(--z-dropdown);">
+					<div
+						role="menu"
+						class="absolute top-full right-0 mt-1 min-w-[170px] overflow-hidden rounded-lg border border-border bg-bg-deep shadow-lg"
+						style="z-index: var(--z-dropdown);"
+					>
 						<button
 							role="menuitem"
 							onclick={() => {
 								exportBuilds();
 								showExportMenu = false;
 							}}
-							class="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+							class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-xs text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
 						>
 							<LibIcon name="upload" /> Export JSON File
 						</button>
 						<button
 							role="menuitem"
 							onclick={() => exportToClipboard()}
-							class="w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer {exportCopied ? 'text-success' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}"
+							class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-xs transition-colors {exportCopied
+								? 'text-success'
+								: 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}"
 						>
-							<LibIcon name="clipboard" /> {exportCopied ? 'Copied!' : 'Copy to Clipboard'}
+							<LibIcon name="clipboard" />
+							{exportCopied ? 'Copied!' : 'Copy to Clipboard'}
 						</button>
 					</div>
 				{/if}
@@ -1528,48 +1924,58 @@
 	</div>
 
 	{#if importError}
-		<div class="mb-4 px-3 py-2 rounded-lg bg-error/10 border border-error/20 text-error text-xs">{importError}</div>
+		<div class="mb-4 rounded-lg border border-error/20 bg-error/10 px-3 py-2 text-xs text-error">
+			{importError}
+		</div>
 	{/if}
 
-	<div in:fly={{ y: 16, duration: 400, delay: 100 }} class="flex flex-wrap gap-1 bg-surface border border-border rounded-lg p-1 w-fit mb-4">
+	<div
+		in:fly={{ y: 16, duration: 400, delay: 100 }}
+		class="mb-4 flex w-fit flex-wrap gap-1 rounded-lg border border-border bg-surface p-1"
+	>
 		{#each tabs as { key, label, count } (key)}
 			<button
 				onclick={() => switchTab(key)}
-				class="flex items-center gap-1.5 px-4 py-1.5 rounded-md text-sm font-medium transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {tab === key
+				class="flex cursor-pointer items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {tab ===
+				key
 					? 'bg-accent/20 text-accent'
 					: 'text-text-muted hover:text-text-primary'}"
 			>
 				{label}
-				<span class="text-xs px-1.5 py-0.5 rounded {tab === key ? 'bg-accent/25 text-accent' : 'bg-surface-hover text-text-muted'}">{count}</span>
+				<span
+					class="rounded px-1.5 py-0.5 text-xs {tab === key
+						? 'bg-accent/25 text-accent'
+						: 'bg-surface-hover text-text-muted'}">{count}</span
+				>
 			</button>
 		{/each}
 	</div>
 
 	{#if tab === 'builds'}
-		<div transition:slide={{ duration: 200 }} class="overflow-hidden mb-3">
-			<div class="flex flex-wrap gap-1.5 items-center pb-1">
+		<div transition:slide={{ duration: 200 }} class="mb-3 overflow-hidden">
+			<div class="flex flex-wrap items-center gap-1.5 pb-1">
 				{#each ['all', 'warrior', 'archer', 'mage', 'assassin', 'shaman'] as const as c (c)}
 					<button
 						onclick={() => {
 							filterClass = c;
 							filterArchetypes = new Set();
 						}}
-						class="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer {filterClass ===
+						class="flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors {filterClass ===
 						c
-							? 'bg-accent/20 border-accent/40 text-accent'
-							: 'bg-surface border-border text-text-muted hover:text-text-secondary hover:border-border/80'}"
+							? 'border-accent/40 bg-accent/20 text-accent'
+							: 'border-border bg-surface text-text-muted hover:border-border/80 hover:text-text-secondary'}"
 					>
 						{#if c !== 'all'}<ClassIcon classType={c} size={13} />{/if}
 						{c === 'all' ? 'All' : c[0].toUpperCase() + c.slice(1)}
 					</button>
 				{/each}
 
-				<div class="w-px h-4 bg-border/60 mx-0.5"></div>
+				<div class="mx-0.5 h-4 w-px bg-border/60"></div>
 
 				{#each PREDEFINED_TAGS as tag (tag)}
 					<button
 						onclick={() => toggleFilterTag(tag)}
-						class="px-2 py-0.5 rounded-md text-[11px] font-bold border transition-all cursor-pointer"
+						class="cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-bold transition-colors"
 						style={filterTags.has(tag)
 							? `background-color: ${TAG_COLORS[tag]}; border-color: ${TAG_COLORS[tag]}; color: white; box-shadow: 0 0 8px ${TAG_COLORS[tag]}55;`
 							: `border-color: ${TAG_COLORS[tag]}55; color: ${TAG_COLORS[tag]}; background: ${TAG_COLORS[tag]}12;`}
@@ -1579,14 +1985,16 @@
 				{/each}
 
 				{#if filterClass !== 'all' && CLASS_ARCHETYPES[filterClass]}
-					<div class="w-px h-4 bg-border/60 mx-0.5"></div>
+					<div class="mx-0.5 h-4 w-px bg-border/60"></div>
 					{#each CLASS_ARCHETYPES[filterClass] as arch (arch)}
 						{@const color = ARCHETYPE_COLORS[arch]}
 						{@const active = filterArchetypes.has(arch)}
 						<button
 							onclick={() => toggleFilterArchetype(arch)}
-							class="px-2.5 py-0.5 rounded-md text-xs border transition-all cursor-pointer"
-							style={active ? `background-color: ${color}33; border-color: ${color}77; color: ${color};` : `border-color: ${color}33; color: ${color}99; background: transparent;`}
+							class="cursor-pointer rounded-md border px-2.5 py-0.5 text-xs transition-colors"
+							style={active
+								? `background-color: ${color}33; border-color: ${color}77; color: ${color};`
+								: `border-color: ${color}33; color: ${color}99; background: transparent;`}
 						>
 							{arch}
 						</button>
@@ -1594,7 +2002,10 @@
 				{/if}
 
 				{#if hasActiveFilters}
-					<button onclick={resetFilters} class="px-2 py-0.5 rounded-md text-[11px] text-text-muted border border-border/50 hover:border-border hover:text-text-primary cursor-pointer transition-all">
+					<button
+						onclick={resetFilters}
+						class="cursor-pointer rounded-md border border-border/50 px-2 py-0.5 text-[11px] text-text-muted transition-colors hover:border-border hover:text-text-primary"
+					>
 						&times; Clear
 					</button>
 				{/if}
@@ -1605,14 +2016,20 @@
 	<div in:fly={{ y: 12, duration: 400, delay: 180 }} class="mb-5 space-y-2">
 		<div class="flex gap-2">
 			<div class="relative flex-1">
-				<svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+				<svg
+					class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-muted"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					viewBox="0 0 24 24"
+				>
 					<circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
 				</svg>
 				<input
 					value={query}
 					oninput={(e) => (query = (e.target as HTMLInputElement).value)}
 					placeholder={tab === 'builds' ? 'Filter by name or weapon…' : `Filter ${tab}…`}
-					class="w-full bg-surface border border-border rounded-lg pl-9 pr-4 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50 transition-colors"
+					class="w-full rounded-lg border border-border bg-surface py-2 pr-4 pl-9 text-sm text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)] focus:ring-2 focus:ring-accent/50"
 				/>
 			</div>
 			<button
@@ -1620,17 +2037,20 @@
 					selectMode = !selectMode;
 					if (selectMode) clearSelection();
 				}}
-				class="px-3 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {selectMode
-					? 'bg-accent/20 border-accent/40 text-accent'
-					: 'bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover'}"
+				class="shrink-0 cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {selectMode
+					? 'border-accent/40 bg-accent/20 text-accent'
+					: 'border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'}"
 			>
 				Select
 			</button>
 		</div>
 
 		{#if selCount > 0}
-			<div transition:slide={{ duration: 180 }} class="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-accent/10 border border-accent/20">
-				<span class="text-xs text-accent font-medium flex-1">{selCount} selected</span>
+			<div
+				transition:slide={{ duration: 180 }}
+				class="flex flex-wrap items-center gap-2 rounded-lg border border-accent/20 bg-accent/10 px-3 py-2"
+			>
+				<span class="flex-1 text-xs font-medium text-accent">{selCount} selected</span>
 				{#if tab === 'builds'}
 					<div class="relative" use:clickOutside={() => (showSelExportMenu = false)}>
 						<button
@@ -1638,26 +2058,32 @@
 								showSelExportMenu = !showSelExportMenu;
 								showExportMenu = false;
 							}}
-							class="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+							class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1 text-xs font-medium text-text-secondary transition-colors outline-none hover:bg-surface-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent/60"
 						>
 							<LibIcon name="upload" /> Export
 						</button>
 						{#if showSelExportMenu}
-							<div class="absolute left-0 top-full mt-1 bg-bg-deep border border-border rounded-lg overflow-hidden shadow-lg min-w-[170px]" style="z-index: var(--z-dropdown);">
+							<div
+								class="absolute top-full left-0 mt-1 min-w-[170px] overflow-hidden rounded-lg border border-border bg-bg-deep shadow-lg"
+								style="z-index: var(--z-dropdown);"
+							>
 								<button
 									onclick={() => {
 										exportBuilds(selectedIds);
 										showSelExportMenu = false;
 									}}
-									class="w-full flex items-center gap-2 px-3 py-2 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
+									class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-xs text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
 								>
 									<LibIcon name="upload" /> Export JSON File
 								</button>
 								<button
 									onclick={() => exportToClipboard(selectedIds)}
-									class="w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer {exportCopied ? 'text-success' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}"
+									class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-xs transition-colors {exportCopied
+										? 'text-success'
+										: 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}"
 								>
-									<LibIcon name="clipboard" /> {exportCopied ? 'Copied!' : 'Copy to Clipboard'}
+									<LibIcon name="clipboard" />
+									{exportCopied ? 'Copied!' : 'Copy to Clipboard'}
 								</button>
 							</div>
 						{/if}
@@ -1665,24 +2091,35 @@
 				{/if}
 				{#if confirmDeleteKey === 'bulk'}
 					<span class="flex items-center gap-1">
-						<span class="text-xs text-error font-medium">Delete {selectedIds.size}?</span>
+						<span class="text-xs font-medium text-error">Delete {selectedIds.size}?</span>
 						<button
 							onclick={() => {
 								deleteSelected();
 								confirmDeleteKey = null;
 							}}
-							class="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer"
+							class="cursor-pointer rounded-lg border border-error/40 bg-error/20 px-2 py-1 text-xs font-medium text-error transition-colors hover:bg-error/30"
 						>
 							Confirm
 						</button>
-						<button onclick={() => (confirmDeleteKey = null)} class="px-2 py-1 rounded-lg text-xs font-medium text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
+						<button
+							onclick={() => (confirmDeleteKey = null)}
+							class="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-text-muted transition-colors hover:text-text-primary"
+							>Cancel</button
+						>
 					</span>
 				{:else}
-					<button onclick={() => (confirmDeleteKey = 'bulk')} class="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-error/10 border border-error/20 text-error hover:bg-error/20 transition-all cursor-pointer">
+					<button
+						onclick={() => (confirmDeleteKey = 'bulk')}
+						class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-error/20 bg-error/10 px-3 py-1 text-xs font-medium text-error transition-colors hover:bg-error/20"
+					>
 						<LibIcon name="trash" /> Delete
 					</button>
 				{/if}
-				<button onclick={clearSelection} class="px-3 py-1 rounded-lg text-xs font-medium text-text-muted hover:text-text-primary transition-colors cursor-pointer">Clear</button>
+				<button
+					onclick={clearSelection}
+					class="cursor-pointer rounded-lg px-3 py-1 text-xs font-medium text-text-muted transition-colors hover:text-text-primary"
+					>Clear</button
+				>
 			</div>
 		{/if}
 	</div>
@@ -1692,7 +2129,12 @@
 			<div class="space-y-2">
 				{@render newFolderRow()}
 				{#if filteredBuilds.length === 0}
-					<EmptyState empty={favoritesStore.builds.length === 0} emptyMsg="No saved builds yet. Click the star in the builder to save a build." filteredMsg="No builds match your filter." tab="builds" />
+					<EmptyState
+						empty={favoritesStore.builds.length === 0}
+						emptyMsg="No saved builds yet. Click the star in the builder to save a build."
+						filteredMsg="No builds match your filter."
+						tab="builds"
+					/>
 				{/if}
 				{#each filteredBuilds as build, i (build.id)}
 					{@render buildCard(build, i)}
@@ -1702,10 +2144,17 @@
 			<div class="space-y-1">
 				{@render newFolderRow()}
 				{#if filteredBuilds.length === 0 && favoritesStore.builds.length === 0}
-					<EmptyState empty emptyMsg="No saved builds yet. Click the star in the builder to save a build." filteredMsg="" tab="builds" />
+					<EmptyState
+						empty
+						emptyMsg="No saved builds yet. Click the star in the builder to save a build."
+						filteredMsg=""
+						tab="builds"
+					/>
 				{/if}
 				{#each favoritesStore.folders as folder (folder.id)}
-					{@const folderBuilds = filteredBuilds.filter((b) => getBuildFolderIds(b).includes(folder.id))}
+					{@const folderBuilds = filteredBuilds.filter((b) =>
+						getBuildFolderIds(b).includes(folder.id)
+					)}
 					{@const isCollapsed = !expandedFolders.has(folder.id)}
 					{@const isRenamingThisFolder = renamingFolderId === folder.id}
 					{@const isDragOver = dragOverFolderId === folder.id}
@@ -1722,15 +2171,33 @@
 							e.preventDefault();
 							if (dragBuildId) {
 								const build = favoritesStore.builds.find((b) => b.id === dragBuildId);
-								if (build && !getBuildFolderIds(build).includes(folder.id)) toggleBuildFolder(dragBuildId, folder.id);
+								if (build && !getBuildFolderIds(build).includes(folder.id))
+									toggleBuildFolder(dragBuildId, folder.id);
 							}
 							dragOverFolderId = null;
 						}}
 						role="group"
 					>
-						<div class="group flex items-center gap-2 px-2 py-1.5 mb-1 rounded-lg transition-all {isDragOver ? 'bg-accent/15 ring-1 ring-accent/40' : 'hover:bg-surface/50'}">
-							<button onclick={() => toggleFolderCollapse(folder.id)} class="flex items-center gap-1 text-accent/70 hover:text-accent transition-colors cursor-pointer shrink-0">
-								<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="transition-transform {isCollapsed ? '' : 'rotate-90'}">
+						<div
+							class="group mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors {isDragOver
+								? 'bg-accent/15 ring-1 ring-accent/40'
+								: 'hover:bg-surface/50'}"
+						>
+							<button
+								onclick={() => toggleFolderCollapse(folder.id)}
+								class="flex shrink-0 cursor-pointer items-center gap-1 text-accent/70 transition-colors hover:text-accent"
+							>
+								<svg
+									width="10"
+									height="10"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="transition-transform {isCollapsed ? '' : 'rotate-90'}"
+								>
 									<polyline points="9 18 15 12 9 6" />
 								</svg>
 								<LibIcon name={isCollapsed ? 'folderClosed' : 'folderOpen'} size={15} />
@@ -1744,21 +2211,36 @@
 										if (e.key === 'Enter') commitFolderRename();
 										if (e.key === 'Escape') renamingFolderId = null;
 									}}
-									class="text-sm font-medium text-text-primary bg-surface border border-accent/50 rounded-md px-2 py-1 outline-none focus:ring-2 focus:ring-accent/50 flex-1"
+									class="flex-1 rounded-md border border-accent/50 bg-surface px-2 py-1 text-sm font-medium text-text-primary outline-none focus:shadow-[var(--shadow-focus)]"
 								/>
 							{:else}
-								<span class="text-sm font-medium text-text-secondary hover:text-text-primary cursor-pointer transition-colors flex-1 truncate select-none" onclick={() => toggleFolderCollapse(folder.id)} role="button" tabindex="0" onkeydown={() => {}}>
+								<span
+									class="flex-1 cursor-pointer truncate text-sm font-medium text-text-secondary transition-colors select-none hover:text-text-primary"
+									onclick={() => toggleFolderCollapse(folder.id)}
+									role="button"
+									tabindex="0"
+									onkeydown={() => {}}
+								>
 									{folder.name}
 								</span>
 							{/if}
-							<span class="text-xs text-text-muted shrink-0">{folderBuilds.length}</span>
-							{#if isDragOver}<span class="text-[10px] text-accent/70 shrink-0">Drop to add</span>{/if}
-							<button onclick={() => startRenameFolder(folder.id, folder.name)} class="opacity-60 hover:opacity-100 p-1 text-text-muted hover:text-accent transition-all cursor-pointer rounded" title="Rename folder" aria-label="Rename folder">
+							<span class="shrink-0 text-xs text-text-muted">{folderBuilds.length}</span>
+							{#if isDragOver}<span class="shrink-0 text-[10px] text-accent/70">Drop to add</span
+								>{/if}
+							<button
+								onclick={() => startRenameFolder(folder.id, folder.name)}
+								class="cursor-pointer rounded p-1 text-text-muted opacity-60 transition-[opacity,color] hover:text-accent hover:opacity-100"
+								title="Rename folder"
+								aria-label="Rename folder"
+							>
 								<LibIcon name="pencil" />
 							</button>
 							<button
 								onclick={() => shareFolder(folder, folderBuilds)}
-								class="opacity-60 hover:opacity-100 p-1 transition-all cursor-pointer rounded {copiedFolderId === folder.id ? 'text-success opacity-100' : 'text-text-muted hover:text-accent'}"
+								class="cursor-pointer rounded p-1 opacity-60 transition-[opacity,color] hover:opacity-100 {copiedFolderId ===
+								folder.id
+									? 'text-success opacity-100'
+									: 'text-text-muted hover:text-accent'}"
 								title="Copy folder to clipboard"
 								aria-label="Copy folder to clipboard"
 							>
@@ -1766,29 +2248,44 @@
 							</button>
 							{#if confirmDeleteKey === `folder:${folder.id}`}
 								<span class="flex items-center gap-1">
-									<span class="text-[10px] text-text-muted mr-0.5 hidden sm:inline">(builds stay in your library)</span>
+									<span class="mr-0.5 hidden text-[10px] text-text-muted sm:inline"
+										>(builds stay in your library)</span
+									>
 									<button
 										onclick={() => {
 											favoritesStore.deleteFolder(folder.id, profileStore.userId);
 											confirmDeleteKey = null;
 										}}
-										class="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer"
+										class="cursor-pointer rounded-lg border border-error/40 bg-error/20 px-2 py-1 text-xs font-medium text-error transition-colors hover:bg-error/30"
 									>
 										Confirm
 									</button>
-									<button onclick={() => (confirmDeleteKey = null)} class="px-2 py-1 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
+									<button
+										onclick={() => (confirmDeleteKey = null)}
+										class="cursor-pointer rounded-lg px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-primary"
+										>Cancel</button
+									>
 								</span>
 							{:else}
-								<button onclick={() => (confirmDeleteKey = `folder:${folder.id}`)} class="opacity-60 hover:opacity-100 p-1 text-text-muted hover:text-error transition-all cursor-pointer rounded" title="Delete folder" aria-label="Delete folder">
+								<button
+									onclick={() => (confirmDeleteKey = `folder:${folder.id}`)}
+									class="cursor-pointer rounded p-1 text-text-muted opacity-60 transition-[opacity,color] hover:text-error hover:opacity-100"
+									title="Delete folder"
+									aria-label="Delete folder"
+								>
 									<LibIcon name="trash" />
 								</button>
 							{/if}
 						</div>
 						{#if !isCollapsed}
 							<div transition:slide={{ duration: 200 }} class="overflow-hidden">
-								<div class="space-y-2 pl-5 border-l border-border/30 ml-2.5">
+								<div class="ml-2.5 space-y-2 border-l border-border/30 pl-5">
 									{#if folderBuilds.length === 0}
-										<p class="text-xs text-text-muted py-2 pl-1">{dragBuildId ? 'Drop here to add build' : 'Empty — drag a build here or use the ⊞ tag panel.'}</p>
+										<p class="py-2 pl-1 text-xs text-text-muted">
+											{dragBuildId
+												? 'Drop here to add build'
+												: 'Empty. Drag a build here or use the ⊞ tag panel.'}
+										</p>
 									{:else}
 										{#each folderBuilds as b, i (b.id)}
 											{@render buildCard(b, i)}
@@ -1800,13 +2297,14 @@
 					</div>
 				{/each}
 				<div class="mb-3">
-					<div class="flex items-center gap-2 px-2 py-1.5 mb-1">
-						<span class="text-xs text-text-muted uppercase tracking-wider font-medium">Unfiled</span>
+					<div class="mb-1 flex items-center gap-2 px-2 py-1.5">
+						<span class="text-xs font-medium tracking-wider text-text-muted uppercase">Unfiled</span
+						>
 						<span class="text-xs text-text-muted">{unfiledBuilds.length}</span>
 					</div>
 					<div class="space-y-2">
 						{#if unfiledBuilds.length === 0}
-							<p class="text-xs text-text-muted py-1 pl-1">No unfiled builds.</p>
+							<p class="py-1 pl-1 text-xs text-text-muted">No unfiled builds.</p>
 						{:else}
 							{#each unfiledBuilds as b, i (b.id)}
 								{@render buildCard(b, i)}
@@ -1819,10 +2317,15 @@
 	{/if}
 
 	{#if tab === 'items'}
-		<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+		<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
 			{#if filteredItems.length === 0}
 				<div class="col-span-2">
-					<EmptyState empty={favoritesStore.items.length === 0} emptyMsg="No saved items yet. Click the star on an equipped item to save it." filteredMsg="No items match your filter." tab="items" />
+					<EmptyState
+						empty={favoritesStore.items.length === 0}
+						emptyMsg="No saved items yet. Click the star on an equipped item to save it."
+						filteredMsg="No items match your filter."
+						tab="items"
+					/>
 				</div>
 			{/if}
 			{#each filteredItems as item, i (item.name)}
@@ -1830,7 +2333,12 @@
 				{@const isRenaming = renamingId === item.name}
 				{@const isSelected = selectedIds.has(item.name)}
 				<div in:fly={{ y: 10, duration: 350, delay: Math.min(i, 8) * 30 }}>
-					<Panel padding="sm" style={isSelected ? 'border-color: color-mix(in srgb, var(--color-accent-deep) 70%, transparent);' : undefined}>
+					<Panel
+						padding="sm"
+						style={isSelected
+							? 'border-color: color-mix(in srgb, var(--color-accent-deep) 70%, transparent);'
+							: undefined}
+					>
 						<div
 							class="flex items-center gap-3 rounded-lg transition-colors select-none"
 							onmousedown={(e) => {
@@ -1847,31 +2355,54 @@
 										e.stopPropagation();
 										toggleSelect(item.name);
 									}}
-									class="cursor-pointer shrink-0"
+									class="shrink-0 cursor-pointer"
 									title="Select"
 								>
 									<CheckCircle checked={isSelected} />
 								</button>
 							{/if}
-							<div class="w-11 h-11 rounded-lg flex items-center justify-center shrink-0" style="background: {color}18; border: 1px solid {color}33;">
-								<ItemIcon itemType={item.type as ItemType} class="w-8 h-8" alt={item.displayName ?? item.name} />
+							<div
+								class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
+								style="background: {color}18; border: 1px solid {color}33;"
+							>
+								<ItemIcon
+									itemType={item.type as ItemType}
+									class="h-8 w-8"
+									alt={item.displayName ?? item.name}
+								/>
 							</div>
-							<div class="flex-1 min-w-0">
+							<div class="min-w-0 flex-1">
 								{#if isRenaming}
-									<RenameInput bind:value={renameValue} onCommit={() => commitRename((name) => favoritesStore.renameItem(item.name, name, profileStore.userId))} onCancel={() => (renamingId = null)} {color} />
+									<RenameInput
+										bind:value={renameValue}
+										onCommit={() =>
+											commitRename((name) =>
+												favoritesStore.renameItem(item.name, name, profileStore.userId)
+											)}
+										onCancel={() => (renamingId = null)}
+										{color}
+									/>
 								{:else}
-									<div class="text-sm font-medium truncate" style="color: {color};">{item.displayName ?? item.name}</div>
+									<div class="truncate text-sm font-medium" style="color: {color};">
+										{item.displayName ?? item.name}
+									</div>
 								{/if}
-								<div class="text-xs text-text-muted capitalize mt-0.5 truncate">
+								<div class="mt-0.5 truncate text-xs text-text-muted capitalize">
 									<span class="font-medium" style="color: {color};">{item.rarity}</span>
-									&middot; {item.type.replace(/_/g, ' ')} &middot; Lv.&nbsp;{item.level} &middot; {timeAgo(item.savedAt)}
+									&middot; {item.type.replace(/_/g, ' ')} &middot; Lv.&nbsp;{item.level} &middot; {timeAgo(
+										item.savedAt
+									)}
 								</div>
 							</div>
-							<div class="flex items-center gap-1 shrink-0" onclick={(e) => e.stopPropagation()} role="presentation">
+							<div
+								class="flex shrink-0 items-center gap-1"
+								onclick={(e) => e.stopPropagation()}
+								role="presentation"
+							>
 								{#if item.crHash}
 									<button
 										onclick={() => goto(`/crafter?import=${encodeURIComponent(item.crHash!)}`)}
-										class="p-1.5 text-text-muted hover:text-accent transition-colors cursor-pointer rounded-lg hover:bg-accent/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+										class="cursor-pointer rounded-lg p-1.5 text-text-muted transition-colors outline-none hover:bg-accent/10 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/60"
 										title="Show recipe"
 										aria-label="Show recipe"
 									>
@@ -1880,7 +2411,7 @@
 								{/if}
 								<button
 									onclick={() => startRename(item.name, item.displayName ?? item.name)}
-									class="p-1.5 text-text-muted hover:text-accent transition-colors cursor-pointer rounded-lg hover:bg-accent/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+									class="cursor-pointer rounded-lg p-1.5 text-text-muted transition-colors outline-none hover:bg-accent/10 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/60"
 									title="Rename"
 									aria-label="Rename item"
 								>
@@ -1894,14 +2425,23 @@
 												deselect(item.name);
 												confirmDeleteKey = null;
 											}}
-											class="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer"
+											class="cursor-pointer rounded-lg border border-error/40 bg-error/20 px-2 py-1 text-xs font-medium text-error transition-colors hover:bg-error/30"
 										>
 											Confirm
 										</button>
-										<button onclick={() => (confirmDeleteKey = null)} class="px-2 py-1 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
+										<button
+											onclick={() => (confirmDeleteKey = null)}
+											class="cursor-pointer rounded-lg px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-primary"
+											>Cancel</button
+										>
 									</span>
 								{:else}
-									<button onclick={() => (confirmDeleteKey = `item:${item.name}`)} class="p-1.5 text-text-muted hover:text-error transition-colors cursor-pointer rounded-lg hover:bg-error/10 outline-none focus-visible:ring-2 focus-visible:ring-accent/60" title="Delete item" aria-label="Delete item">
+									<button
+										onclick={() => (confirmDeleteKey = `item:${item.name}`)}
+										class="cursor-pointer rounded-lg p-1.5 text-text-muted transition-colors outline-none hover:bg-error/10 hover:text-error focus-visible:ring-2 focus-visible:ring-accent/60"
+										title="Delete item"
+										aria-label="Delete item"
+									>
 										<LibIcon name="trash" />
 									</button>
 								{/if}
@@ -1914,7 +2454,12 @@
 	{/if}
 
 	{#if recipeFolderMenuCrHash}
-		<div class="fixed inset-0" style="z-index: var(--z-dropdown);" onclick={() => (recipeFolderMenuCrHash = null)} role="presentation"></div>
+		<div
+			class="fixed inset-0"
+			style="z-index: var(--z-dropdown);"
+			onclick={() => (recipeFolderMenuCrHash = null)}
+			role="presentation"
+		></div>
 	{/if}
 
 	{#if tab === 'recipes'}
@@ -1922,7 +2467,12 @@
 			<div class="space-y-2">
 				{@render newRecipeFolderRow()}
 				{#if filteredRecipes.length === 0}
-					<EmptyState empty={favoritesStore.recipes.length === 0} emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter." filteredMsg="No recipes match your filter." tab="recipes" />
+					<EmptyState
+						empty={favoritesStore.recipes.length === 0}
+						emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter."
+						filteredMsg="No recipes match your filter."
+						tab="recipes"
+					/>
 				{/if}
 				{#each filteredRecipes as r, i (r.crHash ?? r.recipeId)}
 					{@render recipeCard(r, i)}
@@ -1932,7 +2482,12 @@
 			<div class="space-y-1">
 				{@render newRecipeFolderRow()}
 				{#if filteredRecipes.length === 0 && favoritesStore.recipes.length === 0}
-					<EmptyState empty emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter." filteredMsg="" tab="recipes" />
+					<EmptyState
+						empty
+						emptyMsg="No saved recipes yet. Star a crafted item in the builder or use the star in the crafter."
+						filteredMsg=""
+						tab="recipes"
+					/>
 				{/if}
 				{#each favoritesStore.recipeFolders as folder (folder.id)}
 					{@const folderRecipes = filteredRecipes.filter((r) => r.folderId === folder.id)}
@@ -1950,14 +2505,32 @@
 						}}
 						ondrop={(e) => {
 							e.preventDefault();
-							if (dragRecipeCrHash) favoritesStore.setRecipeFolder(dragRecipeCrHash, folder.id, profileStore.userId);
+							if (dragRecipeCrHash)
+								favoritesStore.setRecipeFolder(dragRecipeCrHash, folder.id, profileStore.userId);
 							dragOverRecipeFolderId = null;
 						}}
 						role="group"
 					>
-						<div class="group flex items-center gap-2 px-2 py-1.5 mb-1 rounded-lg transition-all {isDragOver ? 'bg-accent/15 ring-1 ring-accent/40' : 'hover:bg-surface/50'}">
-							<button onclick={() => toggleRecipeFolderCollapse(folder.id)} class="flex items-center gap-1 text-accent/70 hover:text-accent transition-colors cursor-pointer shrink-0">
-								<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="transition-transform {isCollapsed ? '' : 'rotate-90'}">
+						<div
+							class="group mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors {isDragOver
+								? 'bg-accent/15 ring-1 ring-accent/40'
+								: 'hover:bg-surface/50'}"
+						>
+							<button
+								onclick={() => toggleRecipeFolderCollapse(folder.id)}
+								class="flex shrink-0 cursor-pointer items-center gap-1 text-accent/70 transition-colors hover:text-accent"
+							>
+								<svg
+									width="10"
+									height="10"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									class="transition-transform {isCollapsed ? '' : 'rotate-90'}"
+								>
 									<polyline points="9 18 15 12 9 6" />
 								</svg>
 								<LibIcon name={isCollapsed ? 'folderClosed' : 'folderOpen'} size={15} />
@@ -1965,26 +2538,33 @@
 							{#if isRenamingThisFolder}
 								<input
 									value={renamingRecipeFolderValue}
-									oninput={(e) => (renamingRecipeFolderValue = (e.target as HTMLInputElement).value)}
+									oninput={(e) =>
+										(renamingRecipeFolderValue = (e.target as HTMLInputElement).value)}
 									onblur={commitRecipeFolderRename}
 									onkeydown={(e) => {
 										if (e.key === 'Enter') commitRecipeFolderRename();
 										if (e.key === 'Escape') renamingRecipeFolderId = null;
 									}}
-									class="text-sm font-medium text-text-primary bg-surface border border-accent/50 rounded-md px-2 py-1 outline-none focus:ring-2 focus:ring-accent/50 flex-1"
+									class="flex-1 rounded-md border border-accent/50 bg-surface px-2 py-1 text-sm font-medium text-text-primary outline-none focus:shadow-[var(--shadow-focus)]"
 								/>
 							{:else}
-								<span class="text-sm font-medium text-text-secondary hover:text-text-primary cursor-pointer transition-colors flex-1 truncate select-none" onclick={() => toggleRecipeFolderCollapse(folder.id)} role="button" tabindex="0" onkeydown={() => {}}>
+								<span
+									class="flex-1 cursor-pointer truncate text-sm font-medium text-text-secondary transition-colors select-none hover:text-text-primary"
+									onclick={() => toggleRecipeFolderCollapse(folder.id)}
+									role="button"
+									tabindex="0"
+									onkeydown={() => {}}
+								>
 									{folder.name}
 								</span>
 							{/if}
-							<span class="text-xs text-text-muted shrink-0">{folderRecipes.length}</span>
+							<span class="shrink-0 text-xs text-text-muted">{folderRecipes.length}</span>
 							<button
 								onclick={() => {
 									renamingRecipeFolderValue = folder.name;
 									renamingRecipeFolderId = folder.id;
 								}}
-								class="opacity-60 hover:opacity-100 p-1 text-text-muted hover:text-accent transition-all cursor-pointer rounded"
+								class="cursor-pointer rounded p-1 text-text-muted opacity-60 transition-[opacity,color] hover:text-accent hover:opacity-100"
 								title="Rename folder"
 								aria-label="Rename folder"
 							>
@@ -1992,7 +2572,10 @@
 							</button>
 							<button
 								onclick={() => shareRecipeFolder(folder, folderRecipes)}
-								class="opacity-60 hover:opacity-100 p-1 transition-all cursor-pointer rounded {copiedRecipeFolderId === folder.id ? 'text-success opacity-100' : 'text-text-muted hover:text-accent'}"
+								class="cursor-pointer rounded p-1 opacity-60 transition-[opacity,color] hover:opacity-100 {copiedRecipeFolderId ===
+								folder.id
+									? 'text-success opacity-100'
+									: 'text-text-muted hover:text-accent'}"
 								title="Copy folder to clipboard"
 								aria-label="Copy folder to clipboard"
 							>
@@ -2005,23 +2588,36 @@
 											favoritesStore.deleteRecipeFolder(folder.id, profileStore.userId);
 											confirmDeleteKey = null;
 										}}
-										class="px-2 py-1 rounded-lg text-xs font-medium bg-error/20 border border-error/40 text-error hover:bg-error/30 transition-all cursor-pointer"
+										class="cursor-pointer rounded-lg border border-error/40 bg-error/20 px-2 py-1 text-xs font-medium text-error transition-colors hover:bg-error/30"
 									>
 										Confirm
 									</button>
-									<button onclick={() => (confirmDeleteKey = null)} class="px-2 py-1 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
+									<button
+										onclick={() => (confirmDeleteKey = null)}
+										class="cursor-pointer rounded-lg px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-primary"
+										>Cancel</button
+									>
 								</span>
 							{:else}
-								<button onclick={() => (confirmDeleteKey = `rfolder:${folder.id}`)} class="opacity-60 hover:opacity-100 p-1 text-text-muted hover:text-error transition-all cursor-pointer rounded" title="Delete folder" aria-label="Delete folder">
+								<button
+									onclick={() => (confirmDeleteKey = `rfolder:${folder.id}`)}
+									class="cursor-pointer rounded p-1 text-text-muted opacity-60 transition-[opacity,color] hover:text-error hover:opacity-100"
+									title="Delete folder"
+									aria-label="Delete folder"
+								>
 									<LibIcon name="trash" />
 								</button>
 							{/if}
 						</div>
 						{#if !isCollapsed}
 							<div transition:slide={{ duration: 200 }} class="overflow-hidden">
-								<div class="space-y-2 pl-5 border-l border-border/30 ml-2.5">
+								<div class="ml-2.5 space-y-2 border-l border-border/30 pl-5">
 									{#if folderRecipes.length === 0}
-										<p class="text-xs text-text-muted py-2 pl-1">{dragRecipeCrHash ? 'Drop here to add recipe' : 'Empty — drag a recipe here or use the folder icon.'}</p>
+										<p class="py-2 pl-1 text-xs text-text-muted">
+											{dragRecipeCrHash
+												? 'Drop here to add recipe'
+												: 'Empty. Drag a recipe here or use the folder icon.'}
+										</p>
 									{:else}
 										{#each folderRecipes as r, i (r.crHash)}
 											{@render recipeCard(r, i)}
@@ -2033,13 +2629,14 @@
 					</div>
 				{/each}
 				<div class="mb-3">
-					<div class="flex items-center gap-2 px-2 py-1.5 mb-1">
-						<span class="text-xs text-text-muted uppercase tracking-wider font-medium">Unfiled</span>
+					<div class="mb-1 flex items-center gap-2 px-2 py-1.5">
+						<span class="text-xs font-medium tracking-wider text-text-muted uppercase">Unfiled</span
+						>
 						<span class="text-xs text-text-muted">{unfiledRecipes.length}</span>
 					</div>
 					<div class="space-y-2">
 						{#if unfiledRecipes.length === 0}
-							<p class="text-xs text-text-muted py-1 pl-1">No unfiled recipes.</p>
+							<p class="py-1 pl-1 text-xs text-text-muted">No unfiled recipes.</p>
 						{:else}
 							{#each unfiledRecipes as r, i (r.crHash)}
 								{@render recipeCard(r, i)}
@@ -2051,9 +2648,15 @@
 		{/if}
 	{/if}
 
-	<Modal isOpen={showBulkImport} onClose={() => (showBulkImport = false)} title="Bulk Import" size="md">
-		<p class="text-xs text-text-muted mb-3">
-			Paste any text containing WynnBuilder URLs. Builder links are saved as builds named "Class - Archetype"; crafter links are saved as recipes named by their top IDs.
+	<Modal
+		isOpen={showBulkImport}
+		onClose={() => (showBulkImport = false)}
+		title="Bulk Import"
+		size="md"
+	>
+		<p class="mb-3 text-xs text-text-muted">
+			Paste any text containing WynnBuilder URLs. Builder links are saved as builds named "Class -
+			Archetype"; crafter links are saved as recipes named by their top IDs.
 		</p>
 		<textarea
 			value={bulkImportText}
@@ -2062,22 +2665,34 @@
 				bulkImportResult = null;
 			}}
 			placeholder={'spell dmg food\nhttps://wynnbuilder.github.io/crafter/#4aMaMaMaMaMaMac00\n\nFallen warrior\nhttps://wynnbuilder.github.io/builder/#...'}
-			class="w-full h-48 rounded-lg text-xs text-text-primary bg-bg-base border border-border placeholder-text-muted outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50 px-3 py-2 resize-none font-mono"
+			class="h-48 w-full resize-none rounded-lg border border-border bg-bg-base px-3 py-2 font-mono text-xs text-text-primary placeholder-text-muted outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50"
 		></textarea>
-		<div class="flex items-center gap-2 mt-3">
+		<div class="mt-3 flex items-center gap-2">
 			<button
 				onclick={processBulkImport}
 				disabled={!bulkImportText.trim() || !dataStore.isLoaded}
-				class="px-4 py-2 rounded-lg text-sm font-medium bg-accent/20 border border-accent/30 text-accent hover:bg-accent/30 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+				class="cursor-pointer rounded-lg border border-accent/30 bg-accent/20 px-4 py-2 text-sm font-medium text-accent transition-colors hover:bg-accent/30 disabled:cursor-not-allowed disabled:opacity-40"
 			>
 				Import
 			</button>
 			{#if bulkImportResult}
 				<span class="text-xs text-text-muted">
-					{#if bulkImportResult.buildsAdded > 0}<span class="text-success">{bulkImportResult.buildsAdded} build{bulkImportResult.buildsAdded !== 1 ? 's' : ''} added</span>{/if}
-					{#if bulkImportResult.buildsAdded > 0 && bulkImportResult.recipesAdded > 0}<span class="text-text-muted"> &middot; </span>{/if}
-					{#if bulkImportResult.recipesAdded > 0}<span class="text-success">{bulkImportResult.recipesAdded} recipe{bulkImportResult.recipesAdded !== 1 ? 's' : ''} added</span>{/if}
-					{#if bulkImportResult.buildsAdded === 0 && bulkImportResult.recipesAdded === 0 && bulkImportResult.errors.length === 0}<span class="text-text-muted">Nothing new found</span>{/if}
+					{#if bulkImportResult.buildsAdded > 0}<span class="text-success"
+							>{bulkImportResult.buildsAdded} build{bulkImportResult.buildsAdded !== 1 ? 's' : ''} added</span
+						>{/if}
+					{#if bulkImportResult.buildsAdded > 0 && bulkImportResult.recipesAdded > 0}<span
+							class="text-text-muted"
+						>
+							&middot;
+						</span>{/if}
+					{#if bulkImportResult.recipesAdded > 0}<span class="text-success"
+							>{bulkImportResult.recipesAdded} recipe{bulkImportResult.recipesAdded !== 1
+								? 's'
+								: ''} added</span
+						>{/if}
+					{#if bulkImportResult.buildsAdded === 0 && bulkImportResult.recipesAdded === 0 && bulkImportResult.errors.length === 0}<span
+							class="text-text-muted">Nothing new found</span
+						>{/if}
 				</span>
 			{/if}
 		</div>
@@ -2090,26 +2705,34 @@
 		{/if}
 	</Modal>
 
-	<Modal isOpen={publishBuildId !== null} onClose={() => (publishBuildId = null)} title="Publish Build" size="md">
+	<Modal
+		isOpen={publishBuildId !== null}
+		onClose={() => (publishBuildId = null)}
+		title="Publish Build"
+		size="md"
+	>
 		<div class="space-y-4">
 			<div>
-				<label class="text-xs text-text-muted block mb-1" for="publish-name">Name</label>
+				<label class="mb-1 block text-xs text-text-muted" for="publish-name">Name</label>
 				<input
 					id="publish-name"
 					value={publishName}
 					oninput={(e) => (publishName = (e.target as HTMLInputElement).value)}
-					class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50 transition-colors"
+					class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary transition-colors outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50"
 				/>
 			</div>
 
 			<div>
-				<span class="text-xs text-text-muted block mb-1.5">Tags</span>
+				<span class="mb-1.5 block text-xs text-text-muted">Tags</span>
 				<div class="flex flex-wrap gap-1.5">
 					{#each PREDEFINED_TAGS as tag (tag)}
 						{@const active = publishTags.includes(tag)}
 						<button
-							onclick={() => (publishTags = active ? publishTags.filter((t) => t !== tag) : [...publishTags, tag])}
-							class="px-2.5 py-1 rounded-md text-xs font-bold border cursor-pointer transition-all"
+							onclick={() =>
+								(publishTags = active
+									? publishTags.filter((t) => t !== tag)
+									: [...publishTags, tag])}
+							class="cursor-pointer rounded-md border px-2.5 py-1 text-xs font-bold transition-colors"
 							style={active
 								? `background-color: ${TAG_COLORS[tag]}; border-color: ${TAG_COLORS[tag]}; color: white; box-shadow: 0 0 8px ${TAG_COLORS[tag]}44;`
 								: `border-color: ${TAG_COLORS[tag]}55; color: ${TAG_COLORS[tag]}; background: ${TAG_COLORS[tag]}12;`}
@@ -2125,14 +2748,17 @@
 				{@const archs = build ? (CLASS_ARCHETYPES[build.classType] ?? []) : []}
 				{#if archs.length > 0}
 					<div>
-						<span class="text-xs text-text-muted block mb-1.5">Archetypes</span>
+						<span class="mb-1.5 block text-xs text-text-muted">Archetypes</span>
 						<div class="flex flex-wrap gap-1.5">
 							{#each archs as arch (arch)}
 								{@const active = publishArchetypes.includes(arch)}
 								{@const color = ARCHETYPE_COLORS[arch] ?? '#34D399'}
 								<button
-									onclick={() => (publishArchetypes = active ? publishArchetypes.filter((a) => a !== arch) : [...publishArchetypes, arch])}
-									class="px-2.5 py-1 rounded-md text-xs border cursor-pointer transition-all"
+									onclick={() =>
+										(publishArchetypes = active
+											? publishArchetypes.filter((a) => a !== arch)
+											: [...publishArchetypes, arch])}
+									class="cursor-pointer rounded-md border px-2.5 py-1 text-xs transition-colors"
 									style={active
 										? `background-color: ${color}22; border-color: ${color}55; color: ${color};`
 										: `border-color: color-mix(in srgb, var(--color-text-muted) 40%, transparent); color: var(--color-text-muted); background: transparent;`}
@@ -2146,27 +2772,31 @@
 			{/if}
 
 			<div>
-				<label class="text-xs text-text-muted block mb-1" for="publish-desc">Description</label>
+				<label class="mb-1 block text-xs text-text-muted" for="publish-desc">Description</label>
 				<textarea
 					id="publish-desc"
 					value={publishDesc}
 					oninput={(e) => (publishDesc = (e.target as HTMLTextAreaElement).value)}
 					rows="3"
-					placeholder="Describe your build — playstyle, gear choices, tips..."
-					class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary placeholder-text-muted outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50 transition-colors resize-none"
+					placeholder="Describe your build: playstyle, gear choices, tips..."
+					class="w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/50"
 				></textarea>
 			</div>
 
 			{#if publishError}<p class="text-xs text-error">{publishError}</p>{/if}
 
-			<div class="flex gap-2 justify-end pt-1">
-				<button onclick={() => (publishBuildId = null)} class="px-4 py-2 rounded-lg text-sm text-text-muted hover:text-text-primary transition-colors cursor-pointer">Cancel</button>
+			<div class="flex justify-end gap-2 pt-1">
+				<button
+					onclick={() => (publishBuildId = null)}
+					class="cursor-pointer rounded-lg px-4 py-2 text-sm text-text-muted transition-colors hover:text-text-primary"
+					>Cancel</button
+				>
 				<button
 					onclick={handlePublish}
 					disabled={publishing || publishDone}
-					class="px-5 py-2 rounded-lg text-sm font-medium border transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-60 disabled:cursor-not-allowed {publishDone
-						? 'bg-success/20 text-success border-success/30'
-						: 'bg-accent/20 border-accent/30 text-accent hover:bg-accent/30'}"
+					class="cursor-pointer rounded-lg border px-5 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-60 {publishDone
+						? 'border-success/30 bg-success/20 text-success'
+						: 'border-accent/30 bg-accent/20 text-accent hover:bg-accent/30'}"
 				>
 					{publishDone ? '✓ Published!' : publishing ? 'Publishing...' : 'Publish'}
 				</button>

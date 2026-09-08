@@ -48,20 +48,20 @@
 </script>
 
 <Panel padding="sm" class="flex flex-col gap-3">
-	<div class="text-[10px] text-text-muted uppercase tracking-wider">{label}</div>
+	<div class="text-[10px] tracking-wider text-text-muted uppercase">{label}</div>
 	<input
 		type="text"
 		value={hash}
 		oninput={(e) => onHashChange(e.currentTarget.value)}
 		placeholder="Paste WynnBuilder or WPB1: hash…"
-		class="w-full rounded-lg text-xs text-text-primary bg-surface border border-border placeholder-text-muted outline-none focus:border-accent/50 px-3 py-2 font-mono"
+		class="w-full rounded-lg border border-border bg-surface px-3 py-2 font-mono text-xs text-text-primary placeholder-text-muted outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 	/>
 	{#if build}
 		<div>
-			<div class="flex items-center gap-2 mb-2">
+			<div class="mb-2 flex items-center gap-2">
 				<ClassIcon classType={build.classType} size={18} />
-				<span class="text-sm font-medium text-text-primary truncate">{build.buildName}</span>
-				<span class="text-xs text-text-muted ml-auto">Lv. {build.level}</span>
+				<span class="truncate text-sm font-medium text-text-primary">{build.buildName}</span>
+				<span class="ml-auto text-xs text-text-muted">Lv. {build.level}</span>
 			</div>
 			<div class="grid grid-cols-1 gap-0.5 text-[11px]">
 				{#each OUR_SLOTS as slot (slot)}
@@ -71,19 +71,19 @@
 						<button
 							type="button"
 							onclick={() => (openSlot = isOpen ? null : slot)}
-							class="w-full flex justify-between py-0.5 gap-2 hover:bg-surface/40 rounded px-1 -mx-1 cursor-pointer transition-colors text-left group"
+							class="group -mx-1 flex w-full cursor-pointer justify-between gap-2 rounded px-1 py-0.5 text-left transition-colors hover:bg-surface/40"
 							title="Click to change item"
 						>
-							<span class="text-text-dim shrink-0">{SLOT_LABELS[slot]}</span>
+							<span class="shrink-0 text-text-dim">{SLOT_LABELS[slot]}</span>
 							{#if item}
 								<span
-									class="font-medium truncate"
+									class="truncate font-medium"
 									style="color: {RARITY_TEXT_COLORS[item.rarity] ?? 'var(--color-text-primary)'};"
 								>
 									{item.displayName || item.name}
 								</span>
 							{:else}
-								<span class="text-text-dim italic group-hover:text-text-muted transition-colors"
+								<span class="text-text-dim italic transition-colors group-hover:text-text-muted"
 									>empty</span
 								>
 							{/if}
@@ -103,7 +103,7 @@
 				{/each}
 			</div>
 			<!-- Clear item hint -->
-			<div class="text-[10px] text-text-dim mt-2">Click any slot to swap items</div>
+			<div class="mt-2 text-[10px] text-text-dim">Click any slot to swap items</div>
 		</div>
 	{/if}
 	{#if !build && hash}

@@ -39,7 +39,7 @@ interface SolvableItem {
 	bonuses: number[];
 }
 
-function zeroSP(): SkillPoints {
+export function zeroSP(): SkillPoints {
 	return { strength: 0, dexterity: 0, intelligence: 0, defense: 0, agility: 0 };
 }
 

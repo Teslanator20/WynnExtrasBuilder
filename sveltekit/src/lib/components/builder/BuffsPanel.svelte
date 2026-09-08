@@ -1,10 +1,19 @@
 <script lang="ts">
-	import { buildStore, EQUIPMENT_SLOTS, type EquipmentSlot, type PowderAssignment } from '$lib/stores/buildStore.svelte';
+	import {
+		buildStore,
+		EQUIPMENT_SLOTS,
+		type EquipmentSlot,
+		type PowderAssignment
+	} from '$lib/stores/buildStore.svelte';
 	import { dataStore } from '$lib/stores/dataStore.svelte';
 	import type { DataSource } from '$lib/stores/dataStore.svelte';
 	import { getDataSource } from '$lib/stores/dataSourceContext.svelte';
 	import { getAtreeToggles, getAtreeSliders } from '$lib/calc/atreeEffects';
-	import { getPowderSpecialPowerIndex, getPowderSpecialForElement, getPowderSpecialDataForSource } from '$lib/data/powders';
+	import {
+		getPowderSpecialPowerIndex,
+		getPowderSpecialForElement,
+		getPowderSpecialDataForSource
+	} from '$lib/data/powders';
 	import type { Element } from '$lib/data/items';
 	import type { AbilityNode } from '$lib/data/atree';
 	import { ELEMENT_COLORS } from '$lib/theme/elements';
@@ -64,7 +73,8 @@
 
 	const activeNodes = $derived.by(() => {
 		const classKey = buildStore.classType.charAt(0).toUpperCase() + buildStore.classType.slice(1);
-		const nodes: AbilityNode[] = (dataStore.atreeData as Record<string, AbilityNode[]>)[classKey] ?? [];
+		const nodes: AbilityNode[] =
+			(dataStore.atreeData as Record<string, AbilityNode[]>)[classKey] ?? [];
 		const nodeById = new Map(nodes.map((n) => [n.id, n]));
 		return buildStore.activeAbilityNodes.flatMap((id) => {
 			const n = nodeById.get(id);
@@ -77,7 +87,11 @@
 
 	const activeSpecials = $derived(getActiveSpecialsForBuffs(buildStore.powders, source));
 	const weaponBoostSpecials = $derived(
-		activeSpecials.filter((s) => s.isWeapon && WEAPON_BOOST_SPECIALS.includes(s.specialName as (typeof WEAPON_BOOST_SPECIALS)[number]))
+		activeSpecials.filter(
+			(s) =>
+				s.isWeapon &&
+				WEAPON_BOOST_SPECIALS.includes(s.specialName as (typeof WEAPON_BOOST_SPECIALS)[number])
+		)
 	);
 	const armorSpecials = $derived(activeSpecials.filter((s) => !s.isWeapon));
 
@@ -96,26 +110,33 @@
 	<button
 		type="button"
 		onclick={onToggle}
-		class="w-full text-left px-2 py-1.5 rounded cursor-pointer transition-all"
+		class="w-full cursor-pointer rounded px-2 py-1.5 text-left transition-colors"
 		style="background: {enabled ? activeColor : 'var(--color-surface)'}; border: 1px solid {enabled
 			? activeBorder
 			: 'var(--color-border)'};"
 	>
-		<div class="flex items-center justify-between gap-2 min-w-0">
-			<span class="text-[11px] font-medium truncate" style="color: {enabled ? activeText : 'var(--color-text-muted)'};" title={label}>
+		<div class="flex min-w-0 items-center justify-between gap-2">
+			<span
+				class="truncate text-[11px] font-medium"
+				style="color: {enabled ? activeText : 'var(--color-text-muted)'};"
+				title={label}
+			>
 				{label}
 			</span>
-			<span class="text-[9px] font-mono shrink-0" style="color: {enabled ? activeText : 'var(--color-text-dim)'};">{detail}</span>
+			<span
+				class="shrink-0 font-mono text-[9px]"
+				style="color: {enabled ? activeText : 'var(--color-text-dim)'};">{detail}</span
+			>
 		</div>
 	</button>
 {/snippet}
 
 <Panel padding="sm">
-	<h3 class="text-xs text-text-muted uppercase tracking-wider mb-3">Active Buffs</h3>
+	<h3 class="mb-3 text-xs tracking-wider text-text-muted uppercase">Active Buffs</h3>
 
 	<!-- Major IDs (own character) -->
 	<div class="mb-3">
-		<div class="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Major IDs</div>
+		<div class="mb-1.5 text-[10px] tracking-wider text-text-muted uppercase">Major IDs</div>
 		<div class="flex flex-col gap-1">
 			{@render buffToggle(
 				'Radiance',
@@ -140,7 +161,7 @@
 
 	<!-- Warrior party buffs -->
 	<div class="mb-3">
-		<div class="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Warrior</div>
+		<div class="mb-1.5 text-[10px] tracking-wider text-text-muted uppercase">Warrior</div>
 		<div class="flex flex-col gap-1">
 			{@render buffToggle(
 				'War Scream',
@@ -165,7 +186,7 @@
 
 	<!-- Shaman party buffs -->
 	<div class="mb-3">
-		<div class="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Shaman</div>
+		<div class="mb-1.5 text-[10px] tracking-wider text-text-muted uppercase">Shaman</div>
 		<div class="flex flex-col gap-1">
 			{@render buffToggle(
 				'Vengeful Spirit',
@@ -189,8 +210,12 @@
 	</div>
 
 	<!-- Mage party buffs -->
-	<div class={hasPowderSpecials || availableToggles.size > 0 || availableSliders.size > 0 ? 'mb-3' : ''}>
-		<div class="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Mage</div>
+	<div
+		class={hasPowderSpecials || availableToggles.size > 0 || availableSliders.size > 0
+			? 'mb-3'
+			: ''}
+	>
+		<div class="mb-1.5 text-[10px] tracking-wider text-text-muted uppercase">Mage</div>
 		<div class="flex flex-col gap-1">
 			{@render buffToggle(
 				'Fortitude',
@@ -207,7 +232,7 @@
 	<!-- Powder Specials — weapon toggles + armor sliders -->
 	{#if hasPowderSpecials}
 		<div class={availableToggles.size > 0 || availableSliders.size > 0 ? 'mb-3' : ''}>
-			<div class="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Powder Specials</div>
+			<div class="mb-1.5 text-[10px] tracking-wider text-text-muted uppercase">Powder Specials</div>
 			<div class="flex flex-col gap-1.5">
 				<!-- Weapon special toggles (Courage, Curse, Wind Prison) -->
 				{#each weaponBoostSpecials as s (s.specialName)}
@@ -231,10 +256,16 @@
 					{@const cap = getPowderSpecialDataForSource(source)[elemIdx].cap}
 					{@const val = buildStore.armorPowderBoosts[s.element] ?? 0}
 					{@const elemName = s.element.charAt(0).toUpperCase() + s.element.slice(1)}
-					<div class="px-2 py-1.5 rounded" style="background: var(--color-surface); border: 1px solid var(--color-surface-light);">
-						<div class="flex items-center justify-between mb-1">
-							<span class="text-[11px] truncate" style="color: {color};">{s.specialName}</span>
-							<span class="text-[10px] font-mono" style="color: {val > 0 ? color : 'var(--color-text-dim)'};">
+					<div
+						class="rounded px-2 py-1.5"
+						style="background: var(--color-surface); border: 1px solid var(--color-surface-light);"
+					>
+						<div class="mb-1 flex items-center justify-between">
+							<span class="truncate text-[11px]" style="color: {color};">{s.specialName}</span>
+							<span
+								class="font-mono text-[10px]"
+								style="color: {val > 0 ? color : 'var(--color-text-dim)'};"
+							>
 								+{val}% {elemName} Dmg
 							</span>
 						</div>
@@ -244,8 +275,9 @@
 							max={cap}
 							step="1"
 							value={val}
-							oninput={(e) => buildStore.setArmorPowderBoost(s.element, Number(e.currentTarget.value))}
-							class="w-full h-1"
+							oninput={(e) =>
+								buildStore.setArmorPowderBoost(s.element, Number(e.currentTarget.value))}
+							class="h-1 w-full"
 							style="accent-color: {color};"
 						/>
 					</div>
@@ -257,27 +289,35 @@
 	<!-- Ability tree toggles & sliders — only shown when active nodes provide them -->
 	{#if availableToggles.size > 0 || availableSliders.size > 0}
 		<div>
-			<div class="text-[10px] uppercase tracking-wider text-text-muted mb-1.5">Ability Tree</div>
+			<div class="mb-1.5 text-[10px] tracking-wider text-text-muted uppercase">Ability Tree</div>
 			<div class="flex flex-col gap-1.5">
 				{#each [...availableToggles.entries()] as [toggleName, displayName] (toggleName)}
 					{@const isOn = buildStore.atreeToggles[toggleName] || false}
 					<button
 						type="button"
 						onclick={() => buildStore.setAtreeToggle(toggleName, !isOn)}
-						class="w-full text-left px-2 py-1.5 rounded cursor-pointer transition-all"
-						style="background: {isOn ? 'rgba(80,200,120,0.15)' : 'var(--color-surface)'}; border: 1px solid {isOn
+						class="w-full cursor-pointer rounded px-2 py-1.5 text-left transition-colors"
+						style="background: {isOn
+							? 'rgba(80,200,120,0.15)'
+							: 'var(--color-surface)'}; border: 1px solid {isOn
 							? 'rgba(80,200,120,0.45)'
 							: 'var(--color-surface-light)'};"
 					>
-						<span class="text-[11px] font-medium" style="color: {isOn ? '#55FF55' : 'var(--color-text-muted)'};">{displayName}</span>
+						<span
+							class="text-[11px] font-medium"
+							style="color: {isOn ? '#55FF55' : 'var(--color-text-muted)'};">{displayName}</span
+						>
 					</button>
 				{/each}
 				{#each [...availableSliders.entries()] as [sliderName, info] (sliderName)}
 					{@const val = buildStore.atreeSliders[sliderName] ?? info.defaultVal}
-					<div class="px-2 py-1.5 rounded" style="background: var(--color-surface); border: 1px solid var(--color-surface-light);">
-						<div class="flex items-center justify-between mb-1">
-							<span class="text-[11px] text-text-secondary truncate">{sliderName}</span>
-							<span class="text-[10px] font-mono text-text-muted">{val}</span>
+					<div
+						class="rounded px-2 py-1.5"
+						style="background: var(--color-surface); border: 1px solid var(--color-surface-light);"
+					>
+						<div class="mb-1 flex items-center justify-between">
+							<span class="truncate text-[11px] text-text-secondary">{sliderName}</span>
+							<span class="font-mono text-[10px] text-text-muted">{val}</span>
 						</div>
 						<input
 							type="range"
@@ -286,7 +326,7 @@
 							step={info.step || 1}
 							value={val}
 							oninput={(e) => buildStore.setAtreeSlider(sliderName, Number(e.currentTarget.value))}
-							class="w-full h-1 accent-accent"
+							class="h-1 w-full accent-accent"
 						/>
 					</div>
 				{/each}

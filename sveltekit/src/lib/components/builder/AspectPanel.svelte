@@ -20,7 +20,9 @@
 
 	const ASPECT_SLOTS = 5;
 
-	const classLabel = $derived(buildStore.classType.charAt(0).toUpperCase() + buildStore.classType.slice(1));
+	const classLabel = $derived(
+		buildStore.classType.charAt(0).toUpperCase() + buildStore.classType.slice(1)
+	);
 
 	const classAspects = $derived.by(() => {
 		const aspects = dataStore.getAspectsForClass(buildStore.classType);
@@ -48,8 +50,8 @@
 </script>
 
 <Panel padding="sm">
-	<div class="flex items-center justify-between mb-2.5">
-		<h3 class="text-xs text-text-muted uppercase tracking-wider">Aspects</h3>
+	<div class="mb-2.5 flex items-center justify-between">
+		<h3 class="text-xs tracking-wider text-text-muted uppercase">Aspects</h3>
 		<div class="flex items-center gap-1">
 			<ClassIcon classType={buildStore.classType as ClassType} size={14} />
 			<span class="text-[10px] text-text-muted">{classLabel}</span>
@@ -61,18 +63,22 @@
 			<div>
 				<AspectSlotCard index={i} {classAspects} {selectedAspects} onSelect={handleSelect} />
 				{#if asp && asp.tiers.length > 1}
-					<div class="flex gap-0.5 mt-0.5 ml-1">
+					<div class="mt-0.5 ml-1 flex gap-0.5">
 						{#each asp.tiers as tier, ti (ti)}
-							{@const isActive = buildStore.aspectTiers[i] === ti + 1 || (buildStore.aspectTiers[i] === 0 && ti === 0)}
+							{@const isActive =
+								buildStore.aspectTiers[i] === ti + 1 ||
+								(buildStore.aspectTiers[i] === 0 && ti === 0)}
 							<button
 								type="button"
 								onclick={() => buildStore.setAspectTier(i, ti + 1)}
-								class="text-[9px] px-1.5 py-0.5 rounded cursor-pointer transition-all duration-100"
+								class="cursor-pointer rounded px-1.5 py-0.5 text-[9px] transition-colors duration-100"
 								style="background: {isActive
 									? 'rgba(52, 211, 153,0.25)'
 									: 'var(--color-surface)'}; border: 1px solid {isActive
 									? 'rgba(52, 211, 153,0.5)'
-									: 'var(--color-surface-light)'}; color: {isActive ? 'var(--color-accent)' : 'var(--color-text-dim)'};"
+									: 'var(--color-surface-light)'}; color: {isActive
+									? 'var(--color-accent)'
+									: 'var(--color-text-dim)'};"
 								title={`Tier ${ti + 1} (lv${tier.threshold}+): ${tier.description}`}
 							>
 								T{ti + 1}

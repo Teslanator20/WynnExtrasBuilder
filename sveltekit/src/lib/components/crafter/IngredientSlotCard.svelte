@@ -58,7 +58,9 @@
 		query = '';
 	}
 
-	const effColor = $derived(effectiveness >= 100 ? '#55FF55' : effectiveness >= 50 ? '#FFAA00' : '#FF5555');
+	const effColor = $derived(
+		effectiveness >= 100 ? '#55FF55' : effectiveness >= 50 ? '#FFAA00' : '#FF5555'
+	);
 </script>
 
 <div>
@@ -71,22 +73,22 @@
 			tooltipPos = { x: rect.right + 8, y: rect.top };
 		}}
 		onmouseleave={() => (tooltipPos = null)}
-		class="w-full text-left rounded-lg p-2 transition-all cursor-pointer min-h-[64px] {ingredient
-			? 'panel-subtle hover:bg-white/8 border border-white/10'
+		class="min-h-[64px] w-full cursor-pointer rounded-lg p-2 text-left transition-colors {ingredient
+			? 'panel-subtle border border-white/10 hover:bg-white/8'
 			: 'border border-dashed border-white/10 hover:border-white/25 hover:bg-white/3'}"
 	>
-		<div class="flex items-center justify-between mb-0.5">
+		<div class="mb-0.5 flex items-center justify-between">
 			<span class="text-[9px] text-text-muted">Slot {slotIdx + 1}</span>
 			{#if ingredient}
-				<span class="text-[9px] font-mono" style="color: {effColor};">{effectiveness}%</span>
+				<span class="font-mono text-[9px]" style="color: {effColor};">{effectiveness}%</span>
 			{/if}
 		</div>
 		{#if ingredient}
 			<div class="flex items-center gap-1">
-				<span class="text-[10px] font-bold shrink-0" style="color: {TIER_COLORS[ingredient.tier]};">
+				<span class="shrink-0 text-[10px] font-bold" style="color: {TIER_COLORS[ingredient.tier]};">
 					[{TIER_LABELS[ingredient.tier]}]
 				</span>
-				<span class="text-xs text-white truncate">{ingredient.displayName}</span>
+				<span class="truncate text-xs text-white">{ingredient.displayName}</span>
 			</div>
 		{:else}
 			<span class="text-xs text-text-dim">Empty slot</span>
@@ -96,7 +98,7 @@
 	{#if tooltipPos && ingredient}
 		<div
 			use:portal
-			class="fixed rounded-lg px-3 py-2 shadow-xl pointer-events-none"
+			class="pointer-events-none fixed rounded-lg px-3 py-2 shadow-xl"
 			style="z-index: var(--z-tooltip); top: {tooltipPos.y}px; left: {tooltipPos.x}px; max-width: 280px; background: var(--tooltip-bg); border: 1px solid var(--tooltip-border);"
 		>
 			<IngredientTooltipContent {ingredient} />
@@ -107,7 +109,7 @@
 		<div
 			use:portal
 			use:clickOutside={closeSearch}
-			class="fixed rounded-lg overflow-hidden shadow-xl"
+			class="fixed overflow-hidden rounded-lg shadow-xl"
 			style="z-index: var(--z-dropdown); top: {dropdownPos.top}px; left: {dropdownPos.left}px; width: {dropdownPos.width}px; background: var(--dropdown-bg); border: 1px solid var(--tooltip-border);"
 		>
 			<input
@@ -122,7 +124,7 @@
 					}
 				}}
 				placeholder="Search ingredients..."
-				class="w-full text-xs text-white border-b border-white/12 placeholder-text-muted outline-none focus:border-accent/60 px-2 py-1.5"
+				class="w-full border-b border-white/12 px-2 py-1.5 text-xs text-white placeholder-text-muted outline-none focus:border-accent/60 focus:shadow-[var(--shadow-focus)]"
 				style="background: transparent;"
 			/>
 			<div class="overflow-y-auto" style="max-height: 220px;">
@@ -132,18 +134,21 @@
 					{#each results as ing (ing.id)}
 						<button
 							type="button"
-							class="w-full text-left px-2 py-1.5 hover:bg-white/10 cursor-pointer transition-colors text-xs"
+							class="w-full cursor-pointer px-2 py-1.5 text-left text-xs transition-colors hover:bg-white/10"
 							onclick={() => {
 								onSelect(slotIdx, ing);
 								closeSearch();
 							}}
 						>
 							<div class="flex items-center gap-2">
-								<span class="text-[10px] font-bold shrink-0" style="color: {TIER_COLORS[ing.tier]};">
+								<span
+									class="shrink-0 text-[10px] font-bold"
+									style="color: {TIER_COLORS[ing.tier]};"
+								>
 									[{TIER_LABELS[ing.tier]}]
 								</span>
 								<div class="min-w-0">
-									<span class="text-white block truncate">{ing.displayName}</span>
+									<span class="block truncate text-white">{ing.displayName}</span>
 									{#if Object.keys(ing.ids).length > 0}
 										<span class="text-[10px] text-text-muted">
 											{Object.keys(ing.ids)

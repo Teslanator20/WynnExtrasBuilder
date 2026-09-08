@@ -150,8 +150,12 @@
 		};
 	}
 
-	const damagesA = $derived(buildA ? computeDamages(buildA, buffs, dataStore.sets, dataStore.atreeData) : null);
-	const damagesB = $derived(buildB ? computeDamages(buildB, buffs, dataStore.sets, dataStore.atreeData) : null);
+	const damagesA = $derived(
+		buildA ? computeDamages(buildA, buffs, dataStore.sets, dataStore.atreeData) : null
+	);
+	const damagesB = $derived(
+		buildB ? computeDamages(buildB, buffs, dataStore.sets, dataStore.atreeData) : null
+	);
 
 	const showBoth = $derived(!!(buildA && buildB));
 	const spellCount = $derived(Math.max(damagesA?.spells.length ?? 0, damagesB?.spells.length ?? 0));
@@ -203,7 +207,7 @@
 	<tr>
 		<td
 			colspan={showBoth ? 4 : 2}
-			class="pt-3 pb-1 text-[10px] text-text-muted uppercase tracking-wider border-b border-border/50"
+			class="border-b border-border/50 pt-3 pb-1 text-[10px] tracking-wider text-text-muted uppercase"
 		>
 			{label}
 		</td>
@@ -215,13 +219,13 @@
 	{@const diff = bVal !== null ? aVal - bVal : null}
 	{@const diffColor =
 		diff === null || diff === 0 ? 'var(--color-text-muted)' : diff > 0 ? '#55FF55' : '#FF5555'}
-	<tr class="border-b border-border/30 hover:bg-surface/30 transition-colors">
+	<tr class="border-b border-border/30 transition-colors hover:bg-surface/30">
 		<td class="py-1 pr-3">
 			<span class="text-text-secondary">{label}</span>
 		</td>
-		<td class="py-1 px-2 text-right text-text-primary tabular-nums">{fmt(aVal, suffix)}</td>
+		<td class="px-2 py-1 text-right text-text-primary tabular-nums">{fmt(aVal, suffix)}</td>
 		{#if showBoth}
-			<td class="py-1 px-2 text-center tabular-nums font-medium" style="color: {diffColor};">
+			<td class="px-2 py-1 text-center font-medium tabular-nums" style="color: {diffColor};">
 				{diff === null ? '—' : diff === 0 ? '—' : fmtDiff(diff, suffix)}
 			</td>
 			<td class="py-1 pl-2 text-right text-text-primary tabular-nums">
@@ -231,27 +235,41 @@
 	</tr>
 {/snippet}
 
-<div class="max-w-[1200px] mx-auto px-4 py-6">
-	<h1 class="text-xl font-bold text-text-primary mb-6">Build Comparison</h1>
+<div class="mx-auto max-w-[1200px] px-4 py-6">
+	<h1 class="mb-6 text-xl font-bold text-text-primary">Build Comparison</h1>
 
 	<!-- Build inputs -->
-	<div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-4">
-		<BuildColumn label="Build A" hash={inputA} onHashChange={handleInputA} build={buildA} onSlotChange={changeSlotA} />
-		<BuildColumn label="Build B" hash={inputB} onHashChange={handleInputB} build={buildB} onSlotChange={changeSlotB} />
+	<div class="mb-4 grid grid-cols-1 gap-5 md:grid-cols-2">
+		<BuildColumn
+			label="Build A"
+			hash={inputA}
+			onHashChange={handleInputA}
+			build={buildA}
+			onSlotChange={changeSlotA}
+		/>
+		<BuildColumn
+			label="Build B"
+			hash={inputB}
+			onHashChange={handleInputB}
+			build={buildB}
+			onSlotChange={changeSlotB}
+		/>
 	</div>
 
 	<!-- Buff toggles + actions -->
 	<Panel padding="sm" class="mb-5">
 		<div class="flex flex-wrap items-center gap-3">
-			<div class="text-[10px] text-text-muted uppercase tracking-wider shrink-0">Buffs</div>
-			<div class="flex flex-wrap gap-1.5 flex-1">
+			<div class="shrink-0 text-[10px] tracking-wider text-text-muted uppercase">Buffs</div>
+			<div class="flex flex-1 flex-wrap gap-1.5">
 				{#each BUFF_LABELS as { key, label } (key)}
 					<button
 						type="button"
 						onclick={() => toggleBuff(key)}
-						class="px-2.5 py-1 rounded-full text-xs transition-all cursor-pointer border {buffs[key]
-							? 'bg-accent/20 text-accent border-accent/40'
-							: 'bg-surface text-text-muted border-border hover:text-text-secondary'}"
+						class="cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors {buffs[
+							key
+						]
+							? 'border-accent/40 bg-accent/20 text-accent'
+							: 'border-border bg-surface text-text-muted hover:text-text-secondary'}"
 					>
 						{label}
 					</button>
@@ -262,7 +280,7 @@
 				<button
 					type="button"
 					onclick={() => handleInputB(inputA)}
-					class="px-3 py-1.5 rounded-full text-xs font-medium bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-all cursor-pointer shrink-0"
+					class="shrink-0 cursor-pointer rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
 					title="Copy Build A hash into Build B"
 				>
 					Copy A → B
@@ -273,11 +291,11 @@
 
 	<!-- Load buttons -->
 	{#if hasSomeBuild}
-		<div class="flex gap-3 mb-5">
+		<div class="mb-5 flex gap-3">
 			{#if buildA}
 				<button
 					onclick={() => buildA && loadInBuilder(buildA)}
-					class="px-4 py-1.5 rounded-full text-xs font-medium bg-accent/15 text-accent border border-accent/25 hover:bg-accent/25 transition-all cursor-pointer"
+					class="cursor-pointer rounded-full border border-accent/25 bg-accent/15 px-4 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/25"
 				>
 					Load Build A in Builder
 				</button>
@@ -285,7 +303,7 @@
 			{#if buildB}
 				<button
 					onclick={() => buildB && loadInBuilder(buildB)}
-					class="px-4 py-1.5 rounded-full text-xs font-medium bg-accent/15 text-accent border border-accent/25 hover:bg-accent/25 transition-all cursor-pointer"
+					class="cursor-pointer rounded-full border border-accent/25 bg-accent/15 px-4 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/25"
 				>
 					Load Build B in Builder
 				</button>
@@ -297,14 +315,14 @@
 	{#if hasSomeBuild && (damagesA?.stats || damagesB?.stats)}
 		<Panel padding="sm">
 			<div class="overflow-x-auto">
-				<table class="w-full text-xs font-mono">
+				<table class="w-full font-mono text-xs">
 					<thead>
 						<tr class="border-b border-border">
-							<th class="text-left py-1.5 pr-3 text-text-muted font-normal w-1/3">Stat</th>
-							<th class="text-right py-1.5 px-2 text-text-secondary font-medium">{nameA}</th>
+							<th class="w-1/3 py-1.5 pr-3 text-left font-normal text-text-muted">Stat</th>
+							<th class="px-2 py-1.5 text-right font-medium text-text-secondary">{nameA}</th>
 							{#if showBoth}
-								<th class="text-center py-1.5 px-2 text-text-muted font-normal w-24">Diff</th>
-								<th class="text-right py-1.5 pl-2 text-text-secondary font-medium">{nameB}</th>
+								<th class="w-24 px-2 py-1.5 text-center font-normal text-text-muted">Diff</th>
+								<th class="py-1.5 pl-2 text-right font-medium text-text-secondary">{nameB}</th>
 							{/if}
 						</tr>
 					</thead>
@@ -323,7 +341,8 @@
 							{#each Array(spellCount) as _, i (i)}
 								{@const sa = damagesA?.spells[i]}
 								{@const sb = damagesB?.spells[i]}
-								{@const name = damagesA?.spellNames[i] ?? damagesB?.spellNames[i] ?? `Spell ${i + 1}`}
+								{@const name =
+									damagesA?.spellNames[i] ?? damagesB?.spellNames[i] ?? `Spell ${i + 1}`}
 								{@const costA = damagesA?.spellCosts[i]}
 								{@const costB = showBoth ? damagesB?.spellCosts[i] : undefined}
 								{@const isHeal = sa?.type === 'heal' || sb?.type === 'heal'}
@@ -341,8 +360,18 @@
 						<!-- Health & Sustain -->
 						{#if damagesA?.stats || damagesB?.stats}
 							{@render sectionHeader('Health & Sustain')}
-							{@render statRow('HP', damagesA?.stats?.health ?? 0, showBoth ? (damagesB?.stats?.health ?? 0) : null, false)}
-							{@render statRow('EHP', damagesA?.stats?.ehp ?? 0, showBoth ? (damagesB?.stats?.ehp ?? 0) : null, false)}
+							{@render statRow(
+								'HP',
+								damagesA?.stats?.health ?? 0,
+								showBoth ? (damagesB?.stats?.health ?? 0) : null,
+								false
+							)}
+							{@render statRow(
+								'EHP',
+								damagesA?.stats?.ehp ?? 0,
+								showBoth ? (damagesB?.stats?.ehp ?? 0) : null,
+								false
+							)}
 							{@render statRow(
 								'Mana Regen',
 								damagesA?.stats?.identifications['manaRegen'] ?? 0,
@@ -377,10 +406,10 @@
 
 	{#if !hasSomeBuild}
 		<Panel padding="lg">
-			<p class="text-center text-text-muted text-sm">
-				Paste a build hash above to view stats — add a second to compare side by side.
+			<p class="text-center text-sm text-text-muted">
+				Paste a build hash above to view stats. Add a second to compare side by side.
 				<br />
-				<span class="text-text-dim text-xs mt-1 block"
+				<span class="mt-1 block text-xs text-text-dim"
 					>Accepts WynnExtras Builder (WPB1:) and WynnBuilder URL/hash formats.</span
 				>
 			</p>

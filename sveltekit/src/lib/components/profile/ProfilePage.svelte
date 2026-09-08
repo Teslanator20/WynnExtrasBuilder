@@ -128,8 +128,8 @@
 </script>
 
 <div class="pv-ingame pv-scene min-h-[calc(100vh-4rem)]">
-	<div class="max-w-6xl mx-auto px-4 py-5">
-		<div class="flex flex-wrap gap-2.5 mb-3">
+	<div class="mx-auto max-w-6xl px-4 py-5">
+		<div class="mb-3 flex flex-wrap gap-2.5">
 			{#each TABS as tab (tab.id)}
 				<button
 					onclick={() => player && (activeTab = tab.id)}
@@ -141,9 +141,9 @@
 			{/each}
 		</div>
 
-		<div class="flex flex-col md:flex-row gap-4 items-stretch">
-			<div class="w-full md:w-[290px] shrink-0 flex flex-col">
-				<div class="pv-panel px-3 py-2 flex items-center gap-2 min-h-[46px]">
+		<div class="flex flex-col items-stretch gap-4 md:flex-row">
+			<div class="flex w-full shrink-0 flex-col md:w-[290px]">
+				<div class="pv-panel flex min-h-[46px] items-center gap-2 px-3 py-2">
 					{#if rankLabel}
 						<span
 							class="pv-rank"
@@ -152,12 +152,12 @@
 							{rankLabel}
 						</span>
 					{/if}
-					<span class="text-xl truncate">{player?.username ?? '...'}</span>
+					<span class="truncate text-xl">{player?.username ?? '...'}</span>
 				</div>
 
-				<div class="flex items-center gap-2.5 px-1 mt-3 mb-2">
+				<div class="mt-3 mb-2 flex items-center gap-2.5 px-1">
 					<span
-						class="w-4 h-4 rounded-full border-2 border-black/70 shrink-0"
+						class="h-4 w-4 shrink-0 rounded-full border-2 border-black/70"
 						style="background: {player?.online ? '#55FF55' : '#555555'};"
 					></span>
 					<span class="text-xl">
@@ -166,7 +166,7 @@
 				</div>
 
 				<div
-					class="pv-panel-dark flex-1 min-h-[360px] flex items-center justify-center overflow-hidden py-4"
+					class="pv-panel-dark flex min-h-[360px] flex-1 items-center justify-center overflow-hidden py-4"
 				>
 					{#if player && skinSrc !== 'letter'}
 						{#key `${player.uuid}-${skinSrc}`}
@@ -175,6 +175,8 @@
 									? `https://crafatar.com/renders/body/${player.uuid}?scale=10&overlay=true`
 									: `https://mc-heads.net/body/${player.uuid}/right`}
 								alt={player.username}
+								width="300"
+								height="600"
 								class="item-icon-pixel max-h-full object-contain"
 								style="max-height: 380px;"
 								onerror={() => (skinSrc = skinSrc === 'crafatar' ? 'mcheads' : 'letter')}
@@ -189,7 +191,7 @@
 					{/if}
 				</div>
 
-				<div class="text-center mt-3 space-y-0.5 text-[17px] leading-6">
+				<div class="mt-3 space-y-0.5 text-center text-[17px] leading-6">
 					{#if player?.guild}
 						<div style="color: #55FFFF;">
 							{#if guildStars}<span>{guildStars} </span>{/if}
@@ -208,21 +210,21 @@
 				</div>
 			</div>
 
-			<div class="flex-1 min-w-0 md:max-h-[calc(100vh-14rem)] md:overflow-y-auto pr-1">
+			<div class="min-w-0 flex-1 pr-1 md:max-h-[calc(100vh-14rem)] md:overflow-y-auto">
 				{#if loading}
-					<div class="animate-pulse text-center py-20 text-lg text-[#C6C6C6]">
+					<div class="animate-pulse py-20 text-center text-lg text-[#C6C6C6]">
 						Loading player data...
 					</div>
 				{/if}
 
 				{#if error && !loading}
-					<div class="text-center py-20 text-lg" style="color: #FF5555;">
+					<div class="py-20 text-center text-lg" style="color: #FF5555;">
 						{error}
 					</div>
 				{/if}
 
 				{#if !player && !loading && !error}
-					<div class="text-center py-20 text-lg text-[#A0A0A0]">
+					<div class="py-20 text-center text-lg text-[#A0A0A0]">
 						Enter a player name below to view their profile.
 					</div>
 				{/if}
@@ -251,7 +253,7 @@
 			</div>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-2.5 mt-3">
+		<div class="mt-3 flex flex-wrap items-center gap-2.5">
 			{#if player?.publicProfile}
 				<button class="pv-btn" onclick={() => (activeTab = 'aspects')}>Show Tree</button>
 			{/if}
@@ -261,7 +263,7 @@
 				</button>
 			{/if}
 			<input
-				class="pv-input px-3 py-2 w-64 text-lg"
+				class="pv-input w-64 px-3 py-2 text-lg"
 				bind:value={query}
 				onkeydown={(e) => e.key === 'Enter' && search(query)}
 				placeholder="Player name or UUID..."

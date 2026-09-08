@@ -87,9 +87,13 @@
 	);
 	const isEquippable = $derived(result ? EQUIPPABLE_TYPES.has(result.type as CraftingType) : false);
 	const category = $derived(result?.category);
-	const matType = $derived<CraftMaterialType | null>(recipe ? detectCraftMaterialType(recipe) : null);
+	const matType = $derived<CraftMaterialType | null>(
+		recipe ? detectCraftMaterialType(recipe) : null
+	);
 	const estXp = $derived(
-		recipe && matType ? estimateCraftXp(slots, professionLevel, recipe, materialTiers, matType, xpMultiplier) : 0
+		recipe && matType
+			? estimateCraftXp(slots, professionLevel, recipe, materialTiers, matType, xpMultiplier)
+			: 0
 	);
 
 	const durPct = $derived(
@@ -121,11 +125,32 @@
 		const ingBaseT2 = computeIngBaseFullTier(recipe.level.maximum, 2);
 		const ingBaseCur = computeIngBase(slots);
 		const mt = detectCraftMaterialType(recipe);
-		const craftsT3 = estimateCraftsToLevel(professionLevel, clampedTarget, ingBaseT3, matMult, xpMultiplier, mt);
-		const craftsT2 = estimateCraftsToLevel(professionLevel, clampedTarget, ingBaseT2, matMult, xpMultiplier, mt);
+		const craftsT3 = estimateCraftsToLevel(
+			professionLevel,
+			clampedTarget,
+			ingBaseT3,
+			matMult,
+			xpMultiplier,
+			mt
+		);
+		const craftsT2 = estimateCraftsToLevel(
+			professionLevel,
+			clampedTarget,
+			ingBaseT2,
+			matMult,
+			xpMultiplier,
+			mt
+		);
 		const craftsCur =
 			ingBaseCur > 0
-				? estimateCraftsToLevel(professionLevel, clampedTarget, ingBaseCur, matMult, xpMultiplier, mt)
+				? estimateCraftsToLevel(
+						professionLevel,
+						clampedTarget,
+						ingBaseCur,
+						matMult,
+						xpMultiplier,
+						mt
+					)
 				: null;
 		return { craftsT3, craftsT2, craftsCur };
 	});
@@ -154,8 +179,8 @@
 </script>
 
 {#snippet levelInputs()}
-	<div class="flex items-center gap-2 mb-3">
-		<span class="text-[10px] text-text-muted uppercase tracking-wider shrink-0">Level</span>
+	<div class="mb-3 flex items-center gap-2">
+		<span class="shrink-0 text-[10px] tracking-wider text-text-muted uppercase">Level</span>
 		<DarkSelect
 			value={currentRangeValue}
 			onChange={(v) => {
@@ -178,15 +203,15 @@
 
 {#if !recipe || !result}
 	<Panel padding="sm">
-		<h3 class="text-sm font-medium text-text-secondary mb-3">Crafted Result</h3>
+		<h3 class="mb-3 text-sm font-medium text-text-secondary">Crafted Result</h3>
 		{@render levelInputs()}
 		<p class="text-xs text-text-muted">Select a recipe to see the crafted item.</p>
 	</Panel>
 {:else}
 	<Panel padding="sm" glow="subtle">
-		<h3 class="text-sm font-medium text-text-secondary mb-3">Crafted Result</h3>
+		<h3 class="mb-3 text-sm font-medium text-text-secondary">Crafted Result</h3>
 
-		<div class="flex items-center gap-2 mb-2">
+		<div class="mb-2 flex items-center gap-2">
 			<Input
 				bind:value={() => itemName, (v) => onItemNameChange(v)}
 				placeholder="Item name..."
@@ -200,9 +225,9 @@
 						setTimeout(() => (copiedLink = false), 2000);
 					}}
 					title="Copy shareable link to this crafted item"
-					class="px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border {copiedLink
-						? 'bg-success/20 border-success/40 text-success'
-						: 'bg-accent/15 border-accent/40 text-accent hover:bg-accent/25'}"
+					class="shrink-0 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors {copiedLink
+						? 'border-success/40 bg-success/20 text-success'
+						: 'border-accent/40 bg-accent/15 text-accent hover:bg-accent/25'}"
 				>
 					{copiedLink ? 'Copied!' : 'Share Link'}
 				</button>
@@ -216,9 +241,9 @@
 							setTimeout(() => (copiedCR = false), 2000);
 						}}
 						title="Copy WynnBuilder-compatible CR- hash (paste into builder item search to equip)"
-						class="px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0 border {copiedCR
-							? 'bg-green-500/20 border-green-500/40 text-green-400'
-							: 'bg-accent/20 border-accent/40 text-accent hover:bg-accent/30'}"
+						class="shrink-0 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors {copiedCR
+							? 'border-green-500/40 bg-green-500/20 text-green-400'
+							: 'border-accent/40 bg-accent/20 text-accent hover:bg-accent/30'}"
 					>
 						{copiedCR ? 'Copied!' : 'Copy CR'}
 					</button>
@@ -231,11 +256,11 @@
 							: isRecipeFavorited
 								? 'Remove from Library'
 								: 'Save this exact craft to Library'}
-						class="px-2.5 py-1 rounded-full text-sm border transition-colors shrink-0 {!canFavorite
-							? 'border-white/5 text-text-dim opacity-40 cursor-not-allowed'
+						class="shrink-0 rounded-full border px-2.5 py-1 text-sm transition-colors {!canFavorite
+							? 'cursor-not-allowed border-white/5 text-text-dim opacity-40'
 							: isRecipeFavorited
-								? 'bg-yellow-400/10 border-yellow-400/25 text-yellow-400 hover:bg-yellow-400/20 cursor-pointer'
-								: 'border-white/10 text-text-muted hover:text-yellow-400 hover:border-yellow-400/25 hover:bg-yellow-400/10 cursor-pointer'}"
+								? 'cursor-pointer border-yellow-400/25 bg-yellow-400/10 text-yellow-400 hover:bg-yellow-400/20'
+								: 'cursor-pointer border-white/10 text-text-muted hover:border-yellow-400/25 hover:bg-yellow-400/10 hover:text-yellow-400'}"
 					>
 						<svg
 							width="13"
@@ -245,7 +270,9 @@
 							stroke="currentColor"
 							stroke-width="1.5"
 						>
-							<polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+							<polygon
+								points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"
+							/>
 						</svg>
 					</button>
 				{/if}
@@ -260,12 +287,12 @@
 				<span class="text-white">{TYPE_LABELS[result.type as CraftingType] || result.type}</span>
 			</div>
 
-			<div class="pt-1 border-t border-white/[0.06]">
-				<div class="flex items-center justify-between mb-1">
-					<span class="text-text-muted flex items-center gap-1.5">
+			<div class="border-t border-white/[0.06] pt-1">
+				<div class="mb-1 flex items-center justify-between">
+					<span class="flex items-center gap-1.5 text-text-muted">
 						Prof XP
 						<span
-							class="text-[9px] px-1 rounded"
+							class="rounded px-1 text-[9px]"
 							style="background: {matType === 'dernic'
 								? 'rgba(170, 0, 170, 0.18)'
 								: 'rgba(85,255,255,0.1)'}; color: {matType === 'dernic' ? '#D06BD0' : '#55FFFF'};"
@@ -277,15 +304,15 @@
 						</span>
 					</span>
 					<span
-						class="tabular-nums font-medium"
+						class="font-medium tabular-nums"
 						style="color: {estXp > 0 ? '#FFAA00' : '#555555'};"
-						title="Estimated profession XP per craft — actual gain is slightly random (±~10%)"
+						title="Estimated profession XP per craft. Actual gain is slightly random (±~10%)."
 					>
 						{estXp > 0 ? `~${estXp.toLocaleString()} XP` : '—'}
 					</span>
 				</div>
 				<div class="flex items-center gap-2">
-					<span class="text-[10px] text-text-dim shrink-0">Prof level</span>
+					<span class="shrink-0 text-[10px] text-text-dim">Prof level</span>
 					<input
 						type="text"
 						inputmode="numeric"
@@ -298,18 +325,18 @@
 							}
 						}}
 						title="Your profession level (affects XP decay at high levels)"
-						class="w-12 text-center bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[10px] text-text-secondary outline-none focus:border-accent/40 tabular-nums"
+						class="w-12 rounded border border-white/10 bg-white/5 px-1 py-0.5 text-center text-[10px] text-text-secondary tabular-nums outline-none focus:border-accent/40 focus:shadow-[var(--shadow-focus)]"
 					/>
-					<span class="text-[10px] text-text-dim shrink-0">Bonus</span>
-					<div class="flex gap-0.5 flex-wrap">
+					<span class="shrink-0 text-[10px] text-text-dim">Bonus</span>
+					<div class="flex flex-wrap gap-0.5">
 						{#each [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0] as mult (mult)}
 							<button
 								type="button"
 								onclick={() => (xpMultiplier = mult)}
-								class="px-1.5 py-0.5 rounded text-[10px] font-mono transition-all cursor-pointer border {xpMultiplier ===
+								class="cursor-pointer rounded border px-1.5 py-0.5 font-mono text-[10px] transition-colors {xpMultiplier ===
 								mult
 									? 'border-yellow-500/50 bg-yellow-500/15 text-yellow-400'
-									: 'border-white/8 text-text-dim hover:text-text-muted hover:border-white/20'}"
+									: 'border-white/8 text-text-dim hover:border-white/20 hover:text-text-muted'}"
 							>
 								{mult}&times;
 							</button>
@@ -319,9 +346,9 @@
 			</div>
 
 			{#if craftsInfo}
-				<div class="pt-1 border-t border-white/[0.06]">
-					<div class="flex items-center gap-2 mb-1.5">
-						<span class="text-text-muted shrink-0">Crafts to level</span>
+				<div class="border-t border-white/[0.06] pt-1">
+					<div class="mb-1.5 flex items-center gap-2">
+						<span class="shrink-0 text-text-muted">Crafts to level</span>
 						<input
 							type="text"
 							inputmode="numeric"
@@ -333,26 +360,32 @@
 									(e.currentTarget as HTMLInputElement).blur();
 								}
 							}}
-							class="w-14 text-center bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[10px] text-text-secondary outline-none focus:border-accent/40 tabular-nums"
+							class="w-14 rounded border border-white/10 bg-white/5 px-1 py-0.5 text-center text-[10px] text-text-secondary tabular-nums outline-none focus:border-accent/40 focus:shadow-[var(--shadow-focus)]"
 						/>
 					</div>
 					<div class="space-y-0.5 text-[10px]">
 						<div class="flex justify-between">
 							<span class="text-text-dim">T3 ingredients (lv {recipe.level.maximum})</span>
-							<span class="tabular-nums" style="color: {craftsInfo.craftsT3 != null ? '#55FF55' : '#555555'};">
+							<span
+								class="tabular-nums"
+								style="color: {craftsInfo.craftsT3 != null ? '#55FF55' : '#555555'};"
+							>
 								{fmtCrafts(craftsInfo.craftsT3)}
 							</span>
 						</div>
 						<div class="flex justify-between">
 							<span class="text-text-dim">T2 ingredients (lv {recipe.level.maximum})</span>
-							<span class="tabular-nums" style="color: {craftsInfo.craftsT2 != null ? '#FFAA00' : '#555555'};">
+							<span
+								class="tabular-nums"
+								style="color: {craftsInfo.craftsT2 != null ? '#FFAA00' : '#555555'};"
+							>
 								{fmtCrafts(craftsInfo.craftsT2)}
 							</span>
 						</div>
 						{#if craftsInfo.craftsCur != null}
 							<div class="flex justify-between">
 								<span class="text-text-dim">Your recipe</span>
-								<span class="tabular-nums text-white">{fmtCrafts(craftsInfo.craftsCur)}</span>
+								<span class="text-white tabular-nums">{fmtCrafts(craftsInfo.craftsCur)}</span>
 							</div>
 						{/if}
 					</div>
@@ -360,11 +393,11 @@
 			{/if}
 
 			{#if category !== 'consumable'}
-				<div class="flex justify-between items-center">
+				<div class="flex items-center justify-between">
 					<span class="text-text-muted">Durability</span>
 					<span style="color: {durColor};">
 						{result.durability.min}–{result.durability.max}
-						<span class="text-text-dim ml-1">({durPct}%)</span>
+						<span class="ml-1 text-text-dim">({durPct}%)</span>
 					</span>
 				</div>
 			{/if}
@@ -372,7 +405,9 @@
 			{#if category === 'consumable'}
 				<div class="flex justify-between">
 					<span class="text-text-muted">Duration</span>
-					<span class="text-white">{result.duration.min}–{result.duration.max}s {durationDisplay}</span>
+					<span class="text-white"
+						>{result.duration.min}–{result.duration.max}s {durationDisplay}</span
+					>
 				</div>
 				<div class="flex justify-between">
 					<span class="text-text-muted">Charges</span>
@@ -417,9 +452,9 @@
 			{/if}
 
 			{#if reqEntries.length > 0}
-				<div class="pt-1 border-t border-white/[0.06]">
-					<span class="text-text-muted block mb-1">Requirements</span>
-					<div class="flex gap-3 flex-wrap">
+				<div class="border-t border-white/[0.06] pt-1">
+					<span class="mb-1 block text-text-muted">Requirements</span>
+					<div class="flex flex-wrap gap-3">
 						{#each reqEntries as [label, val] (label)}
 							<span class="text-[11px]">
 								<span class="text-text-muted">{label} </span>
@@ -431,15 +466,15 @@
 			{/if}
 
 			{#if result.identifications.length > 0}
-				<div class="pt-1 border-t border-white/[0.06]">
-					<span class="text-text-muted block mb-1">Identifications</span>
+				<div class="border-t border-white/[0.06] pt-1">
+					<span class="mb-1 block text-text-muted">Identifications</span>
 					<div class="space-y-0.5">
 						{#each sortedIds as id (id.name)}
 							{@const positive = (id.max || 0) > 0}
 							{@const color = positive ? '#55FF55' : '#FF5555'}
 							{@const suffix = STAT_UNIT[id.name] ?? (id.raw ? '' : '%')}
 							<div class="flex justify-between">
-								<span class="text-text-muted text-[10px]">{getStatDisplayName(id.name)}</span>
+								<span class="text-[10px] text-text-muted">{getStatDisplayName(id.name)}</span>
 								<span class="text-[10px]" style="color: {color};">
 									{id.min !== id.max
 										? `${id.min > 0 ? '+' : ''}${id.min}${suffix} to ${id.max > 0 ? '+' : ''}${id.max}${suffix}`

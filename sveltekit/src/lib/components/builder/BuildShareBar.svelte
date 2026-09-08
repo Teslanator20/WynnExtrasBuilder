@@ -29,7 +29,17 @@
 	import { getGameConstants } from '$lib/data/powders';
 	import type { ClassType, Element } from '$lib/data/items';
 
-	const OUR_SLOTS: EquipmentSlot[] = ['helmet', 'chestplate', 'leggings', 'boots', 'weapon', 'ring1', 'ring2', 'bracelet', 'necklace'];
+	const OUR_SLOTS: EquipmentSlot[] = [
+		'helmet',
+		'chestplate',
+		'leggings',
+		'boots',
+		'weapon',
+		'ring1',
+		'ring2',
+		'bracelet',
+		'necklace'
+	];
 
 	const TOME_SLOT_KEYS = [
 		'weapon_tome_1',
@@ -112,7 +122,11 @@
 			return { id, tier: buildStore.aspectTiers[i] || 0 };
 		});
 
-		const atreeBits = encodeWBAtreeBits(buildStore.activeAbilityNodes, buildStore.classType, dataStore.atreeData);
+		const atreeBits = encodeWBAtreeBits(
+			buildStore.activeAbilityNodes,
+			buildStore.classType,
+			dataStore.atreeData
+		);
 
 		return encodeWynnBuilderHash({
 			itemIds,
@@ -225,7 +239,12 @@
 			const itemId = result.itemIds[i];
 			if (craftSrc) {
 				const prefix = i !== 4 ? weaponName : undefined;
-				const item = reconstructCraftedItem(craftSrc, dataStore.recipes, dataStore.ingredients, prefix);
+				const item = reconstructCraftedItem(
+					craftSrc,
+					dataStore.recipes,
+					dataStore.ingredients,
+					prefix
+				);
 				if (item) {
 					buildStore.saveCraftedItem(item);
 					buildStore.setEquipment(slot, item);
@@ -280,7 +299,11 @@
 		const weaponCraftedSrc = result.craftedSourceData?.[4];
 		if (weaponCraftedSrc) {
 			try {
-				const weaponItem = reconstructCraftedItem(weaponCraftedSrc, dataStore.recipes, dataStore.ingredients);
+				const weaponItem = reconstructCraftedItem(
+					weaponCraftedSrc,
+					dataStore.recipes,
+					dataStore.ingredients
+				);
 				weaponName = weaponItem?.displayName ?? weaponItem?.name;
 				const WEAPON_TYPE_TO_CLASS: Record<string, ClassType> = {
 					spear: 'warrior',
@@ -291,7 +314,10 @@
 				};
 				const inferred = weaponItem ? WEAPON_TYPE_TO_CLASS[weaponItem.type] : undefined;
 				if (inferred) detectedClass = inferred;
-				if (!weaponItem) warnings.push('Crafted weapon could not be reconstructed (recipe or ingredients may have changed)');
+				if (!weaponItem)
+					warnings.push(
+						'Crafted weapon could not be reconstructed (recipe or ingredients may have changed)'
+					);
 			} catch {
 				warnings.push('Crafted weapon failed to reconstruct');
 			}
@@ -304,7 +330,10 @@
 		if (result.detectedClassType) detectedClass = result.detectedClassType;
 
 		{
-			const atreeIds = result.atreeBits && result.atreeBits.length > 0 ? decodeWBAtreeBits(result.atreeBits, detectedClass, dataStore.atreeData) : [];
+			const atreeIds =
+				result.atreeBits && result.atreeBits.length > 0
+					? decodeWBAtreeBits(result.atreeBits, detectedClass, dataStore.atreeData)
+					: [];
 			if (atreeIds.length === 0 && result.atreeBits?.some((b) => b === 1)) {
 				warnings.push('Ability tree could not be decoded (tree structure may have changed)');
 			}
@@ -324,12 +353,21 @@
 			if (craftedSrc) {
 				try {
 					const prefix = i !== 4 ? weaponName : undefined;
-					const item = reconstructCraftedItem(craftedSrc, dataStore.recipes, dataStore.ingredients, prefix);
+					const item = reconstructCraftedItem(
+						craftedSrc,
+						dataStore.recipes,
+						dataStore.ingredients,
+						prefix
+					);
 					if (item) {
 						buildStore.saveCraftedItem(item);
 						buildStore.setEquipment(slot, item);
 						buildStore.setCraftedSource(slot, craftedSrc);
-						if (result.powders[i]?.length > 0) buildStore.setPowders(slot, result.powders[i] as { element: Element; tier: number }[]);
+						if (result.powders[i]?.length > 0)
+							buildStore.setPowders(
+								slot,
+								result.powders[i] as { element: Element; tier: number }[]
+							);
 					} else {
 						warnings.push(`Crafted ${slot} could not be reconstructed`);
 					}
@@ -340,7 +378,8 @@
 				const item = dataStore.getItemById(itemId);
 				if (item) {
 					buildStore.setEquipment(slot, item);
-					if (result.powders[i]?.length > 0) buildStore.setPowders(slot, result.powders[i] as { element: Element; tier: number }[]);
+					if (result.powders[i]?.length > 0)
+						buildStore.setPowders(slot, result.powders[i] as { element: Element; tier: number }[]);
 				} else {
 					warnings.push(`${slot} item (ID ${itemId}) not found in current data`);
 				}
@@ -350,10 +389,15 @@
 		if (result.aspectIds?.some((a) => a !== null)) {
 			const classAspectsData = dataStore.aspects.filter((a) => a.class === detectedClass);
 			const idToName = new Map(classAspectsData.map((a) => [a.id, a.name]));
-			const aspectNames = result.aspectIds.map((entry) => (entry ? (idToName.get(entry.id) ?? null) : null));
+			const aspectNames = result.aspectIds.map((entry) =>
+				entry ? (idToName.get(entry.id) ?? null) : null
+			);
 			const tiers = result.aspectIds.map((entry) => (entry ? entry.tier : 0));
-			const missingAspects = result.aspectIds.filter((entry) => entry && !idToName.has(entry.id)).length;
-			if (missingAspects > 0) warnings.push(`${missingAspects} aspect(s) not found in current data`);
+			const missingAspects = result.aspectIds.filter(
+				(entry) => entry && !idToName.has(entry.id)
+			).length;
+			if (missingAspects > 0)
+				warnings.push(`${missingAspects} aspect(s) not found in current data`);
 			buildStore.setAspects(aspectNames);
 			buildStore.setAspectTiers(tiers);
 		}
@@ -576,7 +620,13 @@
 		} else {
 			if (atLimit) return;
 			favoritesStore.addBuild(
-				{ name: buildStore.buildName, hash: wpbHash, classType: buildStore.classType, level: buildStore.level, dataSource },
+				{
+					name: buildStore.buildName,
+					hash: wpbHash,
+					classType: buildStore.classType,
+					level: buildStore.level,
+					dataSource
+				},
 				profileStore.userId
 			);
 		}
@@ -641,7 +691,9 @@
 				level: buildStore.level,
 				tags: [],
 				description: publishDesc.trim(),
-				weaponName: buildStore.equipment.weapon ? (buildStore.equipment.weapon.displayName ?? buildStore.equipment.weapon.name) : undefined
+				weaponName: buildStore.equipment.weapon
+					? (buildStore.equipment.weapon.displayName ?? buildStore.equipment.weapon.name)
+					: undefined
 			});
 			publishStatus = 'success';
 			setTimeout(() => {
@@ -667,7 +719,9 @@
 
 	function handleExportWB() {
 		const wbUrl =
-			dataSource === 'legacy' ? `https://wynnbuilder.github.io/builder/#${buildHash}` : `https://wynnbuilder-beta.github.io/builder/#${buildHash}`;
+			dataSource === 'legacy'
+				? `https://wynnbuilder.github.io/builder/#${buildHash}`
+				: `https://wynnbuilder-beta.github.io/builder/#${buildHash}`;
 		window.open(wbUrl, '_blank', 'noopener,noreferrer');
 	}
 
@@ -717,14 +771,14 @@
 	{#if importWarnings.length > 0}
 		<div
 			use:portal
-			class="fixed top-16 left-1/2 -translate-x-1/2 panel-overlay rounded-xl px-5 py-3 text-sm text-warning shadow-raised max-w-md cursor-pointer"
+			class="panel-overlay fixed top-16 left-1/2 max-w-md -translate-x-1/2 cursor-pointer rounded-xl px-5 py-3 text-sm text-warning shadow-raised"
 			style="z-index: var(--z-toast);"
 			onclick={() => (importWarnings = [])}
 			role="alert"
 		>
-			<div class="font-medium mb-1">Build loaded with warnings:</div>
+			<div class="mb-1 font-medium">Build loaded with warnings:</div>
 			{#each importWarnings as w, i (i)}
-				<div class="text-warning/80 text-xs">- {w}</div>
+				<div class="text-xs text-warning/80">- {w}</div>
 			{/each}
 		</div>
 	{/if}
@@ -733,17 +787,33 @@
 	<button
 		onclick={handleSave}
 		disabled={!isSaved && atLimit}
-		title={!isSaved && atLimit ? 'Build limit reached (200/200)' : isSaved ? 'Remove from Library' : 'Save to Library'}
-		class="px-2.5 py-1.5 rounded-lg text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {!isSaved &&
-		atLimit
-			? 'text-text-muted/50 border border-border/50 cursor-not-allowed opacity-50'
+		title={!isSaved && atLimit
+			? 'Build limit reached (200/200)'
 			: isSaved
-				? 'text-yellow-400 bg-yellow-400/10 border border-yellow-400/25 hover:bg-yellow-400/20 cursor-pointer'
-				: 'text-text-muted border border-border hover:text-yellow-400 hover:border-yellow-400/25 hover:bg-yellow-400/10 cursor-pointer'}"
+				? 'Remove from Library'
+				: 'Save to Library'}
+		class="rounded-lg px-2.5 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none {!isSaved &&
+		atLimit
+			? 'cursor-not-allowed border border-border/50 text-text-muted/50 opacity-50'
+			: isSaved
+				? 'cursor-pointer border border-yellow-400/25 bg-yellow-400/10 text-yellow-400 hover:bg-yellow-400/20'
+				: 'cursor-pointer border border-border text-text-muted hover:border-yellow-400/25 hover:bg-yellow-400/10 hover:text-yellow-400'}"
 	>
-		<div class="relative flex items-center justify-center transition-transform duration-200" style="transform: scale({isSaved ? 1.1 : 1});">
-			<svg width="14" height="14" viewBox="0 0 24 24" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.5">
-				<polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+		<div
+			class="relative flex items-center justify-center transition-transform duration-200"
+			style="transform: scale({isSaved ? 1.1 : 1});"
+		>
+			<svg
+				width="14"
+				height="14"
+				viewBox="0 0 24 24"
+				fill={isSaved ? 'currentColor' : 'none'}
+				stroke="currentColor"
+				stroke-width="1.5"
+			>
+				<polygon
+					points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"
+				/>
 			</svg>
 		</div>
 	</button>
@@ -752,32 +822,40 @@
 	<button
 		bind:this={resetBtnEl}
 		onclick={handleResetToggle}
-		class="px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-text-secondary hover:text-error hover:border-error/25 hover:bg-error/10 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+		class="cursor-pointer rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:border-error/25 hover:bg-error/10 hover:text-error focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
 	>
 		Reset
 	</button>
 	{#if showReset && resetRect}
 		<div use:portal>
-			<div class="fixed inset-0" style="z-index: var(--z-modal);" onclick={() => (showReset = false)} role="presentation"></div>
 			<div
-				class="panel-overlay rounded-xl p-3 w-52 border border-border"
-				style="position: fixed; top: {resetRect.bottom + 8}px; right: {window.innerWidth - resetRect.right}px; z-index: calc(var(--z-modal) + 1);"
+				class="fixed inset-0"
+				style="z-index: var(--z-modal);"
+				onclick={() => (showReset = false)}
+				role="presentation"
+			></div>
+			<div
+				class="panel-overlay w-52 rounded-xl border border-border p-3"
+				style="position: fixed; top: {resetRect.bottom + 8}px; right: {window.innerWidth -
+					resetRect.right}px; z-index: calc(var(--z-modal) + 1);"
 			>
-				<div class="text-xs font-medium text-text-primary mb-1">Reset build?</div>
-				<div class="text-xs text-text-muted mb-3">All gear, skills, tomes, and aspects will be cleared.</div>
+				<div class="mb-1 text-xs font-medium text-text-primary">Reset build?</div>
+				<div class="mb-3 text-xs text-text-muted">
+					All gear, skills, tomes, and aspects will be cleared.
+				</div>
 				<div class="flex gap-2">
 					<button
 						onclick={() => {
 							buildStore.resetBuild();
 							showReset = false;
 						}}
-						class="flex-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-error/20 text-error hover:bg-error/30 transition-colors cursor-pointer"
+						class="flex-1 cursor-pointer rounded-lg bg-error/20 px-3 py-1.5 text-xs font-medium text-error transition-colors hover:bg-error/30"
 					>
 						Reset
 					</button>
 					<button
 						onclick={() => (showReset = false)}
-						class="flex-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface hover:bg-surface-hover text-text-secondary transition-colors cursor-pointer border border-border"
+						class="flex-1 cursor-pointer rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover"
 					>
 						Cancel
 					</button>
@@ -789,17 +867,26 @@
 	<button
 		bind:this={shareBtnEl}
 		onclick={handleShareToggle}
-		class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {copied ||
+		class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none {copied ||
 		publishStatus === 'success'
-			? 'bg-success/20 text-success border border-success/30'
+			? 'border border-success/30 bg-success/20 text-success'
 			: showShareMenu
-				? 'bg-accent/25 text-accent border border-accent/40'
-				: 'bg-accent/15 text-accent border border-accent/25 hover:bg-accent/25'}"
+				? 'border border-accent/40 bg-accent/25 text-accent'
+				: 'border border-accent/25 bg-accent/15 text-accent hover:bg-accent/25'}"
 	>
 		{#key copied ? 'copied' : publishStatus === 'success' ? 'published' : 'share'}
 			<span class="inline-flex items-center gap-1.5" transition:fade={{ duration: 180 }}>
 				{#if copied || publishStatus === 'success'}
-					<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+					<svg
+						width="11"
+						height="11"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="3"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
 						<path d="M5 13l4 4L19 7" />
 					</svg>
 				{/if}
@@ -819,8 +906,9 @@
 				role="presentation"
 			></div>
 			<div
-				class="panel-overlay rounded-xl border border-border overflow-hidden"
-				style="position: fixed; top: {shareRect.bottom + 8}px; right: {window.innerWidth - shareRect.right}px; z-index: calc(var(--z-modal) + 1); min-width: {showPublishForm
+				class="panel-overlay overflow-hidden rounded-xl border border-border"
+				style="position: fixed; top: {shareRect.bottom + 8}px; right: {window.innerWidth -
+					shareRect.right}px; z-index: calc(var(--z-modal) + 1); min-width: {showPublishForm
 					? 260
 					: 160}px;"
 			>
@@ -833,10 +921,21 @@
 								handleCopy();
 								showShareMenu = false;
 							}}
-							class="w-full text-left px-4 py-2 text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors cursor-pointer flex items-center gap-2"
+							class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-xs text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
 						>
-							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-								<rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+							<svg
+								width="12"
+								height="12"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path
+									d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+								/>
 							</svg>
 							Copy link
 						</button>
@@ -847,13 +946,24 @@
 								handleCopyLong();
 								showShareMenu = false;
 							}}
-							class="w-full text-left px-4 py-2 text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors cursor-pointer flex items-center gap-2"
+							class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-xs text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
 						>
-							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-								<rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+							<svg
+								width="12"
+								height="12"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path
+									d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+								/>
 							</svg>
 							Copy long link
-							<span class="text-[10px] text-text-muted ml-auto">embeds gear</span>
+							<span class="ml-auto text-[10px] text-text-muted">embeds gear</span>
 						</button>
 						<button
 							type="button"
@@ -861,10 +971,23 @@
 								e.stopPropagation();
 								showPublishForm = true;
 							}}
-							class="w-full text-left px-4 py-2 text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary transition-colors cursor-pointer flex items-center gap-2"
+							class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-xs text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
 						>
-							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-								<circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line
+							<svg
+								width="12"
+								height="12"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle
+									cx="18"
+									cy="19"
+									r="3"
+								/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line
 									x1="15.41"
 									y1="6.51"
 									x2="8.59"
@@ -876,7 +999,7 @@
 					</div>
 				{:else}
 					<div class="p-3" onclick={(e) => e.stopPropagation()} role="presentation">
-						<div class="text-xs font-medium text-text-primary mb-2.5">Share publicly</div>
+						<div class="mb-2.5 text-xs font-medium text-text-primary">Share publicly</div>
 						{#if !profileStore.isLoggedIn}
 							<p class="text-xs text-text-muted">Sign in to publish builds to the community.</p>
 						{:else}
@@ -884,16 +1007,16 @@
 								bind:value={publishDesc}
 								placeholder="Description (optional)"
 								rows="2"
-								class="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-text-primary placeholder-text-muted outline-none focus:border-accent/50 transition-colors resize-none mb-2"
+								class="mb-2 w-full resize-none rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 							></textarea>
 							{#if publishError}
-								<p class="text-[10px] text-error mb-2">{publishError}</p>
+								<p class="mb-2 text-[10px] text-error">{publishError}</p>
 							{/if}
 							<div class="flex gap-2">
 								<button
 									type="button"
 									onclick={() => (showPublishForm = false)}
-									class="flex-1 px-2.5 py-1.5 rounded-lg text-xs bg-surface border border-border text-text-secondary hover:bg-surface-hover transition-colors cursor-pointer"
+									class="flex-1 cursor-pointer rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-text-secondary transition-colors hover:bg-surface-hover"
 								>
 									Back
 								</button>
@@ -901,7 +1024,7 @@
 									type="button"
 									onclick={handlePublishSubmit}
 									disabled={isPublishing}
-									class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-accent/20 text-accent hover:bg-accent/30 transition-colors cursor-pointer disabled:opacity-50"
+									class="flex-1 cursor-pointer rounded-lg bg-accent/20 px-2.5 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/30 disabled:opacity-50"
 								>
 									{isPublishing ? 'Publishing…' : 'Publish'}
 								</button>
@@ -916,14 +1039,14 @@
 	<button
 		onclick={() => goto(`/compare?a=${encodeURIComponent(wpbHash)}`)}
 		title="Compare with another build"
-		class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+		class="cursor-pointer rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
 	>
 		Compare
 	</button>
 
 	<button
 		onclick={handleExportWB}
-		class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+		class="cursor-pointer rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
 		title="Open in WynnBuilder"
 	>
 		WynnBuilder
@@ -932,23 +1055,29 @@
 	<button
 		bind:this={importBtnEl}
 		onclick={handleImportClick}
-		class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 {importStatus ===
+		class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none {importStatus ===
 		'success'
-			? 'bg-success/20 text-success border border-success/30'
+			? 'border border-success/30 bg-success/20 text-success'
 			: importStatus === 'error'
-				? 'bg-error/20 text-error border border-error/30'
-				: 'bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'}"
+				? 'border border-error/30 bg-error/20 text-error'
+				: 'border border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'}"
 	>
 		{importStatus === 'success' ? 'Imported!' : importStatus === 'error' ? 'Invalid' : 'Import'}
 	</button>
 	{#if showImport && importRect}
 		<div use:portal>
-			<div class="fixed inset-0" style="z-index: var(--z-modal);" onclick={() => (showImport = false)} role="presentation"></div>
 			<div
-				class="panel-overlay rounded-xl p-3 w-80 border border-border"
-				style="position: fixed; top: {importRect.bottom + 8}px; right: {window.innerWidth - importRect.right}px; z-index: calc(var(--z-modal) + 1);"
+				class="fixed inset-0"
+				style="z-index: var(--z-modal);"
+				onclick={() => (showImport = false)}
+				role="presentation"
+			></div>
+			<div
+				class="panel-overlay w-80 rounded-xl border border-border p-3"
+				style="position: fixed; top: {importRect.bottom + 8}px; right: {window.innerWidth -
+					importRect.right}px; z-index: calc(var(--z-modal) + 1);"
 			>
-				<div class="text-xs text-text-muted mb-2">Paste WynnBuilder URL or hash</div>
+				<div class="mb-2 text-xs text-text-muted">Paste WynnBuilder URL or hash</div>
 				<div class="flex gap-2">
 					<input
 						type="text"
@@ -959,17 +1088,18 @@
 							if (e.key === 'Escape') showImport = false;
 						}}
 						placeholder="wynnbuilder.github.io/builder/#..."
-						class="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary placeholder-text-muted font-mono outline-none focus:border-accent/50 transition-colors"
+						class="flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary placeholder-text-muted transition-colors outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 					/>
 					<button
 						onclick={handleImportSubmit}
-						class="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer {importStatus === 'success'
+						class="shrink-0 cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors {importStatus ===
+						'success'
 							? 'bg-success/20 text-success'
 							: importStatus === 'error'
 								? 'bg-error/20 text-error'
 								: 'bg-accent/20 text-accent hover:bg-accent/30'}"
 					>
-						{importStatus === 'success' ? 'Done!' : importStatus === 'error' ? 'Invalid' : 'Go'}
+						{importStatus === 'success' ? 'Done' : importStatus === 'error' ? 'Invalid' : 'Go'}
 					</button>
 				</div>
 			</div>

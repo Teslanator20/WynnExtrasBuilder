@@ -3,6 +3,7 @@
 	import type { GuildTomeMode } from '$lib/calc/solverEngine';
 	import Panel from '$lib/components/ui/Panel.svelte';
 	import DarkSelect from '$lib/components/ui/DarkSelect.svelte';
+	import SectionLabel from '$lib/components/ui/SectionLabel.svelte';
 
 	const GUILD_TOME_OPTIONS = [
 		{ value: 'off', label: 'Off' },
@@ -23,24 +24,30 @@
 	<button
 		type="button"
 		onclick={onToggle}
-		class="w-full text-left px-2 py-1.5 rounded cursor-pointer transition-all"
+		class="w-full cursor-pointer rounded px-2 py-1.5 text-left transition-colors"
 		style="background: {enabled ? activeColor : 'var(--color-surface)'}; border: 1px solid {enabled
 			? activeBorder
 			: 'var(--color-border)'};"
 	>
-		<div class="flex items-center justify-between gap-2 min-w-0">
-			<span class="text-[11px] font-medium truncate" style="color: {enabled ? activeText : 'var(--color-text-muted)'};">{label}</span>
-			<span class="text-[9px] font-mono shrink-0" style="color: {enabled ? activeText : 'var(--color-text-dim)'};">{detail}</span>
+		<div class="flex min-w-0 items-center justify-between gap-2">
+			<span
+				class="truncate text-[11px] font-medium"
+				style="color: {enabled ? activeText : 'var(--color-text-muted)'};">{label}</span
+			>
+			<span
+				class="shrink-0 font-mono text-[9px]"
+				style="color: {enabled ? activeText : 'var(--color-text-dim)'};">{detail}</span
+			>
 		</div>
 	</button>
 {/snippet}
 
 <Panel padding="sm">
-	<h3 class="text-xs text-text-muted uppercase tracking-wider mb-3">Boosts</h3>
+	<h3 class="mb-3 text-xs tracking-wider text-text-muted uppercase">Boosts</h3>
 
 	<!-- Major IDs -->
 	<div class="mb-2">
-		<div class="text-[10px] uppercase tracking-wider text-text-dim mb-1">Major IDs</div>
+		<SectionLabel>Major IDs</SectionLabel>
 		<div class="flex flex-col gap-1">
 			{@render boostToggle(
 				'Radiance',
@@ -74,7 +81,7 @@
 
 	<!-- Party Buffs -->
 	<div class="mb-2">
-		<div class="text-[10px] uppercase tracking-wider text-text-dim mb-1">Party Buffs</div>
+		<SectionLabel>Party Buffs</SectionLabel>
 		<div class="flex flex-col gap-1">
 			{@render boostToggle(
 				'War Scream',
@@ -126,7 +133,7 @@
 
 	<!-- Guild Tome -->
 	<div>
-		<div class="text-[10px] uppercase tracking-wider text-text-dim mb-1">Guild Tome</div>
+		<SectionLabel>Guild Tome</SectionLabel>
 		<DarkSelect
 			value={solverStore.guildTomeMode}
 			onChange={(v) => solverStore.setGuildTomeMode(v as GuildTomeMode)}

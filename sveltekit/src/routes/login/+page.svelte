@@ -46,36 +46,36 @@
 		}
 		if (data?.url) window.location.href = data.url;
 		else {
-			showToast('Could not get sign-in URL — check Supabase config');
+			showToast('Could not get sign-in URL. Check Supabase config.');
 			oauthLoading = null;
 		}
 	}
 </script>
 
 <div
-	class="min-h-[calc(100vh-4rem)] flex items-center justify-center px-6 py-12 relative overflow-hidden"
+	class="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden px-6 py-12"
 >
 	<!-- bg glow -->
 	<div
-		class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-0 pointer-events-none"
+		class="pointer-events-none absolute top-1/2 left-1/2 z-0 -translate-x-1/2 -translate-y-1/2"
 		style="width: 480px; height: 480px; border-radius: 50%; background: radial-gradient(circle, rgba(52,211,153,0.10) 0%, rgba(52,211,153,0.03) 50%, transparent 70%); filter: blur(80px);"
 	></div>
 
 	<div
-		class="panel-overlay rounded-2xl w-full max-w-sm relative z-10"
+		class="panel-overlay relative z-10 w-full max-w-sm rounded-2xl"
 		style="box-shadow: var(--shadow-raised);"
 		in:fly={{ y: 24, duration: 450, easing: cubicOut }}
 	>
 		<div class="p-8">
 			<!-- header -->
-			<div class="text-center mb-7">
-				<div class="flex items-center justify-center gap-2 mb-3">
-					<span class="w-2.5 h-2.5 rounded-full bg-accent shadow-[0_0_8px_rgba(52,211,153,0.6)]"
+			<div class="mb-7 text-center">
+				<div class="mb-3 flex items-center justify-center gap-2">
+					<span class="h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_8px_rgba(52,211,153,0.6)]"
 					></span>
 					<span class="text-lg font-bold text-text-primary">WynnExtras</span>
 				</div>
 				<h1 class="text-2xl font-bold text-text-primary">Welcome</h1>
-				<p class="text-sm text-text-muted mt-1.5">
+				<p class="mt-1.5 text-sm text-text-muted">
 					Sign in to save builds and sync your favorites across devices
 				</p>
 			</div>
@@ -86,7 +86,7 @@
 					type="button"
 					onclick={() => handleOAuth('google')}
 					disabled={oauthLoading !== null}
-					class="flex-1 inline-flex items-center justify-center gap-2.5 rounded-full border border-border bg-transparent text-text-primary text-sm py-2.5 transition-all duration-200 cursor-pointer hover:border-accent/40 hover:bg-white/[0.03] disabled:opacity-50 disabled:cursor-not-allowed"
+					class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-full border border-border bg-transparent py-2.5 text-sm text-text-primary transition-colors duration-200 hover:border-accent/40 hover:bg-white/[0.03] disabled:cursor-not-allowed disabled:opacity-50"
 				>
 					{#if oauthLoading === 'google'}
 						<svg
@@ -128,7 +128,7 @@
 					type="button"
 					onclick={() => handleOAuth('discord')}
 					disabled={oauthLoading !== null}
-					class="flex-1 inline-flex items-center justify-center gap-2.5 rounded-full border border-border bg-transparent text-text-primary text-sm py-2.5 transition-all duration-200 cursor-pointer hover:border-accent/40 hover:bg-white/[0.03] disabled:opacity-50 disabled:cursor-not-allowed"
+					class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-full border border-border bg-transparent py-2.5 text-sm text-text-primary transition-colors duration-200 hover:border-accent/40 hover:bg-white/[0.03] disabled:cursor-not-allowed disabled:opacity-50"
 				>
 					{#if oauthLoading === 'discord'}
 						<svg
@@ -161,7 +161,7 @@
 	<!-- toast -->
 	{#if toast}
 		<div
-			class="fixed bottom-8 left-1/2 z-50 panel-overlay rounded-full px-6 py-3 text-sm shadow-raised {toast.ok
+			class="panel-overlay fixed bottom-8 left-1/2 z-50 rounded-full px-6 py-3 text-sm shadow-raised {toast.ok
 				? 'text-emerald-400'
 				: 'text-text-primary'}"
 			transition:toastSlide

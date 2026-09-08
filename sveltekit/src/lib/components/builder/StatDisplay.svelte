@@ -76,9 +76,14 @@
 		agility: buildStore.guildTomeSkillPoints.agility + tomeBonusSP.agility
 	});
 	const effectiveSP = $derived({
-		strength: buildStore.skillPoints.strength + baseStats.skillBonuses.strength + totalTomeSP.strength,
-		dexterity: buildStore.skillPoints.dexterity + baseStats.skillBonuses.dexterity + totalTomeSP.dexterity,
-		intelligence: buildStore.skillPoints.intelligence + baseStats.skillBonuses.intelligence + totalTomeSP.intelligence,
+		strength:
+			buildStore.skillPoints.strength + baseStats.skillBonuses.strength + totalTomeSP.strength,
+		dexterity:
+			buildStore.skillPoints.dexterity + baseStats.skillBonuses.dexterity + totalTomeSP.dexterity,
+		intelligence:
+			buildStore.skillPoints.intelligence +
+			baseStats.skillBonuses.intelligence +
+			totalTomeSP.intelligence,
 		defense: buildStore.skillPoints.defense + baseStats.skillBonuses.defense + totalTomeSP.defense,
 		agility: buildStore.skillPoints.agility + baseStats.skillBonuses.agility + totalTomeSP.agility
 	});
@@ -100,7 +105,9 @@
 		const classKey = buildStore.classType.charAt(0).toUpperCase() + buildStore.classType.slice(1);
 		const nodes = dataStore.atreeData[classKey] || [];
 		const nodeById = new Map(nodes.map((n: AbilityNode) => [n.id, n]));
-		return buildStore.activeAbilityNodes.map((id) => nodeById.get(id)).filter(Boolean) as AbilityNode[];
+		return buildStore.activeAbilityNodes
+			.map((id) => nodeById.get(id))
+			.filter(Boolean) as AbilityNode[];
 	});
 
 	// Build aspect ability nodes (same pattern as SpellDisplay)
@@ -112,7 +119,10 @@
 			if (!name) return;
 			const aspect = aspectByName.get(name);
 			if (!aspect) return;
-			const tierIdx = buildStore.aspectTiers[slotIdx] > 0 ? Math.min(aspect.tiers.length - 1, buildStore.aspectTiers[slotIdx] - 1) : 0;
+			const tierIdx =
+				buildStore.aspectTiers[slotIdx] > 0
+					? Math.min(aspect.tiers.length - 1, buildStore.aspectTiers[slotIdx] - 1)
+					: 0;
 			const tier = aspect.tiers[tierIdx];
 			if (!tier) return;
 			tier.abilities.forEach((ab, abilIdx) => {
@@ -154,7 +164,13 @@
 
 	// Apply atree effects (now includes aspects via allNodes)
 	const atreeResults = $derived(
-		applyAtreeEffects(buildStore.classType, allNodes, preScaleStats, buildStore.atreeToggles, buildStore.atreeSliders)
+		applyAtreeEffects(
+			buildStore.classType,
+			allNodes,
+			preScaleStats,
+			buildStore.atreeToggles,
+			buildStore.atreeSliders
+		)
 	);
 
 	// Combined defMult from atree + party buffs
@@ -226,17 +242,17 @@
 			const speedMult = getAdjustedAttackSpeedMultiplier(weapon.attackSpeed || 'normal', atkTier);
 			// Effective LS = EHP/HP * ls (WynnBuilder: defenseStats[1][0]/defenseStats[0] * ls)
 			const effectiveLS = stats.health > 0 ? Math.round((stats.ehp / stats.health) * max) : 0;
-			derivedLines.push({ label: '➜ Effective LS', value: `${effectiveLS}/3s` });
+			derivedLines.push({ label: 'Effective LS', value: `${effectiveLS}/3s` });
 			// Life per hit = ls / 3 / baseDamageMultiplier[adjAtkSpd]
 			const lifePerHit = Math.round(max / 3.0 / speedMult);
-			derivedLines.push({ label: '➜ Life per hit', value: `${lifePerHit}` });
+			derivedLines.push({ label: 'Life per hit', value: `${lifePerHit}` });
 		}
 		if (name === 'manaSteal' && max !== 0 && weapon) {
 			const atkTier = stats.identifications?.rawAttackSpeed ?? 0;
 			const speedMult = getAdjustedAttackSpeedMultiplier(weapon.attackSpeed || 'normal', atkTier);
 			// Mana per hit = ms / 3 / baseDamageMultiplier[adjAtkSpd]
 			const manaPerHit = Math.round((max / 3.0 / speedMult) * 10) / 10;
-			derivedLines.push({ label: '➜ Mana per hit', value: `${manaPerHit}` });
+			derivedLines.push({ label: 'Mana per hit', value: `${manaPerHit}` });
 		}
 		return derivedLines;
 	}
@@ -248,27 +264,33 @@
 		<div class="flex items-center justify-between">
 			<div class="flex items-center gap-2">
 				<svg width="16" height="16" viewBox="0 0 16 16" fill="#FF5555">
-					<path d="M8 14s-5.5-3.5-5.5-7.5C2.5 4 4.5 2.5 6 2.5c1 0 1.7.5 2 1 .3-.5 1-1 2-1 1.5 0 3.5 1.5 3.5 4C13.5 10.5 8 14 8 14z" />
+					<path
+						d="M8 14s-5.5-3.5-5.5-7.5C2.5 4 4.5 2.5 6 2.5c1 0 1.7.5 2 1 .3-.5 1-1 2-1 1.5 0 3.5 1.5 3.5 4C13.5 10.5 8 14 8 14z"
+					/>
 				</svg>
-				<span class="text-2xl font-bold font-mono tabular-nums text-text-primary">{stats.health.toLocaleString()}</span>
+				<span class="font-mono text-2xl font-bold text-text-primary tabular-nums"
+					>{stats.health.toLocaleString()}</span
+				>
 				<span class="text-sm text-text-muted">HP</span>
 			</div>
 			<div class="flex items-center gap-2">
-				<span class="text-2xl font-bold font-mono tabular-nums text-accent">{stats.ehp.toLocaleString()}</span>
+				<span class="font-mono text-2xl font-bold text-accent tabular-nums"
+					>{stats.ehp.toLocaleString()}</span
+				>
 				<span class="text-sm text-text-muted">EHP</span>
 			</div>
 		</div>
 		{#if stats.hpr !== 0}
-			<div class="flex items-center justify-between mt-1 pt-1 border-t border-white/[0.08]">
+			<div class="mt-1 flex items-center justify-between border-t border-white/[0.08] pt-1">
 				<div class="flex items-center gap-2">
 					<span class="text-xs text-text-muted">HPR</span>
-					<span class="text-xs font-mono" style="color: {stats.hpr > 0 ? '#55FF55' : '#FF5555'};">
+					<span class="font-mono text-xs" style="color: {stats.hpr > 0 ? '#55FF55' : '#FF5555'};">
 						{stats.hpr > 0 ? '+' : ''}{stats.hpr}/s
 					</span>
 				</div>
 				<div class="flex items-center gap-2">
 					<span class="text-xs text-text-muted">EHPR</span>
-					<span class="text-xs font-mono" style="color: {stats.ehpr > 0 ? '#55FF55' : '#FF5555'};">
+					<span class="font-mono text-xs" style="color: {stats.ehpr > 0 ? '#55FF55' : '#FF5555'};">
 						{stats.ehpr > 0 ? '+' : ''}{stats.ehpr}/s
 					</span>
 				</div>
@@ -278,17 +300,25 @@
 
 	<!-- Defense -->
 	<Panel padding="sm">
-		<div class="text-xs text-text-muted uppercase tracking-wider mb-2">Defense</div>
-		<div class="bg-white/[0.02] rounded-lg p-2">
+		<div class="mb-2 text-xs tracking-wider text-text-muted uppercase">Defense</div>
+		<div class="rounded-lg bg-white/[0.02] p-2">
 			<div class="grid grid-cols-1 gap-1.5">
 				{#each DEFENSE_STATS as def (def.element)}
 					{@const value = stats[def.key]}
 					<div class="flex items-center justify-between">
 						<div class="flex items-center gap-2">
-							<span class="w-2 h-2 rounded-full shrink-0" style="background-color: {def.color};"></span>
+							<span class="h-2 w-2 shrink-0 rounded-full" style="background-color: {def.color};"
+							></span>
 							<span class="text-xs text-text-secondary">{def.label}</span>
 						</div>
-						<span class="text-xs font-mono" style="color: {value > 0 ? '#55FF55' : value < 0 ? '#FF5555' : 'var(--color-text-muted)'};">
+						<span
+							class="font-mono text-xs"
+							style="color: {value > 0
+								? '#55FF55'
+								: value < 0
+									? '#FF5555'
+									: 'var(--color-text-muted)'};"
+						>
 							{value > 0 ? '+' : ''}{value}
 						</span>
 					</div>
@@ -299,9 +329,9 @@
 
 	<!-- Identifications -->
 	<Panel padding="sm">
-		<div class="text-xs text-text-muted uppercase tracking-wider mb-2">Identifications</div>
+		<div class="mb-2 text-xs tracking-wider text-text-muted uppercase">Identifications</div>
 		{#if identifications.length === 0}
-			<div class="text-sm text-text-muted text-center py-6">Equip items to see identifications</div>
+			<div class="py-6 text-center text-sm text-text-muted">Equip items to see identifications</div>
 		{:else}
 			<div class="max-h-[480px] overflow-y-auto pr-1">
 				{#each identifications as { name, min, max, isRaw }, index (name)}
@@ -311,23 +341,31 @@
 					{@const suffix = STAT_UNIT[name] ?? (isRaw ? '' : '%')}
 					{@const hasRange = min !== max}
 					{@const derivedLines = derivedLinesFor(name, max)}
-					<div class={index % 2 === 0 ? 'bg-white/[0.02] rounded-sm' : ''}>
-						<div class="flex items-center justify-between py-1 px-1.5">
-							<span class="text-xs text-text-secondary truncate mr-2">{displayName}</span>
-							<div class="flex items-center gap-1 shrink-0">
+					<div class={index % 2 === 0 ? 'rounded-sm bg-white/[0.02]' : ''}>
+						<div class="flex items-center justify-between px-1.5 py-1">
+							<span class="mr-2 truncate text-xs text-text-secondary">{displayName}</span>
+							<div class="flex shrink-0 items-center gap-1">
 								{#if hasRange}
-									<span class="text-[10px] font-mono" style="color: var(--color-text-dim);">{min > 0 ? '+' : ''}{min}{suffix}</span>
+									<span class="font-mono text-[10px]" style="color: var(--color-text-dim);"
+										>{min > 0 ? '+' : ''}{min}{suffix}</span
+									>
 									<span class="text-[10px] text-text-dim">~</span>
 								{/if}
-								<span class="text-xs font-mono font-semibold" style="color: {isGood ? '#55FF55' : '#FF5555'};">
+								<span
+									class="font-mono text-xs font-semibold"
+									style="color: {isGood ? '#55FF55' : '#FF5555'};"
+								>
 									{max > 0 ? '+' : ''}{max}{suffix}
 								</span>
 							</div>
 						</div>
 						{#each derivedLines as d (d.label)}
-							<div class="flex items-center justify-between py-1 px-1.5 pl-3">
-								<span class="text-[10px] text-text-dim truncate mr-2">{d.label}</span>
-								<span class="text-[10px] font-mono font-semibold" style="color: {isGood ? '#55FF55' : '#FF5555'};">{d.value}</span>
+							<div class="flex items-center justify-between px-1.5 py-1 pl-3">
+								<span class="mr-2 truncate text-[10px] text-text-dim">{d.label}</span>
+								<span
+									class="font-mono text-[10px] font-semibold"
+									style="color: {isGood ? '#55FF55' : '#FF5555'};">{d.value}</span
+								>
 							</div>
 						{/each}
 					</div>

@@ -151,8 +151,10 @@ export interface CraftedItemResult {
 /**
  * Compute per-slot ingredient effectiveness for the 3×2 ingredient grid.
  * 1:1 port of the effectiveness loop in WynnBuilder's Craft.initCraftStats().
+ * Shared with craftReverse.ts, which searches over raw ingredient combos
+ * rather than populated CraftingSlot objects.
  */
-function calcEffectiveness(slots: CraftingSlot[]): number[] {
+export function calcEffectiveness(ingredients: (CraftingIngredient | null)[]): number[] {
 	const eff: number[][] = [
 		[100, 100],
 		[100, 100],
@@ -160,7 +162,7 @@ function calcEffectiveness(slots: CraftingSlot[]): number[] {
 	];
 
 	for (let n = 0; n < 6; n++) {
-		const ing = slots[n]?.ingredient;
+		const ing = ingredients[n];
 		if (!ing) continue;
 
 		const i = Math.floor(n / 2);
@@ -212,7 +214,7 @@ export function calculateCraft(
 	attackSpeed: AttackSpeedCraft = 'NORMAL',
 	durabilityBonus: number = 0
 ): CraftedItemResult {
-	const effFlat = calcEffectiveness(slots);
+	const effFlat = calcEffectiveness(slots.map((s) => s?.ingredient ?? null));
 
 	const isWeapon = WEAPON_TYPES.has(recipe.type);
 	const isArmor = ARMOR_TYPES.has(recipe.type);

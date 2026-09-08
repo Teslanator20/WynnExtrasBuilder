@@ -228,7 +228,9 @@
 		const damage = isWeapon
 			? {
 					...(neutralDmg.min || neutralDmg.max
-						? { neutral: { min: parseInt(neutralDmg.min) || 0, max: parseInt(neutralDmg.max) || 0 } }
+						? {
+								neutral: { min: parseInt(neutralDmg.min) || 0, max: parseInt(neutralDmg.max) || 0 }
+							}
 						: {}),
 					...Object.fromEntries(
 						ELEMENTS.filter((e) => elemDmg[e.key].enabled).map((e) => [
@@ -262,7 +264,11 @@
 				.map((i) => {
 					const min = parseInt(i.min);
 					const max = parseInt(i.max);
-					return { name: i.name, min: isNaN(min) ? 0 : min, max: isNaN(max) ? (isNaN(min) ? 0 : min) : max };
+					return {
+						name: i.name,
+						min: isNaN(min) ? 0 : min,
+						max: isNaN(max) ? (isNaN(min) ? 0 : min) : max
+					};
 				}),
 			powderSlots: parseInt(powderSlots) || 0,
 			id: -1,
@@ -304,29 +310,33 @@
 	}
 
 	const inputCls =
-		'bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 transition-colors w-full';
+		'bg-surface border border-border rounded-lg px-2 py-1.5 text-sm text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)] transition-colors w-full';
 </script>
 
-<div class="max-w-4xl mx-auto px-4 py-8">
+<div class="mx-auto max-w-4xl px-4 py-8">
 	<div in:fly={{ y: 20, duration: 450 }} class="mb-6">
-		<h1 class="text-2xl font-bold text-white mb-1">Custom Item Creator</h1>
+		<h1 class="mb-1 text-2xl font-bold text-white">Custom Item Creator</h1>
 		<p class="text-sm text-text-muted">Build theorycrafting items with custom stats</p>
 	</div>
 
-	<div in:fly={{ y: 16, duration: 400, delay: 120 }} class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+	<div in:fly={{ y: 16, duration: 400, delay: 120 }} class="grid grid-cols-1 gap-5 lg:grid-cols-2">
 		<!-- Left column -->
 		<div class="flex flex-col gap-5">
 			<!-- Metadata -->
 			<Panel padding="sm">
-				<h2 class="text-xs text-text-muted uppercase tracking-wider mb-3">Item Info</h2>
+				<h2 class="mb-3 text-xs tracking-wider text-text-muted uppercase">Item Info</h2>
 				<div class="flex flex-col gap-3">
 					<div>
-						<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Name</label>
+						<label class="mb-1 block text-[10px] tracking-wider text-text-muted uppercase"
+							>Name</label
+						>
 						<input type="text" bind:value={name} class={inputCls} />
 					</div>
 					<div class="grid grid-cols-2 gap-3">
 						<div>
-							<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Type</label>
+							<label class="mb-1 block text-[10px] tracking-wider text-text-muted uppercase"
+								>Type</label
+							>
 							<DarkSelect
 								value={type}
 								onChange={(v) => (type = v as ItemType)}
@@ -340,7 +350,9 @@
 							/>
 						</div>
 						<div>
-							<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Level</label>
+							<label class="mb-1 block text-[10px] tracking-wider text-text-muted uppercase"
+								>Level</label
+							>
 							<input
 								type="number"
 								min="1"
@@ -351,17 +363,23 @@
 						</div>
 					</div>
 					<div>
-						<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider">Rarity</label>
+						<label class="mb-1 block text-[10px] tracking-wider text-text-muted uppercase"
+							>Rarity</label
+						>
 						<DarkSelect
 							value={rarity}
 							onChange={(v) => (rarity = v as Rarity)}
-							options={RARITIES.map((r) => ({ value: r.value, label: r.label, color: RARITY_COLORS[r.value] }))}
+							options={RARITIES.map((r) => ({
+								value: r.value,
+								label: r.label,
+								color: RARITY_COLORS[r.value]
+							}))}
 							triggerStyle="color: {RARITY_TEXT_COLORS[rarity]};"
 						/>
 					</div>
 					<div class="grid grid-cols-2 gap-3">
 						<div>
-							<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider"
+							<label class="mb-1 block text-[10px] tracking-wider text-text-muted uppercase"
 								>Powder Slots</label
 							>
 							<DarkSelect
@@ -372,7 +390,7 @@
 						</div>
 						{#if isWeapon}
 							<div>
-								<label class="block text-[10px] text-text-muted mb-1 uppercase tracking-wider"
+								<label class="mb-1 block text-[10px] tracking-wider text-text-muted uppercase"
 									>Attack Speed</label
 								>
 								<DarkSelect
@@ -391,11 +409,12 @@
 
 			<!-- Skill Reqs & Bonuses -->
 			<Panel padding="sm">
-				<h2 class="text-xs text-text-muted uppercase tracking-wider mb-3">Skills</h2>
-				<div class="grid grid-cols-[1fr_auto_auto] gap-x-2 gap-y-2 items-center">
+				<h2 class="mb-3 text-xs tracking-wider text-text-muted uppercase">Skills</h2>
+				<div class="grid grid-cols-[1fr_auto_auto] items-center gap-x-2 gap-y-2">
 					<div></div>
-					<span class="text-[10px] text-text-muted uppercase tracking-wider text-center">Req</span>
-					<span class="text-[10px] text-text-muted uppercase tracking-wider text-center">Bonus</span>
+					<span class="text-center text-[10px] tracking-wider text-text-muted uppercase">Req</span>
+					<span class="text-center text-[10px] tracking-wider text-text-muted uppercase">Bonus</span
+					>
 					{#each SKILLS as sk (sk.key)}
 						<span class="text-xs text-text-secondary">{sk.label}</span>
 						<input
@@ -404,7 +423,7 @@
 							max="200"
 							bind:value={skillReqs[sk.key]}
 							placeholder="0"
-							class="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
+							class="w-16 rounded border border-border bg-surface px-2 py-1 text-center text-xs text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 						/>
 						<input
 							type="number"
@@ -412,7 +431,7 @@
 							max="200"
 							bind:value={skillBonuses[sk.key]}
 							placeholder="0"
-							class="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
+							class="w-16 rounded border border-border bg-surface px-2 py-1 text-center text-xs text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 						/>
 					{/each}
 				</div>
@@ -421,42 +440,44 @@
 			<!-- Base Stats -->
 			{#if isArmor || isWeapon}
 				<Panel padding="sm">
-					<h2 class="text-xs text-text-muted uppercase tracking-wider mb-3">Base Stats</h2>
+					<h2 class="mb-3 text-xs tracking-wider text-text-muted uppercase">Base Stats</h2>
 					{#if isArmor}
-						<div class="flex items-center gap-3 mb-3">
-							<span class="text-xs text-text-secondary w-20">Health</span>
+						<div class="mb-3 flex items-center gap-3">
+							<span class="w-20 text-xs text-text-secondary">Health</span>
 							<input
 								type="number"
 								bind:value={health}
 								placeholder="0"
-								class="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-24"
+								class="w-24 rounded border border-border bg-surface px-2 py-1 text-center text-xs text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 							/>
 						</div>
 					{/if}
 					{#if isWeapon}
 						<div class="flex flex-col gap-2">
 							<div class="flex items-center gap-2">
-								<span class="text-xs text-text-secondary w-16">Neutral</span>
+								<span class="w-16 text-xs text-text-secondary">Neutral</span>
 								<input
 									type="number"
 									bind:value={neutralDmg.min}
 									placeholder="min"
-									class="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
+									class="w-16 rounded border border-border bg-surface px-2 py-1 text-center text-xs text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 								/>
-								<span class="text-text-muted text-xs">–</span>
+								<span class="text-xs text-text-muted">–</span>
 								<input
 									type="number"
 									bind:value={neutralDmg.max}
 									placeholder="max"
-									class="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
+									class="w-16 rounded border border-border bg-surface px-2 py-1 text-center text-xs text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 								/>
 							</div>
 							{#each ELEMENTS as elem (elem.key)}
 								<div class="flex items-center gap-2">
 									<button
 										onclick={() => (elemDmg[elem.key].enabled = !elemDmg[elem.key].enabled)}
-										class="text-xs w-16 text-left transition-opacity cursor-pointer"
-										style="color: {elemDmg[elem.key].enabled ? elem.color : 'var(--color-text-dim)'};"
+										class="w-16 cursor-pointer text-left text-xs transition-opacity"
+										style="color: {elemDmg[elem.key].enabled
+											? elem.color
+											: 'var(--color-text-dim)'};"
 									>
 										{elem.label}
 									</button>
@@ -465,14 +486,14 @@
 											type="number"
 											bind:value={elemDmg[elem.key].min}
 											placeholder="min"
-											class="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
+											class="w-16 rounded border border-border bg-surface px-2 py-1 text-center text-xs text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 										/>
-										<span class="text-text-muted text-xs">–</span>
+										<span class="text-xs text-text-muted">–</span>
 										<input
 											type="number"
 											bind:value={elemDmg[elem.key].max}
 											placeholder="max"
-											class="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
+											class="w-16 rounded border border-border bg-surface px-2 py-1 text-center text-xs text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 										/>
 									{/if}
 								</div>
@@ -485,16 +506,16 @@
 			<!-- Element Defenses (armor) -->
 			{#if isArmor}
 				<Panel padding="sm">
-					<h2 class="text-xs text-text-muted uppercase tracking-wider mb-3">Element Defenses</h2>
+					<h2 class="mb-3 text-xs tracking-wider text-text-muted uppercase">Element Defenses</h2>
 					<div class="grid grid-cols-2 gap-2">
 						{#each ELEMENTS as elem (elem.key)}
 							<div class="flex items-center gap-2">
-								<span class="text-xs w-16" style="color: {elem.color};">{elem.label}</span>
+								<span class="w-16 text-xs" style="color: {elem.color};">{elem.label}</span>
 								<input
 									type="number"
 									bind:value={elemDef[elem.key]}
 									placeholder="0"
-									class="bg-surface border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-20"
+									class="w-20 rounded border border-border bg-surface px-2 py-1 text-center text-xs text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 								/>
 							</div>
 						{/each}
@@ -507,17 +528,17 @@
 		<div class="flex flex-col gap-5">
 			<!-- Identifications -->
 			<Panel padding="sm">
-				<div class="flex items-center justify-between mb-3">
-					<h2 class="text-xs text-text-muted uppercase tracking-wider">Identifications</h2>
+				<div class="mb-3 flex items-center justify-between">
+					<h2 class="text-xs tracking-wider text-text-muted uppercase">Identifications</h2>
 					<button
 						onclick={addIdent}
-						class="text-xs px-2 py-1 rounded border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 transition-colors cursor-pointer"
+						class="cursor-pointer rounded border border-accent/30 bg-accent/10 px-2 py-1 text-xs text-accent transition-colors hover:bg-accent/20"
 					>
 						+ Add
 					</button>
 				</div>
 				{#if idents.length === 0}
-					<p class="text-xs text-text-muted py-2">No identifications. Click + Add to begin.</p>
+					<p class="py-2 text-xs text-text-muted">No identifications. Click + Add to begin.</p>
 				{/if}
 				<div class="flex flex-col gap-2">
 					{#each idents as ident, idx (idx)}
@@ -538,19 +559,19 @@
 									if (!ident.max) updateIdent(idx, 'max', v);
 								}}
 								placeholder="min"
-								class="bg-surface border border-border rounded px-1.5 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
+								class="w-16 rounded border border-border bg-surface px-1.5 py-1 text-center text-xs text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 							/>
-							<span class="text-text-muted text-xs">–</span>
+							<span class="text-xs text-text-muted">–</span>
 							<input
 								type="number"
 								value={ident.max}
 								oninput={(e) => updateIdent(idx, 'max', e.currentTarget.value)}
 								placeholder="max"
-								class="bg-surface border border-border rounded px-1.5 py-1 text-xs text-text-primary outline-none focus:border-accent/50 text-center w-16"
+								class="w-16 rounded border border-border bg-surface px-1.5 py-1 text-center text-xs text-text-primary outline-none focus:border-accent/50 focus:shadow-[var(--shadow-focus)]"
 							/>
 							<button
 								onclick={() => removeIdent(idx)}
-								class="text-text-muted hover:text-red-400 transition-colors cursor-pointer text-sm leading-none"
+								class="cursor-pointer text-sm leading-none text-text-muted transition-colors hover:text-red-400"
 							>
 								×
 							</button>
@@ -561,9 +582,9 @@
 
 			<!-- Preview -->
 			<Panel padding="sm">
-				<h2 class="text-xs text-text-muted uppercase tracking-wider mb-3">Preview</h2>
-				<div class="bg-surface/50 rounded-lg p-3 font-mono text-xs leading-relaxed">
-					<div class="font-semibold mb-1" style="color: {RARITY_TEXT_COLORS[rarity]};">
+				<h2 class="mb-3 text-xs tracking-wider text-text-muted uppercase">Preview</h2>
+				<div class="rounded-lg bg-surface/50 p-3 font-mono text-xs leading-relaxed">
+					<div class="mb-1 font-semibold" style="color: {RARITY_TEXT_COLORS[rarity]};">
 						{name || 'Unnamed'}
 					</div>
 					<div class="text-gray-400">
@@ -572,7 +593,9 @@
 						)?.label}
 					</div>
 					{#if isWeapon}
-						<div class="text-gray-400">{attackSpeed.replace(/_/g, ' ')} · {powderSlots} powder slots</div>
+						<div class="text-gray-400">
+							{attackSpeed.replace(/_/g, ' ')} · {powderSlots} powder slots
+						</div>
 					{/if}
 					{#if isArmor && health}
 						<div class="text-red-300">❤ {health} HP</div>
@@ -581,7 +604,9 @@
 						<div class="text-gray-200">Neutral: {neutralDmg.min}–{neutralDmg.max}</div>
 					{/if}
 					{#each ELEMENTS.filter((e) => elemDmg[e.key].enabled) as e (e.key)}
-						<div style="color: {e.color};">{e.label}: {elemDmg[e.key].min}–{elemDmg[e.key].max}</div>
+						<div style="color: {e.color};">
+							{e.label}: {elemDmg[e.key].min}–{elemDmg[e.key].max}
+						</div>
 					{/each}
 					{#each SKILLS.filter((sk) => parseInt(skillReqs[sk.key]) > 0) as sk (sk.key)}
 						<div class="text-yellow-200">Req {sk.label}: {skillReqs[sk.key]}</div>
@@ -597,8 +622,8 @@
 
 			<!-- Add to Build -->
 			<Panel padding="sm">
-				<h2 class="text-xs text-text-muted uppercase tracking-wider mb-3">Actions</h2>
-				<p class="text-xs text-text-muted mb-3">
+				<h2 class="mb-3 text-xs tracking-wider text-text-muted uppercase">Actions</h2>
+				<p class="mb-3 text-xs text-text-muted">
 					Item will be added to the <span class="text-text-secondary capitalize"
 						>{SLOT_FOR_TYPE[type]}</span
 					> slot in the builder. Saved items are also searchable from any equipment slot.
@@ -606,21 +631,23 @@
 				<div class="flex flex-col gap-2">
 					<button
 						onclick={handleAddToBuild}
-						class="w-full py-2.5 rounded-lg text-sm font-medium transition-all cursor-pointer {addedTo &&
+						class="w-full cursor-pointer rounded-lg py-2.5 text-sm font-medium transition-colors {addedTo &&
 						addedTo !== 'saved'
-							? 'bg-green-500/20 text-green-400 border border-green-500/30'
-							: 'bg-accent/20 text-accent border border-accent/30 hover:bg-accent/30'}"
+							? 'border border-green-500/30 bg-green-500/20 text-green-400'
+							: 'border border-accent/30 bg-accent/20 text-accent hover:bg-accent/30'}"
 					>
-						{addedTo && addedTo !== 'saved' ? `Added to ${addedTo}! Redirecting...` : 'Save & Add to Builder'}
+						{addedTo && addedTo !== 'saved'
+							? `Added to ${addedTo}! Redirecting...`
+							: 'Save & Add to Builder'}
 					</button>
 					<button
 						onclick={handleSaveOnly}
-						class="w-full py-2 rounded-lg text-sm font-medium transition-all cursor-pointer {addedTo ===
+						class="w-full cursor-pointer rounded-lg py-2 text-sm font-medium transition-colors {addedTo ===
 						'saved'
-							? 'bg-green-500/20 text-green-400 border border-green-500/30'
-							: 'bg-surface border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'}"
+							? 'border border-green-500/30 bg-green-500/20 text-green-400'
+							: 'border border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'}"
 					>
-						{addedTo === 'saved' ? 'Saved!' : 'Save to Library'}
+						{addedTo === 'saved' ? 'Saved' : 'Save to Library'}
 					</button>
 				</div>
 			</Panel>

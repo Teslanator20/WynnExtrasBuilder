@@ -33,7 +33,9 @@
 	let renameValue = $state('');
 	let renameInputEl: HTMLInputElement | undefined;
 
-	const crHashEncoded = $derived(isCrafted && craftedSource ? encodeCraftedWBHash(craftedSource) : undefined);
+	const crHashEncoded = $derived(
+		isCrafted && craftedSource ? encodeCraftedWBHash(craftedSource) : undefined
+	);
 	const isFavItem = $derived(
 		item
 			? isCrafted
@@ -100,16 +102,31 @@
 		}
 		const tomeBonuses = getTomeSkillBonuses(buildStore.tomes, dataStore.tomes);
 		return {
-			strength: buildStore.skillPoints.strength + bonuses.strength + buildStore.guildTomeSkillPoints.strength + tomeBonuses.strength,
+			strength:
+				buildStore.skillPoints.strength +
+				bonuses.strength +
+				buildStore.guildTomeSkillPoints.strength +
+				tomeBonuses.strength,
 			dexterity:
-				buildStore.skillPoints.dexterity + bonuses.dexterity + buildStore.guildTomeSkillPoints.dexterity + tomeBonuses.dexterity,
+				buildStore.skillPoints.dexterity +
+				bonuses.dexterity +
+				buildStore.guildTomeSkillPoints.dexterity +
+				tomeBonuses.dexterity,
 			intelligence:
 				buildStore.skillPoints.intelligence +
 				bonuses.intelligence +
 				buildStore.guildTomeSkillPoints.intelligence +
 				tomeBonuses.intelligence,
-			defense: buildStore.skillPoints.defense + bonuses.defense + buildStore.guildTomeSkillPoints.defense + tomeBonuses.defense,
-			agility: buildStore.skillPoints.agility + bonuses.agility + buildStore.guildTomeSkillPoints.agility + tomeBonuses.agility
+			defense:
+				buildStore.skillPoints.defense +
+				bonuses.defense +
+				buildStore.guildTomeSkillPoints.defense +
+				tomeBonuses.defense,
+			agility:
+				buildStore.skillPoints.agility +
+				bonuses.agility +
+				buildStore.guildTomeSkillPoints.agility +
+				tomeBonuses.agility
 		};
 	});
 
@@ -182,10 +199,10 @@
 			glowColor={borderColor}
 		>
 			<div class="flex items-center gap-2">
-				<div class="flex-1 min-w-0 flex items-center gap-2">
-					<ItemIcon {item} class="w-6 h-6 shrink-0 rounded-sm" alt="" />
+				<div class="flex min-w-0 flex-1 items-center gap-2">
+					<ItemIcon {item} class="h-6 w-6 shrink-0 rounded-sm" alt="" />
 					<div class="min-w-0 flex-1">
-						<div class="text-[10px] text-text-dim uppercase tracking-wider mb-0.5">{label}</div>
+						<div class="mb-0.5 text-[10px] tracking-wider text-text-dim uppercase">{label}</div>
 						{#if isRenaming}
 							<input
 								bind:this={renameInputEl}
@@ -193,26 +210,28 @@
 								onblur={handleCommitRename}
 								onkeydown={handleRenameKeyDown}
 								onclick={(e) => e.stopPropagation()}
-								class="text-sm font-medium w-full bg-transparent border-b border-accent/60 outline-none pb-px"
+								class="w-full border-b border-accent/60 bg-transparent pb-px text-sm font-medium outline-none focus:shadow-[var(--shadow-focus)]"
 								style="color: {rarityTextColor};"
 							/>
 						{:else}
-							<div class="text-sm font-medium truncate" style="color: {rarityTextColor};">
+							<div class="truncate text-sm font-medium" style="color: {rarityTextColor};">
 								{item.displayName || item.name}
 							</div>
 						{/if}
-						<div class="flex items-center gap-2 mt-1">
+						<div class="mt-1 flex items-center gap-2">
 							<span class="text-[10px] text-text-muted">Lv. {item.level}</span>
 							{#if !reqCheck.reqsMet}
-								<span class="text-[10px] text-red-400 font-medium">-{reqCheck.totalMissing}</span>
+								<span class="text-[10px] font-medium text-red-400">-{reqCheck.totalMissing}</span>
 							{/if}
 							{#if maxPowders > 0}
 								<div class="flex items-center gap-0.5">
 									{#each Array(maxPowders) as _, i (i)}
 										{@const powder = powders?.[i]}
 										<span
-											class="w-1.5 h-1.5 rounded-full"
-											style="background-color: {powder ? ELEMENT_COLORS[powder.element] : 'var(--color-surface-hover)'};"
+											class="h-1.5 w-1.5 rounded-full"
+											style="background-color: {powder
+												? ELEMENT_COLORS[powder.element]
+												: 'var(--color-surface-hover)'};"
 										></span>
 									{/each}
 								</div>
@@ -224,11 +243,20 @@
 					<button
 						type="button"
 						onclick={handleStartRename}
-						class="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-accent transition-colors duration-150 cursor-pointer shrink-0"
+						class="shrink-0 cursor-pointer p-1.5 text-text-dim transition-colors duration-150 group-hover:text-text-muted hover:!text-accent"
 						aria-label="Rename item"
 						title="Rename item"
 					>
-						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+						<svg
+							width="13"
+							height="13"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
 							<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
 							<path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
 						</svg>
@@ -238,11 +266,20 @@
 					<button
 						type="button"
 						onclick={handleLoadRecipe}
-						class="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-accent transition-colors duration-150 cursor-pointer shrink-0"
+						class="shrink-0 cursor-pointer p-1.5 text-text-dim transition-colors duration-150 group-hover:text-text-muted hover:!text-accent"
 						aria-label="Load recipe in Crafter"
 						title="Load recipe in Crafter"
 					>
-						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+						<svg
+							width="13"
+							height="13"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
 							<path
 								d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
 							/>
@@ -252,23 +289,40 @@
 				<button
 					type="button"
 					onclick={handleFavToggle}
-					class="p-1.5 transition-colors duration-150 cursor-pointer shrink-0 text-sm leading-none {isFavItem
+					class="shrink-0 cursor-pointer p-1.5 text-sm leading-none transition-colors duration-150 {isFavItem
 						? 'text-yellow-400'
 						: 'text-text-dim group-hover:text-text-muted hover:!text-yellow-400'}"
 					aria-label={isFavItem ? 'Remove from Library' : 'Save to Library'}
 					title={isFavItem ? 'Remove from Library' : 'Save to Library'}
 				>
-					<svg width="13" height="13" viewBox="0 0 24 24" fill={isFavItem ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.5">
-						<polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+					<svg
+						width="13"
+						height="13"
+						viewBox="0 0 24 24"
+						fill={isFavItem ? 'currentColor' : 'none'}
+						stroke="currentColor"
+						stroke-width="1.5"
+					>
+						<polygon
+							points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"
+						/>
 					</svg>
 				</button>
 				<button
 					type="button"
 					onclick={handleClear}
-					class="p-1.5 text-text-dim group-hover:text-text-muted hover:!text-error transition-colors duration-150 cursor-pointer shrink-0"
+					class="shrink-0 cursor-pointer p-1.5 text-text-dim transition-colors duration-150 group-hover:text-text-muted hover:!text-error"
 					aria-label="Remove item"
 				>
-					<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+					<svg
+						width="14"
+						height="14"
+						viewBox="0 0 14 14"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.5"
+						stroke-linecap="round"
+					>
 						<line x1="3" y1="3" x2="11" y2="11" />
 						<line x1="11" y1="3" x2="3" y2="11" />
 					</svg>
@@ -277,12 +331,18 @@
 		</Panel>
 	</div>
 	{#if isHovered && !isSearchOpen}
-		<div use:portal style="position: fixed; left: {tooltipPos.x}px; top: {tooltipPos.y}px; z-index: var(--z-tooltip); pointer-events: none;">
+		<div
+			use:portal
+			style="position: fixed; left: {tooltipPos.x}px; top: {tooltipPos.y}px; z-index: var(--z-tooltip); pointer-events: none;"
+		>
 			<ItemTooltip {item} {effectiveSP} />
 		</div>
 	{/if}
 	{#if isSearchOpen}
-		<div use:portal style="position: fixed; left: {searchRect.x}px; top: {searchRect.y}px; width: {searchRect.width}px; z-index: var(--z-dropdown);">
+		<div
+			use:portal
+			style="position: fixed; left: {searchRect.x}px; top: {searchRect.y}px; width: {searchRect.width}px; z-index: var(--z-dropdown);"
+		>
 			<ItemSearch {slot} onClose={() => (isSearchOpen = false)} currentItem={item} />
 		</div>
 	{/if}
@@ -296,16 +356,25 @@
 			if (e.key === 'Enter') handleSlotClick();
 		}}
 	>
-		<Panel hoverable padding="sm" class="cursor-pointer" onclick={handleSlotClick} style="border-style: dashed; border-color: var(--color-border);">
-			<div class="text-[10px] text-text-dim uppercase tracking-wider">{label}</div>
-			<div class="text-sm text-text-muted flex items-center gap-1 mt-5">
+		<Panel
+			hoverable
+			padding="sm"
+			class="cursor-pointer"
+			onclick={handleSlotClick}
+			style="border-style: dashed; border-color: var(--color-border);"
+		>
+			<div class="text-[10px] tracking-wider text-text-dim uppercase">{label}</div>
+			<div class="mt-5 flex items-center gap-1 text-sm text-text-muted">
 				<span class="text-base leading-none">+</span>
 				<span>Empty</span>
 			</div>
 		</Panel>
 	</div>
 	{#if isSearchOpen}
-		<div use:portal style="position: fixed; left: {searchRect.x}px; top: {searchRect.y}px; width: {searchRect.width}px; z-index: var(--z-dropdown);">
+		<div
+			use:portal
+			style="position: fixed; left: {searchRect.x}px; top: {searchRect.y}px; width: {searchRect.width}px; z-index: var(--z-dropdown);"
+		>
 			<ItemSearch {slot} onClose={() => (isSearchOpen = false)} currentItem={item} />
 		</div>
 	{/if}

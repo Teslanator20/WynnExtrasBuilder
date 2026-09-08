@@ -10,7 +10,13 @@
 		ehpDelta: number;
 		manaRegenDelta: number;
 		manaStealDelta: number;
-		spells: { name: string; costCand: number; costDelta: number; avgDmgDelta: number; isHeal: boolean }[];
+		spells: {
+			name: string;
+			costCand: number;
+			costDelta: number;
+			avgDmgDelta: number;
+			isHeal: boolean;
+		}[];
 	}
 
 	const ELEMENT_COLORS_EXT: Record<Element | 'neutral', string> = {
@@ -63,17 +69,25 @@
 			? new Map(compareWith.identifications.map((id) => [id.name, id.max]))
 			: new Map<string, number>();
 		const allIdNames = new Set([...candidateMap.keys(), ...equippedMap.keys()]);
-		const idsToSkip = buildCompare ? new Set(['healthBonus', 'manaRegen', 'manaSteal']) : new Set<string>();
+		const idsToSkip = buildCompare
+			? new Set(['healthBonus', 'manaRegen', 'manaSteal'])
+			: new Set<string>();
 
 		const rawDiffs: { label: string; delta: number; isPercent: boolean }[] = [];
 		if (compareWith) {
 			const healthDelta = (item.health ?? 0) - (compareWith.health ?? 0);
-			if (healthDelta !== 0) rawDiffs.push({ label: 'Health', delta: healthDelta, isPercent: false });
+			if (healthDelta !== 0)
+				rawDiffs.push({ label: 'Health', delta: healthDelta, isPercent: false });
 		}
 		for (const name of allIdNames) {
 			if (idsToSkip.has(name)) continue;
 			const delta = (candidateMap.get(name) ?? 0) - (equippedMap.get(name) ?? 0);
-			if (delta !== 0) rawDiffs.push({ label: getStatDisplayName(name), delta, isPercent: isPercentageStat(name) });
+			if (delta !== 0)
+				rawDiffs.push({
+					label: getStatDisplayName(name),
+					delta,
+					isPercent: isPercentageStat(name)
+				});
 		}
 
 		const bc = buildCompare;
@@ -92,11 +106,13 @@
 </script>
 
 <div
-	class="w-64 max-h-[80vh] overflow-y-auto rounded-lg p-3 text-xs font-mono leading-relaxed"
+	class="max-h-[80vh] w-64 overflow-y-auto rounded-lg p-3 font-mono text-xs leading-relaxed"
 	style="background: var(--tooltip-bg); border: 1px solid {rarityColor}44; box-shadow: 0 0 20px {rarityColor}22;"
 >
 	<!-- Name -->
-	<div class="font-bold text-sm mb-1" style="color: {rarityColor};">{item.displayName || item.name}</div>
+	<div class="mb-1 text-sm font-bold" style="color: {rarityColor};">
+		{item.displayName || item.name}
+	</div>
 
 	<!-- Level & Requirements -->
 	<div class="mb-2 space-y-0.5">
@@ -111,7 +127,7 @@
 						<div class="flex justify-between">
 							<span class="text-text-muted">{info.label} Min</span>
 							<span style="color: {isMet ? info.color : '#FF5555'};"
-								>{val}{#if !isMet && current !== undefined}<span class="text-text-dim ml-1"
+								>{val}{#if !isMet && current !== undefined}<span class="ml-1 text-text-dim"
 										>({current})</span
 									>{/if}</span
 							>
@@ -124,15 +140,17 @@
 			<div class="text-text-muted">Quest: <span class="text-yellow-400">{item.quest}</span></div>
 		{/if}
 		{#if item.classReq}
-			<div class="text-text-muted">Class: <span class="text-text-primary capitalize">{item.classReq}</span></div>
+			<div class="text-text-muted">
+				Class: <span class="text-text-primary capitalize">{item.classReq}</span>
+			</div>
 		{/if}
 	</div>
 
-	<div class="border-t border-border my-2"></div>
+	<div class="my-2 border-t border-border"></div>
 
 	<!-- Attack Speed (weapons) -->
 	{#if item.attackSpeed}
-		<div class="text-text-muted mb-1">{getAttackSpeedDisplay(item.attackSpeed)} Attack Speed</div>
+		<div class="mb-1 text-text-muted">{getAttackSpeedDisplay(item.attackSpeed)} Attack Speed</div>
 	{/if}
 
 	<!-- Damage ranges (weapons) -->
@@ -141,7 +159,9 @@
 			{#if item.damage.neutral}
 				<div class="flex justify-between">
 					<span style="color: {ELEMENT_COLORS_EXT.neutral};">Neutral</span>
-					<span style="color: {ELEMENT_COLORS_EXT.neutral};">{item.damage.neutral.min}-{item.damage.neutral.max}</span>
+					<span style="color: {ELEMENT_COLORS_EXT.neutral};"
+						>{item.damage.neutral.min}-{item.damage.neutral.max}</span
+					>
 				</div>
 			{/if}
 			{#each ELEMENTS_ORDER as elem (elem)}
@@ -161,7 +181,13 @@
 	<!-- Health (armor) -->
 	{#if item.health}
 		<div class="mb-2">
-			<span class="text-red-400">❤ </span>
+			<span class="mr-1 inline-flex items-center text-red-400" aria-hidden="true">
+				<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+					<path
+						d="M12 21s-6.7-4.35-9.33-8.2C.87 10.1 1.4 6.6 4.1 4.9 6.2 3.6 8.9 4 12 6.9 15.1 4 17.8 3.6 19.9 4.9c2.7 1.7 3.23 5.2 1.43 7.9C18.7 16.65 12 21 12 21Z"
+					/>
+				</svg>
+			</span>
 			<span style="color: {item.health > 0 ? '#55FF55' : '#FF5555'};"
 				>{item.health > 0 ? '+' : ''}{item.health}</span
 			>
@@ -188,7 +214,7 @@
 
 	<!-- Skill bonuses -->
 	{#if hasSkillBonuses}
-		<div class="border-t border-border my-2"></div>
+		<div class="my-2 border-t border-border"></div>
 		<div class="space-y-0.5">
 			{#each Object.entries(item.skillBonuses).filter(([, v]) => v && v !== 0) as [skill, val] (skill)}
 				{@const info = SKILL_LABELS[skill]}
@@ -206,7 +232,7 @@
 
 	<!-- Identifications -->
 	{#if item.identifications.length > 0}
-		<div class="border-t border-border my-2"></div>
+		<div class="my-2 border-t border-border"></div>
 		<div class="space-y-0.5">
 			{#each [...item.identifications].sort((a, b) => (STAT_ORDER_MAP.get(a.name) ?? 9999) - (STAT_ORDER_MAP.get(b.name) ?? 9999)) as id (id.name)}
 				{@const isPercent = isPercentageStat(id.name)}
@@ -215,8 +241,11 @@
 				{@const suffix = STAT_UNIT[id.name] ?? (isPercent ? '%' : '')}
 				{@const hasRange = id.min !== id.max}
 				<div class="flex justify-between gap-2">
-					<span class="text-text-secondary truncate">{displayName}</span>
-					<span class="shrink-0 flex items-center gap-0.5" style="color: {isPositive ? '#55FF55' : '#FF5555'};">
+					<span class="truncate text-text-secondary">{displayName}</span>
+					<span
+						class="flex shrink-0 items-center gap-0.5"
+						style="color: {isPositive ? '#55FF55' : '#FF5555'};"
+					>
 						{#if hasRange}
 							<span class="text-text-dim">{id.min > 0 ? '+' : ''}{id.min}{suffix} ~ </span>
 						{/if}
@@ -229,13 +258,13 @@
 
 	<!-- Major IDs -->
 	{#if item.majorIds && item.majorIds.length > 0}
-		<div class="border-t border-border my-2"></div>
+		<div class="my-2 border-t border-border"></div>
 		{#each item.majorIds as mid (mid)}
 			{@const info = dataStore.majIds[mid]}
 			<div class="mb-1">
 				<div style="color: #FF5555;" class="font-semibold">{info?.displayName ?? mid}</div>
 				{#if info?.description}
-					<div class="text-[10px] text-text-dim italic leading-snug mt-0.5">{info.description}</div>
+					<div class="mt-0.5 text-[10px] leading-snug text-text-dim italic">{info.description}</div>
 				{/if}
 			</div>
 		{/each}
@@ -243,7 +272,9 @@
 
 	<!-- Powder slots -->
 	{#if item.powderSlots > 0}
-		<div class="text-text-muted mt-2">[{item.powderSlots}] Powder Slot{item.powderSlots !== 1 ? 's' : ''}</div>
+		<div class="mt-2 text-text-muted">
+			[{item.powderSlots}] Powder Slot{item.powderSlots !== 1 ? 's' : ''}
+		</div>
 	{/if}
 
 	<!-- Set — with tier details -->
@@ -252,7 +283,7 @@
 			<div style="color: #55FF55;" class="font-semibold">Part of {item.set} set</div>
 			{#if setDef}
 				{#each setDef.bonuses as bonus (bonus.requiredItems)}
-					<div class="text-[10px] text-text-dim ml-1">
+					<div class="ml-1 text-[10px] text-text-dim">
 						{bonus.requiredItems}pc:
 						{Object.entries(bonus.bonuses)
 							.filter(([, v]) => v !== 0)
@@ -266,11 +297,11 @@
 
 	<!-- Lore -->
 	{#if item.lore}
-		<div class="text-text-dim italic mt-2">{item.lore}</div>
+		<div class="mt-2 text-text-dim italic">{item.lore}</div>
 	{/if}
 
 	<!-- Footer: rarity + type + restriction -->
-	<div class="border-t border-border mt-2 pt-2 flex justify-between">
+	<div class="mt-2 flex justify-between border-t border-border pt-2">
 		<span style="color: {rarityColor};">{rarityLabel} {item.type}</span>
 		{#if item.restriction === 'untradable'}
 			<span class="text-red-400">Untradable</span>
@@ -282,23 +313,25 @@
 
 	<!-- vs equipped diff -->
 	{#if diff}
-		<div class="border-t border-border mt-2 pt-2">
-			<div class="text-[10px] text-text-muted uppercase tracking-wider mb-1">vs equipped</div>
+		<div class="mt-2 border-t border-border pt-2">
+			<div class="mb-1 text-[10px] tracking-wider text-text-muted uppercase">vs equipped</div>
 
 			{#if diff.hasBuild && diff.bc}
-				<div class="space-y-0.5 mb-1">
+				<div class="mb-1 space-y-0.5">
 					{#if diff.bc.ehpDelta !== 0}
 						<div class="flex justify-between gap-2">
 							<span class="text-text-dim">EHP</span>
-							<span class="shrink-0 font-medium" style="color: {diff.bc.ehpDelta > 0 ? '#55FF55' : '#FF5555'};"
+							<span
+								class="shrink-0 font-medium"
+								style="color: {diff.bc.ehpDelta > 0 ? '#55FF55' : '#FF5555'};"
 								>{diff.bc.ehpDelta > 0 ? '+' : ''}{diff.bc.ehpDelta.toLocaleString()}</span
 							>
 						</div>
 					{/if}
 					{#each diff.bc.spells.filter((s) => s.avgDmgDelta !== 0 || s.costDelta !== 0) as sp (sp.name)}
 						<div class="flex justify-between gap-2">
-							<span class="text-text-dim truncate">{sp.name}</span>
-							<div class="shrink-0 flex gap-1.5 font-medium items-center">
+							<span class="truncate text-text-dim">{sp.name}</span>
+							<div class="flex shrink-0 items-center gap-1.5 font-medium">
 								{#if sp.costCand > 0}
 									<span
 										style="color: {sp.costDelta < 0
@@ -347,12 +380,12 @@
 
 			{#if diff.shown.length > 0}
 				{#if diff.hasBuild}
-					<div class="border-t border-border/30 my-1"></div>
+					<div class="my-1 border-t border-border/30"></div>
 				{/if}
 				<div class="space-y-0.5">
 					{#each diff.shown as { label, delta, isPercent } (label)}
 						<div class="flex justify-between gap-2">
-							<span class="text-text-dim truncate">{label}</span>
+							<span class="truncate text-text-dim">{label}</span>
 							<span class="shrink-0 font-medium" style="color: {delta > 0 ? '#55FF55' : '#FF5555'};"
 								>{delta > 0 ? '+' : ''}{delta}{isPercent ? '%' : ''}</span
 							>

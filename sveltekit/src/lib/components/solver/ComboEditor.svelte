@@ -12,7 +12,8 @@
 				let line = `${qty} | ${r.spellName} |`;
 				const manaExcl = r.manaExcl ? '1' : '0';
 				const dmgExcl = r.dmgExcl ? '1' : '0';
-				const hasExtras = r.manaExcl || r.dmgExcl || r.dpsHitsOverride !== undefined || r.castTime !== undefined;
+				const hasExtras =
+					r.manaExcl || r.dmgExcl || r.dpsHitsOverride !== undefined || r.castTime !== undefined;
 				if (hasExtras) {
 					line += ` | ${manaExcl} | ${dmgExcl}`;
 					if (r.dpsHitsOverride !== undefined || r.castTime !== undefined) {
@@ -91,7 +92,11 @@
 	function handleChange(id: string, value: string) {
 		const opt = spellOptions.find((o) => o.value === value);
 		if (!opt) return;
-		solverStore.setCombo(solverStore.combo.map((r) => (r.id === id ? { ...r, spellIndex: Number(value), spellName: opt.label } : r)));
+		solverStore.setCombo(
+			solverStore.combo.map((r) =>
+				r.id === id ? { ...r, spellIndex: Number(value), spellName: opt.label } : r
+			)
+		);
 	}
 
 	function handleQtyChange(id: string, value: string) {
@@ -157,14 +162,18 @@
 </script>
 
 <Panel padding="sm">
-	<h3 class="text-xs text-text-muted uppercase tracking-wider mb-3">Combo Rotation</h3>
+	<h3 class="mb-3 text-xs tracking-wider text-text-muted uppercase">Combo Rotation</h3>
 
 	<div class="flex flex-col gap-1.5">
 		{#each solverStore.combo as row, i (row.id)}
 			<div class="flex items-center gap-1.5">
-				<span class="text-[10px] text-text-dim w-4 text-right shrink-0">{i + 1}.</span>
+				<span class="w-4 shrink-0 text-right text-[10px] text-text-dim">{i + 1}.</span>
 				<div class="flex-1">
-					<DarkSelect value={String(row.spellIndex)} onChange={(v) => handleChange(row.id, v)} options={spellOptions} />
+					<DarkSelect
+						value={String(row.spellIndex)}
+						onChange={(v) => handleChange(row.id, v)}
+						options={spellOptions}
+					/>
 				</div>
 				<input
 					type="number"
@@ -172,17 +181,22 @@
 					step="1"
 					value={row.qty ?? 1}
 					oninput={(e) => handleQtyChange(row.id, e.currentTarget.value)}
-					class="w-10 text-center text-[11px] bg-bg-secondary border border-border rounded px-1 py-0.5 text-text-primary focus:border-accent/40 focus:outline-none"
+					class="bg-bg-secondary w-10 rounded border border-border px-1 py-0.5 text-center text-[11px] text-text-primary focus:border-accent/40 focus:shadow-[var(--shadow-focus)] focus:outline-none"
 					title="Cast count"
 				/>
-				<div class="flex gap-0.5 shrink-0">
-					<button type="button" onclick={() => handleMoveUp(i)} class="text-[10px] text-text-dim hover:text-text-primary px-1 cursor-pointer" title="Move up">
+				<div class="flex shrink-0 gap-0.5">
+					<button
+						type="button"
+						onclick={() => handleMoveUp(i)}
+						class="cursor-pointer px-1 text-[10px] text-text-dim hover:text-text-primary"
+						title="Move up"
+					>
 						▲
 					</button>
 					<button
 						type="button"
 						onclick={() => handleMoveDown(i)}
-						class="text-[10px] text-text-dim hover:text-text-primary px-1 cursor-pointer"
+						class="cursor-pointer px-1 text-[10px] text-text-dim hover:text-text-primary"
 						title="Move down"
 					>
 						▼
@@ -190,7 +204,7 @@
 					<button
 						type="button"
 						onclick={() => solverStore.removeComboRow(row.id)}
-						class="text-[10px] text-red-400/70 hover:text-red-400 px-1 cursor-pointer"
+						class="cursor-pointer px-1 text-[10px] text-red-400/70 hover:text-red-400"
 						title="Remove"
 					>
 						×
@@ -200,11 +214,11 @@
 		{/each}
 	</div>
 
-	<div class="flex gap-1.5 mt-2">
+	<div class="mt-2 flex gap-1.5">
 		<button
 			type="button"
 			onclick={handleAdd}
-			class="flex-1 text-center text-[11px] text-text-muted hover:text-accent border border-dashed border-border hover:border-accent/40 rounded-lg py-1.5 cursor-pointer transition-colors"
+			class="flex-1 cursor-pointer rounded-lg border border-dashed border-border py-1.5 text-center text-[11px] text-text-muted transition-colors hover:border-accent/40 hover:text-accent"
 		>
 			+ Add Row
 		</button>
@@ -221,7 +235,7 @@
 					navigator.clipboard.writeText(text);
 					flashCopied();
 				}}
-				class="text-[10px] text-text-dim hover:text-text-muted px-2 py-1 border border-border rounded-lg cursor-pointer transition-colors"
+				class="cursor-pointer rounded-lg border border-border px-2 py-1 text-[10px] text-text-dim transition-colors hover:text-text-muted"
 				title="Copy combo to clipboard"
 			>
 				{copied ? 'Copied' : 'Copy'}
@@ -239,13 +253,13 @@
 					if (e.key === 'Enter') handlePasteCombo();
 				}}
 				placeholder="Paste: War Scream, Uppercut x3, Melee..."
-				class="flex-1 text-[10px] bg-bg-secondary border border-border rounded px-2 py-1 text-text-primary placeholder-text-dim/50 focus:border-accent/40 focus:outline-none"
+				class="bg-bg-secondary flex-1 rounded border border-border px-2 py-1 text-[10px] text-text-primary placeholder-text-dim/50 focus:border-accent/40 focus:shadow-[var(--shadow-focus)] focus:outline-none"
 			/>
 			<button
 				type="button"
 				onclick={handlePasteCombo}
 				disabled={!pasteInput.trim()}
-				class="text-[10px] text-text-dim hover:text-text-muted px-2 py-1 border border-border rounded cursor-pointer transition-colors disabled:opacity-30"
+				class="cursor-pointer rounded border border-border px-2 py-1 text-[10px] text-text-dim transition-colors hover:text-text-muted disabled:opacity-30"
 			>
 				Load
 			</button>
@@ -261,7 +275,7 @@
 					navigator.clipboard.writeText(comboToText(solverStore.combo));
 					flashCopied();
 				}}
-				class="text-[10px] text-text-dim hover:text-text-muted cursor-pointer"
+				class="cursor-pointer text-[10px] text-text-dim hover:text-text-muted"
 			>
 				Copy as pipe format (WB compatible)
 			</button>
@@ -269,6 +283,8 @@
 	{/if}
 
 	{#if solverStore.combo.length === 0}
-		<div class="text-[10px] text-text-dim mt-2 text-center">Add spells/melee to define your damage rotation</div>
+		<div class="mt-2 text-center text-[10px] text-text-dim">
+			Add spells/melee to define your damage rotation
+		</div>
 	{/if}
 </Panel>

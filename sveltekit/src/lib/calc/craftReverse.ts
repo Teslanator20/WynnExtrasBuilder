@@ -3,7 +3,7 @@
 // Uses backtracking with bitmask pruning for fast search even with large pools
 
 import type { CraftingRecipe, CraftingIngredient, CraftingSkill } from '../data/crafting';
-import type { AttackSpeedCraft } from './crafting';
+import { calcEffectiveness, type AttackSpeedCraft } from './crafting';
 
 export interface ReverseSearchInput {
 	recipe: CraftingRecipe;
@@ -34,43 +34,6 @@ export interface ReverseSearchResult {
 
 const CONSUMABLE_TYPES = new Set(['POTION', 'SCROLL', 'FOOD']);
 const TIER_TO_MULT = [0, 1, 1.25, 1.4];
-
-function calcEffectiveness(ingredients: (CraftingIngredient | null)[]): number[] {
-	const eff: number[][] = [
-		[100, 100],
-		[100, 100],
-		[100, 100]
-	];
-	for (let n = 0; n < 6; n++) {
-		const ing = ingredients[n];
-		if (!ing) continue;
-		const i = Math.floor(n / 2);
-		const j = n % 2;
-		const { above, under, left, right, touching, notTouching } = ing.posMods;
-		if (above !== 0) for (let k = i - 1; k > -1; k--) eff[k][j] += above;
-		if (under !== 0) for (let k = i + 1; k < 3; k++) eff[k][j] += under;
-		if (left !== 0 && j === 1) eff[i][0] += left;
-		if (right !== 0 && j === 0) eff[i][1] += right;
-		if (touching !== 0) {
-			for (let k = 0; k < 3; k++)
-				for (let l = 0; l < 2; l++) {
-					if (
-						(Math.abs(k - i) === 1 && Math.abs(l - j) === 0) ||
-						(Math.abs(k - i) === 0 && Math.abs(l - j) === 1)
-					)
-						eff[k][l] += touching;
-				}
-		}
-		if (notTouching !== 0) {
-			for (let k = 0; k < 3; k++)
-				for (let l = 0; l < 2; l++) {
-					if (Math.abs(k - i) > 1 || (Math.abs(k - i) === 1 && Math.abs(l - j) === 1))
-						eff[k][l] += notTouching;
-				}
-		}
-	}
-	return [eff[0][0], eff[0][1], eff[1][0], eff[1][1], eff[2][0], eff[2][1]];
-}
 
 function quickCalc(
 	ingredients: (CraftingIngredient | null)[],
