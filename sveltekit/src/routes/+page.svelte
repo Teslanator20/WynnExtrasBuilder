@@ -69,6 +69,10 @@
 		const raid = activeRaid;
 		queueMicrotask(() => loadRaidPool(raid));
 	});
+
+	function fmt(n: number) {
+		return n > 0 ? n.toLocaleString('en-US') : '—';
+	}
 </script>
 
 {#snippet builderMockup()}
@@ -237,36 +241,54 @@
 	</div>
 {/snippet}
 
-{#snippet featureRow(to: string, title: string, desc: string, media: Snippet)}
-	<a
-		href={to}
-		class="cta-lift-plain group flex flex-col items-start gap-5 py-6 no-underline sm:flex-row sm:items-center"
-		use:revealOnView={{ y: 16, duration: 500, margin: '-60px' }}
-		style="border-bottom: 1px solid transparent;"
-	>
-		<div
-			class="w-full shrink-0 overflow-hidden rounded-md border border-border sm:w-64"
-			style="height: 160px;"
-		>
+{#snippet folderIcon()}
+	<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+	</svg>
+{/snippet}
+
+{#snippet databaseIcon()}
+	<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<ellipse cx="12" cy="5" rx="9" ry="3" />
+		<path d="M3 5v14a9 3 0 0 0 18 0V5" />
+		<path d="M3 12a9 3 0 0 0 18 0" />
+	</svg>
+{/snippet}
+
+{#snippet chestIcon()}
+	<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+		<path d="m3.3 7 8.7 5 8.7-5" />
+		<path d="M12 22V12" />
+	</svg>
+{/snippet}
+
+{#snippet usersIcon()}
+	<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+		<circle cx="9" cy="7" r="4" />
+		<path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+		<path d="M16 3.13a4 4 0 0 1 0 7.75" />
+	</svg>
+{/snippet}
+
+{#snippet featureCard(to: string, title: string, desc: string, media: Snippet, icon: Snippet)}
+	<a href={to} class="feature-card panel group no-underline" use:revealOnView={{ y: 20, duration: 550, margin: '-60px' }}>
+		<span class="feature-card-rule"></span>
+		<div class="feature-card-media">
 			{@render media()}
 		</div>
-		<div class="min-w-0 flex-1">
-			<div class="text-base font-semibold text-text-primary">{title}</div>
-			<div class="mt-1 text-sm text-text-secondary">{desc}</div>
+		<div class="feature-card-body">
+			<div class="feature-card-icon">{@render icon()}</div>
+			<div class="feature-card-title">{title}</div>
+			<p class="feature-card-desc">{desc}</p>
+			<span class="feature-card-cta">
+				View
+				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+					<polyline points="9 18 15 12 9 6" />
+				</svg>
+			</span>
 		</div>
-		<svg
-			class="hidden shrink-0 text-text-muted transition-transform duration-200 group-hover:translate-x-1 sm:block"
-			width="16"
-			height="16"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2.5"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-		>
-			<polyline points="9 18 15 12 9 6" />
-		</svg>
 	</a>
 {/snippet}
 
@@ -302,7 +324,7 @@
 		<!-- Fade into the page background -->
 		<div
 			class="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-48"
-			style="background: linear-gradient(to bottom, transparent, #131110);"
+			style="background: linear-gradient(to bottom, transparent, var(--color-bg-base));"
 		></div>
 
 		<!-- Hero Content — left-aligned split over the product shot -->
@@ -398,6 +420,7 @@
 	<div class="features-section-bg">
 		<div style="position: relative;">
 			<FeatureSection
+				kicker="Build planner"
 				title="Plan builds in your browser."
 				subtitle="Fill the equipment slots to get real-time damage, EHP and spell cost calculations. Automatically evaluates skill point requirements and allows for quick Auto-assigns. Supports importing WynnBuilder builds with a single click."
 				ctaText="Open Builder"
@@ -407,6 +430,7 @@
 		</div>
 
 		<FeatureSection
+			kicker="Crafting simulator"
 			title="Simulate crafted items."
 			subtitle="Pick ingredients, set tiers, and see the result without needing to spend any materials. Copy the simulated item directly into the builder to see how it interacts with the rest of your build."
 			ctaText="Open Crafter"
@@ -416,55 +440,58 @@
 			mockup={crafterMockup}
 		/>
 
-		<section class="relative z-[1] mx-auto max-w-[900px] px-4 py-20 md:px-8 md:py-32">
+		<section class="relative z-[1] mx-auto max-w-[1160px] px-4 py-20 md:px-8 md:py-32">
+			<span use:revealOnView={{ y: 14, duration: 450 }} class="section-kicker">The rest of the toolkit</span>
 			<h2
-				use:revealOnView={{ y: 20, duration: 550 }}
+				use:revealOnView={{ y: 20, duration: 550, delay: 60 }}
 				class="feature-heading font-pixel leading-tight font-semibold text-balance"
 				style="font-size: clamp(2rem, 3.5vw, 3rem); margin-bottom: 12px;"
 			>
 				More than a builder.
 			</h2>
 			<p
-				use:revealOnView={{ y: 20, duration: 550, delay: 100 }}
+				use:revealOnView={{ y: 20, duration: 550, delay: 140 }}
 				class="feature-body leading-relaxed"
-				style="font-size: 1.05rem; margin-bottom: 8px; max-width: 58ch;"
+				style="font-size: 1.05rem; margin-bottom: 32px; max-width: 58ch;"
 			>
 				Everything around your build lives here too.
 			</p>
-			<div class="divider-accent"></div>
-			{@render featureRow(
-				'/library',
-				'Library',
-				'Save builds, items, and recipes. Load or share them in one click.',
-				libraryMedia
-			)}
-			<div class="divider-accent"></div>
-			{@render featureRow(
-				'/atlas',
-				'Item Database',
-				'5,000+ items, filterable by stat, rarity, class, and level.',
-				atlasMockup
-			)}
-			<div class="divider-accent"></div>
-			{@render featureRow(
-				'/lootpool',
-				'Loot Pool',
-				'Weekly raid and lootrun pools with personal aspect tracking.',
-				lootPoolMockup
-			)}
-			<div class="divider-accent"></div>
-			{@render featureRow(
-				'/browse',
-				'Browse',
-				'Community builds and crafts, filterable by class and archetype.',
-				browseMedia
-			)}
-			<div class="divider-accent"></div>
+			<div class="feature-card-grid">
+				{@render featureCard(
+					'/library',
+					'Library',
+					'Save builds, items, and recipes. Load or share them in one click.',
+					libraryMedia,
+					folderIcon
+				)}
+				{@render featureCard(
+					'/atlas',
+					'Item Database',
+					`${fmt(dataStore.items.length)}+ items, filterable by stat, rarity, class, and level.`,
+					atlasMockup,
+					databaseIcon
+				)}
+				{@render featureCard(
+					'/lootpool',
+					'Loot Pool',
+					'Weekly raid and lootrun pools with personal aspect tracking.',
+					lootPoolMockup,
+					chestIcon
+				)}
+				{@render featureCard(
+					'/browse',
+					'Browse',
+					'Community builds and crafts, filterable by class and archetype.',
+					browseMedia,
+					usersIcon
+				)}
+			</div>
 		</section>
 
 		<section class="relative z-[1] mx-auto max-w-[1200px] px-4 py-20 md:px-8 md:py-32">
+			<span use:revealOnView={{ y: 14, duration: 450 }} class="section-kicker">Player lookup</span>
 			<h2
-				use:revealOnView={{ y: 20, duration: 550 }}
+				use:revealOnView={{ y: 20, duration: 550, delay: 60 }}
 				class="feature-heading font-pixel leading-tight font-semibold text-balance"
 				style="font-size: clamp(2rem, 3.5vw, 3rem); margin-bottom: 12px;"
 			>
@@ -504,7 +531,7 @@
 			</div>
 		</section>
 
-		<section style="position: relative; z-index: 1; padding: 140px 32px; text-align: center;">
+		<section style="position: relative; z-index: 1; padding: 140px 32px 200px; text-align: center;">
 			<div style="max-width: 680px; margin: 0 auto;">
 				<h2
 					use:revealOnView={{ y: 30, duration: 650, delay: 50 }}
@@ -570,3 +597,99 @@
 		</section>
 	</div>
 </div>
+
+<style>
+	.feature-card-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+		gap: 20px;
+	}
+	.feature-card {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		border-radius: 14px;
+		text-decoration: none;
+		transition:
+			translate var(--dur-slow) var(--ease-out-soft),
+			box-shadow var(--dur-slow) var(--ease-out-soft),
+			border-color var(--dur-slow) var(--ease-out-soft);
+	}
+	.feature-card-rule {
+		position: absolute;
+		top: 0;
+		right: 0;
+		left: 0;
+		height: 1px;
+		opacity: 0.5;
+		background: linear-gradient(to right, transparent, var(--color-accent), transparent);
+	}
+	.feature-card:hover {
+		translate: 0 -4px;
+		box-shadow: var(--shadow-raised-lg);
+		border-color: color-mix(in srgb, var(--color-gold) 45%, transparent);
+	}
+	.feature-card-media {
+		height: 150px;
+		overflow: hidden;
+		border-bottom: 1px solid var(--color-border);
+	}
+	.feature-card-body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 4px;
+		padding: 18px 18px 20px;
+	}
+	.feature-card-icon {
+		display: flex;
+		width: 30px;
+		height: 30px;
+		align-items: center;
+		justify-content: center;
+		margin-bottom: 6px;
+		border-radius: 8px;
+		background: var(--color-surface-hover);
+		color: var(--color-accent);
+	}
+	.feature-card-title {
+		font-size: 1rem;
+		font-weight: 600;
+		color: var(--color-text-primary);
+	}
+	.feature-card-desc {
+		flex: 1;
+		margin: 0;
+		font-size: 0.85rem;
+		line-height: 1.55;
+		color: var(--color-text-secondary);
+	}
+	.feature-card-cta {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		margin-top: 10px;
+		font-size: 0.78rem;
+		font-weight: 600;
+		letter-spacing: 0.03em;
+		color: var(--color-text-muted);
+		transition: color var(--dur-base) var(--ease-out-soft);
+	}
+	.feature-card:hover .feature-card-cta {
+		color: var(--color-gold);
+	}
+	.feature-card-cta svg {
+		transition: translate var(--dur-base) var(--ease-out-soft);
+	}
+	.feature-card:hover .feature-card-cta svg {
+		translate: 3px 0;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.feature-card,
+		.feature-card-cta,
+		.feature-card-cta svg {
+			transition: none;
+		}
+	}
+</style>

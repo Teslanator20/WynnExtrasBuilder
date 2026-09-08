@@ -103,18 +103,18 @@
 
 /* Light mode overrides — paper + ink + emerald */
 html[data-theme='light'] {
-	--color-bg-base: #faf8f4;
-	--color-bg-deep: #f2eee7;
-	--color-surface: rgba(28, 25, 23, 0.04);
-	--color-surface-light: rgba(28, 25, 23, 0.07);
-	--color-surface-hover: rgba(28, 25, 23, 0.1);
-	--color-text-primary: #1c1917;
-	--color-text-secondary: #57534e;
-	--color-text-muted: #79716b;
-	--color-text-dim: #a69f97;
+	--color-bg-base: #f4f4f5;
+	--color-bg-deep: #e7e7e9;
+	--color-surface: rgba(24, 24, 27, 0.04);
+	--color-surface-light: rgba(24, 24, 27, 0.07);
+	--color-surface-hover: rgba(24, 24, 27, 0.1);
+	--color-text-primary: #18181b;
+	--color-text-secondary: #52525b;
+	--color-text-muted: #71717a;
+	--color-text-dim: #a1a1aa;
 	--color-air: #888888;
-	--color-border: rgba(28, 25, 23, 0.12);
-	--color-border-strong: #c9c1b5;
+	--color-border: rgba(24, 24, 27, 0.12);
+	--color-border-strong: #c4c4c9;
 	--color-accent: #047857; /* darker emerald for AA contrast on paper */
 	--color-accent-deep: #065f46;
 	--color-accent-soft: #059669;
@@ -122,9 +122,9 @@ html[data-theme='light'] {
 	--color-gold: #a07c2c;
 	--color-success: #047857;
 	--color-tooltip-bg: var(--tooltip-bg);
-	--color-tooltip-shadow: 0 8px 32px rgba(0, 0, 0, 0.15), 0 0 0 0.5px rgba(28, 25, 23, 0.12);
-	--shadow-raised: 0 1px 2px rgba(28, 25, 23, 0.06), 0 4px 12px rgba(28, 25, 23, 0.06);
-	--shadow-raised-lg: 0 2px 4px rgba(28, 25, 23, 0.08), 0 12px 32px rgba(28, 25, 23, 0.1);
+	--color-tooltip-shadow: 0 8px 32px rgba(0, 0, 0, 0.15), 0 0 0 0.5px rgba(24, 24, 27, 0.12);
+	--shadow-raised: 0 1px 2px rgba(24, 24, 27, 0.06), 0 4px 12px rgba(24, 24, 27, 0.06);
+	--shadow-raised-lg: 0 2px 4px rgba(24, 24, 27, 0.08), 0 12px 32px rgba(24, 24, 27, 0.1);
 	--shadow-focus: 0 0 0 2px rgba(4, 120, 87, 0.45);
 }
 
@@ -185,6 +185,20 @@ body::before {
 }
 html[data-theme='light'] body::before {
 	display: none;
+}
+
+/* Landing/marketing section eyebrow label — used both directly on +page.svelte
+   sections and via FeatureSection's `kicker` prop, so it must be global (not
+   Svelte-scoped) to reach markup rendered inside that component. */
+.section-kicker {
+	display: block;
+	margin-bottom: 8px;
+	font-family: var(--font-pixel);
+	font-size: 0.7rem;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--color-accent);
 }
 
 /* Hairline gradient divider — the standard section separator. Prefer this over
@@ -296,18 +310,18 @@ html[data-theme='light'] .rarity-hover-row:active {
 }
 
 html[data-theme='light'] .panel {
-	background: #ffffff;
-	border: 1px solid rgba(28, 25, 23, 0.1);
+	background: #ececee;
+	border: 1px solid rgba(24, 24, 27, 0.1);
 }
 
 html[data-theme='light'] .panel-subtle {
-	background: #fbfaf7;
-	border: 1px solid rgba(28, 25, 23, 0.08);
+	background: #e3e3e6;
+	border: 1px solid rgba(24, 24, 27, 0.08);
 }
 
 html[data-theme='light'] .panel-overlay {
-	background: rgba(255, 255, 255, 0.88);
-	border: 1px solid rgba(28, 25, 23, 0.12);
+	background: rgba(236, 236, 238, 0.88);
+	border: 1px solid rgba(24, 24, 27, 0.12);
 }
 
 /* ── Skeleton loading shimmer — see Skeleton.svelte ── */
@@ -355,10 +369,11 @@ html[data-theme='light'] .panel-overlay {
 	}
 }
 
-/* ── Landing hero atmosphere (dark-locked) — restrained warm scene, one emerald ember ── */
+/* ── Landing hero atmosphere — follows the site theme, one emerald ember of ambience ── */
 .landing-hero-bg {
 	background:
-		radial-gradient(ellipse 80% 60% at 70% 110%, rgba(5, 150, 105, 0.08), transparent 60%), #131110;
+		radial-gradient(ellipse 80% 60% at 70% 110%, rgba(5, 150, 105, 0.08), transparent 60%),
+		var(--color-bg-base);
 }
 /* Landing may carry exactly one subtle emerald shimmer (see DESIGN.md) — this is it.
    Kept deliberately faint and near-still so it reads as ambient light, not a hero graphic. */
@@ -393,15 +408,6 @@ html[data-theme='light'] .panel-overlay {
 	opacity: 0.05;
 	mix-blend-mode: overlay;
 }
-/* Hero stays dark even in light mode (it is its own scene) */
-html[data-theme='light'] .landing-hero-bg .hero-headline {
-	color: #ffffff;
-}
-html[data-theme='light'] .landing-hero-bg .hero-subtitle {
-	color: rgba(255, 255, 255, 0.75);
-	text-shadow: none;
-}
-
 /* ── Landing page light mode ── */
 
 /* Outer page background */
@@ -409,31 +415,7 @@ html[data-theme='light'] .landing-hero-bg .hero-subtitle {
 	background: #131110;
 }
 html[data-theme='light'] .landing-bg {
-	background: #faf8f4;
-}
-
-/* Hero video overlays */
-.hero-gradient-v {
-	background: linear-gradient(
-		to bottom,
-		rgba(0, 0, 0, 0.65) 0%,
-		rgba(0, 0, 0, 0.42) 45%,
-		rgba(0, 0, 0, 0.88) 100%
-	);
-}
-html[data-theme='light'] .hero-gradient-v {
-	background: linear-gradient(
-		to bottom,
-		rgba(250, 248, 244, 0.25) 0%,
-		rgba(250, 248, 244, 0.15) 50%,
-		rgba(250, 248, 244, 1) 100%
-	);
-}
-.hero-gradient-h {
-	background: linear-gradient(to right, rgba(0, 0, 0, 0.5), transparent);
-}
-html[data-theme='light'] .hero-gradient-h {
-	background: linear-gradient(to right, rgba(250, 248, 244, 0.3), transparent);
+	background: #f4f4f5;
 }
 
 /* Hero text */
@@ -442,23 +424,15 @@ html[data-theme='light'] .hero-gradient-h {
 	text-shadow: none;
 }
 html[data-theme='light'] .hero-headline {
-	color: #1c1917;
+	color: #18181b;
 	text-shadow: none;
 }
 
 .hero-subtitle {
 	color: rgba(255, 255, 255, 0.75);
-	text-shadow:
-		0 0 30px rgba(0, 0, 0, 1),
-		0 0 12px rgba(0, 0, 0, 1),
-		0 2px 4px rgba(0, 0, 0, 0.9);
 }
 html[data-theme='light'] .hero-subtitle {
-	color: rgba(28, 25, 23, 0.9);
-	text-shadow:
-		0 0 24px rgba(250, 248, 244, 1),
-		0 0 10px rgba(250, 248, 244, 1),
-		0 2px 4px rgba(250, 248, 244, 0.95);
+	color: rgba(24, 24, 27, 0.9);
 }
 
 /* Features section */
@@ -468,7 +442,7 @@ html[data-theme='light'] .hero-subtitle {
 	overflow-x: clip;
 }
 html[data-theme='light'] .features-section-bg {
-	background: #faf8f4;
+	background: #f4f4f5;
 }
 
 /* FeatureSection text */
@@ -476,14 +450,14 @@ html[data-theme='light'] .features-section-bg {
 	color: #ffffff;
 }
 html[data-theme='light'] .feature-heading {
-	color: #1c1917;
+	color: #18181b;
 }
 
 .feature-body {
 	color: rgba(255, 255, 255, 0.55);
 }
 html[data-theme='light'] .feature-body {
-	color: rgba(28, 25, 23, 0.62);
+	color: rgba(24, 24, 27, 0.62);
 }
 
 /* FeatureSection alternate row tint */
@@ -504,14 +478,14 @@ html[data-theme='light'] .feature-dim-bg {
 	color: #ffffff;
 }
 html[data-theme='light'] .final-cta-heading {
-	color: #1c1917;
+	color: #18181b;
 }
 
 .final-cta-body {
 	color: rgba(255, 255, 255, 0.5);
 }
 html[data-theme='light'] .final-cta-body {
-	color: rgba(28, 25, 23, 0.58);
+	color: rgba(24, 24, 27, 0.58);
 }
 
 /* Navbar light mode */
@@ -521,7 +495,7 @@ html[data-theme='light'] .final-cta-body {
 	-webkit-backdrop-filter: blur(16px);
 }
 html[data-theme='light'] .navbar-root {
-	background: rgba(250, 248, 244, 0.92) !important;
+	background: rgba(244, 244, 245, 0.92) !important;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
@@ -530,7 +504,7 @@ html[data-theme='light'] .navbar-root {
 	background: #181512;
 }
 html[data-theme='light'] .mobile-menu-bg {
-	background: #faf8f4 !important;
+	background: #f4f4f5 !important;
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
@@ -558,9 +532,9 @@ html[data-theme='light'] .mobile-menu-bg {
 	--z-toast: 4000;
 }
 html[data-theme='light'] {
-	--dropdown-bg: #ffffff;
-	--tooltip-bg: #ffffff;
-	--tooltip-border: rgba(28, 25, 23, 0.14);
+	--dropdown-bg: #ececee;
+	--tooltip-bg: #ececee;
+	--tooltip-border: rgba(24, 24, 27, 0.14);
 }
 
 /* Override hardcoded white-alpha Tailwind utilities in light mode */
@@ -672,30 +646,30 @@ html[data-theme='light'] input::placeholder {
 
 /* Panel overrides for light mode — solid paper-white surfaces */
 html[data-theme='light'] .panel {
-	background: #ffffff !important;
-	border-color: rgba(28, 25, 23, 0.1) !important;
+	background: #ececee !important;
+	border-color: rgba(24, 24, 27, 0.1) !important;
 }
 html[data-theme='light'] .panel-subtle {
-	background: #fbfaf7 !important;
-	border-color: rgba(28, 25, 23, 0.08) !important;
+	background: #e3e3e6 !important;
+	border-color: rgba(24, 24, 27, 0.08) !important;
 }
 html[data-theme='light'] .panel-overlay {
-	background: rgba(255, 255, 255, 0.88) !important;
-	border-color: rgba(28, 25, 23, 0.12) !important;
+	background: rgba(236, 236, 238, 0.88) !important;
+	border-color: rgba(24, 24, 27, 0.12) !important;
 }
 
 /* Surface / bg overrides */
 html[data-theme='light'] .bg-surface {
-	background-color: rgba(28, 25, 23, 0.04) !important;
+	background-color: rgba(24, 24, 27, 0.04) !important;
 }
 html[data-theme='light'] .bg-surface-hover {
-	background-color: rgba(28, 25, 23, 0.09) !important;
+	background-color: rgba(24, 24, 27, 0.09) !important;
 }
 html[data-theme='light'] .hover\:bg-surface:hover {
-	background-color: rgba(28, 25, 23, 0.04) !important;
+	background-color: rgba(24, 24, 27, 0.04) !important;
 }
 html[data-theme='light'] .hover\:bg-surface-hover:hover {
-	background-color: rgba(28, 25, 23, 0.09) !important;
+	background-color: rgba(24, 24, 27, 0.09) !important;
 }
 
 /* Light mode stat colors — darker for readability */

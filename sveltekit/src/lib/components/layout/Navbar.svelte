@@ -172,7 +172,7 @@
 			target="_blank"
 			rel="noopener noreferrer"
 			title="Join our Discord"
-			class="hidden h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-text-secondary transition-colors duration-200 hover:border-[#5865F2]/40 hover:bg-surface-hover hover:text-[#5865F2] sm:flex"
+			class="hidden h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors duration-200 hover:bg-surface-hover hover:text-[#5865F2] sm:flex"
 		>
 			{@render discordIcon(15)}
 		</a>
@@ -182,7 +182,7 @@
 				target="_blank"
 				rel="noopener noreferrer"
 				transition:fly={{ y: 10, duration: 300 }}
-				class="hidden items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary no-underline transition-colors duration-200 hover:border-accent/40 hover:bg-surface-hover hover:text-text-primary sm:inline-flex"
+				class="hidden items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-text-secondary no-underline transition-colors duration-200 hover:bg-surface-hover hover:text-text-primary sm:inline-flex"
 			>
 				{@render downloadIcon(11)}
 				Download
@@ -190,9 +190,9 @@
 		{/if}
 	</div>
 
-	<!-- Nav pill -->
+	<!-- Nav links -->
 	<div class="hidden min-w-0 flex-1 justify-center md:flex">
-		<div class="flex items-center rounded-lg border border-border bg-surface p-1">
+		<div class="flex items-center gap-1">
 			{#each NAV_ENTRIES as entry (entry.label)}
 				{#if entry.children}
 					<NavDropdown {entry} {isActive} />
@@ -208,7 +208,7 @@
 						class="rounded-md px-3 py-1.5 font-pixel text-sm tracking-wide whitespace-nowrap no-underline transition-colors duration-200 {isActive(
 							entry.to
 						)
-							? 'bg-surface-hover text-text-primary'
+							? 'text-accent'
 							: 'text-text-muted hover:text-text-primary'}"
 					>
 						{entry.label}
@@ -223,7 +223,7 @@
 		<button
 			type="button"
 			onclick={themeStore.toggle}
-			class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface text-text-secondary transition-colors duration-200 hover:bg-surface-hover hover:text-text-primary"
+			class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-text-secondary transition-colors duration-200 hover:bg-surface-hover hover:text-text-primary"
 			aria-label={`Switch to ${themeStore.theme === 'dark' ? 'light' : 'dark'} mode`}
 		>
 			{#if themeStore.theme === 'dark'}
@@ -272,7 +272,7 @@
 		<button
 			type="button"
 			onclick={() => (settingsOpen = true)}
-			class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface text-text-secondary transition-colors duration-200 hover:bg-surface-hover hover:text-text-primary"
+			class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-text-secondary transition-colors duration-200 hover:bg-surface-hover hover:text-text-primary"
 			aria-label="Info"
 		>
 			<svg
@@ -297,7 +297,7 @@
 					type="button"
 					onclick={() => (settingsOpen = true)}
 					title="Open settings"
-					class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface py-1.5 pr-4 pl-2 text-sm font-medium text-text-primary transition-colors hover:border-accent/30 hover:bg-surface-hover"
+					class="inline-flex cursor-pointer items-center gap-2 rounded-lg py-1.5 pr-4 pl-2 text-sm font-medium text-text-primary transition-colors hover:bg-surface-hover"
 				>
 					{#if displayAvatar}
 						<img
@@ -322,7 +322,7 @@
 		{:else}
 			<a
 				href={`/login?from=${encodeURIComponent(pathname)}`}
-				class="hidden cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-surface px-5 py-2 text-sm font-medium text-text-primary no-underline transition-colors duration-200 select-none hover:border-accent/40 hover:bg-surface-hover sm:inline-flex"
+				class="hidden cursor-pointer items-center justify-center gap-2 rounded-lg px-5 py-2 text-sm font-medium text-text-primary no-underline transition-colors duration-200 select-none hover:bg-surface-hover sm:inline-flex"
 			>
 				<svg
 					width="14"

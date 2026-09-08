@@ -31,7 +31,7 @@
 		aria-haspopup="menu"
 		class="flex cursor-pointer items-center gap-1 rounded-md px-3 py-1.5 font-pixel text-sm tracking-wide whitespace-nowrap transition-colors duration-200 {groupActive ||
 		open
-			? 'bg-surface-hover text-text-primary'
+			? 'text-accent'
 			: 'text-text-muted hover:text-text-primary'}"
 	>
 		{entry.label}
@@ -51,8 +51,8 @@
 	{#if open}
 		<div
 			role="menu"
-			class="absolute top-full left-0 mt-2 min-w-44 rounded-lg border border-border py-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
-			style="background: var(--dropdown-bg); z-index: var(--z-dropdown);"
+			class="absolute top-full left-0 mt-2 min-w-44 rounded-lg border border-border py-1.5"
+			style="background: var(--dropdown-bg); box-shadow: var(--shadow-raised-lg); z-index: var(--z-dropdown);"
 			transition:dropdownSlide
 		>
 			{#each entry.children as child (child.to)}

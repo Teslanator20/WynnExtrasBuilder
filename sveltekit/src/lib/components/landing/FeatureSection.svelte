@@ -4,6 +4,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 
 	let {
+		kicker,
 		title,
 		subtitle,
 		ctaText,
@@ -14,6 +15,7 @@
 		mockup,
 		dimBg = false
 	}: {
+		kicker?: string;
 		title: string;
 		subtitle: string;
 		ctaText: string;
@@ -39,6 +41,9 @@
 	>
 		<!-- Text column -->
 		<div class={reverse ? 'lg:order-2' : 'lg:order-1'}>
+			{#if kicker}
+				<span use:revealOnView={{ y: 14, duration: 450, delay: 40 }} class="section-kicker">{kicker}</span>
+			{/if}
 			<h2
 				use:revealOnView={{ y: 20, duration: 550, delay: 100 }}
 				class="feature-heading font-pixel leading-tight font-semibold"
