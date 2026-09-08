@@ -8,11 +8,16 @@
 	import { supabase } from '$lib/supabase';
 	import { profileStore } from '$lib/stores/profileStore.svelte';
 	import { favoritesStore } from '$lib/stores/favoritesStore.svelte';
+	import { setDataSourceContext } from '$lib/stores/dataSourceContext.svelte';
 	import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public';
 
 	let { children } = $props();
 
 	const isLegacy = $derived($page.url.pathname.startsWith('/legacy'));
+	const dataSourceBox = setDataSourceContext(isLegacy ? 'legacy' : 'production');
+	$effect(() => {
+		dataSourceBox.current = isLegacy ? 'legacy' : 'production';
+	});
 
 	function handleError(error: unknown) {
 		// TODO(Phase 8): wire @sentry/sveltekit captureException here
