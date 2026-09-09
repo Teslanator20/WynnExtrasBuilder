@@ -351,10 +351,11 @@
 
 <div class="landing-bg">
 	<!-- ── Hero Section ── -->
-	<section class="landing-hero-bg relative -mt-16 min-h-screen overflow-hidden">
-		<!-- Hearth atmosphere: one faint, near-still emerald ember (see DESIGN.md) -->
-		<div class="pointer-events-none absolute inset-0 z-0">
-			<div class="hero-glow"></div>
+	<section class="landing-hero-bg relative isolate -mt-16 min-h-screen overflow-hidden">
+		<!-- The photo (one per theme) + a light halo under the copy in light mode -->
+		<div class="hero-photo-wrap pointer-events-none absolute inset-0 z-0">
+			<div class="hero-photo"></div>
+			<div class="hero-photo-halo"></div>
 		</div>
 		<!-- Fine grain against gradient banding -->
 		<div class="hero-noise pointer-events-none absolute inset-0 z-[1]"></div>
@@ -364,76 +365,56 @@
 			style="background: linear-gradient(to bottom, transparent, var(--color-bg-base));"
 		></div>
 
-		<!-- Hero Content — left-aligned split over the product shot -->
+		<!-- Hero Content — centred over the photo -->
 		<div class="relative z-10 flex min-h-[100dvh] items-center">
-			<div
-				class="mx-auto grid w-full max-w-[1600px] grid-cols-1 items-center gap-14 px-6 pt-24 pb-16 md:px-12 lg:grid-cols-[1fr_1.15fr] lg:py-0"
-			>
-				<div class="max-w-2xl">
-					<h1
-						in:fly={{ y: 24, duration: 600, delay: 100, easing: cubicOut }}
-						class="hero-headline font-pixel text-5xl leading-[1.08] font-semibold md:text-6xl lg:text-[4.25rem]"
-					>
-						The key to
-						<br />
-						<span style="color: var(--color-accent); font-style: italic;">Wynning.</span>
-					</h1>
-
-					<p
-						in:fly={{ y: 20, duration: 550, delay: 200, easing: cubicOut }}
-						class="hero-subtitle mt-6 max-w-xl text-lg leading-relaxed md:text-xl"
-					>
-						Build planner, damage calculator, crafting simulator and weekly loot pools for
-						Wynncraft. Free, in your browser.
-					</p>
-
-					<div
-						in:fly={{ y: 16, duration: 500, delay: 300, easing: cubicOut }}
-						class="mt-10 flex flex-wrap items-center gap-3"
-					>
-						<Button as="a" href="/builder" size="lg" class="cta-lift">Open Builder</Button>
-						<Button
-							as="a"
-							href="https://modrinth.com/mod/wynnextras"
-							target="_blank"
-							rel="noopener noreferrer"
-							size="lg"
-							variant="secondary"
-							class="cta-lift-plain"
-						>
-							<svg
-								width="14"
-								height="14"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2.5"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							>
-								<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-								<polyline points="7 10 12 15 17 10" />
-								<line x1="12" y1="15" x2="12" y2="3" />
-							</svg>
-							Download the mod
-						</Button>
-					</div>
-				</div>
-
-				<!-- Product visual: the real builder, presented flat in a framed panel -->
-				<div
-					in:fly={{ y: 24, duration: 700, delay: 350, easing: cubicOut }}
-					class="overflow-hidden rounded-2xl"
-					style="border: 1px solid rgba(237, 230, 220, 0.14); background: #181512; box-shadow: var(--shadow-raised-lg), inset 0 1px 0 rgba(255, 255, 255, 0.06);"
+			<div class="mx-auto w-full max-w-3xl px-6 pt-24 pb-16 text-center md:px-12 lg:py-0">
+				<h1
+					in:fly={{ y: 24, duration: 600, delay: 100, easing: cubicOut }}
+					class="hero-headline font-pixel text-5xl leading-[1.08] font-semibold md:text-6xl lg:text-[4.25rem]"
 				>
-					<img
-						src="/screenshot-builder.png"
-						alt="The WynnExtras build planner"
-						width="1600"
-						height="936"
-						style="width: 100%; display: block;"
-						loading="eager"
-					/>
+					The key to
+					<br />
+					<span style="color: var(--color-accent); font-style: italic;">Wynning.</span>
+				</h1>
+
+				<p
+					in:fly={{ y: 20, duration: 550, delay: 200, easing: cubicOut }}
+					class="hero-subtitle mx-auto mt-6 max-w-xl text-lg leading-relaxed md:text-xl"
+				>
+					Build planner, damage calculator, crafting simulator and weekly loot pools for
+					Wynncraft. Free, in your browser.
+				</p>
+
+				<div
+					in:fly={{ y: 16, duration: 500, delay: 300, easing: cubicOut }}
+					class="mt-10 flex flex-wrap items-center justify-center gap-3"
+				>
+					<Button as="a" href="/builder" size="lg" class="cta-lift">Open Builder</Button>
+					<Button
+						as="a"
+						href="https://modrinth.com/mod/wynnextras"
+						target="_blank"
+						rel="noopener noreferrer"
+						size="lg"
+						variant="secondary"
+						class="cta-lift-plain"
+					>
+						<svg
+							width="14"
+							height="14"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2.5"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+							<polyline points="7 10 12 15 17 10" />
+							<line x1="12" y1="15" x2="12" y2="3" />
+						</svg>
+						Download the mod
+					</Button>
 				</div>
 			</div>
 		</div>

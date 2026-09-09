@@ -369,38 +369,15 @@ html[data-theme='light'] .panel-overlay {
 	}
 }
 
-/* ── Landing hero atmosphere — follows the site theme, one emerald ember of ambience ── */
+/* ── Landing hero atmosphere — a photo per theme, under the fixed navbar ── */
+/* Average colour of the crop each theme's photo actually shows, so the hero
+   settles on roughly the right tone while the image decodes rather than
+   flashing the page background. */
 .landing-hero-bg {
-	background:
-		radial-gradient(ellipse 80% 60% at 70% 110%, rgba(5, 150, 105, 0.08), transparent 60%),
-		var(--color-bg-base);
+	background: #0c0d10;
 }
-/* Landing may carry exactly one subtle emerald shimmer (see DESIGN.md) — this is it.
-   Kept deliberately faint and near-still so it reads as ambient light, not a hero graphic. */
-.hero-glow {
-	position: absolute;
-	border-radius: 9999px;
-	will-change: transform;
-	pointer-events: none;
-	width: 30vw;
-	height: 30vw;
-	right: -6vw;
-	top: 10%;
-	background: radial-gradient(circle, rgba(52, 211, 153, 0.045), transparent 70%);
-	animation: hearth-drift 48s ease-in-out infinite alternate-reverse;
-}
-@keyframes hearth-drift {
-	from {
-		transform: translate3d(0, 0, 0);
-	}
-	to {
-		transform: translate3d(1.5vw, -1vw, 0);
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.hero-glow {
-		animation: none;
-	}
+html[data-theme='light'] .landing-hero-bg {
+	background: #818fa4;
 }
 .hero-noise {
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
@@ -408,6 +385,53 @@ html[data-theme='light'] .panel-overlay {
 	opacity: 0.05;
 	mix-blend-mode: overlay;
 }
+
+/* ── Landing hero photo ──
+   Driven from CSS rather than an <img> on purpose: the theme is resolved from
+   localStorage in an inline script in app.html, so the server never knows it.
+   Scoping each photo to its own [data-theme] means the browser fetches only the
+   one the visitor will actually see, and there is no SSR-to-hydration swap. */
+.hero-photo-wrap {
+	overflow: hidden;
+	isolation: isolate;
+}
+.hero-photo {
+	position: absolute;
+	inset: 0;
+	background-position: center 42%;
+	background-size: cover;
+	background-repeat: no-repeat;
+}
+html[data-theme='dark'] .hero-photo {
+	background-image: url('/hero-night-1600.webp');
+}
+html[data-theme='light'] .hero-photo {
+	background-image: url('/hero-snow-1600.webp');
+}
+@media (min-width: 1024px) {
+	html[data-theme='dark'] .hero-photo {
+		background-image: url('/hero-night-2880.webp');
+	}
+	html[data-theme='light'] .hero-photo {
+		background-image: url('/hero-snow-2880.webp');
+	}
+}
+
+/* A soft light halo under the centred copy — light mode only. The snow shot runs
+   bright (luma ~175 behind the copy) under dark text, so it needs the lift; the
+   night shot peaks at ~56 there, where white copy already clears 11:1. */
+.hero-photo-halo {
+	position: absolute;
+	inset: 0;
+}
+html[data-theme='light'] .hero-photo-halo {
+	background: radial-gradient(
+		ellipse 60% 48% at 50% 46%,
+		rgba(248, 248, 249, 0.42),
+		transparent 72%
+	);
+}
+
 /* ── Landing page light mode ── */
 
 /* Outer page background */
@@ -497,6 +521,12 @@ html[data-theme='light'] .final-cta-body {
 html[data-theme='light'] .navbar-root {
 	background: rgba(244, 244, 245, 0.92) !important;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+/* On the landing page the hero photo runs under the header, so let it show. */
+html[data-theme='light'] .navbar-landing {
+	background: rgba(244, 244, 245, 0.72) !important;
+	backdrop-filter: blur(10px);
+	-webkit-backdrop-filter: blur(10px);
 }
 
 /* Mobile menu */

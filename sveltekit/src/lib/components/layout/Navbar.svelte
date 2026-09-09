@@ -139,6 +139,7 @@
 
 <nav
 	class="navbar-root fixed top-0 right-0 left-0 z-40 flex h-16 items-center gap-4 border-b border-border px-4"
+	class:navbar-landing={isLanding}
 >
 	<!-- Logo + download -->
 	<div class="flex shrink-0 items-center gap-3">
