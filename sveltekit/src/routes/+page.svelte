@@ -8,7 +8,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import { revealOnView } from '$lib/actions/revealOnView';
 	import { fetchRaidPool, type RaidType, type RaidAspect } from '$lib/api/wynnExtrasApi';
-	import { fetchModrinthDownloads } from '$lib/api/modrinthApi';
+	import { fetchModrinthProject, type ModrinthProject } from '$lib/api/modrinthApi';
 	import { dataStore } from '$lib/stores/dataStore.svelte';
 	import type { ClassType } from '$lib/data/items';
 
@@ -72,16 +72,28 @@
 		queueMicrotask(() => loadRaidPool(raid));
 	});
 
-	// ── Mod section: live download count from Modrinth ──
-	let modDownloads = $state<number | null>(null);
+	// ── Mod section: loader, game version and download count from Modrinth ──
+	let modProject = $state<ModrinthProject | null>(null);
 	onMount(() => {
-		fetchModrinthDownloads().then((n) => (modDownloads = n));
+		fetchModrinthProject().then((p) => (modProject = p));
 	});
 
 	function fmtDownloads(n: number) {
 		if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K`;
 		return String(n);
 	}
+
+	const modMeta = $derived(
+		modProject
+			? [
+					modProject.loader,
+					modProject.gameVersion,
+					modProject.downloads !== null ? `${fmtDownloads(modProject.downloads)} downloads` : null
+				]
+					.filter(Boolean)
+					.join(' · ')
+			: ''
+	);
 </script>
 
 {#snippet builderMockup()}
@@ -145,23 +157,6 @@
 
 {#snippet profileMockup()}
 	<div style="position: relative;">
-		<div style="position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px;">
-			{#each PROFILE_VIEWS as v (v)}
-				<button
-					onclick={() => (profileView = v)}
-					style="padding: 3px 8px; font-size: 10px; border-radius: 6px; cursor: pointer; background: {profileView ===
-					v
-						? 'rgba(52, 211, 153, 0.18)'
-						: 'rgba(0,0,0,0.5)'}; border: 1px solid {profileView === v
-						? 'rgba(52, 211, 153, 0.45)'
-						: 'var(--color-border)'}; color: {profileView === v
-						? '#6EE7B7'
-						: 'var(--color-text-muted)'};"
-				>
-					{v === 'ingame' ? 'In-Game' : 'Web'}
-				</button>
-			{/each}
-		</div>
 		{#if profileView === 'ingame'}
 			<img
 				src="/profileviewer.png"
@@ -250,81 +245,15 @@
 	</div>
 {/snippet}
 
-{#snippet folderIcon()}
-	<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-	</svg>
-{/snippet}
-
-{#snippet databaseIcon()}
-	<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<ellipse cx="12" cy="5" rx="9" ry="3" />
-		<path d="M3 5v14a9 3 0 0 0 18 0V5" />
-		<path d="M3 12a9 3 0 0 0 18 0" />
-	</svg>
-{/snippet}
-
-{#snippet chestIcon()}
-	<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-		<path d="m3.3 7 8.7 5 8.7-5" />
-		<path d="M12 22V12" />
-	</svg>
-{/snippet}
-
-{#snippet usersIcon()}
-	<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-		<circle cx="9" cy="7" r="4" />
-		<path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-		<path d="M16 3.13a4 4 0 0 1 0 7.75" />
-	</svg>
-{/snippet}
-
-{#snippet bankIcon()}
-	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<path d="M3 21h18M4 10h16M4 10 12 3l8 7M6 10v9M10 10v9M14 10v9M18 10v9" />
-	</svg>
-{/snippet}
-
-{#snippet compassIcon()}
-	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<circle cx="12" cy="12" r="10" />
-		<polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-	</svg>
-{/snippet}
-
-{#snippet mapPinIcon()}
-	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-		<circle cx="12" cy="10" r="3" />
-	</svg>
-{/snippet}
-
-{#snippet swordsIcon()}
-	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<path d="m14.5 17.5 3-3M3 21l7.5-7.5M18.5 2.5 21 5l-3.5 3.5-2.5-.5-.5-2.5 3.5-3.5Z" />
-		<path d="m6 6 3 3M3 3l6 6M14.5 17.5 21 21M9 12.5l2.5 2.5" />
-	</svg>
-{/snippet}
-
-{#snippet chatIcon()}
-	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-	</svg>
-{/snippet}
-
-{#snippet featureCard(to: string, title: string, desc: string, media: Snippet, icon: Snippet)}
+{#snippet featureCard(to: string, title: string, desc: string, media: Snippet, cta: string)}
 	<a href={to} class="feature-card panel group no-underline" use:revealOnView={{ y: 20, duration: 550, margin: '-60px' }}>
-		<span class="feature-card-rule"></span>
 		<div class="feature-card-media">
 			{@render media()}
 		</div>
 		<div class="feature-card-body">
-			<div class="feature-card-icon">{@render icon()}</div>
 			<div class="feature-card-title">{title}</div>
 			<p class="feature-card-desc">{desc}</p>
-			<span class="feature-card-cta">View</span>
+			<span class="feature-card-cta">{cta} <span aria-hidden="true">→</span></span>
 		</div>
 	</a>
 {/snippet}
@@ -381,8 +310,8 @@
 					in:fly={{ y: 20, duration: 550, delay: 200, easing: cubicOut }}
 					class="hero-subtitle mx-auto mt-6 max-w-xl text-lg leading-relaxed md:text-xl"
 				>
-					Build planner, damage calculator, crafting simulator and weekly loot pools for
-					Wynncraft. Free, in your browser.
+					Put a build together, see what it actually hits for, and check this week's raid loot
+					before you queue.
 				</p>
 
 				<div
@@ -424,8 +353,8 @@
 	<div class="features-section-bg">
 		<div style="position: relative;">
 			<FeatureSection
-				title="Plan builds in your browser."
-				subtitle="Fill the equipment slots to get real-time damage, EHP and spell cost calculations. Automatically evaluates skill point requirements and allows for quick Auto-assigns. Supports importing WynnBuilder builds with a single click."
+				title="Try a build before you spend a single emerald."
+				subtitle="Drop items into the slots and damage, EHP and spell costs update as you go. Skill point requirements are checked for you, and auto-assign sorts them out when a piece won't equip. Got a WynnBuilder link? Paste it in and pick up where you left off."
 				ctaText="Open Builder"
 				ctaLink="/builder"
 				mockup={builderMockup}
@@ -433,8 +362,8 @@
 		</div>
 
 		<FeatureSection
-			title="Simulate crafted items."
-			subtitle="Pick ingredients, set tiers, and see the result without needing to spend any materials. Copy the simulated item directly into the builder to see how it interacts with the rest of your build."
+			title="Craft it on paper first."
+			subtitle="Pick a recipe, choose your ingredients and material tiers, and see exactly what comes out, without burning a single material. If you like it, send it to the builder and see how it fits with the rest of your gear."
 			ctaText="Open Crafter"
 			ctaLink="/crafter"
 			reverse
@@ -445,40 +374,37 @@
 		<section class="relative z-[1] mx-auto max-w-[1160px] px-4 py-16 md:px-8 md:py-24">
 			<div class="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-5">
 				<h2 use:revealOnView={{ y: 16, duration: 500 }} class="toolkit-heading font-pixel font-semibold" style="font-size: clamp(1.5rem, 2.2vw, 1.9rem);">
-					More than a builder
+					Also on the site
 				</h2>
-				<p use:revealOnView={{ y: 16, duration: 500, delay: 60 }} class="feature-body text-sm" style="max-width: 32ch;">
-					Everything around your build lives here too.
-				</p>
 			</div>
 			<div class="feature-card-grid">
 				{@render featureCard(
 					'/library',
 					'Library',
-					'Save builds, items, and recipes. Load or share them in one click.',
+					"Save builds, items and recipes into folders. They sync to your account, so they're there on any device.",
 					libraryMedia,
-					folderIcon
+					'Open library'
 				)}
 				{@render featureCard(
 					'/atlas',
 					'Item Database',
-					'Every item in the game, filterable by stat, rarity, class, and level.',
+					'Every item in the game. Filter by class, rarity, level or any stat you care about.',
 					atlasMockup,
-					databaseIcon
+					'Search items'
 				)}
 				{@render featureCard(
 					'/lootpool',
 					'Loot Pool',
-					'Weekly raid and lootrun pools with personal aspect tracking.',
+					"This week's raid and lootrun pools. Link your character and each pool gets scored against the aspects you already have.",
 					lootPoolMockup,
-					chestIcon
+					'See this week'
 				)}
 				{@render featureCard(
 					'/browse',
 					'Browse',
-					'Community builds and crafts, filterable by class and archetype.',
+					'Builds other players have published, filtered by class and archetype. Open any of them straight in the builder.',
 					browseMedia,
-					usersIcon
+					'Browse builds'
 				)}
 			</div>
 		</section>
@@ -499,19 +425,29 @@
 						class="feature-body leading-relaxed"
 						style="font-size: 1rem; margin-bottom: 28px; max-width: 42ch;"
 					>
-						Stats, raid completions, professions and aspects across 9 tabs. Same data as the
-						in-game /pv command, accessible from anywhere.
+						Raids, rankings, professions, aspects and the rest, laid out like /pv in the mod. If
+						you've used that in-game, you already know your way around.
 					</p>
 					<div use:revealOnView={{ y: 16, duration: 500, delay: 150 }}>
-						<Button as="a" href="/profile" class="cta-lift">View a Profile</Button>
+						<Button as="a" href="/profile" class="cta-lift">Look someone up</Button>
 					</div>
 				</div>
-				<div
-					use:revealOnView={{ y: 28, duration: 700, margin: '-60px' }}
-					class="feature-mockup-card"
-					style="border-radius: 16px; overflow: hidden;"
-				>
-					{@render profileMockup()}
+				<div use:revealOnView={{ y: 28, duration: 700, margin: '-60px' }}>
+					<div class="feature-mockup-card" style="border-radius: 16px; overflow: hidden;">
+						{@render profileMockup()}
+					</div>
+					<div class="mt-3 flex gap-1.5" role="group" aria-label="Which profile viewer to show">
+						{#each PROFILE_VIEWS as v (v)}
+							<button
+								type="button"
+								class="pv-toggle"
+								aria-pressed={profileView === v}
+								onclick={() => (profileView = v)}
+							>
+								{v === 'ingame' ? 'In the mod' : 'On the site'}
+							</button>
+						{/each}
+					</div>
 				</div>
 			</div>
 		</section>
@@ -522,14 +458,21 @@
 			<div class="divider-accent mb-14 md:mb-20"></div>
 			<div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
 				<div>
-					<span class="mod-eyebrow">The WynnExtras mod</span>
-					<h2 class="font-pixel font-semibold text-balance" style="font-size: clamp(1.9rem, 3vw, 2.4rem); margin: 10px 0 14px;">
-						Everything you love, <span style="color: var(--color-accent); font-style: italic;">now in-game.</span>
+					<h2
+						use:revealOnView={{ y: 20, duration: 550 }}
+						class="feature-heading font-pixel leading-tight font-semibold text-balance"
+						style="font-size: clamp(1.9rem, 3vw, 2.4rem); margin-bottom: 14px;"
+					>
+						There's a mod, too.
 					</h2>
-					<p class="mod-body" style="max-width: 46ch;">
-						Same toolkit, built right into Minecraft: bank search, profile and guild lookups, a
-						crafting helper, waypoints, and raid tools. Built by people who still run these raids
-						themselves.
+					<p
+						use:revealOnView={{ y: 20, duration: 550, delay: 80 }}
+						class="mod-body"
+						style="max-width: 46ch;"
+					>
+						WynnExtras is a client-side Fabric mod for Wynncraft, made by the same people as this
+						site. It takes care of the small annoyances you run into every session, starting with a
+						bank you can actually search.
 					</p>
 					<div class="mt-8 flex flex-wrap items-center gap-4">
 						<Button
@@ -556,21 +499,64 @@
 							</svg>
 							Download on Modrinth
 						</Button>
-						{#if modDownloads}
-							<span class="mod-download-count">{fmtDownloads(modDownloads)} downloads</span>
+						{#if modMeta}
+							<span class="mod-meta">{modMeta}</span>
 						{/if}
 					</div>
 				</div>
-				<ul class="mod-feature-list">
-					<li>{@render bankIcon()}<span>Bank overlay with search and multi-character browsing</span></li>
-					<li>{@render usersIcon()}<span>Profile and guild lookups with <code>/pv</code> and <code>/gv</code></span></li>
-					<li>{@render chestIcon()}<span>Crafting helper that auto-loads recipe materials</span></li>
-					<li>{@render compassIcon()}<span>Skillpoint helper with auto-assign</span></li>
-					<li>{@render mapPinIcon()}<span>Custom waypoints with distance and visibility toggles</span></li>
-					<li>{@render swordsIcon()}<span>Raid list, sortable by completion time</span></li>
-					<li>{@render chatIcon()}<span>Chat channels, filters, and keyword alerts</span></li>
-				</ul>
+				<figure class="m-0" use:revealOnView={{ y: 28, duration: 700, margin: '-60px' }}>
+					<div class="feature-mockup-card" style="border-radius: 16px; overflow: hidden;">
+						<img
+							src="/mod-bank-overlay.webp"
+							alt="The WynnExtras bank overlay in all characters mode, with nine bank pages laid out in a grid"
+							width="1320"
+							height="990"
+							loading="lazy"
+							style="width: 100%; height: auto; display: block;"
+						/>
+					</div>
+					<figcaption class="mod-caption">Bank overlay, all characters mode</figcaption>
+				</figure>
 			</div>
+
+			<dl class="mod-features">
+				<div>
+					<dt>Bank overlay</dt>
+					<dd>Search every bank page on every character at once.</dd>
+				</div>
+				<div>
+					<dt><code>/pv</code> and <code>/gv</code></dt>
+					<dd>Player and guild stats in a proper menu. Click a guild member to open their profile.</dd>
+				</div>
+				<div>
+					<dt>Crafting helper</dt>
+					<dd>Click a recipe and the materials load in. It also shows where prof bombs are running.</dd>
+				</div>
+				<div>
+					<dt>Lootpools</dt>
+					<dd><code>/we lootpool</code> in-game, with a personal score once you've scanned your aspects.</dd>
+				</div>
+				<div>
+					<dt>Skill points</dt>
+					<dd>See your armour in the compass menu and auto-assign from there.</dd>
+				</div>
+				<div>
+					<dt>Raid list</dt>
+					<dd>Every raid you've done, filterable and sortable by completion time.</dd>
+				</div>
+				<div>
+					<dt>Waypoints</dt>
+					<dd>Categories with their own colours, plus name and distance labels you toggle per waypoint.</dd>
+				</div>
+				<div>
+					<dt>Chat</dt>
+					<dd>Switch between channels without losing messages, and get pinged when a keyword shows up.</dd>
+				</div>
+			</dl>
+			<p class="mod-more">
+				Trade market comparisons, mythic scales, an ability tree loader and more are on the
+				<a href="https://modrinth.com/mod/wynnextras" target="_blank" rel="noopener noreferrer">Modrinth page</a>.
+			</p>
 		</section>
 
 		<section style="position: relative; z-index: 1; padding: 72px 32px 120px; text-align: center;">
@@ -630,15 +616,6 @@
 			box-shadow var(--dur-slow) var(--ease-out-soft),
 			border-color var(--dur-slow) var(--ease-out-soft);
 	}
-	.feature-card-rule {
-		position: absolute;
-		top: 0;
-		right: 0;
-		left: 0;
-		height: 1px;
-		opacity: 0.5;
-		background: linear-gradient(to right, transparent, var(--color-accent), transparent);
-	}
 	.feature-card:hover {
 		translate: 0 -4px;
 		box-shadow: var(--shadow-raised-lg);
@@ -655,17 +632,6 @@
 		flex-direction: column;
 		gap: 4px;
 		padding: 18px 18px 20px;
-	}
-	.feature-card-icon {
-		display: flex;
-		width: 30px;
-		height: 30px;
-		align-items: center;
-		justify-content: center;
-		margin-bottom: 6px;
-		border-radius: 8px;
-		background: var(--color-surface-hover);
-		color: var(--color-accent);
 	}
 	.feature-card-title {
 		font-size: 1rem;
@@ -704,47 +670,84 @@
 		color: var(--color-text-primary);
 	}
 
-	.mod-eyebrow {
-		display: inline-block;
-		font-size: 0.7rem;
-		font-weight: 600;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-		color: var(--color-gold);
+	.pv-toggle {
+		padding: 4px 10px;
+		border: 1px solid var(--color-border);
+		border-radius: 8px;
+		background: transparent;
+		font-size: 0.75rem;
+		color: var(--color-text-muted);
+		cursor: pointer;
+		transition:
+			color var(--dur-base) var(--ease-out-soft),
+			background-color var(--dur-base) var(--ease-out-soft),
+			border-color var(--dur-base) var(--ease-out-soft);
 	}
+	.pv-toggle:hover {
+		color: var(--color-text-primary);
+	}
+	.pv-toggle[aria-pressed='true'] {
+		border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+		background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+		color: var(--color-text-primary);
+	}
+
 	.mod-body {
 		color: var(--color-text-secondary);
 		line-height: 1.7;
 		font-size: 1rem;
 	}
-	.mod-download-count {
+	.mod-meta {
 		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--color-text-muted);
+	}
+	.mod-caption {
+		margin-top: 10px;
+		font-size: 0.8rem;
+		color: var(--color-text-muted);
+	}
+	.mod-features {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 22px 48px;
+		margin: 56px 0 0;
+		padding-top: 32px;
+		border-top: 1px solid var(--color-border);
+	}
+	@media (min-width: 768px) {
+		.mod-features {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+	.mod-features dt {
+		font-size: 0.95rem;
+		font-weight: 600;
+		color: var(--color-text-primary);
+	}
+	.mod-features dd {
+		margin: 3px 0 0;
+		font-size: 0.9rem;
+		line-height: 1.55;
+		color: var(--color-text-secondary);
+	}
+	.mod-features code {
+		font-family: var(--font-mono);
+		font-size: 0.88em;
+	}
+	.mod-more {
+		margin: 28px 0 0;
 		font-size: 0.85rem;
 		color: var(--color-text-muted);
 	}
-	.mod-feature-list {
-		display: flex;
-		flex-direction: column;
-		gap: 14px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.mod-feature-list li {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		font-size: 0.92rem;
+	.mod-more a {
 		color: var(--color-text-secondary);
-		line-height: 1.4;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		transition: color var(--dur-base) var(--ease-out-soft);
 	}
-	.mod-feature-list li :global(svg) {
-		flex-shrink: 0;
-		color: var(--color-accent-soft);
-	}
-	.mod-feature-list code {
-		font-family: var(--font-mono);
-		font-size: 0.85em;
-		color: var(--color-text-primary);
+	.mod-more a:hover {
+		color: var(--color-accent);
 	}
 </style>
