@@ -813,7 +813,7 @@ html[data-theme='light'] .border-green-500\/20 {
    under .pv-ingame and dark-locked (same in light mode).
    ══════════════════════════════════════════════════════════════════ */
 .pv-ingame {
-	font-family: 'Pixelify Sans', 'IBM Plex Mono', ui-monospace, monospace;
+	font-family: var(--font-pixel);
 	color: #ffffff;
 	color-scheme: dark;
 	letter-spacing: 0.01em;
