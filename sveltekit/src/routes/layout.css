@@ -417,6 +417,13 @@ html[data-theme='light'] .hero-photo {
 	}
 }
 
+/* Per-theme <img> pairs (landing screenshots), same reasoning as the hero photo.
+   Pair with loading="lazy" so the hidden variant is never fetched. */
+html[data-theme='light'] .theme-dark-only,
+html[data-theme='dark'] .theme-light-only {
+	display: none;
+}
+
 /* A soft light halo under the centred copy — light mode only. The snow shot runs
    bright (luma ~175 behind the copy) under dark text, so it needs the lift; the
    night shot peaks at ~56 there, where white copy already clears 11:1. */

@@ -96,24 +96,25 @@
 	);
 </script>
 
+{#snippet themedScreenshot(name: string, alt: string)}
+	{#each ['dark', 'light'] as theme (theme)}
+		<img
+			src={theme === 'dark' ? `/${name}.png` : `/${name}-light.png`}
+			{alt}
+			width="1600"
+			height="936"
+			loading="lazy"
+			class="themed-screenshot theme-{theme}-only"
+		/>
+	{/each}
+{/snippet}
+
 {#snippet builderMockup()}
-	<img
-		src="/screenshot-builder.png"
-		alt="WynnExtras Builder"
-		width="1600"
-		height="936"
-		style="width: 100%; display: block; object-fit: cover; object-position: top left;"
-	/>
+	{@render themedScreenshot('screenshot-builder', 'WynnExtras Builder')}
 {/snippet}
 
 {#snippet crafterMockup()}
-	<img
-		src="/screenshot-crafter.png"
-		alt="WynnExtras Crafter"
-		width="1600"
-		height="936"
-		style="width: 100%; display: block; object-fit: cover; object-position: top left;"
-	/>
+	{@render themedScreenshot('screenshot-crafter', 'WynnExtras Crafter')}
 {/snippet}
 
 {#snippet atlasMockup()}
@@ -599,6 +600,14 @@
 </div>
 
 <style>
+	/* Not inline: the global .theme-*-only rule has to be able to override display. */
+	.themed-screenshot {
+		display: block;
+		width: 100%;
+		object-fit: cover;
+		object-position: top left;
+	}
+
 	.feature-card-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
