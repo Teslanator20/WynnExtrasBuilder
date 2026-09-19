@@ -49,7 +49,7 @@
 	let loading = $state(false);
 	let error = $state<string | null>(null);
 	let activeTab = $state<Tab>('general');
-	let skinSrc = $state<'crafatar' | 'mcheads' | 'letter'>('crafatar');
+	let skinFailed = $state(false);
 
 	let searchingName: string | null = null;
 	let didAutoLoad = false;
@@ -66,7 +66,7 @@
 			const p = await fetchPlayer(name);
 			player = p;
 			activeTab = 'general';
-			skinSrc = 'crafatar';
+			skinFailed = false;
 			searchingName = p.username.toLowerCase();
 			await goto(`/profile/${p.username}`, { replaceState: true });
 		} catch (e: unknown) {
@@ -147,18 +147,17 @@
 				<div
 					class="pv-panel-dark flex min-h-[360px] flex-1 items-center justify-center overflow-hidden py-4"
 				>
-					{#if player && skinSrc !== 'letter'}
-						{#key `${player.uuid}-${skinSrc}`}
+					{#if player && !skinFailed}
+						{#key player.uuid}
+							<!-- Not Crafatar: it answers 500 with a default-skin PNG, so onerror never fires -->
 							<img
-								src={skinSrc === 'crafatar'
-									? `https://crafatar.com/renders/body/${player.uuid}?scale=10&overlay=true`
-									: `https://mc-heads.net/body/${player.uuid}/right`}
+								src="https://mc-heads.net/body/{player.uuid}/right"
 								alt={player.username}
 								width="300"
 								height="600"
 								class="item-icon-pixel max-h-full object-contain"
 								style="max-height: 380px;"
-								onerror={() => (skinSrc = skinSrc === 'crafatar' ? 'mcheads' : 'letter')}
+								onerror={() => (skinFailed = true)}
 							/>
 						{/key}
 					{:else if player}
