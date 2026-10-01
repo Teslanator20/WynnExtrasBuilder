@@ -271,6 +271,12 @@
 								Visual improvements and bug fixes.
 							</p>
 						</div>
+						<div>
+							<span class="text-sm font-semibold text-accent">pat_crafter07</span>
+							<p class="mt-0.5 text-xs leading-relaxed text-text-secondary">
+								Full SvelteKit rewrite, homepage redesign, player profile and skin renderer.
+							</p>
+						</div>
 					</div>
 				</section>
 			</div>
