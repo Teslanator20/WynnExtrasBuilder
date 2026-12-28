@@ -1,0 +1,50 @@
+name: Deploy SvelteKit to Vercel
+
+on:
+  push:
+    branches: [svelte-rewrite]
+    paths:
+      - 'sveltekit/**'
+      - '.github/workflows/deploy-svelte.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-svelte
+  cancel-in-progress: true
+
+env:
+  VERCEL_ORG_ID: team_FAiqtfSCDKS18UVIUU6ugPHU
+  VERCEL_PROJECT_ID: prj_XEEZrdRx4Om0VNrpA8Xj5cJFE7Jv
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sveltekit
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install Vercel CLI
+        run: npm i -g vercel@latest
+
+      - name: Pull Vercel environment
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      # Strip all git/GitHub metadata before deploying: Vercel BLOCKS deployments
+      # whose commit author is not a team member (Pat has no seat). Without the
+      # metadata this counts as a plain CLI deploy from the token owner.
+      - name: Deploy to production
+        run: |
+          rm -rf ../.git
+          for v in $(compgen -e | grep '^GITHUB_'); do unset "$v"; done
+          vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}

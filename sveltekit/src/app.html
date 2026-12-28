@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#131110" />
+		<meta
+			name="description"
+			content="Wynncraft build planner — plan, share, and theorycraft builds with a full damage calculator, solver, loot pool viewer, and raid leaderboards."
+		/>
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<title>WynnExtras</title>
+
+		<!-- Open Graph / social previews -->
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="WynnExtras" />
+		<meta property="og:title" content="WynnExtras Builder" />
+		<meta
+			property="og:description"
+			content="Wynncraft build planner with damage calculator, solver, loot pool, and raid leaderboards."
+		/>
+		<meta property="og:url" content="https://wynnextras.vercel.app/" />
+		<meta property="og:image" content="https://wynnextras.vercel.app/favicon.svg" />
+		<meta name="twitter:card" content="summary" />
+		<meta name="twitter:title" content="WynnExtras Builder" />
+		<meta
+			name="twitter:description"
+			content="Wynncraft build planner with damage calculator, solver, loot pool, and raid leaderboards."
+		/>
+		<meta name="twitter:image" content="https://wynnextras.vercel.app/favicon.svg" />
+
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Pixelify+Sans:wght@400..700&display=swap"
+			rel="stylesheet"
+		/>
+		<script>
+			(function () {
+				var t = localStorage.getItem('theme') || 'dark';
+				document.documentElement.dataset.theme = t;
+			})();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div
+			id="overlay-root"
+			style="
+				position: fixed;
+				top: 0;
+				left: 0;
+				width: 0;
+				height: 0;
+				z-index: 999999;
+				pointer-events: none;
+			"
+		></div>
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>
